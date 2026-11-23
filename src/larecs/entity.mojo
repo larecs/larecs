@@ -247,7 +247,7 @@ struct EntityAccessor[
     # `Filter.writes` can be evaluated. This reduction folds with builtin
     # operations only, so the parser sees the mutability.
     comptime _writes[T: ComponentType] = TypeList[
-        Self.filter._written.ComponentTypes.values
+        Self.filter._written.Ts.values
     ]().reduce[False, _match_type[T, _, _]] if Self.mut else False
 
     comptime _ComponentOrigin[T: ComponentType] = type_of(
