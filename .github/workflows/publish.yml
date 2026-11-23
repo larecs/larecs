@@ -7,6 +7,8 @@ on:
   pull_request:
     # `closed` removes the PR's preview; the build is skipped for it.
     types: [opened, reopened, synchronize, closed]
+  release:
+    types: [published]
 
 permissions: {}
 
@@ -26,6 +28,8 @@ jobs:
   # API docstrings, the examples they include, or the tooling.
   changes:
     name: Detect documentation changes
+    # Releases always publish their docs.
+    if: ${{ github.event_name != 'release' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -55,7 +59,9 @@ jobs:
   publish:
     name: Publish API docs
     needs: changes
-    if: ${{ github.event.action != 'closed' && needs.changes.outputs.docs == 'true' }}
+    if: >-
+      ${{ !cancelled() && github.event.action != 'closed'
+      && (github.event_name == 'release' || needs.changes.outputs.docs == 'true') }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -90,6 +96,17 @@ jobs:
         if: ${{ github.event_name == 'pull_request' }}
         run: |
           echo "DOCS_BASE_URL=https://larecs.github.io/larecs/${PREVIEW_UMBRELLA}/pr-${{ github.event.number }}/" >> "$GITHUB_ENV"
+
+      - name: Use the versioned base URL for releases
+        if: ${{ github.event_name == 'release' }}
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if [[ ! "${RELEASE_TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+((a|b|rc)[0-9]+)?$ ]]; then
+            echo "::error::Unsupported release tag: ${RELEASE_TAG}"
+            exit 1
+          fi
+          echo "DOCS_BASE_URL=https://larecs.github.io/larecs/${RELEASE_TAG}/" >> "$GITHUB_ENV"
 
       - name: Verify documentation publishing
         run: |
@@ -127,10 +144,9 @@ jobs:
       contents: write
     # Main deployments rebase onto concurrent preview pushes without cancelling older jobs.
     steps:
+      # The version index step pushes to gh-pages with the checkout credentials.
       - name: Checkout Larecs
         uses: actions/checkout@v6
-        with:
-          persist-credentials: false
       - name: Download HTML artifacts
         uses: actions/download-artifact@v4
         with:
@@ -157,6 +173,31 @@ jobs:
           clean-exclude: ${{ env.PREVIEW_UMBRELLA }}/
           force: false
           attempt-limit: 10
+      - name: Update the version index and root redirect
+        run: python3 scripts/docs_versions.py --repository "${GITHUB_REPOSITORY}"
+
+  deploy-release:
+    name: Deploy release docs
+    needs: publish
+    if: ${{ github.event_name == 'release' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    # Each push rebases onto concurrent deployments; existing releases are never replaced.
+    steps:
+      - name: Checkout Larecs
+        uses: actions/checkout@v6
+      - name: Download HTML artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: public
+          path: release-docs
+      - name: Publish the release once and update the version index
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          python3 scripts/docs_versions.py --repository "${GITHUB_REPOSITORY}" \
+            --build release-docs --version "${RELEASE_TAG#v}"
 
   preview:
     name: Deploy PR preview
