@@ -306,10 +306,10 @@ struct World[*component_types: ComponentType](Copyable, Sized):
             len(filter._written) == 0
         ), "Spatial classifier filters must be read-only; use Filter.read"
         comptime assert Self.HostStorage.component_manager.contains_components[
-            *filter._include.ComponentTypes
+            *filter._include.Ts
         ](), "Spatial classifier includes an unknown world component"
         comptime assert Self.HostStorage.component_manager.contains_components[
-            *filter._exclude.ComponentTypes
+            *filter._exclude.Ts
         ](), "Spatial classifier excludes an unknown world component"
         comptime assert (
             C.Accessor == EntityAccessor[filter]

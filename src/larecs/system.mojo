@@ -235,7 +235,7 @@ def _host_kernel_context[
         Revisions of the written columns of the store advance (decision 0021).
     """
     comptime for i in range(len(filter)):
-        comptime T = filter._include.ComponentTypes[i]
+        comptime T = filter._include.Ts[i]
         comptime if filter.writes[T]:
             archetype._storage._touch_column(
                 ComponentManager[*WorldTs].get_id[T]()
@@ -244,7 +244,7 @@ def _host_kernel_context[
         uninitialized=True
     )
     comptime for i in range(len(filter)):
-        comptime T = filter._include.ComponentTypes[i]
+        comptime T = filter._include.Ts[i]
         columns[i] = (
             archetype._storage.get_component_ptr[T]()
             .unsafe_offset(first_row)
@@ -297,7 +297,7 @@ def _stage_device_columns[
     comptime column_count = len(filter)
     var records = List[List[_Segment]](capacity=column_count)
     comptime for i in range(len(filter)):
-        comptime T = filter._include.ComponentTypes[i]
+        comptime T = filter._include.Ts[i]
         comptime id = ComponentManager[*WorldTs].get_id[T]()
         var previous = device._take_records[T]()
         var current = List[_Segment]()
@@ -362,7 +362,7 @@ def _commit_device_columns[
     """
     ref device = world._device_storage.unsafe_value()
     comptime for i in range(len(filter)):
-        comptime T = filter._include.ComponentTypes[i]
+        comptime T = filter._include.Ts[i]
         comptime id = ComponentManager[*WorldTs].get_id[T]()
         comptime if filter.writes[T]:
             for segment in records[i]:
@@ -397,7 +397,7 @@ def _validate_threaded_spec[
     ), "Threaded execution does not support captures"
     comptime for i in range(len(filter)):
         comptime assert _plain_device_value[
-            filter._include.ComponentTypes[i]
+            filter._include.Ts[i]
         ](), "Threaded components require pointer-free trivial plain values"
     _validate_resource_spec[required_resources, False, True]()
     comptime for i in range(len(required_resources)):
@@ -814,16 +814,16 @@ struct EntitySelection[
             lock. Validation errors leave its membership and lock unchanged.
         """
         comptime assert constrain_components_unique[
-            *remove.ComponentTypes
+            *remove.Ts
         ](), "Duplicate component types in replace are not allowed."
         comptime assert constrain_components_unique[
             *AddTs
         ](), "Duplicate replacement component types are not allowed."
         var next_ranges = self._world[].storage._batch_remove_and_add_ranges[
             *AddTs,
-            rem_size=len(remove.ComponentTypes),
+            rem_size=len(remove.Ts),
             remove_ids=Self.World.HostStorage._optional_component_ids[
-                *remove.ComponentTypes
+                *remove.Ts
             ],
         ](
             self._ranges,
@@ -926,7 +926,7 @@ struct EntitySelection[
                     total_length += selected_range.row_count
 
             comptime assert constrain_device_safe_components[
-                *filter._include.ComponentTypes
+                *filter._include.Ts
             ](), (
                 "EntitySelection.run(..., backend=ExecutionBackend.DEVICE)"
                 " requires every accessed component type to be trivially"
@@ -976,7 +976,7 @@ struct EntitySelection[
                     filter, required_resources, captures
                 ].Columns(uninitialized=True)
                 comptime for i in range(len(filter)):
-                    comptime T = filter._include.ComponentTypes[i]
+                    comptime T = filter._include.Ts[i]
                     kernel_columns[i] = device_storage.get_device_ptr[T]()
 
                 var grid_dim = gpu_grid_dim(
@@ -998,7 +998,7 @@ struct EntitySelection[
                 )
 
                 comptime for i in range(len(filter)):
-                    comptime T = filter._include.ComponentTypes[i]
+                    comptime T = filter._include.Ts[i]
                     comptime if filter.writes[T]:
                         var packed_offset = 0
                         for selected_range in matching_ranges:
@@ -1381,6 +1381,7 @@ struct HostKernelContext[
         DevicePointer[mut=True, dtype=DType.uint8, origin=MutUntrackedOrigin],
         len(Self.captures),
     ]
+    """The type of the per-capture device pointer array."""
     var _capture_pointers: Self.CaptureBuffers
 
     def __init__(
@@ -1750,25 +1751,71 @@ struct SystemContext[
         *Bindings: CaptureBindingType,
         backend: ExecutionBackend = ExecutionBackend.HOST,
     ](mut self, *bindings: *Bindings) raises:
-        """Runs a kernel over component rows matching ``filter``.
+        """Runs a kernel function for every entity matching its filter.
 
-        On the GPU, zero matching rows are a no-op: no columns or resource
-        buffers are prepared, no transfers are queued, and no kernel is
-        launched. The world's device storage and all required resources are
-        still validated, in that order. Selecting DEVICE without accelerator
-        support raises an error, including for empty matches.
+        Common call forms, for a kernel function `move` that takes a
+        `KernelContext`:
+
+        - `context.run[move]()`: run on the host, sequentially.
+        - `context.run[move, backend=ExecutionBackend.HOST_THREADED]()`: run on the host in
+          concurrent chunks (experimental).
+        - `context.run[move, backend=ExecutionBackend.DEVICE]()`: run on an
+          accelerator (experimental).
+        - `context.run[move](read_capture(x), mut_capture(y))`: pass
+          host-local values to a kernel that declares captures.
+
+        `filter`, `required_resources`, and `captures` are inferred from
+        the kernel's `KernelContext` parameter. The tutorial
+        [Your first simulation](../../../start/first_simulation) shows a complete
+        program.
+
+        Execution: The call returns after all kernel work has finished.
+
+        - Host: `KernelFunc` is called once per non-empty physical store
+          matching `filter`, one store after the other. Each
+          `KernelContext` iterates that store's rows; row indices are local
+          to the context.
+        - Threaded host: each matching store is split into chunks, and
+          chunks may run concurrently on the world's
+          `ThreadedExecutionConfig`. With one worker or fewer matching rows
+          than `min_parallel_rows`, the stores run sequentially.
+        - Device: one launch covers all matching rows. Readable columns and
+          resources are uploaded when the device copy is not current;
+          write-only columns are not uploaded, so the kernel must set them
+          for every row. Written columns, read-write resources, and mutable
+          captures are copied back before `run` returns. DEVICE never falls
+          back to HOST.
+
+        Access: `include` grants read-write component access, `read`
+        read-only, and `write` set-only access; `required_resources`
+        declares resource access the same way. Undeclared components and
+        resources are rejected at compile time.
+
+        Empty matches: no kernel call happens. With DEVICE, the device
+        storage and required resources are still validated, in that order,
+        and a missing accelerator still raises.
+
+        This overload takes a thin kernel function. Use the overload taking
+        `kernel_func` to run a closure that captures host-local values
+        lexically; that one supports only sequential host execution.
 
         Parameters:
-            filter: Compile-time component inclusion and exclusion constraints.
-            required_resources: Compile-time resources the kernel may access.
+            filter: Components a row must have or lack, and how the kernel
+                accesses them.
+            required_resources: Resources the kernel may access, and how.
             captures: Ordered read-only and mutable host-local capture slots.
-            KernelFunc: The kernel specialized for ``filter`` and
-                ``required_resources``.
+            KernelFunc: The kernel function, specialized for ``filter``,
+                ``required_resources``, and ``captures``.
             Bindings: The inferred types of the supplied capture bindings.
             backend: HOST (default), HOST_THREADED, or DEVICE; no device fallback.
 
         Args:
-            bindings: Explicit read-only and mutable bindings in declared slot order.
+            bindings: Read-only and mutable capture bindings, in the slot
+                order of ``captures``.
+
+        Constraints:
+            HOST_THREADED requires a thin kernel and no capture bindings. DEVICE requires
+            device-safe component and resource types.
 
         Raises:
             Error: If the world is unusable or already executing; bindings or
@@ -1860,7 +1907,7 @@ struct SystemContext[
                 # Raw column transfers bypass component copy constructors and
                 # destructors.
                 comptime assert constrain_device_safe_components[
-                    *filter._include.ComponentTypes
+                    *filter._include.Ts
                 ](), (
                     "SystemContext.run(..., backend=ExecutionBackend.DEVICE)"
                     " requires every accessed component type to be trivially"
@@ -1948,7 +1995,7 @@ struct SystemContext[
                         filter, required_resources, captures
                     ].Columns(uninitialized=True)
                     comptime for i in range(len(filter)):
-                        comptime T = filter._include.ComponentTypes[i]
+                        comptime T = filter._include.Ts[i]
                         kernel_columns[i] = device_storage.get_device_ptr[T]()
                     var grid_dim = gpu_grid_dim(
                         length, device_storage._max_grid_dim
@@ -1971,7 +2018,7 @@ struct SystemContext[
                             block_dim=BLOCK_SIZE,
                         )
                         comptime for i in range(len(filter)):
-                            comptime T = filter._include.ComponentTypes[i]
+                            comptime T = filter._include.Ts[i]
                             comptime if filter.writes[T]:
                                 var offset = 0
                                 for ref archetype in matching_archetypes.copy():
@@ -2033,30 +2080,39 @@ struct SystemContext[
         *Bindings: CaptureBindingType,
         backend: ExecutionBackend = ExecutionBackend.HOST,
     ](mut self, kernel_func: KernelFunc, *bindings: *Bindings) raises:
-        """Runs a kernel closure over component rows matching ``filter``.
+        """Runs a kernel closure for every entity matching its filter.
+
+        Common call form: `context.run(move_by)`, where `move_by` is a nested
+        function that takes a `KernelContext` and captures host-local values
+        with a capture list such as `{imm step}`.
+
+        This overload runs sequentially on the host, exactly like the host
+        path of the kernel-function overload: one call per non-empty
+        matching physical store, returning after the last call. Captures
+        may borrow host-local values with `imm` or `mut`; resource and
+        component access work as in the kernel-function overload.
 
         Parameters:
-            filter: Compile-time component inclusion and exclusion constraints.
-            required_resources: Compile-time resources the kernel may access.
+            filter: Components a row must have or lack, and how the kernel
+                accesses them.
+            required_resources: Resources the kernel may access, and how.
             captures: Ordered read-only and mutable host-local capture slots.
-            KernelFunc: The kernel specialized for ``filter`` and
-                ``required_resources``.
+            KernelFunc: The closure type, specialized for ``filter``,
+                ``required_resources``, and ``captures``.
             Bindings: The inferred types of the supplied capture bindings.
             backend: Must be HOST; value-taking device callables are unsupported.
 
         Args:
-            kernel_func: The kernel closure to run once per matching
-                archetype. Its context iterates over that archetype's matching
-                rows.
-            bindings: Explicit read-only and mutable bindings in declared slot order.
+            kernel_func: The closure to call once per matching physical store.
+            bindings: Read-only and mutable capture bindings, in the slot
+                order of ``captures``.
 
-        Note:
-            Captures may borrow host-local values with ``imm`` or ``mut``.
-            Resource access uses the same API as the non-capturing overload.
-            This overload executes synchronously on the host only.
+        Constraints:
+            `backend` must be HOST.
 
         Raises:
-            Error: If a required resource is missing.
+            Error: If the world is unusable or already executing, a capture
+                binding is invalid, or a required resource is missing.
         """
         with Zone(
             function_name=(

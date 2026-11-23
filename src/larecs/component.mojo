@@ -48,21 +48,21 @@ def constrain_device_safe_components[*Ts: ComponentType]() -> Bool:
 
 
 @fieldwise_init
-struct ComponentTypes[*ComponentTypes: ComponentType](Sized):
+struct ComponentTypes[*Ts: ComponentType](Sized):
     """A compile-time list of component types.
 
     Parameters:
-        ComponentTypes: The listed component types.
+        Ts: The listed component types.
     """
 
     def __len__(self) -> Int:
-        """Returns the number of component types included by the filter.
+        """Returns the number of component types in this list.
 
         Returns:
-            The number of component types.
+            The number of listed component types.
         """
         with Zone(function_name="ComponentTypes.__len__()"):
-            return len(self.ComponentTypes)
+            return len(self.Ts)
 
 
 @always_inline
@@ -102,7 +102,7 @@ def constrain_valid_components[*Ts: ComponentType]() -> Bool:
 
 
 struct ComponentManager[
-    *ComponentTypes: ComponentType,
+    *Types: ComponentType,
 ](TrivialRegisterPassable, Writable):
     """ComponentManager is a manager for ECS components.
 
@@ -110,13 +110,13 @@ struct ComponentManager[
     references for passing them around.
 
     Parameters:
-        ComponentTypes: The component types that the manager should handle.
+        Types: The component types that the manager should handle.
     """
 
     comptime max_size = BitMask.total_bits
     """The maximal number of component types."""
 
-    comptime component_count = len(Self.ComponentTypes)
+    comptime component_count = len(Self.Types)
     """The number of component types handled by this ComponentManager."""
 
     comptime _registry = Self._create_registry()
@@ -146,8 +146,8 @@ struct ComponentManager[
             )
 
             dict = {}
-            comptime for i in range(len(Self.ComponentTypes)):
-                comptime T = Self.ComponentTypes[i]
+            comptime for i in range(len(Self.Types)):
+                comptime T = Self.Types[i]
                 dict[reflect[T].name()] = ComponentId(i)
 
     @staticmethod
@@ -161,8 +161,8 @@ struct ComponentManager[
             )
         ):
             sizes = Array[Int, Self.component_count](fill=0)
-            comptime for i in range(len(Self.ComponentTypes)):
-                comptime T = Self.ComponentTypes[i]
+            comptime for i in range(len(Self.Types)):
+                comptime T = Self.Types[i]
                 sizes[i] = size_of[T]()
 
     @staticmethod
@@ -199,7 +199,7 @@ struct ComponentManager[
         ):
             comptime for i in range(len(Ts)):
                 comptime T = Ts[i]
-                comptime if _TypeChecks[*Self.ComponentTypes].index_of[
+                comptime if _TypeChecks[*Self.Types].index_of[
                     T, by_name=True
                 ]() == -1:
                     return False
@@ -279,9 +279,9 @@ struct ComponentManager[
             function_name="ComponentManager.write_to(mut writer: Some[Writer])"
         ):
             writer.write("ComponentManager[")
-            comptime if len(Self.ComponentTypes) > 0:
+            comptime if len(Self.Types) > 0:
                 writer.write(self.get_type_name(0))
-            comptime for i in range(1, len(Self.ComponentTypes)):
+            comptime for i in range(1, len(Self.Types)):
                 writer.write(", ")
                 writer.write(self.get_type_name(i))
             writer.write("]")
@@ -300,8 +300,8 @@ struct ComponentManager[
         with Zone(
             function_name="ComponentManager.get_type_name(id: ComponentId)"
         ):
-            comptime for i in range(len(Self.ComponentTypes)):
+            comptime for i in range(len(Self.Types)):
                 if id == i:
-                    return reflect[Self.ComponentTypes[i]].name()
+                    return reflect[Self.Types[i]].name()
 
             return "<UNKNOWN_COMPONENT>"

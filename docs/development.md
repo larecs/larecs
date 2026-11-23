@@ -114,3 +114,17 @@ compiling GPU kernels with `-g`.
 Host tests start with `# MOJO_BUILD_ARGS: -g1` instead. Line tables keep file
 and line numbers in AddressSanitizer reports and compile in less than half the
 time of full debug info. Start new host test files with the same header.
+
+## API reference generation
+
+Run `pixi run verify-docs` from the repository root before publishing. It runs
+compiler JSON and Astro/Starlight generation, checked programs and negative diagnostics,
+figure export comparisons, site-wide links and anchors, export/source checks,
+preview/browser fixtures, and clean reproducibility checks. `pixi run build-docs`
+is the shorter generation and content-check cycle.
+
+[Build documentation and figures](documentation.md)
+records supported environments, browser setup, the strict-warning transition,
+retired doctest exclusions, and source/generated boundaries. Keep the package
+initializer's `Exports:` list aligned with imports. Document `out` results under
+`Returns:`, because the compiler does not classify them as input arguments.
