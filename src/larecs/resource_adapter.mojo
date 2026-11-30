@@ -685,25 +685,31 @@ struct ReadBuffer[dtype: DType](Sized, TrivialRegisterPassable):
 
 
 @fieldwise_init
-struct BufferResource[dtype: DType](DevicePassableResource):
+struct BufferResource[dtype: DType, id: StaticString = "BufferResource"](
+    DevicePassableResource
+):
     """Owns host samples exposed through ReadBuffer on host and device.
 
     Parameters:
         dtype: Scalar sample datatype.
+        id: Compile-time identifier for distinguishing buffers of the same datatype.
     """
 
-    comptime Adapter = BufferResourceAdapter[Self.dtype]
+    comptime Adapter = BufferResourceAdapter[Self.dtype, Self.id]
     var samples: List[Scalar[Self.dtype]]
 
 
-struct BufferResourceAdapter[dtype: DType](ResourceAdapter):
+struct BufferResourceAdapter[dtype: DType, buffer_resource_id: StaticString](
+    ResourceAdapter
+):
     """Stateless adapter for a contiguous scalar BufferResource.
 
     Parameters:
         dtype: Scalar sample datatype.
+        buffer_resource_id: Identifier of the source buffer resource.
     """
 
-    comptime Source = BufferResource[Self.dtype]
+    comptime Source = BufferResource[Self.dtype, Self.buffer_resource_id]
     comptime View[mut: Bool] = ReadBuffer[Self.dtype]
 
     @staticmethod

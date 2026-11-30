@@ -60,6 +60,39 @@ def test_host_view_and_closure_lifetime() raises:
     assert_equal(world.resources.get[Samples]().samples[1], 4)
 
 
+def test_tagged_buffers_with_the_same_dtype() raises:
+    """Reads two independently registered buffers of the same datatype.
+
+    Raises:
+        Error: If registration, binding, or the kernel result fails.
+    """
+    comptime Left = BufferResource[DType.int32, "left"]
+    comptime Right = BufferResource[DType.int32, "right"]
+    var world = World[Int32]()
+    world.resources.add(Left([Int32(7)]), Right([Int32(2)]))
+    _ = world.storage.add_entities(Int32(0), count=1)
+
+    def kernel(
+        context: KernelContext[
+            Filter().include[Int32](), Resources().read[Left, Right]()
+        ]
+    ):
+        """Stores the difference between the two tagged buffers.
+
+        Args:
+            context: Matching rows and the two read-only buffer views.
+        """
+        ref left = context.resources.get[Left]()
+        ref right = context.resources.get[Right]()
+        for entity in context:
+            entity.get[Int32]() = left[0] - right[0]
+
+    var context = SystemContext(world)
+    context.run[kernel]()
+    for entity in world.storage.query[Filter().include[Int32]()]():
+        assert_equal(entity.get[Int32](), 5)
+
+
 def test_host_write_only_set() raises:
     """Preserves set-only host write semantics for ordinary resources.
 
