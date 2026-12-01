@@ -76,7 +76,7 @@ from larecs import (
     System,
     SystemContext,
     KernelContext,
-    Filter,
+    Components,
 )
 
 
@@ -99,7 +99,7 @@ struct Velocity(Copyable, Movable):
 
 
 # Define filtered component processing as a kernel
-comptime move_filter = Filter().include[Position].read[Velocity]()
+comptime move_filter = Components.read_write[Position].read[Velocity]()
 
 
 def move(context: KernelContext[move_filter]):
@@ -136,7 +136,7 @@ def main() raises:
 
     # Queries provide read-only access to matching components
     for entity in world.storage.query[
-        Filter().include[Position, Velocity]()
+        Components.read_write[Position, Velocity]()
     ]():
         _ = entity.get[Position]()
         _ = entity.get[Velocity]()

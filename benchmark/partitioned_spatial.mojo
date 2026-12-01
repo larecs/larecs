@@ -50,7 +50,9 @@ struct ScanSum(ResourceType):
 
 
 def scan(
-    context: KernelContext[Filter().read[Payload](), Resources[ScanSum]()]
+    context: KernelContext[
+        Filter().read[Payload](), Resources.read_write[ScanSum]()
+    ]
 ):
     """Read every payload lane once through ordinary host execution.
 

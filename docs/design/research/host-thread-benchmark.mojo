@@ -25,7 +25,7 @@ from larecs.capture import _bind_captures
 from larecs.sync import AtomicValue
 from larecs.lock import LockGuard
 
-comptime access = Filter().include[UInt32]()
+comptime access = Filter().read_write[UInt32]()
 comptime BenchWorld = World[UInt32, Float32, UInt8]
 
 
@@ -112,8 +112,8 @@ def invoke[
         context.run[update[rounds]]()
     else:
         var structural_lock = LockGuard(Pointer(to=world.storage._locks))
-        var binding = _bind_host_resources[Resources[]()](world.resources)
-        var resources = ResourceAccessor[Resources[]()](binding.pointers.copy())
+        var binding = _bind_host_resources[Resources()](world.resources)
+        var resources = ResourceAccessor[Resources()](binding.pointers.copy())
         var captures = _bind_captures[Captures[]()]()
         var contexts = List[KernelContext[access]]()
         var chunk_rows = 0
@@ -132,9 +132,9 @@ def invoke[
                 while first < len(store):
                     var count = min(size, len(store) - first)
                     contexts.append(
-                        _host_kernel_context[
-                            access, Resources[](), Captures[]()
-                        ](store, first, count, resources, captures)
+                        _host_kernel_context[access, Resources(), Captures[]()](
+                            store, first, count, resources, captures
+                        )
                     )
                     first += count
         var jobs = contexts.unsafe_ptr()

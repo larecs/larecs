@@ -35,7 +35,7 @@ def benchmark_query_1_comp_1_000_000(
                 _ = world.storage.add_entity(pos)
             for _ in range(1000):
                 for entity in world.storage.query[
-                    Filter().include[Position]()
+                    Filter().read_write[Position]()
                 ]():
                     keep(entity.get[Position]().x)
         except e:
@@ -58,7 +58,7 @@ def benchmark_query_2_comp_1_000_000(
                 _ = world.storage.add_entity(pos, vel)
             for _ in range(1000):
                 for entity in world.storage.query[
-                    Filter().include[Position, Velocity]()
+                    Filter().read_write[Position, Velocity]()
                 ]():
                     keep(entity.get[Position]().x)
                     keep(entity.get[Velocity]().dx)
@@ -86,7 +86,7 @@ def benchmark_query_5_comp_1_000_000(
                 _ = world.storage.add_entity(c1, c2, c3, c4, c5)
             for _ in range(1000):
                 for entity in world.storage.query[
-                    Filter().include[
+                    Filter().read_write[
                         FlexibleComponent[1],
                         FlexibleComponent[2],
                         FlexibleComponent[3],
@@ -127,7 +127,7 @@ def benchmark_query_get_iter_1_000_000(
                 keep(
                     Bool(
                         world.storage.query[
-                            Filter().include[FlexibleComponent[1]]()
+                            Filter().read_write[FlexibleComponent[1]]()
                         ]()
                     )
                 )
@@ -153,7 +153,7 @@ def benchmark_query_has_1_000_000(
         try:
             _ = world.storage.add_entity(c1, c2, c3, c4, c5)
             for entity in world.storage.query[
-                Filter().include[FlexibleComponent[1]]()
+                Filter().read_write[FlexibleComponent[1]]()
             ]():
                 for _ in range(1_000_000):
                     keep(entity.has[FlexibleComponent[1]]())

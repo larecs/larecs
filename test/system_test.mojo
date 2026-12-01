@@ -34,7 +34,9 @@ struct VisitCount(ResourceType):
 
 
 def count_visits(
-    context: KernelContext[Filter().include[Counter](), Resources[VisitCount]()]
+    context: KernelContext[
+        Filter().read_write[Counter](), Resources.read_write[VisitCount]()
+    ]
 ):
     """Increments `VisitCount` once per row the kernel actually visits."""
     ref visits = context.resources.get[VisitCount]()
@@ -46,7 +48,7 @@ def count_visits(
 def test_system_context_run_thin_overload_visits_each_archetype_once() raises:
     """A filter matching multiple archetypes must visit each row exactly once.
 
-    `Filter().include[Counter]()` matches two differently-composed
+    `Filter().read_write[Counter]()` matches two differently-composed
     archetypes here. Before this fix, `SystemContext.run`'s host path gave
     every per-archetype `KernelContext` the *summed* row count across every
     matching archetype (instead of that archetype's own row count), so a
@@ -66,7 +68,7 @@ def test_system_context_run_thin_overload_visits_each_archetype_once() raises:
     # `add_entity` call returns an owned `Entity` and holds no lock.
     for _ in range(3):
         _ = world.storage.add_entity(Counter(0))
-    # Archetype B: Counter + Tag. Also matches Filter().include[Counter]().
+    # Archetype B: Counter + Tag. Also matches Filter().read_write[Counter]().
     for _ in range(2):
         _ = world.storage.add_entity(Counter(0), Tag(0))
 
@@ -94,7 +96,7 @@ def test_system_context_run_capturing_overload_visits_each_archetype_once() rais
     var visits = 0
 
     def count_visits_capturing(
-        context: KernelContext[Filter().include[Counter]()],
+        context: KernelContext[Filter().read_write[Counter]()],
     ) {mut visits}:
         for entity in context:
             visits += 1
@@ -107,7 +109,7 @@ def test_system_context_run_capturing_overload_visits_each_archetype_once() rais
 
 
 def overwrite_flexible_component_0_x(
-    context: KernelContext[Filter().include[FlexibleComponent[0]]()],
+    context: KernelContext[Filter().read_write[FlexibleComponent[0]]()],
 ):
     """Sets every matching entity's `x` field to `9.0` via `set`, keeping `y`.
     """
@@ -164,7 +166,8 @@ def test_cpu_closure_captures_and_heap_resources() raises:
 
     def update(
         context: KernelContext[
-            Filter().include[Counter](), Resources[History, VisitCount]()
+            Filter().read_write[Counter](),
+            Resources.read_write[History, VisitCount](),
         ],
     ) {imm increment, mut visits}:
         """Records each updated row using immutable and mutable captures.
@@ -208,7 +211,8 @@ def test_cpu_closure_missing_resource_raises() raises:
 
     def missing_resource_kernel(
         context: KernelContext[
-            Filter().include[Counter](), Resources[History, VisitCount]()
+            Filter().read_write[Counter](),
+            Resources.read_write[History, VisitCount](),
         ],
     ) {mut called}:
         """Records whether resource validation allowed execution.
@@ -238,7 +242,7 @@ def test_cpu_closure_with_explicit_capture_bindings() raises:
     comptime slots = Captures[ReadCapture[Int32], MutCapture[Int32]]()
 
     def bound_kernel(
-        rows: KernelContext[Filter().include[Int32](), captures=slots]
+        rows: KernelContext[Filter().read_write[Int32](), captures=slots]
     ) {mut visits}:
         """Updates each row and both kinds of mutable capture.
 
@@ -271,7 +275,7 @@ comptime MIXED_FILTER = Filter().write[Int32]().read[Counter]().exclude[
 
 
 def audit_dispatch(
-    context: KernelContext[MIXED_FILTER, Resources[DispatchAudit]()]
+    context: KernelContext[MIXED_FILTER, Resources.read_write[DispatchAudit]()]
 ):
     """Records local bounds and exercises reordered read/write columns.
 

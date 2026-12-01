@@ -68,7 +68,7 @@ def test_locked_iterator_move_and_exhaustion() raises:
     """
     var storage = HostStorage[Int]()
     _ = storage.add_entity(10)
-    var iterator = storage.query[Filter().include[Int]()]().__iter__()
+    var iterator = storage.query[Filter().read_write[Int]()]().__iter__()
     var locks_before_move = storage._locks.locks.copy()
     var moved = iterator^
     var loop_iterator = moved^.__iter__()
@@ -97,8 +97,8 @@ def test_nested_locked_iterators_release_independently() raises:
     """
     var storage = HostStorage[Int]()
     _ = storage.add_entity(10)
-    var outer = storage.query[Filter().include[Int]()]().__iter__()
-    for _ in storage.query[Filter().include[Int]()]():
+    var outer = storage.query[Filter().read_write[Int]()]().__iter__()
+    for _ in storage.query[Filter().read_write[Int]()]():
         break
     assert_true(storage.is_locked())
     assert_equal(len(outer), 1)
@@ -116,7 +116,7 @@ def test_locked_iterator_copy_acquires_independent_lock() raises:
     var storage = HostStorage[Int]()
     var first = storage.add_entity(10)
     var second = storage.add_entity(20)
-    var original = storage.query[Filter().include[Int]()]()
+    var original = storage.query[Filter().read_write[Int]()]()
     assert_equal(original.__next__().get_entity(), first)
 
     var copied = original.copy()
@@ -279,7 +279,7 @@ def test_queries_after_growth_empty_refill_and_storage_copy() raises:
     """
     var storage = HostStorage[Int, Float32, UInt8, Int16, UInt32, Float64]()
     var first = storage.add_entity(10)
-    assert_equal(len(storage.query[Filter().include[Int]()]()), 1)
+    assert_equal(len(storage.query[Filter().read_write[Int]()]()), 1)
     # Force growth through 32 new component masks without retaining pointers.
     for combination in range(32):
         var mask = BitMask(0)
@@ -288,18 +288,18 @@ def test_queries_after_growth_empty_refill_and_storage_copy() raises:
                 mask.set[True](bit + 1)
         _ = storage._get_archetype_index_by_mask(mask^)
     _ = storage.add_entity(20, Float32(1))
-    assert_equal(len(storage.query[Filter().include[Int]()]()), 2)
+    assert_equal(len(storage.query[Filter().read_write[Int]()]()), 2)
     storage.remove_entity(first)
-    assert_equal(len(storage.query[Filter().include[Int]()]()), 1)
+    assert_equal(len(storage.query[Filter().read_write[Int]()]()), 1)
     var copied = storage.copy()
     _ = storage.add_entity(30)
-    assert_equal(len(storage.query[Filter().include[Int]()]()), 2)
-    assert_equal(len(copied.query[Filter().include[Int]()]()), 1)
-    copied.remove_entities[Filter().include[Int]()]()
-    assert_false(copied.query[Filter().include[Int]()]())
+    assert_equal(len(storage.query[Filter().read_write[Int]()]()), 2)
+    assert_equal(len(copied.query[Filter().read_write[Int]()]()), 1)
+    copied.remove_entities[Filter().read_write[Int]()]()
+    assert_false(copied.query[Filter().read_write[Int]()]())
     _ = copied.add_entity(40)
-    assert_equal(len(copied.query[Filter().include[Int]()]()), 1)
-    assert_equal(len(storage.query[Filter().include[Int]()]()), 2)
+    assert_equal(len(copied.query[Filter().read_write[Int]()]()), 1)
+    assert_equal(len(storage.query[Filter().read_write[Int]()]()), 2)
 
 
 def test_copied_public_cursor_survives_source_early_exit() raises:
@@ -311,7 +311,7 @@ def test_copied_public_cursor_survives_source_early_exit() raises:
     var storage = HostStorage[Int, Float32]()
     var first = storage.add_entity(10)
     var second = storage.add_entity(20, Float32(1))
-    var original = storage.query[Filter().include[Int]()]()
+    var original = storage.query[Filter().read_write[Int]()]()
     assert_equal(original.__next__().get_entity(), first)
     var copied = original.copy()
     for _ in original^:
@@ -420,7 +420,7 @@ def test_batch_ranges_coalesce_multiple_physical_sources() raises:
     world.maintain_spatial()
     var control = world.storage.add_entity(9, Float32(7))
     var changed = world.storage.add[
-        Float32, filter=Filter().include[Int]().exclude[Float32]()
+        Float32, filter=Filter().read_write[Int]().exclude[Float32]()
     ](Float32(1))
     assert_equal(len(changed), 6)
     var copied = changed.copy()
@@ -438,7 +438,7 @@ def test_batch_ranges_coalesce_multiple_physical_sources() raises:
     assert_equal(world.storage.get[Float32](control), Float32(7))
     world.maintain_spatial()
     assert_equal(
-        len(world.storage.query[Filter().include[Int, Float32]()]()), 7
+        len(world.storage.query[Filter().read_write[Int, Float32]()]()), 7
     )
 
 

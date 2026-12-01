@@ -21,7 +21,7 @@ accessed and changed via the {{< api HostStorage.get get >}}
 method of {{< api World World.storage >}}.
 
 ```mojo {doctest="guide_change_entities" global=true hide=true}
-from larecs import World, Entity, Filter, Components, SystemContext
+from larecs import World, Entity, Components, ComponentTypes, SystemContext
 from std.testing import *
 
 @fieldwise_init
@@ -157,7 +157,7 @@ Each returns a locked selection containing only rows actually modified:
     var context = SystemContext(world)
     var created = context.add_entities(Position(0, 0), count=10)
     created.add[
-        Velocity, filter=Filter().include[Position].exclude[Velocity]()
+        Velocity, filter=Components.read_write[Position].exclude[Velocity]()
     ](Velocity(1.0, 0.5))
 ```
 
@@ -170,13 +170,13 @@ mismatches simply skip rows, but invalid component requests still raise.
     created.remove[Velocity]()
 ```
 
-Selection replacement uses a compile-time `Components` list for removed types;
+Selection replacement uses a compile-time `ComponentTypes` list for removed types;
 the replacement value types are inferred from the arguments. This direct form
 avoids an intermediate builder that would also need to own the lock.
 
 ```mojo {doctest="guide_change_entities" global=true}
     created.replace[
-        remove=Components[Position](),
+        remove=ComponentTypes[Position](),
     ](Velocity(2.0, 2.0))
     created^.release()
 ```

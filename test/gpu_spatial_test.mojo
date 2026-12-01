@@ -55,7 +55,7 @@ struct Policy(SpatialClassifier):
         return UInt64(entity.get[Position]().value)
 
 
-def update(context: KernelContext[Filter().include[Position, Payload]()]):
+def update(context: KernelContext[Filter().read_write[Position, Payload]()]):
     """Reverses positions and updates the associated payload.
 
     Args:
@@ -86,7 +86,7 @@ def _check_execution[on_device: Bool, selected: Bool = False]() raises:
     assert_equal(world.storage._archetypes[index].get_entity(0), b)
     var context = SystemContext(world)
     comptime if selected:
-        var selection = context._select[Filter().include[Payload]()]()
+        var selection = context._select[Filter().read_write[Payload]()]()
         selection.run[
             update,
             backend=(
@@ -111,7 +111,7 @@ def _check_execution[on_device: Bool, selected: Bool = False]() raises:
     context.world[].maintain_spatial()
     assert_equal(context.world[].storage._archetypes[index].get_entity(0), a)
     comptime if selected:
-        var selection = context._select[Filter().include[Payload]()]()
+        var selection = context._select[Filter().read_write[Payload]()]()
         selection.run[
             update,
             backend=(
@@ -188,9 +188,9 @@ def _check_partition_execution[on_device: Bool, selected: Bool]() raises:
     var context = SystemContext(world)
     for frame in range(2):
         comptime if selected:
-            var selection = context.select_cluster[Filter().include[Payload]()](
-                UInt64(1 if frame == 0 else 9)
-            )
+            var selection = context.select_cluster[
+                Filter().read_write[Payload]()
+            ](UInt64(1 if frame == 0 else 9))
             assert_equal(len(selection), 300)
             selection.run[
                 update,

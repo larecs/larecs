@@ -36,7 +36,7 @@ comptime SELECTION_SIZE = 64
 """Number of rows in the small selected batch."""
 
 
-def increment(context: KernelContext[Filter().include[Value]()]):
+def increment(context: KernelContext[Filter().read_write[Value]()]):
     """Increments every execution row.
 
     Args:
@@ -124,7 +124,7 @@ def _bench_many_archetypes[closure: Bool](mut bencher: Bencher):
         var calls = 0
 
         def lexical_kernel(
-            rows: KernelContext[Filter().include[Value]()],
+            rows: KernelContext[Filter().read_write[Value]()],
         ) {mut calls}:
             """Runs identical row work and retains one lexical invocation count.
 

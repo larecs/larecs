@@ -152,7 +152,7 @@ struct LaterScatterAdapter(ResourceAdapter):
         ScatterAdapter.finalize[access](source.grid)
 
 
-comptime pair_spec = Resources().write[Scatter, LaterScatter]()
+comptime pair_spec = Resources.write[Scatter, LaterScatter]()
 
 
 def write_pair(rows: KernelContext[Filter().read[Int32](), pair_spec]):
@@ -241,7 +241,7 @@ def seed_pair(mut world: World[Int32]) raises:
 
 def preserve_pair(
     rows: KernelContext[
-        Filter().read[Int32](), Resources().read_write[Scatter, LaterScatter]()
+        Filter().read[Int32](), Resources.read_write[Scatter, LaterScatter]()
     ]
 ):
     """Preserves seeded outputs in empty-query finalization tests.

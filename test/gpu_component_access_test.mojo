@@ -7,13 +7,13 @@
 
 # Covers `Filter.read`/`Filter.write`, the per-component access modes that
 # let `SystemContext.run`'s device path skip an upload or download direction
-# it doesn't need (see `Filter.include`'s docstring and `SystemContext.run`
+# it doesn't need (see `Filter.read_write`'s docstring and `SystemContext.run`
 # in src/larecs/system.mojo). `EntityAccessor.get`/`set` reject the wrong
 # direction at compile time, so the behavior worth testing at runtime is
 # what `run` transfers: a write-only component must still end up correct on
 # the host despite skipping its upload, a read-only component must still
 # reflect the host's latest value despite skipping its download, and
-# `include` -- unchanged by any of this -- must keep doing both.
+# `read_write` -- unchanged by any of this -- must keep doing both.
 
 from std.sys import has_accelerator
 from std.testing import *
@@ -46,8 +46,8 @@ def double_value(
         entity.set[Doubled](Doubled(entity.get[Value]().v * 2))
 
 
-def bump_both(context: KernelContext[Filter().include[Value, Doubled]()]):
-    """Reads and writes both components, exercising the `include` default."""
+def bump_both(context: KernelContext[Filter().read_write[Value, Doubled]()]):
+    """Reads and writes both components, exercising `read_write`."""
     for entity in context:
         entity.get[Value]().v += 1
         entity.get[Doubled]().v += entity.get[Value]().v
@@ -121,9 +121,9 @@ def test_gpu_read_only_component_uploads_latest_host_state() raises:
 
 
 def test_gpu_include_still_reads_and_writes_both_directions() raises:
-    """`Filter.include` keeps transferring both directions for every component.
+    """`Filter.read_write` keeps transferring both directions for every component.
 
-    Guards the compatibility claim in `Filter.include`'s docstring: every
+    Guards the compatibility claim in `Filter.read_write`'s docstring: every
     call site written before `read`/`write` existed must keep uploading and
     downloading every included component exactly as before, regardless of
     what `read`/`write` now let a filter opt out of.
