@@ -25,7 +25,7 @@ def benchmark_add_remove_5_comp_batch_1_000_000(
                 FlexibleComponent[4],
                 FlexibleComponent[5],
                 filter=Filter()
-                .include[Position]
+                .read_write[Position]
                 .exclude[
                     FlexibleComponent[1],
                     FlexibleComponent[2],
@@ -46,7 +46,7 @@ def benchmark_add_remove_5_comp_batch_1_000_000(
                 FlexibleComponent[3],
                 FlexibleComponent[4],
                 FlexibleComponent[5],
-                filter=Filter().include[
+                filter=Filter().read_write[
                     Position,
                     FlexibleComponent[1],
                     FlexibleComponent[2],
@@ -80,7 +80,7 @@ def benchmark_add_remove_5_comp_1_000_batch_1_000(
                     FlexibleComponent[4],
                     FlexibleComponent[5],
                     filter=Filter()
-                    .include[Position]
+                    .read_write[Position]
                     .exclude[
                         FlexibleComponent[1],
                         FlexibleComponent[2],
@@ -101,7 +101,7 @@ def benchmark_add_remove_5_comp_1_000_batch_1_000(
                     FlexibleComponent[3],
                     FlexibleComponent[4],
                     FlexibleComponent[5],
-                    filter=Filter().include[
+                    filter=Filter().read_write[
                         Position,
                         FlexibleComponent[1],
                         FlexibleComponent[2],

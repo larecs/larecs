@@ -236,7 +236,7 @@ struct EntityAccessor[filter: Filter](Copyable):
         """Loads an included component value for this entity.
 
         Returns a mutable reference when the kernel's filter marked ``T``
-        writable (via `Filter.include` or `Filter.write`), and an
+        writable (via `Filter.read_write` or `Filter.write`), and an
         immutable reference when the filter marked ``T`` read-only (via
         `Filter.read`). This is enforced by the compiler, not just
         documented: the returned reference's own type differs between the
@@ -251,7 +251,7 @@ struct EntityAccessor[filter: Filter](Copyable):
 
         Constraints:
             ``T`` must be included by the kernel's filter and marked
-            readable (via `Filter.read` or `Filter.include`). A
+            readable (via `Filter.read` or `Filter.read_write`). A
             write-only component's previous value is never uploaded to
             the kernel, so reading it would read uninitialized or stale
             device memory; use `set` to write it instead.
@@ -264,7 +264,7 @@ struct EntityAccessor[filter: Filter](Copyable):
             "Component type is declared write-only by the kernel filter"
             " (via Filter.write) -- its previous value is never uploaded"
             " to the kernel. Use set[T]() to write it, or Filter.read /"
-            " Filter.include to make it readable."
+            " Filter.read_write to make it readable."
         )
         return self._component_table_base[comp_idx].unsafe_bitcast[T]()[
             unsafe_offset=self.idx
@@ -281,7 +281,7 @@ struct EntityAccessor[filter: Filter](Copyable):
 
         Constraints:
             ``T`` must be included by the kernel's filter and marked
-            writable (via `Filter.write` or `Filter.include`).
+            writable (via `Filter.write` or `Filter.read_write`).
         """
         comptime comp_idx = Self.filter.includes[T]()
         comptime assert (
@@ -290,7 +290,7 @@ struct EntityAccessor[filter: Filter](Copyable):
         comptime assert Self.filter.writes[T], (
             "Component type is declared read-only by the kernel filter"
             " (via Filter.read) -- it cannot be written. Use Filter.write"
-            " or Filter.include to make it writable."
+            " or Filter.read_write to make it writable."
         )
         self._component_table_base[comp_idx].unsafe_bitcast[T]()[
             unsafe_offset=self.idx

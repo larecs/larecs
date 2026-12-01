@@ -17,13 +17,12 @@ The {{< api HostStorage.query query >}} method of
 {{< api HostStorage >}} allows to iterate over all
 entities with or without a specific
 set of components. It takes a compile-time {{< api Filter >}}
-specifying the components that each entity we look for must have
-(and, optionally, must not have). For example, if we want to
-iterate over all entities with a `Position` and a `Velocity` component,
-we can do this as follows:
+that specifies which components entities must have or lack. Start with
+`Components` and call `()` after the final selector. The following
+examples query entities with a `Position` component.
 
 ```mojo {doctest="guide_queries_iteration" global=true hide=true}
-from larecs import World, Filter, SystemContext, KernelContext
+from larecs import World, Components, SystemContext, KernelContext
 
 @fieldwise_init
 struct Position(Copyable, Movable):
@@ -35,7 +34,7 @@ struct Velocity(Copyable, Movable):
     var dx: Float64
     var dy: Float64
 
-comptime move_filter = Filter().include[Position].read[Velocity]()
+comptime move_filter = Components.read_write[Position].read[Velocity]()
 
 def move_entities(context: KernelContext[move_filter]):
     for entity in context:
@@ -58,7 +57,7 @@ def main() raises:
     _ = world.storage.add_entity(Position(1, 0), Velocity(1, 0))
 
     # Query all entities that have a position.
-    var query = world.storage.query[Filter().include[Position]()]()
+    var query = world.storage.query[Components.read_write[Position]()]()
 
     # Of the entities we have just added,
     # two have a position component
@@ -89,7 +88,7 @@ using {{< api Filter.exclude exclude >}}:
 
 ```mojo {doctest="guide_queries_iteration" global=true}
     var excluding_query = world.storage.query[
-        Filter().include[Position].exclude[Velocity]()
+        Components.read_write[Position].exclude[Velocity]()
     ]()
     print(len(excluding_query)) # "1"
 ```
@@ -103,7 +102,7 @@ we can do this as follows:
 
 ```mojo {doctest="guide_queries_iteration" global=true}
     var exclusive_query = world.storage.query[
-        Filter().include[Position].exclusive()
+        Components.read_write[Position].exclusive()
     ]()
     print(len(exclusive_query)) # "1"
 ```
@@ -139,7 +138,7 @@ you only conditionally access after checking
 checks at runtime and raises if the component is missing.
 
 ```mojo {doctest="guide_queries_iteration" global=true}
-    for entity in world.storage.query[Filter().include[Position]()]():
+    for entity in world.storage.query[Components.read_write[Position]()]():
         ref pos = entity.get[Position]()
         print(
             "Entity at position: ("

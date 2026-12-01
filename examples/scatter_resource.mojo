@@ -286,7 +286,7 @@ struct GridAdapter(ResourceAdapter):
 
 def fill_grid(
     context: KernelContext[
-        Filter().read[Cell, Int32](), Resources().write[Grid]()
+        Filter().read[Cell, Int32](), Resources.write[Grid]()
     ]
 ):
     """Inserts every entity into fresh grid output.

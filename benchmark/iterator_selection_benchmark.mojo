@@ -49,7 +49,7 @@ struct Tag[ID: Int](TrivialRegisterPassable):
 comptime ManyWorld = World[
     Value, Tag[0], Tag[1], Tag[2], Tag[3], Tag[4], Tag[5]
 ]
-comptime FILTER = Filter().include[Value]()
+comptime FILTER = Filter().read_write[Value]()
 
 
 def increment(context: KernelContext[FILTER]):

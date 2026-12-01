@@ -22,7 +22,7 @@ struct Tag[ID: Int](Copyable):
     var value: Int
 
 
-comptime FILTER = Filter().include[Value]()
+comptime FILTER = Filter().read_write[Value]()
 
 
 def increment(context: KernelContext[FILTER]):

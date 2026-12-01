@@ -17,7 +17,7 @@ from larecs.capture import CaptureAccessor, _bind_captures
 from larecs.sync import AtomicValue
 from larecs.lock import LockGuard
 
-comptime access = Filter().include[Int32]()
+comptime access = Filter().read_write[Int32]()
 
 
 def update_rows(rows: KernelContext[access]):
@@ -50,8 +50,8 @@ def run_probe[workers: Int, chunk_rows: Int = 0](rows: Int = 256) raises:
         _ = world.storage.add_entity(Int32(i), UInt8(0))
         _ = world.storage.add_entity(Int32(i), Float32(0), UInt8(0))
     var structural_lock = LockGuard(Pointer(to=world.storage._locks))
-    var binding = _bind_host_resources[Resources[]()](world.resources)
-    var resources = ResourceAccessor[Resources[]()](binding.pointers.copy())
+    var binding = _bind_host_resources[Resources()](world.resources)
+    var resources = ResourceAccessor[Resources()](binding.pointers.copy())
     var captures = _bind_captures[Captures[]()]()
     var contexts = List[KernelContext[access]]()
     for ref store in world.storage._archetypes:
@@ -63,7 +63,7 @@ def run_probe[workers: Int, chunk_rows: Int = 0](rows: Int = 256) raises:
             while first < len(store):
                 var count = min(size, len(store) - first)
                 contexts.append(
-                    _host_kernel_context[access, Resources[](), Captures[]()](
+                    _host_kernel_context[access, Resources(), Captures[]()](
                         store, first, count, resources, captures
                     )
                 )

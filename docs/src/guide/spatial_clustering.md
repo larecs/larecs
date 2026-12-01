@@ -14,7 +14,7 @@ Configuration belongs to the classifier value; the world owns it and copies it
 when the world is copied. Registration does not classify or move any rows.
 
 ```mojo {doctest="spatial" global=true}
-from larecs import World, Filter, SpatialClassifier, grid_cell, morton_key_3d
+from larecs import World, Components, SpatialClassifier, grid_cell, morton_key_3d
 from larecs.entity import EntityAccessor
 from std.testing import assert_equal
 
@@ -25,7 +25,7 @@ struct Position(Copyable, Movable):
     var y: Float64
 
 
-comptime spatial_filter = Filter().read[Position]()
+comptime spatial_filter = Components.read[Position]()
 
 
 @fieldwise_init
@@ -69,7 +69,7 @@ def main() raises:
     assert_equal(world.storage.get[Position](b).x, -1)
 ```
 
-`Filter.read` permits immutable access. Writable `include`/`write` declarations
+`Filter.read` permits immutable access. Writable `read_write`/`write` declarations
 are rejected at registration, as is an accessor type that does not match the
 registration filter. Inclusion, exclusion, and exclusive matching use the same
 rules as ordinary queries. Nonmatching archetypes are never classified or moved.
@@ -139,14 +139,14 @@ Choose partitions at registration when your workload benefits from moving rows
 between persistent clusters rather than reordering entire archetypes:
 
 ```mojo {doctest="partitions" global=true}
-from larecs import World, Filter, SpatialClassifier, SystemContext
+from larecs import World, Components, SpatialClassifier, SystemContext
 from larecs.entity import EntityAccessor
 from std.testing import assert_equal
 
 
 @fieldwise_init
 struct Cells(SpatialClassifier):
-    comptime Accessor = EntityAccessor[Filter().read[Int]()]
+    comptime Accessor = EntityAccessor[Components.read[Int]()]
 
     def classify(self, entity: Self.Accessor) raises -> UInt64:
         """Use the nonnegative integer input as the exact cluster key.
@@ -172,12 +172,12 @@ def main() raises:
     var world = World[Int]()
     _ = world.storage.add_entity(7)
     _ = world.storage.add_entity(9)
-    world.register_spatial_classifier[Filter().read[Int]()](
+    world.register_spatial_classifier[Components.read[Int]()](
         Cells(), partitioned=True
     )
     world.maintain_spatial()
     var context = SystemContext(world)
-    var selected = context.select_cluster[Filter().read[Int]()](UInt64(7))
+    var selected = context.select_cluster[Components.read[Int]()](UInt64(7))
     assert_equal(len(selected), 1)
     selected^.release()
 ```

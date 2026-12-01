@@ -134,8 +134,8 @@ struct SamplesAdapter(ResourceAdapter):
         raise Error("host-only test adapter")
 
 
-comptime access = Filter().include[Observation]().exclude[Float32]()
-comptime reads = Resources().read[Step, Samples]()
+comptime access = Filter().read_write[Observation]().exclude[Float32]()
+comptime reads = Resources.read[Step, Samples]()
 
 
 def observe(rows: KernelContext[access, reads]):
@@ -327,7 +327,7 @@ def test_preparation_failure_and_empty_validation() raises:
     assert_equal(world.storage.get[Observation](entity).value, 12)
 
 
-def empty_kernel(rows: KernelContext[Filter().include[Int32]()]):
+def empty_kernel(rows: KernelContext[Filter().read_write[Int32]()]):
     """Fails if an empty match incorrectly invokes a kernel.
 
     Args:
@@ -404,7 +404,7 @@ struct Policy(SpatialClassifier):
         return UInt64(row.get[Int32]() % 3)
 
 
-def increment(rows: KernelContext[Filter().include[Int32]()]):
+def increment(rows: KernelContext[Filter().read_write[Int32]()]):
     """Updates classifier input to exercise caller-side spatial invalidation.
 
     Args:
@@ -543,7 +543,7 @@ struct Interval(Copyable, Movable):
 
 def overlap_kernel(
     rows: KernelContext[
-        Filter().include[Interval](), Resources().read[ConcurrencyWindow]()
+        Filter().read_write[Interval](), Resources.read[ConcurrencyWindow]()
     ]
 ):
     """Records overlapping execution without mutable shared bindings or a barrier.
@@ -619,7 +619,7 @@ struct DirectionRow(Copyable, Movable):
     var directions: Directions
 
 
-def fill_directions(rows: KernelContext[Filter().include[DirectionRow]()]):
+def fill_directions(rows: KernelContext[Filter().read_write[DirectionRow]()]):
     """Writes every array element from the row's own height.
 
     Args:

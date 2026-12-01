@@ -5,7 +5,7 @@
 from std.testing import *
 
 from larecs.host_storage import HostStorage
-from larecs import World, SystemContext, Components
+from larecs import World, SystemContext, ComponentTypes
 from larecs.entity import Entity
 from larecs.filter import Filter
 from larecs.error import ComponentError
@@ -38,7 +38,7 @@ def test_host_storage_add_overlap_preserves_rows() raises:
         assert_equal(len(storage._archetypes), archetype_count)
         assert_equal(len(storage._entity_pool), 2)
         assert_equal(len(storage.query[Filter()]()), 2)
-        assert_equal(len(storage.query[Filter().include[Float64]()]()), 0)
+        assert_equal(len(storage.query[Filter().read_write[Float64]()]()), 0)
         assert_equal(storage.get[Int](entity), 7)
         assert_equal(storage.get[Int](neighbor), 11)
         assert_equal(
@@ -157,7 +157,7 @@ def test_host_storage_single_batch_migration_roundtrip() raises:
         comptime if batch:
             var count = 0
             for entity in storage.replace[String, Float64]().by[
-                filter=Filter().include[Int, String, Float64]()
+                filter=Filter().read_write[Int, String, Float64]()
             ](String("replacement"), True):
                 assert_equal(storage.get[Int](entity), count)
                 count += 1
@@ -176,10 +176,10 @@ def test_host_storage_single_batch_migration_roundtrip() raises:
         storage.remove_entity(destination)
         comptime if batch:
             _ = storage.replace[String]().by[
-                filter=Filter().include[Int, String, Bool]()
+                filter=Filter().read_write[Int, String, Bool]()
             ](String("in place"))
             _ = storage.replace[Bool]().by[
-                filter=Filter().include[Int, String, Bool]()
+                filter=Filter().read_write[Int, String, Bool]()
             ](Float64(7))
         else:
             for entity in entities:
@@ -208,13 +208,13 @@ def test_selection_replacement_uses_migration_lifecycle() raises:
     var context = SystemContext(world)
     var selection = context.add_entities(old.component(), count=2)
     var baseline = old.del_counter()
-    selection.replace[remove=Components[TrackedComponent]()](
+    selection.replace[remove=ComponentTypes[TrackedComponent]()](
         replacement.component(), Int(7)
     )
     assert_equal(old.del_counter() - baseline, 2)
     assert_equal(len(selection), 2)
     selection^.release()
-    for row in world.storage.query[Filter().include[Int]()]():
+    for row in world.storage.query[Filter().read_write[Int]()]():
         assert_equal(row.get[Int](), 7)
     _ = context^
     _ = world^

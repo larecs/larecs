@@ -15,7 +15,7 @@ from larecs import (
     ThreadedExecutionConfig,
 )
 
-comptime access = Filter().include[UInt32]()
+comptime access = Filter().read_write[UInt32]()
 comptime BenchWorld = World[UInt32, Float32, UInt8]
 
 

@@ -70,64 +70,64 @@ CASES = {
     ),
     "move_borrowed_storage": (
         "def main() raises:\n    var resources = ResourceStorage()\n    resources.add(Plain(1))\n"
-        "    var binding = _ResourceInvocation[Resources().read[Plain](), origin_of(resources)](resources)\n"
+        "    var binding = _ResourceInvocation[Resources.read[Plain](), origin_of(resources)](resources)\n"
         "    var moved = resources^\n    binding.release()\n",
         "use of uninitialized value 'resources'",
     ),
     "immutable_plain": (
-        "def bad(context: KernelContext[Filter().include[Int32](), Resources().read[Plain]()]):\n"
+        "def bad(context: KernelContext[Filter().read_write[Int32](), Resources.read[Plain]()]):\n"
         "    context.resources.get[Plain]().value = 9\n\ndef main():\n    pass\n",
         "expression must be mutable",
     ),
     "immutable_view": (
-        "def bad(context: KernelContext[Filter().include[Int32](), Resources().read[Samples]()]):\n"
+        "def bad(context: KernelContext[Filter().read_write[Int32](), Resources.read[Samples]()]):\n"
         "    context.resources.get[Samples]()._pointer[] = 9\n\ndef main():\n    pass\n",
         "expression must be mutable",
     ),
     "write_only_get": (
-        "def bad(context: KernelContext[Filter().include[Int32](), Resources().write[Plain]()]):\n"
+        "def bad(context: KernelContext[Filter().read_write[Int32](), Resources.write[Plain]()]):\n"
         "    _ = context.resources.get[Plain]()\n\ndef main() raises:\n"
         "    var world = World[Int32]()\n    var context = SystemContext(world)\n    context.run[bad]()\n",
         "Write-only resources provide set, not get",
     ),
     "read_only_set": (
-        "def bad(context: KernelContext[Filter().include[Int32](), Resources().read[Plain]()]):\n"
+        "def bad(context: KernelContext[Filter().read_write[Int32](), Resources.read[Plain]()]):\n"
         "    context.resources.set[Plain](Plain(9))\n\ndef main() raises:\n"
         "    var world = World[Int32]()\n    var context = SystemContext(world)\n    context.run[bad]()\n",
         "Read resources cannot be set",
     ),
     "adapted_legacy": (
-        "def main():\n    _validate_resource_spec[Resources[Samples](), False]()\n",
+        "def main():\n    _validate_resource_spec[Resources.read_write[Samples](), False]()\n",
         "DevicePassableResource mutable access requires Adapter.supports_mutation",
     ),
     "adapted_write": (
-        "def main():\n    _validate_resource_spec[Resources().write[Samples](), False]()\n",
+        "def main():\n    _validate_resource_spec[Resources.write[Samples](), False]()\n",
         "DevicePassableResource mutable access requires Adapter.supports_mutation",
     ),
     "adapted_read_write_kernel": (
-        "def bad(context: KernelContext[Filter().include[Int32](), Resources().read_write[Samples]()]):\n"
+        "def bad(context: KernelContext[Filter().read_write[Int32](), Resources.read_write[Samples]()]):\n"
         "    _ = context.resources.get[Samples]()\n\ndef main() raises:\n"
         "    var world = World[Int32]()\n    var context = SystemContext(world)\n    context.run[bad]()\n",
         "DevicePassableResource mutable access requires Adapter.supports_mutation",
     ),
     "sequential_adapter_device": (
-        "def main():\n    _validate_resource_spec[Resources().read_write[Counter](), True]()\n",
+        "def main():\n    _validate_resource_spec[Resources.read_write[Counter](), True]()\n",
         "Device or threaded mutable adapted access requires Adapter.supports_concurrent_mutation",
     ),
     "sequential_adapter_device_run": (
-        "def bad(context: KernelContext[Filter().include[Int32](), Resources().write[Counter]()]):\n"
+        "def bad(context: KernelContext[Filter().read_write[Int32](), Resources.write[Counter]()]):\n"
         "    pass\n\ndef main() raises:\n"
         "    var world = World[Int32]()\n    var context = SystemContext(world)\n    context.run[bad, backend=ExecutionBackend.DEVICE]()\n",
         "Device or threaded mutable adapted access requires Adapter.supports_concurrent_mutation",
     ),
     "adapted_set": (
-        "def bad(context: KernelContext[Filter().include[Int32](), Resources().read_write[Counter]()]):\n"
+        "def bad(context: KernelContext[Filter().read_write[Int32](), Resources.read_write[Counter]()]):\n"
         "    context.resources.set[Counter](Counter(1))\n\ndef main() raises:\n"
         "    var world = World[Int32]()\n    var context = SystemContext(world)\n    context.run[bad]()\n",
         "DevicePassableResource kernels write through views, not set",
     ),
     "immutable_mutable_descriptor": (
-        "def bad(context: KernelContext[Filter().include[Int32](), Resources().write[Counter]()]):\n"
+        "def bad(context: KernelContext[Filter().read_write[Int32](), Resources.write[Counter]()]):\n"
         "    context.resources.get[Counter]().value = Pointer[Int32, MutUntrackedOrigin](unsafe_from_address=8)\n\ndef main():\n    pass\n",
         "expression must be mutable",
     ),
@@ -136,19 +136,19 @@ CASES = {
         "supports_concurrent_mutation requires supports_mutation",
     ),
     "duplicate_source": (
-        "def main():\n    _validate_resource_spec[Resources().read[Plain]().read_write[Plain](), False]()\n",
+        "def main():\n    _validate_resource_spec[Resources.read[Plain].read_write[Plain](), False]()\n",
         "Duplicate resource source declaration",
     ),
     "device_write": (
-        "def main():\n    _validate_resource_spec[Resources().write[Plain](), True]()\n",
+        "def main():\n    _validate_resource_spec[Resources.write[Plain](), True]()\n",
         "Device write-only resources are unsupported",
     ),
     "device_owner": (
-        "def main():\n    _validate_resource_spec[Resources().read[Owner](), True]()\n",
+        "def main():\n    _validate_resource_spec[Resources.read[Owner](), True]()\n",
         "Device resources require pointer-free trivial plain values or DevicePassableResource",
     ),
     "view_type_lookup": (
-        "def bad(context: KernelContext[Filter().include[Int32](), Resources().read[Samples]()]):\n"
+        "def bad(context: KernelContext[Filter().read_write[Int32](), Resources.read[Samples]()]):\n"
         "    _ = context.resources.get[Samples.KernelView]()\n\ndef main() raises:\n"
         "    var world = World[Int32]()\n    var context = SystemContext(world)\n    context.run[bad]()\n",
         "T must be part of the kernel's required_resources",
@@ -184,7 +184,7 @@ def main():
                 PRELUDE + "\nfrom larecs.resource import _ResourceInvocation\n"
                 "def main() raises:\n    var resources = ResourceStorage()\n    resources.add(Plain(1))\n"
                 "    var escaped = Pointer[ResourceStorage, MutUntrackedOrigin](unsafe_from_address=Int(Pointer(to=resources)))\n"
-                "    var binding = _ResourceInvocation[Resources().read[Plain](), origin_of(resources)](resources)\n"
+                "    var binding = _ResourceInvocation[Resources.read[Plain](), origin_of(resources)](resources)\n"
                 "    " + action + "\n    binding.release()\n"
             )
             binary = temporary / f"live_{name}"

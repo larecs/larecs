@@ -38,11 +38,13 @@ comptime slots = Captures[ReadCapture[Int32], MutCapture[Int32]]()
 """Increment and running total shared across all execution ranges."""
 
 
-comptime cpu_filter = Filter().include[Int32]()
+comptime cpu_filter = Filter().read_write[Int32]()
 """Component access shared by the ordinary and selected range checks."""
 
 
-def update_rows(rows: KernelContext[cpu_filter, Resources[History](), slots]):
+def update_rows(
+    rows: KernelContext[cpu_filter, Resources.read_write[History](), slots]
+):
     """Updates a range and records its values through shared host bindings.
 
     Args:
@@ -82,7 +84,7 @@ def _check_ranges[selected: Bool, closure: Bool]() raises:
     var lexical_calls = 0
 
     def update_closure(
-        rows: KernelContext[cpu_filter, Resources[History](), slots]
+        rows: KernelContext[cpu_filter, Resources.read_write[History](), slots]
     ) {mut lexical_calls}:
         """Checks lexical captures alongside explicit captures and resources.
 
@@ -183,7 +185,7 @@ def _check_empty[closure: Bool, selected: Bool]() raises:
 
     def empty_kernel(
         rows: KernelContext[
-            Filter().include[Int32](), Resources[History](), slots
+            Filter().read_write[Int32](), Resources.read_write[History](), slots
         ]
     ) {mut calls}:
         """Records unexpected invocation on an empty match.
@@ -256,7 +258,7 @@ def test_empty_cpu_matches_validate_resources() raises:
 
 def excluded_rows(
     rows: KernelContext[
-        Filter().include[Int32]().exclude[Float32](), captures=slots
+        Filter().read_write[Int32]().exclude[Float32](), captures=slots
     ]
 ):
     """Updates only rows that do not carry the excluded component.
@@ -288,7 +290,7 @@ def _check_filtered[selected: Bool]() raises:
 
     def exclusive_rows(
         rows: KernelContext[
-            Filter().include[Int32]().exclusive(), captures=slots
+            Filter().read_write[Int32]().exclusive(), captures=slots
         ]
     ) {mut visits}:
         """Updates exactly the Int32-only archetype.
@@ -343,7 +345,9 @@ struct GrowthState(ResourceType):
 
 
 def grow_archetypes(
-    rows: KernelContext[Filter().include[Int32](), Resources[GrowthState]()]
+    rows: KernelContext[
+        Filter().read_write[Int32](), Resources.read_write[GrowthState]()
+    ]
 ):
     """Exercises storage growth without retaining an archetype-list reference.
 
@@ -393,7 +397,9 @@ def _check_archetype_growth[closure: Bool]() raises:
     var lexical_calls = 0
 
     def grow_closure(
-        rows: KernelContext[Filter().include[Int32](), Resources[GrowthState]()]
+        rows: KernelContext[
+            Filter().read_write[Int32](), Resources.read_write[GrowthState]()
+        ]
     ) {mut lexical_calls}:
         """Exercises the same internal growth callback through a closure.
 
