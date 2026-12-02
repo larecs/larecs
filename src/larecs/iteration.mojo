@@ -197,7 +197,9 @@ struct _ArchetypeIterator[
             return self._has_next()
 
 
-struct EntityAccessorIterator[filter: Filter](Iterator, Movable):
+struct EntityAccessorIterator[filter: Filter, origin: MutOrigin](
+    Iterator, Movable
+):
     """Iterates filtered component rows with host or device-appropriate strides.
 
     The iterator does not enumerate entity IDs or archetypes. It walks the
@@ -224,12 +226,13 @@ struct EntityAccessorIterator[filter: Filter](Iterator, Movable):
 
     Parameters:
         filter: The comptime [..filter.Filter] describing the accessed components.
+        origin: The origin of the kernel context the yielded accessors borrow.
     """
 
-    comptime Element = EntityAccessor[Self.filter]
+    comptime Element = EntityAccessor[Self.filter, Self.origin]
     """The type yielded by the iterator."""
 
-    var _entity: EntityAccessor[Self.filter]
+    var _entity: Self.Element
     var _length: Int32
     var _stride: Int32
     var _done: Bool
@@ -247,7 +250,7 @@ struct EntityAccessorIterator[filter: Filter](Iterator, Movable):
             start = Int32(global_idx.x)
             stride = context.thread_count
 
-        self._entity = EntityAccessor[Self.filter](
+        self._entity = Self.Element(
             idx=Int(start),
             _component_table_base=context._columns.copy(),
         )
