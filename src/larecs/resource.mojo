@@ -1,6 +1,6 @@
 """Resource types and host-side resource storage.
 
-Provides `Resources`, a compile-time list of resource types, and
+Provides the `Resources` builder for compile-time access declarations and
 `ResourceStorage`, which holds one instance of each resource by type.
 """
 
@@ -70,7 +70,7 @@ struct _ResourceTypes[*Types: ResourceType]:
 
 
 @fieldwise_init
-struct Resources[
+struct ResourceSpec[
     *ResourceTypes: ResourceType,
     _readonly: _ResourceTypes = _ResourceTypes[](),
     _writeonly: _ResourceTypes = _ResourceTypes[](),
@@ -94,73 +94,55 @@ struct Resources[
         T: The source type.
     """
 
-    def read[
-        *Ts: ResourceType
-    ](self) -> Resources[
+    comptime read[*Ts: ResourceType] = ResourceSpec[
         *TypeList._concat[Self.ResourceTypes.values, Ts.values](),
         _readonly=_ResourceTypes[
             *TypeList._concat[Self._readonly.Types.values, Ts.values]()
         ](),
         _writeonly=Self._writeonly,
-    ]:
-        """Appends read-only sources.
+    ]
+    """Appends read-only sources.
 
-        Parameters:
-            Ts: Types exposed as immutable sources or portable views.
+    Parameters:
+        Ts: Types exposed as immutable sources or portable views.
+    """
 
-        Returns:
-            Extended access declarations.
-        """
-        return {}
-
-    def write[
-        *Ts: ResourceType
-    ](self) -> Resources[
+    comptime write[*Ts: ResourceType] = ResourceSpec[
         *TypeList._concat[Self.ResourceTypes.values, Ts.values](),
         _readonly=Self._readonly,
         _writeonly=_ResourceTypes[
             *TypeList._concat[Self._writeonly.Types.values, Ts.values]()
         ](),
-    ]:
-        """Appends write-only sources.
+    ]
+    """Appends write-only sources.
 
-        Ordinary sources offer host `set` only; device write access is
-        unsupported for them. Adapted sources whose adapter supports mutation
-        expose `View[True]` over fresh, adapter-initialized output.
+    Ordinary sources offer host `set` only; device write access is
+    unsupported for them. Adapted sources whose adapter supports mutation
+    expose `View[True]` over fresh, adapter-initialized output.
 
-        Parameters:
-            Ts: Ordinary types available through set, or mutable adapted sources.
+    Parameters:
+        Ts: Ordinary types available through set, or mutable adapted sources.
+    """
 
-        Returns:
-            Extended access declarations.
-        """
-        return {}
-
-    def read_write[
-        *Ts: ResourceType
-    ](self) -> Resources[
+    comptime read_write[*Ts: ResourceType] = ResourceSpec[
         *TypeList._concat[Self.ResourceTypes.values, Ts.values](),
         _readonly=Self._readonly,
         _writeonly=Self._writeonly,
-    ]:
-        """Appends mutable sources preserving existing contents.
+    ]
+    """Appends mutable sources preserving existing contents.
 
-        Parameters:
-            Ts: Ordinary types exposed as mutable source references, or adapted
-                sources exposing `View[True]` over their current contents.
-
-        Returns:
-            Extended access declarations.
-        """
-        return {}
+    Parameters:
+        Ts: Ordinary types exposed as mutable source references, or adapted
+            sources exposing `View[True]` over their current contents.
+    """
 
     def __len__(self) -> Int:
-        """Returns the number of component types included by the filter.
+        """Returns the number of declared resource types.
 
         Returns:
             The number of resource types.
         """
-        with Zone(function_name="Resources.__len__()"):
+        with Zone(function_name="ResourceSpec.__len__()"):
             return len(self.ResourceTypes)
 
     @staticmethod
@@ -173,7 +155,7 @@ struct Resources[
         Returns:
             The index of ``T`` if present; otherwise -1.
         """
-        with Zone(function_name="Resources.index_of[T: ResourceType]()"):
+        with Zone(function_name="ResourceSpec.index_of[T: ResourceType]()"):
             return _TypeChecks[*Self.ResourceTypes].index_of[T]()
 
     @staticmethod
@@ -187,6 +169,10 @@ struct Resources[
             True if ``T`` is present, False otherwise.
         """
         return Self.index_of[T]() != -1
+
+
+comptime Resources = ResourceSpec[]
+"""Builds a resource spec. Chain access declarations and call ``()`` on the final type."""
 
 
 @fieldwise_init
@@ -757,7 +743,7 @@ def _validate_adapter_type[T: DevicePassableResource]():
 
 
 def _validate_resource_spec[
-    spec: Resources, device: Bool, concurrent: Bool = False
+    spec: ResourceSpec, device: Bool, concurrent: Bool = False
 ]():
     """Checks source identity and access before any execution backend.
 
@@ -802,7 +788,7 @@ def _validate_resource_spec[
             )
 
 
-struct _ResourceInvocation[spec: Resources, origin: MutOrigin](Movable):
+struct _ResourceInvocation[spec: ResourceSpec, origin: MutOrigin](Movable):
     """Retains source leases and host descriptors for one synchronous run.
 
     Lifecycle: the constructor validates every declaration and source before

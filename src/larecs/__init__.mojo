@@ -18,7 +18,7 @@ from larecs import (
     System,
     SystemContext,
     KernelContext,
-    Filter,
+    Components,
 )
 
 
@@ -41,7 +41,7 @@ struct Velocity(Copyable, Movable):
 
 
 # A kernel processes the components selected by its filter.
-comptime move_filter = Filter().include[Position].read[Velocity]()
+comptime move_filter = Components.read_write[Position].read[Velocity]()
 
 
 def move(context: KernelContext[move_filter]):
@@ -77,7 +77,7 @@ def main() raises:
         world.storage.replace[IsStatic]().by(Velocity(2, 2), entity=entity)
 
     # We can query entities with specific components, read-only
-    for entity in world.storage.query[Filter().include[Position, Velocity]()]():
+    for entity in world.storage.query[Components.read_write[Position, Velocity]()]():
         _ = entity.get[Position]()
         _ = entity.get[Velocity]()
 
@@ -119,11 +119,13 @@ Exports:
  - error.WorldError
  - filter.BitMaskFilter
  - filter.Filter
+ - filter.Components
  - host_storage.HostStorage
  - host_storage.Replacer
  - lock.LockGuard
  - lock.LockManager
  - pool.BitPool
+ - resource.ResourceSpec
  - resource.Resources
  - resource.ResourceStorage
  - resource.ResourceType
@@ -149,13 +151,13 @@ from .error import (
     EntityError,
     UnknownError,
 )
-from .component import ComponentType, Components
+from .component import ComponentType, ComponentTypes
 from .types import ComponentId
 from .archetype import MutArchetypeRowAccessor, ArchetypeRowAccessor
-from .resource import Resources, ResourceStorage, ResourceType
+from .resource import Resources, ResourceSpec, ResourceStorage, ResourceType
 from .entity import Entity
 from .lock import LockGuard, LockManager
-from .filter import Filter, BitMaskFilter
+from .filter import Components, Filter, BitMaskFilter
 from .system import System, SystemContext, KernelContext, EntitySelection
 from .entity import EntityRange
 from .scheduler import Scheduler

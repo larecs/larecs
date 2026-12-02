@@ -12,7 +12,7 @@ import tempfile
 
 IMPORTS = """from larecs.bitmask import _BitMask, _BitMaskIndexIter
 from larecs.sync import AtomicValue, AtomicView, SyncView
-from larecs.component import Components, ComponentManager
+from larecs.component import ComponentTypes, ComponentManager
 from larecs.resource import Resources
 from larecs.filter import Filter
 from larecs.world import World
@@ -44,8 +44,8 @@ ACCEPTED = [
     "ComponentManager[]",
     "ComponentManager[Int, Int]",
     "ComponentManager[" + ", ".join(["Int"] * 256) + "]",
-    "Components[Int, Int]",
-    "Resources[Int, Int]",
+    "ComponentTypes[Int, Int]",
+    "Resources.read_write[Int, Int]",
     "Filter[].read[Int].write[Int]",
     "World[String]",
     "DeviceComponentStorage[String]",

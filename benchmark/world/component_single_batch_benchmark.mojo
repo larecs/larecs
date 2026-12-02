@@ -9,13 +9,13 @@ def prevent_inlining_add_remove_batch() raises:
     _ = world.storage.add_entities(Position(1.0, 2.0), count=1)
     _ = world.storage.add[
         FlexibleComponent[1],
-        filter=Filter().include[Position].exclude[FlexibleComponent[1]](),
+        filter=Filter().read_write[Position].exclude[FlexibleComponent[1]](),
     ](
         FlexibleComponent[1](1.0, 42.0),
     )
     _ = world.storage.remove[
         FlexibleComponent[1],
-        filter=Filter().include[Position, FlexibleComponent[1]](),
+        filter=Filter().read_write[Position, FlexibleComponent[1]](),
     ]()
 
 
@@ -36,14 +36,14 @@ def benchmark_add_remove_1_comp_batch_1_000_000(
             _ = world.storage.add[
                 FlexibleComponent[1],
                 filter=Filter()
-                .include[Position]
+                .read_write[Position]
                 .exclude[FlexibleComponent[1]](),
             ](
                 FlexibleComponent[1](1.0, 42.0),
             )
             _ = world.storage.remove[
                 FlexibleComponent[1],
-                filter=Filter().include[Position, FlexibleComponent[1]](),
+                filter=Filter().read_write[Position, FlexibleComponent[1]](),
             ]()
         except e:
             print(e)
@@ -71,14 +71,16 @@ def benchmark_add_remove_1_comp_1_000_batch_1_000(
                 _ = world.storage.add[
                     FlexibleComponent[1],
                     filter=Filter()
-                    .include[Position]
+                    .read_write[Position]
                     .exclude[FlexibleComponent[1]](),
                 ](
                     FlexibleComponent[1](1.0, 42.0),
                 )
                 _ = world.storage.remove[
                     FlexibleComponent[1],
-                    filter=Filter().include[Position, FlexibleComponent[1]](),
+                    filter=Filter().read_write[
+                        Position, FlexibleComponent[1]
+                    ](),
                 ]()
         except e:
             print(e)

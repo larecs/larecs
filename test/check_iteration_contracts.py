@@ -19,7 +19,7 @@ CASES = {
     "query_read_only": (
         "def main() raises:\n    var storage = HostStorage[Int]()\n"
         "    _ = storage.add_entity(1)\n"
-        "    for row in storage.query[Filter().include[Int]()]():\n"
+        "    for row in storage.query[Filter().read_write[Int]()]():\n"
         "        row.get[Int]() = 2\n",
         "expression must be mutable",
         "print(row.get[Int]())",
@@ -34,13 +34,13 @@ CASES = {
     ),
     "query_storage_origin": (
         "def bad(mut storage: HostStorage[Int]) raises -> "
-        "LockedEntityRange[ImmOrigin(origin_of(storage._archetypes)), origin_of(storage._locks), Int, row_filter=Filter().include[Int]()]:\n"
+        "LockedEntityRange[ImmOrigin(origin_of(storage._archetypes)), origin_of(storage._locks), Int, row_filter=Filter().read_write[Int]()]:\n"
         "    var local = HostStorage[Int]()\n"
-        "    return local.query[Filter().include[Int]()]()\n\n"
+        "    return local.query[Filter().read_write[Int]()]()\n\n"
         "def main() raises:\n    var storage = HostStorage[Int]()\n"
         "    var rows = bad(storage)\n    print(len(rows))\n",
         "origin",
-        "return storage.query[Filter().include[Int]()]()",
+        "return storage.query[Filter().read_write[Int]()]()",
     ),
     "scoped_selection_origin": (
         "def bad(mut world: World[Int]) raises -> EntitySelection[origin_of(world), Int]:\n"
@@ -53,7 +53,7 @@ CASES = {
     ),
     "range_storage_origin": (
         "def bad(mut storage: HostStorage[Int]) raises -> "
-        "LockedEntityRange[origin_of(storage._archetypes), origin_of(storage._locks), Int, row_filter=Filter().include[Int](), has_ranges=True]:\n"
+        "LockedEntityRange[origin_of(storage._archetypes), origin_of(storage._locks), Int, row_filter=Filter().read_write[Int](), has_ranges=True]:\n"
         "    var local = HostStorage[Int]()\n"
         "    return local.add_entities(1, count=2)\n\n"
         "def main() raises:\n    var storage = HostStorage[Int]()\n"
@@ -81,7 +81,7 @@ def main():
             elif name == "selection_noncopyable":
                 control = program.replace("var copied = selected.copy()", replacement)
             elif name == "query_storage_origin":
-                control = program.replace("return local.query[Filter().include[Int]()]()", replacement)
+                control = program.replace("return local.query[Filter().read_write[Int]()]()", replacement)
             elif name == "scoped_selection_origin":
                 control = program.replace("    with context.add_entities(1, count=2) as selected:\n        return selected^", replacement)
             else:

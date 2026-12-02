@@ -23,10 +23,10 @@ from larecs import (
 from resource_execution_benchmark import check
 
 comptime Samples = BufferResource[DType.int32]
-comptime required = Resources().read[Samples]()
+comptime required = Resources.read[Samples]()
 
 
-def adapted(rows: KernelContext[Filter().include[Int32](), required]):
+def adapted(rows: KernelContext[Filter().read_write[Int32](), required]):
     """Reads the first sample while complete source storage is uploaded.
 
     Args:

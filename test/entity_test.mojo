@@ -24,7 +24,7 @@ def test_implicit_constructor() raises:
     var world = SmallWorld()
     var entity = world.storage.add_entity(Position(1, 0))
     var storage = List[Entity]()
-    for e in world.storage.query[Filter().include[Position]()]():
+    for e in world.storage.query[Filter().read_write[Position]()]():
         storage.append(e)
 
     assert_equal(storage[0], entity)

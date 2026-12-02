@@ -135,7 +135,7 @@ def benchmark_apply_expexp_1_comp_100_000(
 
             for _ in range(100):
                 world.storage.apply[
-                    filter=Filter().include[Position](), unroll_factor=3
+                    filter=Filter().read_write[Position](), unroll_factor=3
                 ](operation_plus)
 
         except e:

@@ -68,8 +68,8 @@ class ResourceCompileFailures(unittest.TestCase):
             ),
             (
                 "type_list_gpu.mojo.in",
-                {"@PAYLOAD@": "Int32", "@FILTER@": "Filter().include[Int32]()",
-                 "@RESOURCES@": "Resources[Value]()",
+                {"@PAYLOAD@": "Int32", "@FILTER@": "Filter().read_write[Int32]()",
+                 "@RESOURCES@": "Resources.read_write[Value]()",
                  "@CHECK@": "constrain_device_safe_resources[Value]()",
                  "@SELECTION@": "False",
                  "@DIAGNOSTIC@": "Device resources require pointer-free trivial plain values"},
@@ -86,8 +86,8 @@ class ResourceCompileFailures(unittest.TestCase):
             cases.append((
                 "type_list_gpu.mojo.in",
                 {"@PAYLOAD@": "ScalarComponent",
-                 "@FILTER@": "Filter().include[Value]()",
-                 "@RESOURCES@": "Resources[]()",
+                 "@FILTER@": "Filter().read_write[Value]()",
+                 "@RESOURCES@": "Resources()",
                  "@CHECK@": "constrain_device_safe_components[Value]()",
                  "@SELECTION@": selection,
                  "@DIAGNOSTIC@": COMPONENT_DIAGNOSTIC},
