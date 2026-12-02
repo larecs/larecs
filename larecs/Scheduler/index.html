@@ -115,7 +115,7 @@ Scheduler @memory_only struct Scheduler[*ComponentTypes: ComponentType] Manages 
 The systems must implement System. Usage example:
 Example:
 # A system delegates filtered component processing to a kernel like this. comptime move_filter = Filter().include[Position].read[Velocity]() def move_entities(context: KernelContext[move_filter]): for entity in context: ref pos = entity.get[Position]() ref vel = entity.get[Velocity]() pos.x &#43;= vel.x pos.y &#43;= vel.y @fieldwise_init struct MySystem(System): var internal_variable: Int # This is executed once at the beginning def initialize(mut self, mut context: SystemContext[...]) raises: _ = context.world[].storage.add_entities( Position(0.0, 0.0), Velocity(1.0, 1.0), count=10 ) # This is executed in each step def update(mut self, mut context: SystemContext[...]) raises: context.run[move_entities]() # This is executed at the end def finalize(mut self, mut context: SystemContext[...]) raises: print(&#34;Final positions&#34;) for entity in context.world[].storage.query[Filter().include[Position]()](): print(entity.get[Position]().x, entity.get[Position]().y) scheduler = Scheduler[Position, Velocity]() scheduler.add_system(MySystem(internal_variable=42)) scheduler.run(10) Aliases World = World[ComponentTypes]: The world type used by the scheduler. SystemContext = SystemContext[MutUntrackedOrigin, ComponentTypes]: The system context type used by the scheduler. Bound to MutUntrackedOrigin rather than a real tracked origin: the scheduler owns world itself and stores its systems type-erased (UnsafeBox plus a fixed FunctionType), so there is no single borrow of self that all of initialize/update/finalize’s calls could share – world’s origin is re-borrowed fresh on every call. world is a long-lived field of Self, never a short-lived temporary, so casting away its origin here is safe (unlike casting the origin of a ref into ResourceStorage’s Dict/UnsafeBox-backed entries, which is not). FunctionType = def(mut system: UnsafeBox, mut context: SystemContext[MutUntrackedOrigin, ComponentTypes]) raises thin -&gt; None: The type of system functions. Parameters *ComponentTypes (ComponentType): A variadic list with all possible component types for the world. Fields world (Scheduler[ComponentTypes].World): The world updated by the scheduler. Implemented traits AnyType, Copyable, Deinitable, Movable">
-  <meta itemprop="wordCount" content="528">
+  <meta itemprop="wordCount" content="554">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Scheduler">
   <meta name="twitter:description" content="Mojo struct 🡭
@@ -1341,7 +1341,7 @@ function collapseAll() {
 <h3><code>__init__</code><span class="hx-absolute -hx-mt-20" id="__init__"></span>
     <a href="#__init__" class="subheading-anchor" aria-label="Permalink for this section"></a></h3><div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
 
-<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="k">fn</span><span class="w"> </span><span class="nf">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="n">out</span><span class="w"> </span><span class="bp">self</span><span class="p">)</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
+<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="k">fn</span><span class="w"> </span><span class="nf">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="n">out</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="p">,</span><span class="w"> </span><span class="n">execution_config</span><span class="p">:</span><span class="w"> </span><span class="n">ThreadedExecutionConfig</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ThreadedExecutionConfig</span><span class="p">())</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
   <button
     class="hextra-code-copy-btn hx-group/copybtn hx-transition-all active:hx-opacity-50 hx-bg-primary-700/5 hx-border hx-border-black/5 hx-text-gray-600 hover:hx-text-gray-900 hx-rounded-md hx-p-1.5 dark:hx-bg-primary-300/10 dark:hx-border-white/10 dark:hx-text-gray-400 dark:hover:hx-text-gray-50"
     title="Copy code"
@@ -1357,6 +1357,7 @@ function collapseAll() {
 </summary>
 <strong>Args:</strong></p>
 <ul>
+<li><strong>execution_config</strong> (<code>ThreadedExecutionConfig</code>): Settings for explicitly threaded kernel runs.</li>
 <li><strong>self</strong> (<code>Self</code>)</li>
 </ul>
 <p><strong>Returns:</strong></p>
@@ -1365,7 +1366,7 @@ function collapseAll() {
 </details>
 <div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
 
-<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="k">fn</span><span class="w"> </span><span class="nf">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="n">out</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="k">var</span><span class="w"> </span><span class="nv">world</span><span class="p">:</span><span class="w"> </span><span class="n">World</span><span class="p">[</span><span class="n">ComponentTypes</span><span class="p">])</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
+<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="k">fn</span><span class="w"> </span><span class="nf">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="n">out</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="k">var</span><span class="w"> </span><span class="nv">world</span><span class="p">:</span><span class="w"> </span><span class="n">World</span><span class="p">[</span><span class="n">ComponentTypes</span><span class="p">],</span><span class="w"> </span><span class="o">*</span><span class="p">,</span><span class="w"> </span><span class="n">execution_config</span><span class="p">:</span><span class="w"> </span><span class="n">ThreadedExecutionConfig</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ThreadedExecutionConfig</span><span class="p">())</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
   <button
     class="hextra-code-copy-btn hx-group/copybtn hx-transition-all active:hx-opacity-50 hx-bg-primary-700/5 hx-border hx-border-black/5 hx-text-gray-600 hover:hx-text-gray-900 hx-rounded-md hx-p-1.5 dark:hx-bg-primary-300/10 dark:hx-border-white/10 dark:hx-text-gray-400 dark:hover:hx-text-gray-50"
     title="Copy code"
@@ -1382,6 +1383,7 @@ function collapseAll() {
 <strong>Args:</strong></p>
 <ul>
 <li><strong>world</strong> (<code>World[ComponentTypes]</code>): The world to use.</li>
+<li><strong>execution_config</strong> (<code>ThreadedExecutionConfig</code>): Settings for explicitly threaded kernel runs.</li>
 <li><strong>self</strong> (<code>Self</code>)</li>
 </ul>
 <p><strong>Returns:</strong></p>

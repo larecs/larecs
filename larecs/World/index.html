@@ -39,7 +39,7 @@ These include functions like HostStorage.query, HostStorage.add_entity, HostStor
   <meta itemprop="description" content="Mojo struct 🡭
 World @memory_only struct World[*component_types: ComponentType] World is the central type holding entity and component data, as well as resources.
 The World provides all the basic ECS functionality of Larecs through it’s member storage. These include functions like HostStorage.query, HostStorage.add_entity, HostStorage.add, HostStorage.remove, HostStorage.get or HostStorage.remove_entity.">
-  <meta itemprop="wordCount" content="849">
+  <meta itemprop="wordCount" content="791">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="World">
   <meta name="twitter:description" content="Mojo struct 🡭
@@ -1107,10 +1107,6 @@ The World provides all the basic ECS functionality of Larecs through it’s memb
         </a>
       </li>
       <li class="hx-my-2 hx-scroll-my-6 hx-scroll-py-6">
-        <a class="ltr:hx-pl-4 rtl:hx-pr-4 hx-inline-block hx-text-gray-500 hover:hx-text-gray-900 dark:hx-text-gray-400 dark:hover:hx-text-gray-300 contrast-more:hx-text-gray-900 contrast-more:hx-underline contrast-more:dark:hx-text-gray-50 hx-w-full hx-break-words" href="#execution_config">execution_config
-        </a>
-      </li>
-      <li class="hx-my-2 hx-scroll-my-6 hx-scroll-py-6">
         <a class="ltr:hx-pl-4 rtl:hx-pr-4 hx-inline-block hx-text-gray-500 hover:hx-text-gray-900 dark:hx-text-gray-400 dark:hover:hx-text-gray-300 contrast-more:hx-text-gray-900 contrast-more:hx-underline contrast-more:dark:hx-text-gray-50 hx-w-full hx-break-words" href="#reuse_device_copies">reuse_device_copies
         </a>
       </li>
@@ -1217,7 +1213,7 @@ function collapseAll() {
 <h3><code>__init__</code><span class="hx-absolute -hx-mt-20" id="__init__"></span>
     <a href="#__init__" class="subheading-anchor" aria-label="Permalink for this section"></a></h3><div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
 
-<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="k">fn</span><span class="w"> </span><span class="nf">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="n">out</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="p">,</span><span class="w"> </span><span class="n">execution_config</span><span class="p">:</span><span class="w"> </span><span class="n">ThreadedExecutionConfig</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ThreadedExecutionConfig</span><span class="p">())</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
+<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="k">fn</span><span class="w"> </span><span class="nf">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="n">out</span><span class="w"> </span><span class="bp">self</span><span class="p">)</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
   <button
     class="hextra-code-copy-btn hx-group/copybtn hx-transition-all active:hx-opacity-50 hx-bg-primary-700/5 hx-border hx-border-black/5 hx-text-gray-600 hover:hx-text-gray-900 hx-rounded-md hx-p-1.5 dark:hx-bg-primary-300/10 dark:hx-border-white/10 dark:hx-text-gray-400 dark:hover:hx-text-gray-50"
     title="Copy code"
@@ -1229,12 +1225,10 @@ function collapseAll() {
 </div>
 <p>
 <details>
-<summary>Creates a world with fixed optional threaded scheduling settings.
+<summary>Creates an empty world.
 </summary>
 <strong>Args:</strong></p>
 <ul>
-<li><strong>execution_config</strong> (<code>ThreadedExecutionConfig</code>): Scheduling policy; kernels remain sequential unless
-explicitly invoked with <code>backend=ExecutionBackend.HOST_THREADED</code>.</li>
 <li><strong>self</strong> (<code>Self</code>)</li>
 </ul>
 <p><strong>Returns:</strong></p>
@@ -1255,7 +1249,7 @@ explicitly invoked with <code>backend=ExecutionBackend.HOST_THREADED</code>.</li
 </div>
 <p>
 <details>
-<summary>Copies an idle world and preserves its scheduling policy.
+<summary>Copies an idle world.
 </summary>
 <strong>Args:</strong></p>
 <ul>
@@ -1280,7 +1274,7 @@ explicitly invoked with <code>backend=ExecutionBackend.HOST_THREADED</code>.</li
 </div>
 <p>
 <details>
-<summary>Transfers an idle world, including scheduling policy and device state.
+<summary>Transfers an idle world, including device state.
 </summary>
 <strong>Args:</strong></p>
 <ul>
@@ -1312,31 +1306,6 @@ explicitly invoked with <code>backend=ExecutionBackend.HOST_THREADED</code>.</li
 <ul>
 <li><strong>self</strong> (<code>Self</code>)</li>
 </ul>
-
-</details>
-<h3><code>execution_config</code><span class="hx-absolute -hx-mt-20" id="execution_config"></span>
-    <a href="#execution_config" class="subheading-anchor" aria-label="Permalink for this section"></a></h3><div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
-
-<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="k">fn</span><span class="w"> </span><span class="nf">def</span><span class="w"> </span><span class="n">execution_config</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">ThreadedExecutionConfig</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
-  <button
-    class="hextra-code-copy-btn hx-group/copybtn hx-transition-all active:hx-opacity-50 hx-bg-primary-700/5 hx-border hx-border-black/5 hx-text-gray-600 hover:hx-text-gray-900 hx-rounded-md hx-p-1.5 dark:hx-bg-primary-300/10 dark:hx-border-white/10 dark:hx-text-gray-400 dark:hover:hx-text-gray-50"
-    title="Copy code"
-  >
-    <div class="copy-icon group-[.copied]/copybtn:hx-hidden hx-pointer-events-none hx-h-4 hx-w-4"></div>
-    <div class="success-icon hx-hidden group-[.copied]/copybtn:hx-block hx-pointer-events-none hx-h-4 hx-w-4"></div>
-  </button>
-</div>
-</div>
-<p>
-<details>
-<summary>Returns a copy of the world&rsquo;s immutable scheduling policy.
-</summary>
-<strong>Args:</strong></p>
-<ul>
-<li><strong>self</strong> (<code>Self</code>)</li>
-</ul>
-<p><strong>Returns:</strong></p>
-<p><code>ThreadedExecutionConfig</code>: Settings preserved by idle world copies and moves.</p>
 
 </details>
 <h3><code>reuse_device_copies</code><span class="hx-absolute -hx-mt-20" id="reuse_device_copies"></span>

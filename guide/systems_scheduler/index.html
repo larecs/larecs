@@ -32,7 +32,7 @@ in a defined order with access to the appropriate context." />
   <meta itemprop="name" content="Systems and the scheduler">
   <meta itemprop="description" content="A key feature of entity-component systems is that operations on the entities are organized in systems, which operate independently from one another and can be added or removed as required.
 Systems Systems are the principal way to mutate the state of the ECS. Application logic that creates or removes entities, changes components, or updates resources should generally live in a system, where the scheduler can run it in a defined order with access to the appropriate context.">
-  <meta itemprop="wordCount" content="2380">
+  <meta itemprop="wordCount" content="2413">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Systems and the scheduler">
   <meta name="twitter:description" content="A key feature of entity-component systems is that operations on the entities are organized in systems, which operate independently from one another and can be added or removed as required.
@@ -1344,7 +1344,11 @@ in the kernel&rsquo;s <code>Resources[Time]()</code> list. See
 <a href="../resources#using-resources-in-kernels" >Resources</a> for the complete kernel
 API, missing-resource behavior, mutation semantics, and runnable examples.</p>
 <h2>Threaded host execution (experimental)<span class="hx-absolute -hx-mt-20" id="threaded-host-execution-experimental"></span>
-    <a href="#threaded-host-execution-experimental" class="subheading-anchor" aria-label="Permalink for this section"></a></h2><p>Configure a fixed worker-task budget on the world and explicitly opt in per run:</p>
+    <a href="#threaded-host-execution-experimental" class="subheading-anchor" aria-label="Permalink for this section"></a></h2><p>Pass <code>execution_config=ThreadedExecutionConfig(...)</code> to <code>Scheduler</code> when you
+create it, including when you give it an existing world. To migrate a call to
+<code>World(execution_config=...)</code>, move the keyword argument to the scheduler or,
+for standalone runs like the example below, to <code>SystemContext</code>. Opt in to the
+threaded backend on each kernel call.</p>
 <div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
 
 <div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="kn">from</span><span class="w"> </span><span class="nn">larecs</span><span class="w"> </span><span class="kn">import</span><span class="w"> </span><span class="n">ExecutionBackend</span><span class="w">
@@ -1367,11 +1371,11 @@ API, missing-resource behavior, mutation semantics, and runnable examples.</p>
 </span></span></span><span class="line"><span class="cl"><span class="s2">    Raises:
 </span></span></span><span class="line"><span class="cl"><span class="s2">        Error: If configuration or execution preparation fails.
 </span></span></span><span class="line"><span class="cl"><span class="s2">    &#34;&#34;&#34;</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">var</span><span class="w"> </span><span class="nv">world</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">World</span><span class="p">[</span><span class="nb">Int32</span><span class="p">](</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="n">execution_config</span><span class="o">=</span><span class="n">ThreadedExecutionConfig</span><span class="p">(</span><span class="n">workers</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="p">)</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">var</span><span class="w"> </span><span class="nv">world</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">World</span><span class="p">[</span><span class="nb">Int32</span><span class="p">]()</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">world.storage.add_entities</span><span class="p">(</span><span class="nb">Int32</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="n">count</span><span class="o">=</span><span class="mi">65_536</span><span class="p">)</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">var</span><span class="w"> </span><span class="nv">context</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SystemContext</span><span class="p">(</span><span class="n">world</span><span class="p">)</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">var</span><span class="w"> </span><span class="nv">context</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SystemContext</span><span class="p">(</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="n">world</span><span class="p">,</span><span class="w"> </span><span class="n">execution_config</span><span class="o">=</span><span class="n">ThreadedExecutionConfig</span><span class="p">(</span><span class="n">workers</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="p">)</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">context.run</span><span class="p">[</span><span class="n">increment_threaded</span><span class="p">,</span><span class="w"> </span><span class="n">backend</span><span class="o">=</span><span class="n">ExecutionBackend.HOST_THREADED</span><span class="p">]()</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">context.run</span><span class="p">[</span><span class="n">increment_threaded</span><span class="p">]()</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
   <button
@@ -1388,9 +1392,9 @@ worker, and a 65,536 matched-row cutoff. Custom construction requires <code>work
 <code>chunks_per_worker</code> and <code>min_parallel_rows</code> are optional. Worker and chunk counts
 must be positive, the cutoff nonnegative, and their product representable.
 <code>min_parallel_rows=0</code> disables the row cutoff. Invalid settings raise an error.
-<code>World.execution_config()</code> returns a copy; idle world copies/moves retain the
-policy. MAX owns the shared runtime: the budget bounds submitted tasks, without
-reserving cores or promising that many simultaneous OS threads.</p>
+Each scheduler passes its settings to the contexts it creates, and selections
+inherit the settings of their context. The budget limits tasks submitted to
+MAX&rsquo;s shared runtime.</p>
 <p>Both <code>SystemContext.run[kernel, backend=ExecutionBackend.HOST_THREADED]()</code> and
 <code>EntitySelection.run[kernel, backend=ExecutionBackend.HOST_THREADED]()</code> support the same engine. Each
 physical store or exact selected range is split independently, including
