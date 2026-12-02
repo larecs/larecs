@@ -319,13 +319,16 @@ def main() raises:
     Raises:
         Error: If execution or a result check fails.
     """
-    var world = World[Cell, Int32](
-        execution_config=ThreadedExecutionConfig(workers=4, min_parallel_rows=0)
-    )
+    var world = World[Cell, Int32]()
     world.resources.add(Grid(cells=4, capacity=250))
     for i in range(1004):
         _ = world.storage.add_entity(Cell(Int32(i % 4)), Int32(i))
-    var context = SystemContext(world)
+    var context = SystemContext(
+        world,
+        execution_config=ThreadedExecutionConfig(
+            workers=4, min_parallel_rows=0
+        ),
+    )
 
     context.run[fill_grid]()
     check(world.resources.read[Grid]())

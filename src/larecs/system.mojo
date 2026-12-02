@@ -12,7 +12,11 @@ from std.reflection import reflect_fn
 
 from max.gpu.host import DevicePointer
 from max.algorithm import parallelize
-from .execution import _ExecutionGuard, ExecutionBackend
+from .execution import (
+    _ExecutionGuard,
+    ExecutionBackend,
+    ThreadedExecutionConfig,
+)
 from .lock import LockGuard
 from .sync import AtomicValue
 from .resource_representation import _plain_device_value
@@ -417,7 +421,11 @@ def _run_threaded[
     ) thin -> None,
     selected: Bool,
     *WorldTs: ComponentType,
-](mut world: World[*WorldTs], saved_ranges: List[EntityRange]) raises:
+](
+    mut world: World[*WorldTs],
+    saved_ranges: List[EntityRange],
+    config: ThreadedExecutionConfig,
+) raises:
     """Prepares all ranges on the caller, then drains disjoint host jobs and joins.
 
     Parameters:
@@ -431,6 +439,7 @@ def _run_threaded[
     Args:
         world: Caller-confined world, retained until every worker joins.
         saved_ranges: Selection membership; ignored for ordinary execution.
+        config: Worker budget, chunk target, and parallel dispatch threshold.
 
     Raises:
         Error: If execution, resources, ranges, or checked arithmetic are invalid.
@@ -495,7 +504,6 @@ def _run_threaded[
                 raise Error("Threaded selected ranges overlap")
             previous_store = rows.archetype_index
             previous_end = rows.first_row + rows.row_count
-    var config = world.execution_config()
     var parallel = config.workers() > 1 and total >= config.min_parallel_rows()
     var chunk_size = max(1, total)
     if parallel:
@@ -592,24 +600,28 @@ struct EntitySelection[
     var _ranges: List[EntityRange]
     var _lock: Int
     var _owns_lock: Bool
+    var _execution_config: ThreadedExecutionConfig
 
     @doc_hidden
     def __init__(
         out self,
         world: Pointer[Self.World, Self.world_origin],
         var ranges: List[EntityRange],
+        execution_config: ThreadedExecutionConfig,
     ) raises LarecsError:
         """Acquires a structural lock and initializes a selection.
 
         Args:
             world: The world containing the selected rows.
             ranges: Exact bounded row ranges owned by the selection.
+            execution_config: Settings inherited from the creating context.
 
         Raises:
             LarecsError: If no structural lock is available.
         """
         self._world = world
         self._ranges = ranges^
+        self._execution_config = execution_config.copy()
         self._owns_lock = True
         try:
             self._lock = self._world[].storage._locks.lock()
@@ -661,10 +673,12 @@ struct EntitySelection[
         # Narrow the world borrow to this manager's lifetime. The manager
         # retains the origin-bound world pointer and the sole owning guard;
         # the returned selection must not escape that manager.
+        var execution_config = self._execution_config.copy()
         return EntitySelection[origin_of(self), *Self.WorldTs](
             self._world.unsafe_origin_cast[origin_of(self)](),
             self._ranges.copy(),
             self._lock,
+            execution_config,
         )
 
     @doc_hidden
@@ -673,6 +687,7 @@ struct EntitySelection[
         world: Pointer[Self.World, Self.world_origin],
         var ranges: List[EntityRange],
         lock: Int,
+        execution_config: ThreadedExecutionConfig,
     ):
         """Creates a scope-bound selection borrowing an existing lock.
 
@@ -680,9 +695,11 @@ struct EntitySelection[
             world: World borrowed through the owning context manager.
             ranges: Exact selected ranges.
             lock: Lock retained by the owning context manager.
+            execution_config: Settings inherited from the owning selection.
         """
         self._world = world
         self._ranges = ranges^
+        self._execution_config = execution_config.copy()
         self._lock = lock
         self._owns_lock = False
 
@@ -855,7 +872,7 @@ struct EntitySelection[
             ), "Threaded execution does not support captures"
             _run_threaded[
                 filter, required_resources, captures, KernelFunc, True
-            ](self._world[], self._ranges)
+            ](self._world[], self._ranges, self._execution_config)
             return
         self._world[]._check_execution()
         _validate_resource_spec[
@@ -1454,13 +1471,22 @@ struct SystemContext[
     """The concrete world type this context wraps."""
 
     var world: Pointer[Self.World, Self.world_origin]
-    """Pointer to the world borrowed by the scheduler."""
+    """Pointer to the borrowed world."""
 
-    def __init__(out self, ref[Self.world_origin] world: Self.World):
-        """Creates a context borrowing the scheduler's world.
+    var _execution_config: ThreadedExecutionConfig
+    """Settings for threaded runs and selections created by this context."""
+
+    def __init__(
+        out self,
+        ref[Self.world_origin] world: Self.World,
+        *,
+        execution_config: ThreadedExecutionConfig = ThreadedExecutionConfig(),
+    ):
+        """Creates a context borrowing a world.
 
         Args:
             world: The world to borrow.
+            execution_config: Settings for explicitly threaded kernel runs.
         """
         with Zone(
             function_name="SystemContext.__init__(ref world: Self.World)"
@@ -1468,6 +1494,7 @@ struct SystemContext[
             comptime assert origin_of(world).mut, "world must be mutable"
 
             self.world = Pointer(to=world)
+            self._execution_config = execution_config.copy()
 
     @doc_hidden
     def _empty_selection(
@@ -1483,7 +1510,7 @@ struct SystemContext[
             An empty selection borrowing this context's world.
         """
         selection = EntitySelection[Self.world_origin, *Self.WorldTs](
-            self.world, List[EntityRange]()
+            self.world, List[EntityRange](), self._execution_config
         )
 
     def _select[
@@ -1505,7 +1532,7 @@ struct SystemContext[
         """
         self.world[].storage._assert_unlocked()
         selection = EntitySelection[Self.world_origin, *Self.WorldTs](
-            self.world, List[EntityRange]()
+            self.world, List[EntityRange](), self._execution_config
         )
         var bitmask_filter = self.world[].storage.filter[filter]()
         for archetype_index in range(
@@ -1556,7 +1583,7 @@ struct SystemContext[
         ):
             raise Error("Cluster selection requires clean spatial maintenance")
         selection = EntitySelection[Self.world_origin, *Self.WorldTs](
-            self.world, List[EntityRange]()
+            self.world, List[EntityRange](), self._execution_config
         )
         var bitmask_filter = self.world[].storage.filter[filter]()
         for index in range(len(selection._world[].storage._archetypes)):
@@ -1599,7 +1626,7 @@ struct SystemContext[
             raise LarecsError(WorldError.negative_count)
         self.world[].storage._assert_unlocked()
         selection = EntitySelection[Self.world_origin, *Self.WorldTs](
-            self.world, List[EntityRange]()
+            self.world, List[EntityRange](), self._execution_config
         )
         if count == 0:
             return
@@ -1753,7 +1780,7 @@ struct SystemContext[
                 ), "Threaded execution does not support captures"
                 _run_threaded[
                     filter, required_resources, captures, KernelFunc, False
-                ](self.world[], List[EntityRange]())
+                ](self.world[], List[EntityRange](), self._execution_config)
                 return
             self.world[]._check_execution()
             _validate_resource_spec[

@@ -5,6 +5,7 @@ implementations through their initialize/update/finalize lifecycle.
 """
 
 from .component import ComponentType
+from .execution import ThreadedExecutionConfig
 from .resource import ResourceStorage
 from .world import World
 from .system import (
@@ -122,6 +123,8 @@ struct Scheduler[*ComponentTypes: ComponentType](Copyable):
 
     var world: Self.World
     """The world updated by the scheduler."""
+    var _execution_config: ThreadedExecutionConfig
+    """Settings for threaded kernel dispatch in this scheduler."""
     var _systems: List[
         Tuple[
             UnsafeBox, Self.FunctionType, Self.FunctionType, Self.FunctionType
@@ -129,11 +132,19 @@ struct Scheduler[*ComponentTypes: ComponentType](Copyable):
     ]
     """Registered systems with their lifecycle function adapters."""
 
-    def __init__(out self):
+    def __init__(
+        out self,
+        *,
+        execution_config: ThreadedExecutionConfig = ThreadedExecutionConfig(),
+    ):
         """
         Initializes the scheduler, creating a new world.
+
+        Args:
+            execution_config: Settings for explicitly threaded kernel runs.
         """
         with Zone(function_name="Scheduler.__init__()"):
+            self._execution_config = execution_config.copy()
             self._systems = List[
                 Tuple[
                     UnsafeBox,
@@ -144,14 +155,21 @@ struct Scheduler[*ComponentTypes: ComponentType](Copyable):
             ]()
             self.world = Self.World()
 
-    def __init__(out self, var world: Self.World):
+    def __init__(
+        out self,
+        var world: Self.World,
+        *,
+        execution_config: ThreadedExecutionConfig = ThreadedExecutionConfig(),
+    ):
         """
         Initializes the scheduler with a given world.
 
         Args:
             world: The world to use.
+            execution_config: Settings for explicitly threaded kernel runs.
         """
         with Zone(function_name="Scheduler.__init__(var world: Self.World)"):
+            self._execution_config = execution_config.copy()
             self._systems = List[
                 Tuple[
                     UnsafeBox,
@@ -197,7 +215,9 @@ struct Scheduler[*ComponentTypes: ComponentType](Copyable):
             var world_ptr = Pointer(to=self.world).unsafe_origin_cast[
                 MutUntrackedOrigin
             ]()
-            var context = Self.SystemContext(world_ptr[])
+            var context = Self.SystemContext(
+                world_ptr[], execution_config=self._execution_config
+            )
             for ref system_info in self._systems:
                 system_info[Self._initialize_index](
                     system_info[Self._system_index], context
@@ -217,7 +237,9 @@ struct Scheduler[*ComponentTypes: ComponentType](Copyable):
             var world_ptr = Pointer(to=self.world).unsafe_origin_cast[
                 MutUntrackedOrigin
             ]()
-            var context = Self.SystemContext(world_ptr[])
+            var context = Self.SystemContext(
+                world_ptr[], execution_config=self._execution_config
+            )
             for _ in range(steps):
                 for ref system_info in self._systems:
                     system_info[Self._update_index](
@@ -235,7 +257,9 @@ struct Scheduler[*ComponentTypes: ComponentType](Copyable):
             var world_ptr = Pointer(to=self.world).unsafe_origin_cast[
                 MutUntrackedOrigin
             ]()
-            var context = Self.SystemContext(world_ptr[])
+            var context = Self.SystemContext(
+                world_ptr[], execution_config=self._execution_config
+            )
             for ref system_info in self._systems:
                 system_info[Self._finalize_index](
                     system_info[Self._system_index], context

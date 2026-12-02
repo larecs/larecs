@@ -174,11 +174,11 @@ def kernel(rows: KernelContext[Filter().include[Int32](), Resources().read[Probe
         row.get[Int32]() += Int32(1 if rows.resources.get[Probe]().active[] else 1000)
 
 def main() raises:
-    var world = W(execution_config=ThreadedExecutionConfig(workers=4, min_parallel_rows=0))
+    var world = W()
     var entity = world.storage.add_entity(Int32(1))
     _ = world.storage.add_entities(Int32(1), count=63)
     world.resources.add(Probe(Pointer[W, MutUntrackedOrigin](unsafe_from_address=Int(Pointer(to=world)))))
-    var context = SystemContext(world)
+    var context = SystemContext(world, execution_config=ThreadedExecutionConfig(workers=4, min_parallel_rows=0))
 {invoke}
 """
 
