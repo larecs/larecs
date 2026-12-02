@@ -36,9 +36,11 @@ builtin operations only, so it folds while the call is parsed.
 `Filter.writes[T]` calls a function and does not fold. A reference whose
 mutability depends on it is treated as immutable.
 
-`EntityAccessor[filter]` defaults to `MutUntrackedOrigin` for accessors built
-outside kernel iteration, such as spatial classifier callbacks. Their filters
-are read-only.
+A reference is mutable only when the accessor's origin is mutable and the
+filter declares the component writable; `set` requires a mutable origin.
+`EntityAccessor[filter]` defaults to `ImmUntrackedOrigin`, which spatial
+classifier callbacks receive. Their components stay read-only even if the
+accessor type is used with a writable filter.
 
 ## Rationale
 
