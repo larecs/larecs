@@ -66,8 +66,9 @@ performance-sensitive code or benchmark checks.
 
 ## Mojo compile tests
 
-Put each case in a standalone `.mojo.in` file under `test/compile/` with a
-`main()` that instantiates the code under test. Add one expectation comment.
+Put each case in a standalone `.mojo` file under `test/compile/` with a
+`main()` that instantiates the code under test. Put one expectation comment
+at the top of the file.
 
 - `# COMPILE-PASS` requires a successful build.
 - `# COMPILE-FAIL: <diagnostic text>` requires a compiler failure with that
@@ -75,8 +76,10 @@ Put each case in a standalone `.mojo.in` file under `test/compile/` with a
   contract and include a compile-pass case for the allowed form.
 
 Run all cases with `pixi run compile-tests`, or pass fixture paths to run a
-subset. The task emits LLVM IR using the local Larecs source, so it checks
-compilation without linking or executing the programs.
+subset. To use a Mogo Tester build that supports compile-only markers, run
+`MOGO_TESTER_BIN=/path/to/mogo-tester pixi run compile-tests`. The bundled runner
+is the default. Both runners compile against the local Larecs source without
+linking or executing the fixtures.
 
 ## Toolchain troubleshooting
 

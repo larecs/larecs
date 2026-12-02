@@ -1,6 +1,7 @@
 """Build standalone Mojo fixtures and verify their declared expectations."""
 
 import argparse
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -9,6 +10,7 @@ import tempfile
 
 
 TEST_DIRECTORY = Path(__file__).resolve().parent
+SOURCE_DIRECTORY = TEST_DIRECTORY.parent / "src"
 PASS = "# COMPILE-PASS"
 FAIL = "# COMPILE-FAIL:"
 DIAGNOSTIC = re.compile(r"^(?:.+:\d+:\d+: )?(?:error|note): (.+)$", re.MULTILINE)
@@ -30,12 +32,10 @@ def check_fixture(fixture: Path, temporary: Path) -> None:
     if header != PASS and (not header.startswith(FAIL) or not diagnostic):
         raise ValueError("use # COMPILE-PASS or # COMPILE-FAIL: <diagnostic text>")
 
-    source = temporary / fixture.name.removesuffix(".in")
-    source.write_text(code, encoding="utf-8")
     result = subprocess.run(
         [
-            "mojo", "build", "--emit", "llvm", "-I", str(TEST_DIRECTORY.parent / "src"),
-            str(source), "-o", str(temporary / "fixture.ll"),
+            "mojo", "build", "--emit", "llvm", "-I", str(SOURCE_DIRECTORY),
+            str(fixture), "-o", str(temporary / "fixture.ll"),
         ],
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
@@ -59,9 +59,21 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("fixtures", type=Path, nargs="*")
     args = parser.parse_args()
-    fixtures = args.fixtures or sorted((TEST_DIRECTORY / "compile").glob("*.mojo.in"))
+    fixtures = args.fixtures or sorted((TEST_DIRECTORY / "compile").glob("*.mojo"))
     if not fixtures:
-        parser.error("no .mojo.in fixtures found in test/compile")
+        parser.error("no .mojo fixtures found in test/compile")
+
+    # The published Mogo Tester in the lockfile predates compile-only markers.
+    if runner := os.environ.get("MOGO_TESTER_BIN"):
+        try:
+            return subprocess.call(
+                [
+                    runner, "--mojo-build-arg", "-I", "--mojo-build-arg",
+                    str(SOURCE_DIRECTORY), *map(str, fixtures),
+                ],
+            )
+        except OSError as error:
+            parser.error(str(error))
 
     failed = False
     for fixture in fixtures:
