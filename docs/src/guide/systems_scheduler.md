@@ -82,6 +82,11 @@ struct Move(System):
         pass
 ```
 
+`entity.get[T]()` returns a mutable reference for components declared with
+`read_write` or `write`, and an immutable one for `read`. All references from
+one kernel context share an origin, so passing two of them mutably into the
+same call, even for different components, is a compile error.
+
 > [!Note]
 > `SystemContext[...]` uses `...` to let the compiler infer the context's
 > world origin and component types from where the system is used, rather
