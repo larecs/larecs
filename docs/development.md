@@ -75,11 +75,15 @@ at the top of the file.
   literal substring in an error or note. Use a message specific to the
   contract and include a compile-pass case for the allowed form.
 
-Run all cases with `pixi run compile-tests`, or pass fixture paths to run a
-subset. To use a Mogo Tester build that supports compile-only markers, run
+Run all cases with `pixi run compile-tests`, or pass fixture files or
+directories to run a subset. To use a Mogo Tester build that supports
+compile-only markers, run
 `MOGO_TESTER_BIN=/path/to/mogo-tester pixi run compile-tests`. The bundled runner
 is the default. Both runners compile against the local Larecs source without
 linking or executing the fixtures.
+
+The resource cache cases in `test/compile/resource/device/` use an explicit
+GPU target so they can compile on CPU-only hosts.
 
 ## Toolchain troubleshooting
 

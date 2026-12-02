@@ -1,3 +1,5 @@
+# COMPILE-FAIL: ResourceStorage.add requires unique resource types
+
 from larecs.resource import ResourceStorage
 
 

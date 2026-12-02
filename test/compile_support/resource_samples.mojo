@@ -1,3 +1,5 @@
+"""Shared sample types and upload check for resource-cache compile fixtures."""
+
 from larecs import ResourceDeviceCache
 from std.memory import (
     is_trivially_copyable,
@@ -36,8 +38,15 @@ struct SampleWithDestructor(Copyable):
         print(self.value)
 
 
-def main() raises:
-    """Instantiates the upload constraint for the configured sample type."""
+def check_sample[Sample: Copyable & Deinitable]() raises:
+    """Instantiates the cache's upload constraint for a sample type.
+
+    Parameters:
+        Sample: Element type of the uploaded span.
+
+    Raises:
+        Error: If device context creation or upload fails.
+    """
     from max.gpu.host import DeviceContext
 
     comptime assert not is_trivially_copyable[SampleWithCopy]()
@@ -48,5 +57,5 @@ def main() raises:
     comptime assert not is_trivially_deletable[SampleWithDestructor]()
 
     var cache = ResourceDeviceCache(DeviceContext())
-    var samples = List[@SAMPLE@]()
+    var samples = List[Sample]()
     _ = cache.upload(0, Span(samples))

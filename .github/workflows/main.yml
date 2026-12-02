@@ -120,7 +120,6 @@ jobs:
         if: needs.changes.outputs.tests == 'true'
         run: |
           pixi run compile-tests
-          pixi run test-resource-compile-failures
 
       # BUG: Skip benchmarks as they need to much time to compile!
       # - name: Run benchmarks
