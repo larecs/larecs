@@ -222,9 +222,12 @@ comptime _match_type[
 
 
 @fieldwise_init
-struct EntityAccessor[filter: Filter, origin: MutOrigin = MutUntrackedOrigin](
-    Copyable
-):
+struct EntityAccessor[
+    mut: Bool,
+    //,
+    filter: Filter,
+    origin: Origin[mut=mut] = ImmUntrackedOrigin,
+](Copyable):
     """Non-owning accessor for a single entity.
 
     All component references share `origin`, so the borrow checker rejects
@@ -232,9 +235,12 @@ struct EntityAccessor[filter: Filter, origin: MutOrigin = MutUntrackedOrigin](
     call, even for different components.
 
     Parameters:
+        mut: Whether `origin` is mutable. Only a mutable accessor writes
+            components.
         filter: The comptime [..filter.Filter] controlling which components are accessible via this accessor.
         origin: The origin of the kernel context the component references
-            borrow from.
+            borrow from. The default is immutable and untracked, as used for
+            spatial classifier callbacks.
     """
 
     # Mojo checks a reference's mutability while parsing the call, before
@@ -242,14 +248,15 @@ struct EntityAccessor[filter: Filter, origin: MutOrigin = MutUntrackedOrigin](
     # operations only, so the parser sees the mutability.
     comptime _writes[T: ComponentType] = TypeList[
         Self.filter._written.ComponentTypes.values
-    ]().reduce[False, _match_type[T, _, _]]
+    ]().reduce[False, _match_type[T, _, _]] if Self.mut else False
 
     comptime _ComponentOrigin[T: ComponentType] = type_of(
         Pointer[NoneType, Self.origin](unsafe_from_address=1).unsafe_mut_cast[
             Self._writes[T]
         ]()
     ).origin
-    """`origin`, immutable unless the filter declares `T` writable."""
+    """`origin`, immutable unless it is mutable and the filter declares `T`
+    writable."""
 
     var idx: Int
     """The index of the entity row in the component table."""
@@ -312,8 +319,12 @@ struct EntityAccessor[filter: Filter, origin: MutOrigin = MutUntrackedOrigin](
 
         Constraints:
             ``T`` must be included by the kernel's filter and marked
-            writable (via `Filter.write` or `Filter.read_write`).
+            writable (via `Filter.write` or `Filter.read_write`), and the
+            accessor's origin must be mutable.
         """
+        comptime assert (
+            Self.mut
+        ), "This accessor borrows its components immutably"
         comptime comp_idx = Self.filter.includes[T]()
         comptime assert (
             comp_idx != -1
