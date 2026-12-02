@@ -12,7 +12,7 @@ import tempfile
 TEST_DIRECTORY = Path(__file__).resolve().parent
 SOURCE_DIRECTORY = TEST_DIRECTORY.parent / "src"
 COMPILE_DIRECTORY = TEST_DIRECTORY / "compile"
-DEVICE_DIRECTORY = COMPILE_DIRECTORY / "resource/device"
+CACHE_SAMPLE_DIRECTORY = COMPILE_DIRECTORY / "resource" / "cache_sample"
 PASS = "# COMPILE-PASS"
 FAIL = "# COMPILE-FAIL:"
 DIAGNOSTIC = re.compile(r"^(?:.+:\d+:\d+: )?(?:error|note): (.+)$", re.MULTILINE)
@@ -92,7 +92,7 @@ def main() -> int:
     host_fixtures = []
     device_fixtures = []
     for fixture in fixtures:
-        if fixture.resolve().is_relative_to(DEVICE_DIRECTORY):
+        if fixture.resolve().is_relative_to(CACHE_SAMPLE_DIRECTORY):
             device_fixtures.append(fixture)
         else:
             host_fixtures.append(fixture)

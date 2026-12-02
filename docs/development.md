@@ -66,9 +66,9 @@ performance-sensitive code or benchmark checks.
 
 ## Mojo compile tests
 
-Put each case in a standalone `.mojo` file under `test/compile/` with a
-`main()` that instantiates the code under test. Put one expectation comment
-at the top of the file.
+Group each test's variants in a named directory under `test/compile/`.
+Give each variant its own `.mojo` file with a `main()` that instantiates
+the code under test and an expectation comment at the top.
 
 - `# COMPILE-PASS` requires a successful build.
 - `# COMPILE-FAIL: <diagnostic text>` requires a compiler failure with that
@@ -82,7 +82,7 @@ compile-only markers, run
 is the default. Both runners compile against the local Larecs source without
 linking or executing the fixtures.
 
-The resource cache cases in `test/compile/resource/device/` use an explicit
+The resource cache cases in `test/compile/resource/cache_sample/` use an explicit
 GPU target so they can compile on CPU-only hosts.
 
 ## Toolchain troubleshooting
