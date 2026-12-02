@@ -116,9 +116,10 @@ jobs:
           pixi run -e test python -m unittest discover -s test -p spatial_performance_test.py
           pixi run -e test python scripts/check_spatial_performance.py
 
-      - name: Check resource compile failures
+      - name: Run compile tests
         if: needs.changes.outputs.tests == 'true'
         run: |
+          pixi run compile-tests
           pixi run test-resource-compile-failures
 
       # BUG: Skip benchmarks as they need to much time to compile!

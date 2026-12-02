@@ -64,6 +64,20 @@ performance-sensitive code or benchmark checks.
 - Always consider vectorization opportunities
 - Update benchmarks when making performance changes
 
+## Mojo compile tests
+
+Put each case in a standalone `.mojo.in` file under `test/compile/` with a
+`main()` that instantiates the code under test. Add one expectation comment.
+
+- `# COMPILE-PASS` requires a successful build.
+- `# COMPILE-FAIL: <diagnostic text>` requires a compiler failure with that
+  literal substring in an error or note. Use a message specific to the
+  contract and include a compile-pass case for the allowed form.
+
+Run all cases with `pixi run compile-tests`, or pass fixture paths to run a
+subset. The task emits LLVM IR using the local Larecs source, so it checks
+compilation without linking or executing the programs.
+
 ## Toolchain troubleshooting
 
 <a id="metal-debug-info"></a>

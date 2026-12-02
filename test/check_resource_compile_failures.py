@@ -58,15 +58,6 @@ class ResourceCompileFailures(unittest.TestCase):
         """Check compiler constraints with a valid control for every rejection."""
         cases = [
             (
-                "type_list_component_ids.mojo.in", {"@TYPES@": "Int, Float32"},
-                "@TYPES@", "Int, Float32, Int",
-                "Duplicate component types in get_id_arr are not allowed",
-            ),
-            (
-                "type_list_component_ids.mojo.in", {"@TYPES@": "Int, Float32"},
-                "@TYPES@", "Int, String", "Component type not in component manager",
-            ),
-            (
                 "type_list_gpu.mojo.in",
                 {"@PAYLOAD@": "Int32", "@FILTER@": "Filter().include[Int32]()",
                  "@RESOURCES@": "Resources[Value]()",
