@@ -204,7 +204,11 @@ API, missing-resource behavior, mutation semantics, and runnable examples.
 
 ## Threaded host execution (experimental)
 
-Configure a fixed worker-task budget on the world and explicitly opt in per run:
+Pass `execution_config=ThreadedExecutionConfig(...)` to `Scheduler` when you
+create it, including when you give it an existing world. To migrate a call to
+`World(execution_config=...)`, move the keyword argument to the scheduler or,
+for standalone runs like the example below, to `SystemContext`. Opt in to the
+threaded backend on each kernel call.
 
 ```mojo {doctest="guide_threaded_execution" global=true}
 from larecs import ExecutionBackend
@@ -227,11 +231,11 @@ def threaded_example() raises:
     Raises:
         Error: If configuration or execution preparation fails.
     """
-    var world = World[Int32](
-        execution_config=ThreadedExecutionConfig(workers=4)
-    )
+    var world = World[Int32]()
     _ = world.storage.add_entities(Int32(0), count=65_536)
-    var context = SystemContext(world)
+    var context = SystemContext(
+        world, execution_config=ThreadedExecutionConfig(workers=4)
+    )
     context.run[increment_threaded, backend=ExecutionBackend.HOST_THREADED]()
     context.run[increment_threaded]()
 ```
@@ -251,9 +255,9 @@ worker, and a 65,536 matched-row cutoff. Custom construction requires `workers`;
 `chunks_per_worker` and `min_parallel_rows` are optional. Worker and chunk counts
 must be positive, the cutoff nonnegative, and their product representable.
 `min_parallel_rows=0` disables the row cutoff. Invalid settings raise an error.
-`World.execution_config()` returns a copy; idle world copies/moves retain the
-policy. MAX owns the shared runtime: the budget bounds submitted tasks, without
-reserving cores or promising that many simultaneous OS threads.
+Each scheduler passes its settings to the contexts it creates, and selections
+inherit the settings of their context. The budget limits tasks submitted to
+MAX's shared runtime.
 
 Both `SystemContext.run[kernel, backend=ExecutionBackend.HOST_THREADED]()` and
 `EntitySelection.run[kernel, backend=ExecutionBackend.HOST_THREADED]()` support the same engine. Each

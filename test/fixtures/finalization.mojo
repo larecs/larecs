@@ -10,7 +10,6 @@ from larecs import (
     KernelContext,
     Filter,
     World,
-    ThreadedExecutionConfig,
 )
 from .scatter import Scatter, ScatterAdapter, ScatterRead, ScatterFill
 
@@ -176,16 +175,12 @@ def pair_world(count: Int) raises -> World[Int32]:
         count: Number of identical input values.
 
     Raises:
-        Error: If world configuration or entity creation fails.
+        Error: If resource or entity creation fails.
 
     Returns:
-        World configured to exercise multiple host workers.
+        World containing both resources and the requested input rows.
     """
-    var world = World[Int32](
-        execution_config=ThreadedExecutionConfig(
-            workers=4, chunks_per_worker=4, min_parallel_rows=0
-        )
-    )
+    var world = World[Int32]()
     world.resources.add(Scatter(1, 1, strict=True))
     world.resources.add(LaterScatter(Scatter(1, 2, strict=True)))
     for _ in range(count):

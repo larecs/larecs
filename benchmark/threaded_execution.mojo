@@ -85,7 +85,9 @@ def populate(
 
 
 @no_inline
-def invoke[rounds: Int, threaded: Bool](mut world: BenchWorld) raises:
+def invoke[
+    rounds: Int, threaded: Bool
+](mut world: BenchWorld, execution_config: ThreadedExecutionConfig) raises:
     """Runs one complete public invocation with identical row work.
 
     Parameters:
@@ -94,11 +96,12 @@ def invoke[rounds: Int, threaded: Bool](mut world: BenchWorld) raises:
 
     Args:
         world: Prepared benchmark world.
+        execution_config: Settings for threaded dispatch.
 
     Raises:
         Error: If invocation preparation fails.
     """
-    var context = SystemContext(world)
+    var context = SystemContext(world, execution_config=execution_config)
     context.run[
         update[rounds],
         backend=(
@@ -109,7 +112,11 @@ def invoke[rounds: Int, threaded: Bool](mut world: BenchWorld) raises:
 
 def batch[
     rounds: Int, threaded: Bool
-](mut world: BenchWorld, frames: Int) raises -> Int:
+](
+    mut world: BenchWorld,
+    frames: Int,
+    execution_config: ThreadedExecutionConfig = ThreadedExecutionConfig(),
+) raises -> Int:
     """Times a bounded batch of complete invocations.
 
     Parameters:
@@ -119,6 +126,7 @@ def batch[
     Args:
         world: Mutable benchmark world.
         frames: Number of complete calls to time.
+        execution_config: Settings for threaded dispatch.
 
     Raises:
         Error: If an invocation fails.
@@ -128,7 +136,7 @@ def batch[
     """
     var start = perf_counter_ns()
     for _ in range(frames):
-        invoke[rounds, threaded](world)
+        invoke[rounds, threaded](world, execution_config)
         keep(len(world))
     return Int(perf_counter_ns() - start)
 
@@ -176,14 +184,13 @@ def measure[
     """
     var sequential = BenchWorld()
     populate(sequential, rows, stores, skewed)
-    var threaded = BenchWorld(
-        execution_config=ThreadedExecutionConfig(
-            workers=workers, min_parallel_rows=0
-        )
+    var threaded = BenchWorld()
+    var execution_config = ThreadedExecutionConfig(
+        workers=workers, min_parallel_rows=0
     )
     populate(threaded, rows, stores, skewed)
     _ = batch[rounds, False](sequential, 2)
-    _ = batch[rounds, True](threaded, 2)
+    _ = batch[rounds, True](threaded, 2, execution_config)
     var serial_calls = 2
     var threaded_calls = 2
     var frames = 1
@@ -198,9 +205,13 @@ def measure[
         var threaded_ns: Int
         if pair % 2 == 0:
             serial_ns = batch[rounds, False](sequential, frames)
-            threaded_ns = batch[rounds, True](threaded, frames)
+            threaded_ns = batch[rounds, True](
+                threaded, frames, execution_config
+            )
         else:
-            threaded_ns = batch[rounds, True](threaded, frames)
+            threaded_ns = batch[rounds, True](
+                threaded, frames, execution_config
+            )
             serial_ns = batch[rounds, False](sequential, frames)
         serial_calls += frames
         threaded_calls += frames

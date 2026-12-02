@@ -168,12 +168,15 @@ def _check_declared_scale[backend: ExecutionBackend]() raises:
     Raises:
         Error: If the backend cannot run the kernel or a component differs.
     """
-    var world = World[Int32](
-        execution_config=ThreadedExecutionConfig(workers=4, min_parallel_rows=0)
-    )
+    var world = World[Int32]()
     world.resources.add(DeclaredScale(StaticTuple[Int32, 4](3)))
     _ = world.storage.add_entities(Int32(1), count=257)
-    var context = SystemContext(world)
+    var context = SystemContext(
+        world,
+        execution_config=ThreadedExecutionConfig(
+            workers=4, min_parallel_rows=0
+        ),
+    )
     context.run[apply_declared_scale, backend=backend]()
     for entity in world.storage.query[Filter().include[Int32]()]():
         assert_equal(entity.get[Int32](), 7)

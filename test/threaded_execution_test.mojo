@@ -16,6 +16,8 @@ from std.utils import StaticTuple
 from larecs import (
     ExecutionBackend,
     World,
+    Scheduler,
+    System,
     SystemContext,
     KernelContext,
     Filter,
@@ -176,7 +178,7 @@ def _check_ranges[
     var config = ThreadedExecutionConfig(
         workers=workers, min_parallel_rows=cutoff
     )
-    var world = World[Observation, Float32, Heap](execution_config=config)
+    var world = World[Observation, Float32, Heap]()
     var binds = 0
     world.resources.add(Step(2))
     world.resources.add(
@@ -200,7 +202,7 @@ def _check_ranges[
     var excluded = world.storage.add_entity(
         Observation(999, -1, -1), Float32(0)
     )
-    var context = SystemContext(world)
+    var context = SystemContext(world, execution_config=config)
     var total = 72
     comptime if selected:
         total = 20
@@ -255,10 +257,6 @@ def _check_ranges[
             assert_equal(value.local, -1)
     assert_equal(world.storage.get[Observation](excluded).value, 999)
     assert_equal(world.resources.get[Samples]().values[0], 3)
-    var copied = world.copy()
-    var moved = copied^
-    assert_equal(moved.execution_config().workers(), workers)
-    assert_equal(moved.execution_config().min_parallel_rows(), cutoff)
 
 
 def test_ranges_resources_and_fallback() raises:
@@ -299,10 +297,13 @@ def test_preparation_failure_and_empty_validation() raises:
     Raises:
         Error: If preparation executes rows, skips validation, or leaks a guard.
     """
-    var world = World[Observation, Float32](
-        execution_config=ThreadedExecutionConfig(workers=4, min_parallel_rows=0)
+    var world = World[Observation, Float32]()
+    var context = SystemContext(
+        world,
+        execution_config=ThreadedExecutionConfig(
+            workers=4, min_parallel_rows=0
+        ),
     )
-    var context = SystemContext(world)
     with assert_raises():
         context.run[observe, backend=ExecutionBackend.HOST_THREADED]()
     var entity = world.storage.add_entity(Observation(7, -1, -1))
@@ -344,12 +345,13 @@ def test_empty_matches_and_single_job() raises:
     Raises:
         Error: If empty execution invokes a kernel or a single row is missed.
     """
-    var world = World[Int32](
+    var world = World[Int32]()
+    var context = SystemContext(
+        world,
         execution_config=ThreadedExecutionConfig(
             workers=128, min_parallel_rows=0
-        )
+        ),
     )
-    var context = SystemContext(world)
     context.run[empty_kernel, backend=ExecutionBackend.HOST_THREADED]()
     var selection = context._empty_selection()
     selection.run[empty_kernel, backend=ExecutionBackend.HOST_THREADED]()
@@ -365,11 +367,14 @@ def test_range_preparation_is_transactional() raises:
     Raises:
         Error: If preparation partially executes or retains invocation guards.
     """
-    var world = World[Int32](
-        execution_config=ThreadedExecutionConfig(workers=4, min_parallel_rows=0)
-    )
+    var world = World[Int32]()
     var entity = world.storage.add_entity(Int32(7))
-    var context = SystemContext(world)
+    var context = SystemContext(
+        world,
+        execution_config=ThreadedExecutionConfig(
+            workers=4, min_parallel_rows=0
+        ),
+    )
     var selection = context._empty_selection()
     var index = world.storage._entity_locations[entity.get_id()].archetype_index
     selection._ranges.append(EntityRange(index, 0, 1))
@@ -420,9 +425,7 @@ def test_partition_staging_and_cluster_selection() raises:
     Raises:
         Error: If spatial maintenance, membership, or row values are incorrect.
     """
-    var world = World[Int32](
-        execution_config=ThreadedExecutionConfig(workers=4, min_parallel_rows=0)
-    )
+    var world = World[Int32]()
     var entities = List[Entity]()
     for i in range(97):
         entities.append(world.storage.add_entity(Int32(i)))
@@ -431,7 +434,12 @@ def test_partition_staging_and_cluster_selection() raises:
     )
     world.maintain_spatial()
     entities.append(world.storage.add_entity(Int32(97)))
-    var context = SystemContext(world)
+    var context = SystemContext(
+        world,
+        execution_config=ThreadedExecutionConfig(
+            workers=4, min_parallel_rows=0
+        ),
+    )
     context.run[increment, backend=ExecutionBackend.HOST_THREADED]()
     for i in range(98):
         assert_equal(world.storage.get[Int32](entities[i]), Int32(i + 1))
@@ -453,9 +461,7 @@ def test_failed_context_preparation_preserves_spatial_state() raises:
     Raises:
         Error: If preparation writes rows, invalidates spatial state, or leaks locks.
     """
-    var world = World[Int32, Float32](
-        execution_config=ThreadedExecutionConfig(workers=4, min_parallel_rows=0)
-    )
+    var world = World[Int32, Float32]()
     _ = world.storage.add_entity(Int32(1))
     var damaged = world.storage.add_entity(Int32(2), Float32(0))
     world.register_spatial_classifier[Filter().read[Int32]()](Policy())
@@ -466,7 +472,12 @@ def test_failed_context_preparation_preserves_spatial_state() raises:
     var saved_mask = world.storage._archetypes[
         index
     ]._storage._active_component_mask.copy()
-    var context = SystemContext(world)
+    var context = SystemContext(
+        world,
+        execution_config=ThreadedExecutionConfig(
+            workers=4, min_parallel_rows=0
+        ),
+    )
     try:
         # Inject inconsistent column metadata to fail after the first context.
         world.storage._archetypes[
@@ -495,14 +506,15 @@ def test_public_batch_selections() raises:
         Error: If public selections visit unrelated rows or lose their lock.
     """
     for cutoff in [0, 1000]:
-        var world = World[Int32, Float32](
-            execution_config=ThreadedExecutionConfig(
-                workers=4, min_parallel_rows=cutoff
-            )
-        )
+        var world = World[Int32, Float32]()
         var existing = world.storage.add_entity(Int32(100))
         var tagged = world.storage.add_entity(Int32(200), Float32(0))
-        var context = SystemContext(world)
+        var context = SystemContext(
+            world,
+            execution_config=ThreadedExecutionConfig(
+                workers=4, min_parallel_rows=cutoff
+            ),
+        )
         var created = context.add_entities(Int32(1), count=67)
         created.run[increment, backend=ExecutionBackend.HOST_THREADED]()
         assert_equal(len(created), 67)
@@ -576,14 +588,15 @@ def test_actual_concurrency() raises:
             "SKIP: actual threaded overlap requires at least two available CPUs"
         )
         return
-    var world = World[Interval](
-        execution_config=ThreadedExecutionConfig(
-            workers=min(4, available), chunks_per_worker=1, min_parallel_rows=0
-        )
-    )
+    var world = World[Interval]()
     _ = world.storage.add_entities(Interval(0, 0, 0), count=4)
     world.resources.add(ConcurrencyWindow(2_000_000))
-    var context = SystemContext(world)
+    var context = SystemContext(
+        world,
+        execution_config=ThreadedExecutionConfig(
+            workers=min(4, available), chunks_per_worker=1, min_parallel_rows=0
+        ),
+    )
     var overlap = False
     for attempt in range(6):
         world.resources.get[ConcurrencyWindow]().nanoseconds = (
@@ -637,9 +650,7 @@ def test_declared_plain_array_component() raises:
     Raises:
         Error: If any chunk misses a row or element.
     """
-    var world = World[DirectionRow](
-        execution_config=ThreadedExecutionConfig(workers=4, min_parallel_rows=0)
-    )
+    var world = World[DirectionRow]()
     var entities = List[Entity]()
     for i in range(257):
         entities.append(
@@ -647,12 +658,78 @@ def test_declared_plain_array_component() raises:
                 DirectionRow(Float32(i), Directions(StaticTuple[Float32, 4](0)))
             )
         )
-    var context = SystemContext(world)
+    var context = SystemContext(
+        world,
+        execution_config=ThreadedExecutionConfig(
+            workers=4, min_parallel_rows=0
+        ),
+    )
     context.run[fill_directions, backend=ExecutionBackend.HOST_THREADED]()
     for i in range(len(entities)):
         ref value = world.storage.get[DirectionRow](entities[i])
         comptime for j in range(4):
             assert_equal(value.directions.values[j], Float32(i * (j + 1)))
+
+
+def record_chunk_length(rows: KernelContext[Filter().include[Int32]()]):
+    """Writes each row's chunk length as its value.
+
+    Args:
+        rows: The chunk assigned to this kernel invocation.
+    """
+    for row in rows:
+        row.get[Int32]() = rows.length
+
+
+struct RecordChunks(System):
+    """Records chunk lengths for both scheduler dispatch paths."""
+
+    def __init__(out self):
+        """Creates the stateless recording system."""
+        pass
+
+    def update(mut self, mut context: SystemContext[...]) raises:
+        """Records chunk lengths for existing rows and a newly selected batch.
+
+        Args:
+            context: Scheduler context with the configured worker budget.
+
+        Raises:
+            Error: If dispatch or selection preparation fails.
+        """
+        context.run[
+            record_chunk_length, backend=ExecutionBackend.HOST_THREADED
+        ]()
+        with context.add_entities(Int32(0), count=4) as selection:
+            selection.run[
+                record_chunk_length, backend=ExecutionBackend.HOST_THREADED
+            ]()
+
+
+def test_scheduler_configures_populated_world() raises:
+    """Checks that the configured chunk size reaches full and scoped selected runs.
+
+    Raises:
+        Error: If either dispatch uses the default chunk size or misses a row.
+    """
+    var world = World[Int32]()
+    _ = world.storage.add_entities(Int32(0), count=8)
+    var scheduler = Scheduler[Int32](
+        world^,
+        execution_config=ThreadedExecutionConfig(
+            workers=2, chunks_per_worker=2, min_parallel_rows=0
+        ),
+    )
+    scheduler.add_system(RecordChunks())
+    scheduler.update()
+    var full_rows = 0
+    var selected_rows = 0
+    for row in scheduler.world.storage.query[Filter().read[Int32]()]():
+        var length = row.get[Int32]()
+        full_rows += Int(length == 2)
+        selected_rows += Int(length == 1)
+    assert_equal(full_rows, 8)
+    assert_equal(selected_rows, 4)
 
 
 comptime functions = __functions_in_module()
