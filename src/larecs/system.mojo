@@ -1288,15 +1288,27 @@ struct KernelContext[
             self.resources = resources^
             self.capture = CaptureAccessor[Self.captures](capture_columns^)
 
-    def __iter__(self) -> EntityAccessorIterator[Self.filter]:
+    def __iter__(
+        self,
+    ) -> EntityAccessorIterator[
+        Self.filter, type_of(Pointer(to=self).unsafe_mut_cast[True]()).origin
+    ]:
         """Returns an iterator over the rows matching ``filter``.
+
+        Component references from the yielded accessors borrow this context,
+        so two of them cannot be passed mutably into the same call. The
+        context only holds column pointers; writable components stay mutable
+        through an immutable context.
 
         Returns:
             An iterator that yields one row accessor per matching row.
         """
         # No `Zone` here: this runs as part of the kernel body on the device,
         # where the host-only Tracy FFI calls are not available.
-        return EntityAccessorIterator[Self.filter](self)
+        return EntityAccessorIterator[
+            Self.filter,
+            type_of(Pointer(to=self).unsafe_mut_cast[True]()).origin,
+        ](self)
 
 
 @fieldwise_init
