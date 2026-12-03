@@ -81,12 +81,14 @@ directories to run a subset. The task builds marked compile fixtures
 with the locked Mogo Tester version without linking or executing them.
 Set `MOGO_TESTER_BIN` to use another build.
 
-The lifetime fixtures in `test/compile/lifetimes/` also run with assertions
-disabled in Larecs. Tests that expect an abort launch a child process and
-assert that it terminates by signal and prints the expected diagnostic.
+The lifetime fixtures in `test/compile/lifetimes/` build and run with
+`# MOJO_BUILD_ARGS: -DASSERT=none`. A fixture that expects an abort declares
+`# RUN-FAIL: <diagnostic text>` and `# RUN-SIGNAL: any`; it passes only when
+the program terminates by signal and prints that text.
 
-The resource cache cases in `test/compile/resource/cache_sample/` use an explicit
-GPU target so they can compile on CPU-only hosts.
+The resource cache cases in `test/compile/resource/cache_sample/` select a GPU
+target per platform with `# MOJO_BUILD_ARGS[<triple glob>]:` headers so they
+compile on CPU-only hosts.
 
 ## Toolchain troubleshooting
 

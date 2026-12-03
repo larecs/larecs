@@ -93,54 +93,14 @@ add_test_path() {
     fi
 }
 
+# Fixtures declare their expectations and per-target build flags in their
+# headers, so one Mogo Tester run covers them all.
 run_compile_fixtures() {
-    local path directory fixture accelerator runner
-    local fixture_status=0
-    local host_fixtures=() device_fixtures=() files=()
-    local build_args=(
-        --mojo-build-arg -I --mojo-build-arg "$larecs_test_directory/../src"
-        --mojo-build-arg -I --mojo-build-arg "$larecs_test_directory"
-    )
-
-    for path in "$@"; do
-        if [ -d "$path" ]; then
-            path=$(cd -- "$path" && pwd -P) || return
-            while IFS= read -r -d '' fixture; do
-                files+=("$fixture")
-            done < <(find "$path" -type f -name '*.mojo' -print0)
-        else
-            directory=$(cd -- "$(dirname -- "$path")" && pwd -P) || return
-            files+=("$directory/${path##*/}")
-        fi
-    done
-    if (( ${#files[@]} == 0 )); then
-        echo "No .mojo fixtures found" >&2
-        return 1
-    fi
-
-    for fixture in "${files[@]}"; do
-        case "$fixture" in
-            "$compile_directory"/resource/cache_sample/*)
-                device_fixtures+=("$fixture")
-                ;;
-            *) host_fixtures+=("$fixture") ;;
-        esac
-    done
-
-    runner=${MOGO_TESTER_BIN:-"$larecs_test_directory/../.pixi/envs/test-runner/bin/mogo-tester"}
-    if (( ${#host_fixtures[@]} > 0 )); then
-        "$runner" "${build_args[@]}" "${host_fixtures[@]}" || fixture_status=$?
-    fi
-    if (( ${#device_fixtures[@]} > 0 )); then
-        # DeviceContext needs an explicit target on hosts without a GPU.
-        accelerator=sm_80
-        if [ "$(uname -s)" = Darwin ]; then
-            accelerator=apple-m1
-        fi
-        "$runner" "${build_args[@]}" --mojo-build-arg --target-accelerator \
-            --mojo-build-arg "$accelerator" "${device_fixtures[@]}" || fixture_status=$?
-    fi
-    return "$fixture_status"
+    "${MOGO_TESTER_BIN:-"$larecs_test_directory/../.pixi/envs/test-runner/bin/mogo-tester"}" \
+        --recursive \
+        --mojo-build-arg -I --mojo-build-arg "$larecs_test_directory/../src" \
+        --mojo-build-arg -I --mojo-build-arg "$larecs_test_directory" \
+        "$@"
 }
 
 args=("$@")

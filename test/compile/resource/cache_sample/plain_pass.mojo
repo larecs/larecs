@@ -1,4 +1,6 @@
 # COMPILE-PASS
+# MOJO_BUILD_ARGS[*-apple-darwin*]: --target-accelerator apple-m1
+# MOJO_BUILD_ARGS[*-linux-*]: --target-accelerator sm_80
 
 from utils.resource_cache_samples import PlainSample, check_sample
 
