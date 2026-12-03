@@ -1,3 +1,5 @@
+# MOJO_BUILD_ARGS: -DASSERT=none
+
 from utils.threaded_lifetime_probe import check_rejected_preparation
 
 

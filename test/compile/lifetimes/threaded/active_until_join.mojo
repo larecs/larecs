@@ -1,3 +1,5 @@
+# MOJO_BUILD_ARGS: -DASSERT=none
+
 from std.testing import assert_equal, assert_false
 from utils.threaded_lifetime_probe import ProbeWorld, prepare_probe, run_probe
 
