@@ -87,8 +87,8 @@ for (( i = 0; i < ${#args[@]}; i++ )); do
     esac
 done
 
-# A complete suite run also verifies the compile contracts. CI runs all compile
-# fixtures in a separate step, so it can skip the duplicate contract run here.
+# CI runs the compile and lifetime fixtures in a separate step. Complete local
+# runs also check them here.
 run_spatial_performance=false
 run_resource_lifetimes=false
 run_threaded_lifetimes=false
@@ -134,18 +134,24 @@ for test_path in "${test_args[@]}"; do
     fi
 done
 
-if ! "$skip_compile_contracts" && [ -d "$larecs_test_directory/../src/larecs" ] && \
-    (( ${#compile_contracts[@]} > 0 )); then
-    python "$larecs_test_directory/utils/run_compile_tests.py" "${compile_contracts[@]}"
+if ! "$skip_compile_contracts"; then
+    test_fixtures=()
+    if [ -d "$larecs_test_directory/../src/larecs" ]; then
+        test_fixtures+=("${compile_contracts[@]}")
+    fi
+    if "$run_threaded_lifetimes"; then
+        test_fixtures+=("$compile_directory/lifetimes/threaded")
+    fi
+    if "$run_resource_lifetimes"; then
+        test_fixtures+=("$compile_directory/lifetimes/resource")
+    fi
+    if (( ${#test_fixtures[@]} > 0 )); then
+        python "$larecs_test_directory/utils/run_compile_tests.py" "${test_fixtures[@]}"
+    fi
 fi
 
 if "$run_threaded_lifetimes"; then
     python -m unittest discover -s "$larecs_test_directory" -p threaded_cpu_capacity_test.py
-    python "$larecs_test_directory/check_threaded_lifetimes.py"
-fi
-
-if "$run_resource_lifetimes"; then
-    python "$larecs_test_directory/check_resource_lifetimes.py"
 fi
 
 "${MOGO_TESTER_BIN:-mogo-tester}" "${precompile_args[@]}" --asan --mojo-build-args="${mojo_build_args[*]}" "${test_args[@]}"

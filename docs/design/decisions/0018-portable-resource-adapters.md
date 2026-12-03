@@ -171,7 +171,7 @@ or writable-view publication semantics.
   across multiple closure callbacks under AddressSanitizer.
 - [Compile contracts](../../../test/compile/resource_access) reject
   incompatible access, mutable descriptors, owning raw transfers, duplicate
-  sources, and moving borrowed storage. [Lifetime tests](../../../test/check_resource_lifetimes.py)
+  sources, and moving borrowed storage. [Lifetime tests](../../../test/compile/lifetimes/resource)
   verify lease aborts with assertions disabled. They run in the complete test suite.
 - Unknown completion is tested using an injected completion-reporting failure
   after draining the real test queue. This verifies poisoning and diagnostics;

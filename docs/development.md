@@ -77,9 +77,14 @@ the code under test and expectation comments at the top.
   a compile-pass case for the allowed form.
 
 Run all cases with `pixi run compile-tests`, or pass fixture files or
-directories to run a subset. The task installs the locked Mogo Tester
-environment and compiles against the local Larecs source without linking or
-executing the fixtures. Set `MOGO_TESTER_BIN` to use another build.
+directories to run a subset. The task builds marked compile fixtures
+with the locked Mogo Tester version without linking or executing them.
+Set `MOGO_TESTER_BIN` to use another build.
+
+The lifetime fixtures in `test/compile/lifetimes/` also run with assertions
+disabled. A first-line `# EXPECT-ABORT: <diagnostic text>` requires a
+nonzero exit and the stated diagnostic. Other lifetime fixtures must exit
+successfully.
 
 The resource cache cases in `test/compile/resource/cache_sample/` use an explicit
 GPU target so they can compile on CPU-only hosts.

@@ -174,7 +174,7 @@ host jobs. Existing sequential invocation boundaries remain unchanged.
   preparation/dispatch path in `src/larecs/system.mojo`.
 - [Correctness and actual concurrency](../../../test/threaded_execution_test.mojo),
   [eligibility diagnostics](../../../test/compile/threaded),
-  [lifetime tests](../../../test/check_threaded_lifetimes.py),
+  [lifetime tests](../../../test/compile/lifetimes/threaded),
   [complete-call benchmark](../../../benchmark/threaded_execution.mojo), and
   [Linux implementation measurements](../../src/guide/benchmarks.md#threaded-host-execution).
 - [Investigation and measurements](../research/host-thread-execution.md).

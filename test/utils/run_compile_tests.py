@@ -1,10 +1,11 @@
-"""Run Mojo compile fixtures with Mogo Tester."""
+"""Run Mojo compile fixtures and lifetime probes."""
 
 import argparse
 import os
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 
 
 TEST_DIRECTORY = Path(__file__).resolve().parents[1]
@@ -12,6 +13,8 @@ PROJECT_DIRECTORY = TEST_DIRECTORY.parent
 SOURCE_DIRECTORY = PROJECT_DIRECTORY / "src"
 COMPILE_DIRECTORY = TEST_DIRECTORY / "compile"
 CACHE_SAMPLE_DIRECTORY = COMPILE_DIRECTORY / "resource" / "cache_sample"
+LIFETIME_DIRECTORY = COMPILE_DIRECTORY / "lifetimes"
+ABORT_MARKER = "# EXPECT-ABORT:"
 
 
 def run_fixtures(runner: str, fixtures: list[Path], build_args: list[str]) -> int:
@@ -20,6 +23,54 @@ def run_fixtures(runner: str, fixtures: list[Path], build_args: list[str]) -> in
     for arg in build_args:
         command.extend(("--mojo-build-arg", arg))
     return subprocess.run([*command, *map(str, fixtures)]).returncode
+
+
+def run_lifetime_fixtures(fixtures: list[Path], build_args: list[str]) -> int:
+    """Run lifetime probes and check their exit status and abort messages."""
+    failed = False
+    with tempfile.TemporaryDirectory(prefix="larecs-lifetimes-") as directory:
+        for index, fixture in enumerate(fixtures):
+            try:
+                with fixture.open(encoding="utf-8") as source:
+                    marker = source.readline().strip()
+                diagnostic = marker.removeprefix(ABORT_MARKER).strip()
+                expects_abort = marker.startswith(ABORT_MARKER)
+                if expects_abort and not diagnostic:
+                    raise ValueError(f"{ABORT_MARKER} requires a diagnostic")
+
+                binary = Path(directory) / f"probe_{index}"
+                build = subprocess.run(
+                    ["mojo", "build", "-DASSERT=none", *build_args,
+                     str(fixture), "-o", str(binary)],
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                    timeout=90,
+                )
+                if build.returncode:
+                    raise ValueError(f"build failed\n{build.stdout}")
+
+                result = subprocess.run(
+                    [str(binary)],
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                    timeout=30,
+                )
+                if expects_abort:
+                    passed = result.returncode != 0 and diagnostic in result.stdout
+                    expected = f"expected abort containing {diagnostic!r}"
+                else:
+                    passed = result.returncode == 0
+                    expected = "expected successful execution"
+                if not passed:
+                    raise ValueError(f"{expected} (exit {result.returncode})\n{result.stdout}")
+            except (OSError, ValueError, subprocess.TimeoutExpired) as error:
+                print(f"FAIL {fixture}: {error}", file=sys.stderr, flush=True)
+                failed = True
+            else:
+                print(f"PASS {fixture} (assertions disabled)", flush=True)
+    return int(failed)
 
 
 def main() -> int:
@@ -35,8 +86,12 @@ def main() -> int:
 
     host_fixtures = []
     device_fixtures = []
+    lifetime_fixtures = []
     for fixture in fixtures:
-        if fixture.resolve().is_relative_to(CACHE_SAMPLE_DIRECTORY):
+        resolved = fixture.resolve()
+        if resolved.is_relative_to(LIFETIME_DIRECTORY):
+            lifetime_fixtures.append(fixture)
+        elif resolved.is_relative_to(CACHE_SAMPLE_DIRECTORY):
             device_fixtures.append(fixture)
         else:
             host_fixtures.append(fixture)
@@ -44,7 +99,7 @@ def main() -> int:
     failed = False
     try:
         runner = os.environ.get("MOGO_TESTER_BIN")
-        if not runner:
+        if (host_fixtures or device_fixtures) and not runner:
             subprocess.run(
                 ["pixi", "install", "--locked", "-e", "test-runner"],
                 cwd=PROJECT_DIRECTORY,
@@ -58,6 +113,8 @@ def main() -> int:
             accelerator = "apple-m1" if sys.platform == "darwin" else "sm_80"
             device_args = [*build_args, "--target-accelerator", accelerator]
             failed |= run_fixtures(runner, device_fixtures, device_args) != 0
+        if lifetime_fixtures:
+            failed |= run_lifetime_fixtures(lifetime_fixtures, build_args) != 0
     except (OSError, subprocess.CalledProcessError) as error:
         parser.error(str(error))
     return int(failed)
