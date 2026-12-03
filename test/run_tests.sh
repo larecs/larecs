@@ -94,24 +94,24 @@ run_resource_lifetimes=false
 run_threaded_lifetimes=false
 compile_contracts=()
 larecs_test_directory="$(cd "$(dirname "$0")" && pwd)"
-contract_directory="$larecs_test_directory/compile/contracts"
+compile_directory="$larecs_test_directory/compile"
 for test_path in "${test_args[@]}"; do
     if [ "${test_path##*/}" = "world_entity_iterator_test.mojo" ]; then
-        compile_contracts+=("$contract_directory/iteration")
+        compile_contracts+=("$compile_directory/iteration")
     fi
     if [ "${test_path##*/}" = "execution_backend_test.mojo" ]; then
-        compile_contracts+=("$contract_directory/execution_backend")
+        compile_contracts+=("$compile_directory/execution_backend")
     fi
     if [ "${test_path##*/}" = "threaded_execution_test.mojo" ]; then
-        compile_contracts+=("$contract_directory/threaded")
+        compile_contracts+=("$compile_directory/threaded")
         run_threaded_lifetimes=true
     fi
     if [ "${test_path##*/}" = "resource_adapter_test.mojo" ]; then
-        compile_contracts+=("$contract_directory/resource")
+        compile_contracts+=("$compile_directory/resource_access")
         run_resource_lifetimes=true
     fi
     if [ "${test_path##*/}" = "synchronization_test.mojo" ]; then
-        compile_contracts+=("$contract_directory/synchronization")
+        compile_contracts+=("$compile_directory/synchronization")
     fi
     if [ -d "$test_path" ] && \
         [ "$(cd "$test_path" && pwd)" = "$larecs_test_directory" ]; then
@@ -121,7 +121,15 @@ for test_path in "${test_args[@]}"; do
         fi
         run_resource_lifetimes=true
         run_threaded_lifetimes=true
-        compile_contracts=("$contract_directory")
+        compile_contracts=(
+            "$compile_directory/execution_backend"
+            "$compile_directory/iteration"
+            "$compile_directory/resource_access"
+            "$compile_directory/spatial_filters"
+            "$compile_directory/struct_constraints"
+            "$compile_directory/synchronization"
+            "$compile_directory/threaded"
+        )
         break
     fi
 done

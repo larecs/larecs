@@ -169,7 +169,7 @@ or writable-view publication semantics.
   failure after upload and retry, and staged publication on Apple M4.
 - [Host tests](../../../test/resource_adapter_host_test.mojo) check descriptors
   across multiple closure callbacks under AddressSanitizer.
-- [Compile contracts](../../../test/compile/contracts/resource) reject
+- [Compile contracts](../../../test/compile/resource_access) reject
   incompatible access, mutable descriptors, owning raw transfers, duplicate
   sources, and moving borrowed storage. [Lifetime tests](../../../test/check_resource_lifetimes.py)
   verify lease aborts with assertions disabled. They run in the complete test suite.

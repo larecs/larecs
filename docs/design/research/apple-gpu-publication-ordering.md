@@ -136,7 +136,7 @@ acquire-release and release `fetch_add` report the new read-modify-write
 message, strong compare-exchange and guards keep their messages, and an
 acquire load plus release store builds and runs. CPU
 `test/synchronization_test.mojo` (7 tests) and
-`test/compile/contracts/synchronization` (13 cases) pass.
+`test/compile/synchronization` (13 cases) pass.
 
 ## 3. Performance
 

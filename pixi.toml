@@ -18,7 +18,7 @@ preview = ["pixi-build"]
 [tasks]
 spatial-benchmarks = "mojo run -I src benchmark/spatial_smoke.mojo"
 spatial-performance-check = "python scripts/check_spatial_performance.py"
-spatial-filter-checks = { cmd = "python test/utils/run_compile_tests.py test/compile/contracts/spatial_filters", default-environment = "test" }
+spatial-filter-checks = { cmd = "python test/utils/run_compile_tests.py test/compile/spatial_filters", default-environment = "test" }
 tests = { cmd = "pixi install --locked -e test-runner && MOGO_TESTER_BIN=$PIXI_PROJECT_ROOT/.pixi/envs/test-runner/bin/mogo-tester test/run_tests.sh", default-environment = "test" }
 compile-tests = { cmd = "python test/utils/run_compile_tests.py", default-environment = "test" }
 test-resource-compile-failures = { cmd = "python test/utils/run_compile_tests.py test/compile/resource", default-environment = "test" }

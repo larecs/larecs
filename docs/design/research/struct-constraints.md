@@ -62,7 +62,7 @@ immutable origins. Synchronized payloads remain general movable values, includin
 
 ## Compiler evidence
 
-The fixtures in `test/compile/contracts/struct_constraints/` exercise paired
+The fixtures in `test/compile/struct_constraints/` exercise paired
 type-only bindings and require a constraint diagnostic identifying the rejected struct
 (`violated constraint` for value predicates or `invalid bindings` for type
 equality predicates). Positive controls
@@ -73,7 +73,7 @@ storage type declarations. `test/run_tests.sh` runs this checker for the complet
 suite; it can also run independently:
 
 ```sh
-pixi run compile-tests test/compile/contracts/struct_constraints
+pixi run compile-tests test/compile/struct_constraints
 ```
 
 The ordinary bitmask and synchronization suites exercise the same types through

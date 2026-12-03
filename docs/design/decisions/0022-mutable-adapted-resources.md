@@ -162,8 +162,8 @@ per-archetype preparation were rejected for the reasons above.
   contract with device copy reuse, empty matches, overflow, and selections. They
   pass on NVIDIA A100 and Apple M4 and compile for `gfx942`. They skip at
   runtime without a GPU.
-- [Resource](../../../test/compile/contracts/resource) and
-  [threaded](../../../test/compile/contracts/threaded) contract checks reject
+- [Resource](../../../test/compile/resource_access) and
+  [threaded](../../../test/compile/threaded) contract checks reject
   unsupported mutable access, sequential-only adapters on device or threaded
   execution, `set` on adapted sources, descriptor mutation, and inconsistent
   capabilities.
