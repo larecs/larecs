@@ -330,7 +330,7 @@ Report sidecar setup and transfer costs separately and in complete execution.
 - `src/larecs/sync.mojo` implements noncopyable owners, borrowed views, consuming
   acquisition results, and guard-confined references. CPU coverage is in
   `test/synchronization_test.mojo` and negative compiler checks in
-  `test/check_synchronization_contracts.py`; the complete test runner executes
+  `test/compile/contracts/synchronization`; the complete test runner executes
   those checks. Explicit move/destruction on views prevents their direct or
   aggregate raw-byte resource/capture transfer; `test_views_cannot_use_raw_device_transfer`
   verifies the predicates used at those existing boundaries.

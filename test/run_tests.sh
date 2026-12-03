@@ -41,6 +41,7 @@ set -e
 
 precompile_args=(--precompile src/larecs)
 test_args=()
+skip_compile_contracts=false
 : "$CONDA_PREFIX:=${PREFIX:-}"
 : "${CONDA_PREFIX:?must be set (or PREFIX must be set)}"
 mojo_build_args=(-g -DASSERT=all -Xlinker -L"${CONDA_PREFIX}/lib" -Xlinker -lmojotracy -DTRACY_ENABLED)
@@ -67,6 +68,9 @@ for (( i = 0; i < ${#args[@]}; i++ )); do
         --no-precompile)
             precompile_args=()
             ;;
+        --skip-compile-contracts)
+            skip_compile_contracts=true
+            ;;
         --parallel)
             if [ "${args[i + 1]:-}" = auto ]; then
                 parallelism="$(memory_parallelism)"
@@ -83,62 +87,57 @@ for (( i = 0; i < ${#args[@]}; i++ )); do
     esac
 done
 
-# A complete suite run also verifies public compile-time classifier diagnostics.
-# Individual test-file runs retain the existing focused behavior.
-run_backend_contracts=false
+# A complete suite run also verifies the compile contracts. CI runs all compile
+# fixtures in a separate step, so it can skip the duplicate contract run here.
 run_spatial_performance=false
-run_synchronization_contracts=false
-run_resource_contracts=false
-run_threaded_contracts=false
+run_resource_lifetimes=false
+run_threaded_lifetimes=false
+compile_contracts=()
 larecs_test_directory="$(cd "$(dirname "$0")" && pwd)"
+contract_directory="$larecs_test_directory/compile/contracts"
 for test_path in "${test_args[@]}"; do
     if [ "${test_path##*/}" = "world_entity_iterator_test.mojo" ]; then
-        python "$larecs_test_directory/check_iteration_contracts.py"
+        compile_contracts+=("$contract_directory/iteration")
     fi
     if [ "${test_path##*/}" = "execution_backend_test.mojo" ]; then
-        run_backend_contracts=true
+        compile_contracts+=("$contract_directory/execution_backend")
     fi
     if [ "${test_path##*/}" = "threaded_execution_test.mojo" ]; then
-        run_threaded_contracts=true
+        compile_contracts+=("$contract_directory/threaded")
+        run_threaded_lifetimes=true
     fi
     if [ "${test_path##*/}" = "resource_adapter_test.mojo" ]; then
-        run_resource_contracts=true
+        compile_contracts+=("$contract_directory/resource")
+        run_resource_lifetimes=true
     fi
     if [ "${test_path##*/}" = "synchronization_test.mojo" ]; then
-        run_synchronization_contracts=true
+        compile_contracts+=("$contract_directory/synchronization")
     fi
     if [ -d "$test_path" ] && \
         [ "$(cd "$test_path" && pwd)" = "$larecs_test_directory" ]; then
-        run_backend_contracts=true
         # The comparison needs the source tree and Git history.
         if (( ${#precompile_args[@]} > 0 )); then
             run_spatial_performance=true
         fi
-        run_resource_contracts=true
-        run_threaded_contracts=true
-        run_synchronization_contracts=true
-        python "$larecs_test_directory/check_iteration_contracts.py"
-        python "$larecs_test_directory/check_struct_constraints.py"
-        bash "$larecs_test_directory/check_spatial_filters.sh"
+        run_resource_lifetimes=true
+        run_threaded_lifetimes=true
+        compile_contracts=("$contract_directory")
         break
     fi
 done
 
-if "$run_backend_contracts"; then
-    python "$larecs_test_directory/check_execution_backend_contracts.py"
+if ! "$skip_compile_contracts" && [ -d "$larecs_test_directory/../src/larecs" ] && \
+    (( ${#compile_contracts[@]} > 0 )); then
+    python "$larecs_test_directory/utils/run_compile_tests.py" "${compile_contracts[@]}"
 fi
 
-if "$run_synchronization_contracts"; then
-    python "$larecs_test_directory/check_synchronization_contracts.py"
-fi
-
-if "$run_threaded_contracts"; then
+if "$run_threaded_lifetimes"; then
     python -m unittest discover -s "$larecs_test_directory" -p threaded_cpu_capacity_test.py
-    python "$larecs_test_directory/check_threaded_contracts.py"
+    python "$larecs_test_directory/check_threaded_lifetimes.py"
 fi
 
-if "$run_resource_contracts"; then
-    python "$larecs_test_directory/check_resource_contracts.py"
+if "$run_resource_lifetimes"; then
+    python "$larecs_test_directory/check_resource_lifetimes.py"
 fi
 
 "${MOGO_TESTER_BIN:-mogo-tester}" "${precompile_args[@]}" --asan --mojo-build-args="${mojo_build_args[*]}" "${test_args[@]}"

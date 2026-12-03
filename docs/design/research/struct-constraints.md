@@ -62,8 +62,8 @@ immutable origins. Synchronized payloads remain general movable values, includin
 
 ## Compiler evidence
 
-`test/check_struct_constraints.py` compiles paired positive/negative type-only
-bindings with `mojo build --emit llvm`, requiring a constraint-declaration diagnostic identifying the rejected struct
+The fixtures in `test/compile/contracts/struct_constraints/` exercise paired
+type-only bindings and require a constraint diagnostic identifying the rejected struct
 (`violated constraint` for value predicates or `invalid bindings` for type
 equality predicates). Positive controls
 include 8-bit masks, both atomic scalar types, both read-only origin kinds,
@@ -73,7 +73,7 @@ storage type declarations. `test/run_tests.sh` runs this checker for the complet
 suite; it can also run independently:
 
 ```sh
-pixi run -e test python test/check_struct_constraints.py
+pixi run compile-tests test/compile/contracts/struct_constraints
 ```
 
 The ordinary bitmask and synchronization suites exercise the same types through

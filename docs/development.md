@@ -68,19 +68,18 @@ performance-sensitive code or benchmark checks.
 
 Group each test's variants in a named directory under `test/compile/`.
 Give each variant its own `.mojo` file with a `main()` that instantiates
-the code under test and an expectation comment at the top.
+the code under test and expectation comments at the top.
 
 - `# COMPILE-PASS` requires a successful build.
 - `# COMPILE-FAIL: <diagnostic text>` requires a compiler failure with that
-  literal substring in an error or note. Use a message specific to the
-  contract and include a compile-pass case for the allowed form.
+  literal substring in an error or note. Repeat the marker to require
+  several diagnostics. Use messages specific to the contract and include
+  a compile-pass case for the allowed form.
 
 Run all cases with `pixi run compile-tests`, or pass fixture files or
-directories to run a subset. To use a Mogo Tester build that supports
-compile-only markers, run
-`MOGO_TESTER_BIN=/path/to/mogo-tester pixi run compile-tests`. The bundled runner
-is the default. Both runners compile against the local Larecs source without
-linking or executing the fixtures.
+directories to run a subset. The task installs the locked Mogo Tester
+environment and compiles against the local Larecs source without linking or
+executing the fixtures. Set `MOGO_TESTER_BIN` to use another build.
 
 The resource cache cases in `test/compile/resource/cache_sample/` use an explicit
 GPU target so they can compile on CPU-only hosts.

@@ -107,7 +107,7 @@ jobs:
         run: |
           pixi install --locked -e test-runner
           MOGO_TESTER_BIN="$PWD/.pixi/envs/test-runner/bin/mogo-tester" \
-            pixi run -e test bash test/run_tests.sh --parallel auto test
+            pixi run -e test bash test/run_tests.sh --skip-compile-contracts --parallel auto test
 
       # Package tests pass --no-precompile, which skips the spatial checks.
       - name: Check spatial performance for release PRs

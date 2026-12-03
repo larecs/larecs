@@ -54,7 +54,7 @@ There is no new accelerator implementation or change to scheduling policy.
 - `src/larecs/execution.mojo` and all four `run` overloads in `src/larecs/system.mojo`.
 - `test/execution_backend_test.mojo` verifies the actual compilation target,
   exact selection membership, defaults, callables and unavailable device errors.
-- `test/check_execution_backend_contracts.py` checks rejected boolean, legacy,
+- `test/compile/contracts/execution_backend` checks rejected boolean, legacy,
   runtime, invalid and device callable requests with positive host controls.
 - Migrated GPU resource, capture, spatial, empty-range and selection tests retain
   hardware execution coverage; GPU tests omit debug information with SKIP_DEBUG.
