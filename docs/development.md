@@ -82,9 +82,8 @@ with the locked Mogo Tester version without linking or executing them.
 Set `MOGO_TESTER_BIN` to use another build.
 
 The lifetime fixtures in `test/compile/lifetimes/` also run with assertions
-disabled. Mogo Tester runs the lifetime fixtures that must exit successfully.
-For fixtures starting with `# EXPECT-ABORT: <diagnostic text>`, a separate
-checker requires a nonzero exit and the stated diagnostic.
+disabled in Larecs. Tests that expect an abort launch a child process and
+assert that it terminates by signal and prints the expected diagnostic.
 
 The resource cache cases in `test/compile/resource/cache_sample/` use an explicit
 GPU target so they can compile on CPU-only hosts.

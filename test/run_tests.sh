@@ -94,9 +94,9 @@ add_test_path() {
 }
 
 run_compile_fixtures() {
-    local path directory fixture header accelerator runner
+    local path directory fixture accelerator runner
     local fixture_status=0
-    local host_fixtures=() device_fixtures=() abort_fixtures=() files=()
+    local host_fixtures=() device_fixtures=() files=()
     local build_args=(
         --mojo-build-arg -I --mojo-build-arg "$larecs_test_directory/../src"
         --mojo-build-arg -I --mojo-build-arg "$larecs_test_directory"
@@ -123,14 +123,6 @@ run_compile_fixtures() {
             "$compile_directory"/resource/cache_sample/*)
                 device_fixtures+=("$fixture")
                 ;;
-            "$compile_directory"/lifetimes/*)
-                IFS= read -r header < "$fixture" || return
-                if [[ "$header" == '# EXPECT-ABORT:'* ]]; then
-                    abort_fixtures+=("$fixture")
-                else
-                    host_fixtures+=("$fixture")
-                fi
-                ;;
             *) host_fixtures+=("$fixture") ;;
         esac
     done
@@ -147,9 +139,6 @@ run_compile_fixtures() {
         fi
         "$runner" "${build_args[@]}" --mojo-build-arg --target-accelerator \
             --mojo-build-arg "$accelerator" "${device_fixtures[@]}" || fixture_status=$?
-    fi
-    if (( ${#abort_fixtures[@]} > 0 )); then
-        python "$larecs_test_directory/utils/check_expected_aborts.py" "${abort_fixtures[@]}" || fixture_status=$?
     fi
     return "$fixture_status"
 }
