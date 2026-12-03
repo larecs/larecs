@@ -2,7 +2,7 @@
 # SKIP_DEBUG
 
 from larecs import Filter, Resources
-from compile_support.device_eligibility import check_device_eligibility
+from utils.device_type_eligibility import check_device_eligibility
 
 
 def main() raises:

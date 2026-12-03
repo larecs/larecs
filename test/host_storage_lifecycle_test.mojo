@@ -14,7 +14,7 @@ from larecs.filter import Filter
 from larecs.error import WorldError, EntityError
 from larecs.test_utils import *
 
-from fixtures.lifecycle import LifecycleCounters, TrackedComponent
+from utils.component_lifecycle import LifecycleCounters, TrackedComponent
 
 
 # ===----------------------------------------------------------------------=== #

@@ -1,6 +1,6 @@
 # COMPILE-FAIL: Resource samples require pointer-free trivial values
 
-from compile_support.resource_samples import SampleWithCopy, check_sample
+from utils.resource_cache_samples import SampleWithCopy, check_sample
 
 
 def main() raises:

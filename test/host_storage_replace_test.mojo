@@ -9,7 +9,11 @@ from larecs.entity import Entity
 from larecs.filter import Filter
 from larecs.test_utils import *
 
-from fixtures.lifecycle import LifecycleCounters, TrackedComponent
+from utils.component_lifecycle import (
+    LifecycleCounters,
+    MemTestStruct,
+    TrackedComponent,
+)
 
 
 @fieldwise_init

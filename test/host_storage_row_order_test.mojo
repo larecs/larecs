@@ -12,7 +12,7 @@ from larecs.filter import Filter
 from larecs.error import WorldError
 from larecs.test_utils import *
 
-from fixtures.lifecycle import LifecycleCounters, TrackedComponent
+from utils.component_lifecycle import LifecycleCounters, TrackedComponent
 
 
 def test_reorder_rows_preserves_values_and_locations() raises:

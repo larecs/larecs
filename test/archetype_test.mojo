@@ -2,7 +2,6 @@
 
 from std.testing import *
 from std.sys.info import size_of
-from std.memory import alloc, Layout, Allocation
 
 from larecs.archetype import Archetype as _Archetype
 from larecs.bitmask import BitMask
@@ -10,6 +9,7 @@ from larecs.component import ComponentManager
 from larecs.entity import Entity
 from larecs.pool import EntityPool
 from larecs.test_utils import *
+from utils.component_lifecycle import LifecycleCounters, TrackedComponent
 from larecs._utils import assert_unreachable
 
 
@@ -29,103 +29,12 @@ comptime Archetype = _Archetype[
 
 comptime mask2 = BitMask(1, 2)
 comptime mask3 = BitMask(1, 2, 3)
-comptime TrackedComponent = MemTestStruct[
-    MutUnsafeAnyOrigin, MutUnsafeAnyOrigin, MutUnsafeAnyOrigin
-]
 comptime NonTrivialArchetype = _Archetype[TrackedComponent]
 comptime tracked_mask = BitMask(0)
 
 comptime MixedArchetype = _Archetype[TrackedComponent, LargerComponent]
 comptime larger_only_mask = BitMask(1)
 """Activates only `LargerComponent` (id 1); `TrackedComponent` (id 0) stays inactive."""
-
-
-struct LifecycleCounters(Movable):
-    """Lifecycle operation counters for non-trivial component tests."""
-
-    var _copy_counter: Allocation[Int]
-    """The number of copy initializations."""
-
-    var _move_counter: Allocation[Int]
-    """The number of move initializations."""
-
-    var _del_counter: Allocation[Int]
-    """The number of destructor calls."""
-
-    def __init__(out self):
-        """Initializes copy, move, and delete counters to zero."""
-        self._copy_counter = alloc(Layout[Int].single())
-        self._move_counter = alloc(Layout[Int].single())
-        self._del_counter = alloc(Layout[Int].single())
-        self._copy_counter.unsafe_ptr().unsafe_write(0)
-        self._move_counter.unsafe_ptr().unsafe_write(0)
-        self._del_counter.unsafe_ptr().unsafe_write(0)
-
-    def __deinit__(deinit self):
-        """Destroys and frees the allocated lifecycle counters."""
-        self._copy_counter.unsafe_ptr().unsafe_deinit_pointee()
-        self._move_counter.unsafe_ptr().unsafe_deinit_pointee()
-        self._del_counter.unsafe_ptr().unsafe_deinit_pointee()
-        dealloc(self._copy_counter^)
-        dealloc(self._move_counter^)
-        dealloc(self._del_counter^)
-
-    def copy_counter(ref self) -> Int:
-        """Returns the current copy counter value."""
-        return self._copy_counter.unsafe_ptr()[]
-
-    def move_counter(ref self) -> Int:
-        """Returns the current move counter value."""
-        return self._move_counter.unsafe_ptr()[]
-
-    def del_counter(ref self) -> Int:
-        """Returns the current delete counter value."""
-        return self._del_counter.unsafe_ptr()[]
-
-    def component(ref self) -> TrackedComponent:
-        """Creates a tracked component connected to these counters.
-
-        Returns:
-            A component whose copy, move, and destructor operations increment
-            this counter set.
-        """
-        return TrackedComponent(
-            self._copy_counter.unsafe_ptr()
-            .as_unsafe_any_origin()
-            .mut_cast[True](),
-            self._move_counter.unsafe_ptr()
-            .as_unsafe_any_origin()
-            .mut_cast[True](),
-            self._del_counter.unsafe_ptr()
-            .as_unsafe_any_origin()
-            .mut_cast[True](),
-        )
-
-    def assert_delta(
-        ref self,
-        base_copies: Int,
-        base_moves: Int,
-        base_dels: Int,
-        expected_copies: Int,
-        expected_moves: Int,
-        expected_dels: Int,
-    ) raises:
-        """Asserts lifecycle counter deltas from a captured baseline.
-
-        Args:
-            base_copies: The copy counter baseline.
-            base_moves: The move counter baseline.
-            base_dels: The destructor counter baseline.
-            expected_copies: The expected number of additional copies.
-            expected_moves: The expected number of additional moves.
-            expected_dels: The expected number of additional destructor calls.
-
-        Raises:
-            AssertionError: If any lifecycle delta differs from expectation.
-        """
-        assert_equal(self.copy_counter() - base_copies, expected_copies)
-        assert_equal(self.move_counter() - base_moves, expected_moves)
-        assert_equal(self.del_counter() - base_dels, expected_dels)
 
 
 def init_tracked_component(

@@ -11,7 +11,7 @@ from larecs import (
     Filter,
     World,
 )
-from .scatter import Scatter, ScatterAdapter, ScatterRead, ScatterFill
+from .scatter_resources import Scatter, ScatterAdapter, ScatterRead, ScatterFill
 
 
 @fieldwise_init

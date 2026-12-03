@@ -9,7 +9,7 @@ import sys
 import tempfile
 
 
-TEST_DIRECTORY = Path(__file__).resolve().parent
+TEST_DIRECTORY = Path(__file__).resolve().parents[1]
 SOURCE_DIRECTORY = TEST_DIRECTORY.parent / "src"
 COMPILE_DIRECTORY = TEST_DIRECTORY / "compile"
 CACHE_SAMPLE_DIRECTORY = COMPILE_DIRECTORY / "resource" / "cache_sample"

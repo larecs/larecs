@@ -1,6 +1,6 @@
 # COMPILE-PASS
 
-from compile_support.resource_samples import PlainSample, check_sample
+from utils.resource_cache_samples import PlainSample, check_sample
 
 
 def main() raises:

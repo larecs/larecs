@@ -2,7 +2,7 @@
 # SKIP_DEBUG
 
 from larecs import Filter, Resources
-from compile_support.device_eligibility import (
+from utils.device_type_eligibility import (
     ComponentWithDestructor,
     check_device_eligibility,
 )
