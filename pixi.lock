@@ -442,7 +442,7 @@ environments:
       - conda: https://conda.modular.com/max/linux-64/mojo-compiler-1.2.0-release.conda
       - conda: https://conda.modular.com/max/noarch/mblack-26.7.0-release.conda
       - conda: https://conda.modular.com/max/noarch/mojo-python-1.2.0-release.conda
-      - conda: https://prefix.dev/tree-d/linux-64/mogo-tester-3.3.0-hb0f4dca_0.conda
+      - conda: https://prefix.dev/tree-d/linux-64/mogo-tester-3.4.0-hb0f4dca_0.conda
       osx-arm64:
       - conda: https://conda.anaconda.org/conda-forge/noarch/_python_abi3_support-1.0-hd8ed1ab_3.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/ca-certificates-2026.11.20-hbd8a1cb_0.conda
@@ -488,7 +488,7 @@ environments:
       - conda: https://conda.modular.com/max/noarch/mojo-python-1.2.0-release.conda
       - conda: https://conda.modular.com/max/osx-arm64/mojo-1.2.0-release.conda
       - conda: https://conda.modular.com/max/osx-arm64/mojo-compiler-1.2.0-release.conda
-      - conda: https://prefix.dev/tree-d/osx-arm64/mogo-tester-3.3.0-h60d57d3_0.conda
+      - conda: https://prefix.dev/tree-d/osx-arm64/mogo-tester-3.4.0-h60d57d3_0.conda
 packages:
 - conda: https://conda.anaconda.org/conda-forge/linux-64/_openmp_mutex-4.5-20_gnu.conda
   build_number: 20
@@ -3415,17 +3415,17 @@ packages:
   run_exports: {}
   size: 1165611
   timestamp: 1781529734370
-- conda: https://prefix.dev/tree-d/linux-64/mogo-tester-3.3.0-hb0f4dca_0.conda
-  sha256: a8535271981448f2290f20a214d668058bcfcb48583e4b67f8e52ffeea2bb07e
-  md5: 8a06b41b5b31ab4f7e6afb8fb6776124
+- conda: https://prefix.dev/tree-d/linux-64/mogo-tester-3.4.0-hb0f4dca_0.conda
+  sha256: 4d37d2d8a0afe05e604bee7756eb00ce5d4229e80c650551b4e9c1979dc531da
+  md5: 68608ba5899917136a6b1970f2f09f04
   depends:
   - mojo >=1.2.0,<1.3
   - mojo-compiler >=1.2.0,<1.3
   - libgcc >=16
   license: MIT
   run_exports: {}
-  size: 729783
-  timestamp: 1796294014869
+  size: 731642
+  timestamp: 1796295950134
 - conda: https://prefix.dev/tree-d/linux-64/mojo-tracy-1.1.0-hb0f4dca_0.conda
   sha256: 150ca7dc0cca3877d2cff3072a187d269aecb94adcaed168f7b11c9d3860d731
   md5: fb3b9077d2770298e3bc67af7a05ff5a
@@ -3450,16 +3450,16 @@ packages:
   run_exports: {}
   size: 1030360
   timestamp: 1781529736197
-- conda: https://prefix.dev/tree-d/osx-arm64/mogo-tester-3.3.0-h60d57d3_0.conda
-  sha256: 8d39440bfa110c43426a7a56448ed93ccf96043af05904e65aad6d976d53578a
-  md5: 61cbc7acb157d5bc31c636050ef715ae
+- conda: https://prefix.dev/tree-d/osx-arm64/mogo-tester-3.4.0-h60d57d3_0.conda
+  sha256: 62de53c88b066887ddb5fd9e5d7a22de558074c54b9b76bd7866df3625adefa6
+  md5: e0b3faa5c44475e42bce8686a26c2939
   depends:
   - mojo >=1.2.0,<1.3
   - mojo-compiler >=1.2.0,<1.3
   license: MIT
   run_exports: {}
-  size: 738932
-  timestamp: 1796294018287
+  size: 741359
+  timestamp: 1796295964350
 - conda: https://prefix.dev/tree-d/osx-arm64/mojo-tracy-1.1.0-h60d57d3_0.conda
   sha256: 06f031f6764d8e5b5651d7d1603d375c870946496cf3896e04f0d7e35e9545d5
   md5: 9c98f531e7657a185543738b1ac70100

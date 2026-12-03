@@ -54,7 +54,7 @@ channels = [
 ]
 
 [feature.test-runner.dependencies]
-mogo-tester = ">=3.3.0,<4"
+mogo-tester = ">=3.4.0,<4"
 
 [feature.test.activation.env]
 CC = "clang"
