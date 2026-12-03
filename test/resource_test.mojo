@@ -5,7 +5,7 @@ from larecs.resource import (
     ResourceType,
     constrain_device_safe_resources,
 )
-from larecs.test_utils import MemTestStruct
+from utils.component_lifecycle import MemTestStruct
 from std.memory import alloc, Layout
 from std.testing import *
 

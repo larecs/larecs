@@ -107,7 +107,7 @@ jobs:
         run: |
           pixi install --locked -e test-runner
           MOGO_TESTER_BIN="$PWD/.pixi/envs/test-runner/bin/mogo-tester" \
-            pixi run -e test bash test/run_tests.sh --parallel auto test
+            pixi run -e test bash test/run_tests.sh --skip-compile-fixtures --parallel auto test
 
       # Package tests pass --no-precompile, which skips the spatial checks.
       - name: Check spatial performance for release PRs
@@ -116,10 +116,10 @@ jobs:
           pixi run -e test python -m unittest discover -s test -p spatial_performance_test.py
           pixi run -e test python scripts/check_spatial_performance.py
 
-      - name: Check resource compile failures
+      - name: Run compile tests
         if: needs.changes.outputs.tests == 'true'
         run: |
-          pixi run test-resource-compile-failures
+          pixi run compile-tests
 
       # BUG: Skip benchmarks as they need to much time to compile!
       # - name: Run benchmarks

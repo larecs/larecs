@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from threaded_cpu_capacity import available_cpus
+from utils.available_cpu_count import available_cpus
 
 
 class CapacityTest(unittest.TestCase):
@@ -45,7 +45,9 @@ class CapacityTest(unittest.TestCase):
     def test_affinity(self):
         """Use process affinity instead of the host CPU count."""
         with patch(
-            "threaded_cpu_capacity.os.sched_getaffinity", return_value={3}, create=True
+            "utils.available_cpu_count.os.sched_getaffinity",
+            return_value={3},
+            create=True,
         ):
             self.assertEqual(available_cpus(self.base / "missing"), 1)
 
@@ -90,8 +92,9 @@ class CapacityTest(unittest.TestCase):
     def test_process_pinned_to_one_cpu(self):
         """Probe a real subprocess restricted to one CPU."""
         cpu = min(os.sched_getaffinity(0))
+        helper = Path(__file__).parent / "utils" / "available_cpu_count.py"
         result = subprocess.check_output(
-            [sys.executable, str(Path(__file__).with_name("threaded_cpu_capacity.py"))],
+            [sys.executable, str(helper)],
             preexec_fn=lambda: os.sched_setaffinity(0, {cpu}),
             text=True,
         )
