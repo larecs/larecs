@@ -50,6 +50,9 @@ The generator also writes the production assets for the chosen logo (`V12`) to
 variants, avatars, wordmarks and previews are regenerated on demand and not
 tracked.
 
+Use the three-branch `larecs-icon-compact*.svg` variants at 32 px and below.
+The 16 px and 32 px PNGs and the browser favicon already use the compact mark.
+
 ## Concepts
 
 | ID | Name | Idea |

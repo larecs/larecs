@@ -450,8 +450,11 @@ def _t03r():
 
 
 # The chosen logo. Mirrors spruceL() and the V12 preset in previews/playground.html.
-V12 = dict(tw=0.29, taper=1, ft=0.37, f=1.1, t=0.28, gap=0.17, n=4, bmax=1, bmin=0.44, dy=-0.08, ang=36,
+V12 = dict(tw=0.33, taper=1, ft=0.39, f=1.16, t=0.30, gap=0.18, n=4, bmax=1.02, bmin=0.50, dy=-0.06, ang=36,
            ro=0.2, ri=0.2, rto=0.17, rti=0.07, rft=0.04, rfb=0.25, rb=0, rbi=0, ts=0.03, fs=-0.34, bs=0.06)
+# The favicon and small icons use three branches with wider gaps.
+V12_COMPACT = dict(V12, tw=0.44, ft=0.43, f=1.30, t=0.34, gap=0.28, n=3,
+                   bmax=1.18, bmin=0.65, dy=-0.08)
 # Slider ranges of the playground's spruceL() parameters (min, max); used to
 # clamp presets that arrive from outside, e.g. share links in PR comments.
 SPRUCE_RANGES = dict(tw=(0.15, 0.9), taper=(0.1, 1), ft=(0.1, 0.9), f=(0.6, 3), t=(0.1, 0.7), gap=(0, 0.4),
@@ -904,14 +907,14 @@ FINAL_DARK = dict(a=FI["ivory"], b=FI["ivory"], c=FI["light-green"], d=FI["light
 
 
 def final_lockup(mark: Mark, colors, wm: Wordmark, editable=False) -> str:
-    ih, pad = 120, 8
+    ih, pad = 120, 11
     x0, y0, x1, y1 = mark.bounds()
     k = (ih - 2 * pad) / (y1 - y0)
     iw = (x1 - x0) * k
     icon = render_mark(mark, colors, 0, origin=(pad + iw / 2, ih / 2), scale=k)
-    th = ih * 0.46  # ascender height of the wordmark
-    tx = pad + iw + ih * 0.2
-    baseline = ih / 2 + th / 2
+    th = 55  # ascender height of the wordmark
+    tx = pad + iw + 15
+    baseline = 86
     if editable:
         text = (f'<text x="{_fmt(tx)}" y="{_fmt(baseline)}" font-family="Inter, sans-serif" '
                 f'font-weight="500" font-size="{_fmt(th / 0.757)}" fill="{colors["a"]}">larecs</text>')
@@ -923,6 +926,8 @@ def final_lockup(mark: Mark, colors, wm: Wordmark, editable=False) -> str:
 def write_final(wm: Wordmark, png: bool):
     c = next(c for c in CONCEPTS if c["id"] == FINAL_ID)
     mark, out = c["mark"], ROOT / "final"
+    compact = spruce_l(V12_COMPACT)
+    compact_box = VIEW - 2 * 24
     icon = lambda cols, bg=None, box_size=VIEW - 2 * MARGIN, shape=None: svg_doc(
         ({"circle": f'<circle cx="128" cy="128" r="128" fill="{bg}"/>\n  '}.get(shape, f'<rect width="256" height="256" fill="{bg}"/>\n  ') if bg else "")
         + render_mark(mark, cols, box_size), title="larecs")
@@ -933,6 +938,8 @@ def write_final(wm: Wordmark, png: bool):
         "larecs-icon-white.svg": icon(mono("#FFFFFF")),
         "larecs-icon-forest.svg": icon(mono(FI["forest"])),
         "larecs-icon-ivory.svg": icon(mono(FI["ivory"])),
+        "larecs-icon-compact.svg": svg_doc(render_mark(compact, FINAL_LIGHT, compact_box), title="larecs"),
+        "larecs-icon-compact-dark.svg": svg_doc(render_mark(compact, FINAL_DARK, compact_box), title="larecs"),
         "larecs-avatar.svg": icon(FINAL_LIGHT, FI["ivory"], 180),
         "larecs-avatar-dark.svg": icon(FINAL_DARK, FI["deep-forest"], 180),
         "larecs-lockup.svg": final_lockup(mark, FINAL_LIGHT, wm),
@@ -940,7 +947,7 @@ def write_final(wm: Wordmark, png: bool):
         "larecs-lockup-editable.svg": final_lockup(mark, FINAL_LIGHT, wm, editable=True),
     }
     # Favicon follows the browser's colour scheme.
-    body = render_mark(mark, FINAL_LIGHT, VIEW - 2 * 16)
+    body = render_mark(compact, FINAL_LIGHT, compact_box)
     style = (f"<style>.r-a{{fill:{FI['forest']}}}.r-c{{fill:{FI['green']}}}"
              f"@media (prefers-color-scheme:dark){{.r-a{{fill:{FI['ivory']}}}.r-c{{fill:{FI['light-green']}}}}}</style>")
     files["favicon.svg"] = svg_doc(style + "\n  " + body.replace(f'fill="{FI["forest"]}" ', "").replace(f'fill="{FI["green"]}" ', ""),
@@ -957,8 +964,9 @@ def write_final(wm: Wordmark, png: bool):
     run = lambda src, dst, z: subprocess.run(["rsvg-convert", "-w", str(z), "-h", str(z), "-o", str(pdir / dst),
                                               str(out / src)], check=True)
     for z in [16, 32, 48, 64, 128, 256, 512]:
-        run("larecs-icon.svg", f"larecs-icon-{z}.png", z)
-        run("larecs-icon-dark.svg", f"larecs-icon-dark-{z}.png", z)
+        name = "larecs-icon-compact" if z <= 32 else "larecs-icon"
+        run(f"{name}.svg", f"larecs-icon-{z}.png", z)
+        run(f"{name}-dark.svg", f"larecs-icon-dark-{z}.png", z)
     for z in [512, 1024]:
         run("larecs-avatar.svg", f"larecs-avatar-{z}.png", z)
         run("larecs-avatar-dark.svg", f"larecs-avatar-dark-{z}.png", z)
