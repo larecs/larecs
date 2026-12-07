@@ -1621,6 +1621,25 @@ struct SystemContext[
                 ):
                     selection._ranges.append(EntityRange(index, 0, len(block)))
 
+    def add_entity[
+        *Ts: ComponentType
+    ](mut self, var *components: *Ts) raises LarecsError -> Entity:
+        """Creates one entity with the supplied components.
+
+        Parameters:
+            Ts: Distinct component types declared by the world.
+
+        Args:
+            components: Initial component values moved into the new entity.
+
+        Raises:
+            LarecsError: If the world is structurally locked.
+
+        Returns:
+            The handle for the newly created entity.
+        """
+        return self.world[].storage.add_entity(*components^)
+
     def add_entities[
         *Ts: ComponentType
     ](
@@ -1675,6 +1694,18 @@ struct SystemContext[
             comptime T = Ts[i]
             archetype.init_component_range[T](first_row, count, components[i])
         selection._ranges.append(EntityRange(archetype_index, first_row, count))
+
+    def remove_entity(mut self, entity: Entity) raises LarecsError:
+        """Deletes one entity and makes its ID eligible for recycling.
+
+        Args:
+            entity: Handle for the live entity to delete.
+
+        Raises:
+            LarecsError: If the world is structurally locked or the handle
+                does not identify a live entity.
+        """
+        self.world[].storage.remove_entity(entity)
 
     def remove_entities[filter: Filter](mut self) raises LarecsError:
         """Deletes every entity matching a component filter.

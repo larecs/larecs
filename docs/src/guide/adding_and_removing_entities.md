@@ -4,17 +4,10 @@ title = "Adding and removing entities"
 weight = 20
 +++
 
-Adding and removing individual entities is done
-via the {{< api HostStorage.add_entity add_entity >}}
-and {{< api HostStorage.remove_entity remove_entity >}}
-methods of {{< api World World.storage >}}.
-Revisiting our earlier example of a world with `Position` and
-`Velocity`, this reads as follows:
-
-The examples in this chapter mutate a `World` directly to demonstrate its
-storage API. This is useful for setup and isolated changes. In application
-logic, these operations should generally be performed by a
-[system](../systems_scheduler) through its `SystemContext`.
+Inside a system, use {{< api SystemContext.add_entity add_entity >}} and
+{{< api SystemContext.remove_entity remove_entity >}} to create and delete
+individual entities. Outside a system, the same methods are available on
+`world.storage`. Both require an unlocked world.
 
 ```mojo {doctest="guide_add_remove_entities" global=true hide=true}
 from larecs import World, Components, SystemContext, KernelContext
@@ -41,20 +34,15 @@ def main() raises:
 ```
 
 ```mojo {doctest="guide_add_remove_entities" global=true}
-    # Add an entity and get its representation
-    var entity = world.storage.add_entity()
-
-    # Remove the entity
-    world.storage.remove_entity(entity)
+    var context = SystemContext(world)
+    var entity = context.add_entity()
+    context.remove_entity(entity)
 ```
 
-Components can be added to the entities directly
-upon creation. For example, to create an entity
-with a position at (0, 0) and a velocity of (1, 0),
-we can do the following:
+Pass initial component values to create a populated entity:
 
 ```mojo {doctest="guide_add_remove_entities" global=true}
-    entity = world.storage.add_entity(Position(0, 0), Velocity(1, 0))
+    _ = context.add_entity(Position(0, 0), Velocity(1, 0))
 ```
 
 ## Batch addition
@@ -64,7 +52,6 @@ The result is a movable, noncopyable {{< api EntitySelection >}} containing
 exactly the new rows and owning the world's structural-change lock:
 
 ```mojo {doctest="guide_add_remove_entities" global=true}
-    var context = SystemContext(world)
     var created = context.add_entities(
         Position(0, 0), Velocity(1, 0), count=10
     )

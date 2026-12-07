@@ -16,8 +16,11 @@ invoke explicit spatial maintenance.
 ## Decision
 
 Supersede the deletion exclusion in decision 0001 and retain its other
-requirements. `SystemContext.remove_entities[filter]()` deletes all matching
-entities through the existing storage API and requires an unlocked world.
+requirements. `SystemContext.add_entity(...)` and
+`SystemContext.remove_entity(entity)` forward single-entity operations to
+storage. `SystemContext.remove_entities[filter]()` deletes all matching
+entities through the existing storage API. These context operations require
+an unlocked world.
 `EntitySelection.remove_entities()` deletes exactly the currently selected
 entities and requires its guard to be the world's sole structural lock.
 Successful deletion empties the selection and retains the guard. Validation

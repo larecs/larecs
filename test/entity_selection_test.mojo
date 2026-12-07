@@ -394,6 +394,37 @@ def test_selection_deletes_exact_rows_and_retains_lock() raises:
         assert_false(world.storage.is_alive(entities[i]))
 
 
+def test_context_creates_and_deletes_single_entities() raises:
+    """Single-entity operations forward component ownership and lock checks.
+
+    Raises:
+        Error: If setup, mutation, or an assertion fails.
+    """
+    var world = World[Counter, HeapValues]()
+    var context = SystemContext(world)
+    var empty = context.add_entity()
+    var populated = context.add_entity(Counter(3), HeapValues([7]))
+    assert_equal(world.storage.get[Counter](populated).value, 3)
+    assert_equal(world.storage.get[HeapValues](populated).values[0], 7)
+
+    with context.add_entities(count=0):
+        with assert_raises():
+            _ = context.add_entity(Counter(4))
+        with assert_raises():
+            context.remove_entity(populated)
+    assert_equal(len(world), 2)
+    assert_true(world.storage.is_alive(populated))
+
+    context.remove_entity(populated)
+    var recycled = context.add_entity()
+    assert_equal(recycled.get_id(), populated.get_id())
+    with assert_raises():
+        context.remove_entity(populated)
+    assert_true(world.storage.is_alive(recycled))
+    context.remove_entity(empty)
+    assert_equal(len(world), 1)
+
+
 def test_context_deletes_filtered_entities() raises:
     """Context deletion respects component exclusions and active locks.
 
