@@ -30,7 +30,7 @@ from larecs import (
     Entity,
     SystemContext,
     KernelContext,
-    Filter,
+    Components,
     Resources,
     ResourceType,
 )
@@ -166,7 +166,7 @@ We can use them to store arbitrary amounts of data.
 ## Using resources in kernels
 
 A kernel declares the resource types it may access with a compile-time
-{{< api Resources >}} list. Pass that list as the second parameter of
+{{< api ResourceSpec >}} built with `Resources`. Pass it as the second parameter of
 {{< api KernelContext >}}, then retrieve a resource through
 `context.resources.get[T]()`:
 
@@ -177,8 +177,8 @@ A kernel declares the resource types it may access with a compile-time
 
     def move_with_time(
         context: KernelContext[
-            Filter().include[Position].read[Velocity](),
-            Resources[Time](),
+            Components.read_write[Position].read[Velocity](),
+            Resources.read_write[Time](),
         ]
     ):
         ref time = context.resources.get[Time]()
@@ -197,7 +197,7 @@ A kernel declares the resource types it may access with a compile-time
     assert_equal(position.y, 2.0)
 ```
 
-Here, `Resources[Time]()` makes `Time` available to `move_with_time`.
+Here, `Resources.read_write[Time]()` makes `Time` available to `move_with_time`.
 `get[Time]()` returns a mutable reference, so a kernel may also update the
 resource. Such changes remain in the world's resource storage after the
 kernel finishes. Every declared resource must already have been added to the
@@ -241,10 +241,10 @@ fields in this increment) are rejected. Host kernels still support owning resour
 
 ## Resource permissions
 
-`Resources[T]()` preserves `read_write` access. Prefer explicit declarations:
+Chain the access declarations and call `()` after the final selector to construct a `ResourceSpec`:
 
 ```mojo
-comptime required = Resources().read[Time]().read_write[Statistics]()
+comptime required = Resources.read[Time].read_write[Statistics]()
 ```
 
 A `read` getter is immutable and its device buffer is never downloaded.
@@ -261,12 +261,12 @@ the original source type and receives its read-only `ReadBuffer` view on both
 backends:
 
 ```mojo
-from larecs import ExecutionBackend, BufferResource, Filter, KernelContext, Resources, SystemContext, World
+from larecs import ExecutionBackend, BufferResource, Components, KernelContext, Resources, SystemContext, World
 
 comptime Samples = BufferResource[DType.int32]
-comptime required = Resources().read[Samples]()
+comptime required = Resources.read[Samples]()
 
-def add_sample(context: KernelContext[Filter().include[Int32](), required]):
+def add_sample(context: KernelContext[Components.read_write[Int32](), required]):
     ref samples = context.resources.get[Samples]()
     for entity in context:
         entity.get[Int32]() += samples[0]
@@ -323,7 +323,7 @@ from larecs import (
     DevicePassableResource,
     ResourceAdapter,
     ResourceDeviceCache,
-    Filter,
+    Components,
     KernelContext,
     Resources,
     SystemContext,
@@ -445,11 +445,11 @@ host and device. Outside the kernel, `world.resources.get[Grid]()` returns the
 owning `Grid` for edits. The following continues the example above:
 
 ```mojo {doctest="guide_custom_resource" global=true}
-comptime required = Resources().read[Grid]()
+comptime required = Resources.read[Grid]()
 
 
 def add_grid_sample(
-    context: KernelContext[Filter().include[Int32](), required]
+    context: KernelContext[Components.read_write[Int32](), required]
 ):
     """Adds the grid's last sample to each matching component.
 
@@ -532,7 +532,7 @@ share the same view type. A wrapper can adapt a third-party owner. See the
 [compiled grid example](../../design/research/resource-view-probe.mojo).
 
 Adapters without mutation support accept only `read`, including on the host;
-`Resources[AdaptedSource]()` and mutable declarations fail compilation.
+`Resources.read_write[AdaptedSource]()` and mutable declarations fail compilation.
 `get[Source]()` always returns the associated view; kernels cannot access the
 owner. Edit the world-side owner between runs, including whole-instance
 assignment through `world.resources.get[T]() = T(...)`; the next run validates
@@ -547,9 +547,9 @@ every target. The access declaration selects the view:
 
 | Declaration | `get[T]()` returns | Output before the kernel runs |
 | --- | --- | --- |
-| `Resources().read[T]()` | `T.View[False]` | Not applicable |
-| `Resources().write[T]()` | `T.View[True]` | Fresh, initialized by the adapter |
-| `Resources().read_write[T]()` | `T.View[True]` | Existing contents preserved |
+| `Resources.read[T]()` | `T.View[False]` | Not applicable |
+| `Resources.write[T]()` | `T.View[True]` | Fresh, initialized by the adapter |
+| `Resources.read_write[T]()` | `T.View[True]` | Existing contents preserved |
 
 Read and writer views can be different types:
 

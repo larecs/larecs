@@ -384,9 +384,9 @@ struct ScatterAdapter(ResourceAdapter):
 
 
 comptime cell_values = Filter().read[Cell, Int32]()
-comptime write_spec = Resources().write[Scatter]()
-comptime read_write_spec = Resources().read_write[Scatter]()
-comptime read_spec = Resources().read[Scatter]()
+comptime write_spec = Resources.write[Scatter]()
+comptime read_write_spec = Resources.read_write[Scatter]()
+comptime read_spec = Resources.read[Scatter]()
 
 
 def scatter_write(context: KernelContext[cell_values, write_spec]):
@@ -412,7 +412,7 @@ def scatter_append(context: KernelContext[cell_values, read_write_spec]):
 
 
 def scatter_read(
-    context: KernelContext[Filter().read[Cell]().include[Seen](), read_spec]
+    context: KernelContext[Filter().read[Cell]().read_write[Seen](), read_spec]
 ):
     """Stores each entity's cell count through the read view.
 

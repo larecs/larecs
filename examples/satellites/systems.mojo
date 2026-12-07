@@ -7,7 +7,8 @@ from parameters import Parameters, GRAVITATIONAL_CONSTANT
 
 def move(
     context: KernelContext[
-        Filter().include[Position, Velocity](), Resources[Parameters]()
+        Filter().read_write[Position, Velocity](),
+        Resources.read_write[Parameters](),
     ]
 ):
     ref parameters = context.resources.get[Parameters]()
@@ -22,7 +23,8 @@ def move(
 
 def accelerate(
     context: KernelContext[
-        Filter().include[Position, Velocity](), Resources[Parameters]()
+        Filter().read_write[Position, Velocity](),
+        Resources.read_write[Parameters](),
     ]
 ):
     ref parameters = context.resources.get[Parameters]()
@@ -70,7 +72,7 @@ def position_to_numpy(
     var length = 0
 
     def count_position_entities(
-        context: KernelContext[Filter().include[Position]()],
+        context: KernelContext[Filter().read_write[Position]()],
     ) {mut length}:
         for _ in context:
             length += 1
@@ -80,7 +82,7 @@ def position_to_numpy(
     numpy_array = np.zeros(Python.tuple(length, 2))
 
     def collect_positions(
-        context: KernelContext[Filter().include[Position]()],
+        context: KernelContext[Filter().read_write[Position]()],
     ) {mut numpy_array}:
         for entity in context:
             ref position = entity.get[Position]()

@@ -31,8 +31,8 @@ comptime captures = Captures[ReadCapture[Int32], MutCapture[Int32]]()
 
 def scale_and_record(
     context: KernelContext[
-        Filter().include[Int32](),
-        Resources[CaptureBias](),
+        Filter().read_write[Int32](),
+        Resources.read_write[CaptureBias](),
         captures=captures,
     ]
 ):
@@ -141,7 +141,7 @@ def check_repeated_and_empty_bindings[on_device: Bool]() raises:
     ](read_capture(factor), mut_capture(processed))
     assert_equal(processed, 83)
     var total: Int32 = 0
-    for entity in world.storage.query[Filter().include[Int32]()]():
+    for entity in world.storage.query[Filter().read_write[Int32]()]():
         total += entity.get[Int32]()
     assert_equal(total, 15 * (37 * 38 // 2))
 
@@ -167,7 +167,7 @@ def test_gpu_repeated_and_empty_bindings() raises:
 
 def update_struct_capture(
     context: KernelContext[
-        Filter().include[Int32](),
+        Filter().read_write[Int32](),
         captures=Captures[MutCapture[CaptureBias]](),
     ]
 ):

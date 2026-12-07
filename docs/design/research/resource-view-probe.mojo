@@ -114,10 +114,12 @@ struct SamplesAdapter(ResourceAdapter):
         }
 
 
-comptime required = Resources().read[Samples]()
+comptime required = Resources.read[Samples]()
 
 
-def sample_kernel(context: KernelContext[Filter().include[Int32](), required]):
+def sample_kernel(
+    context: KernelContext[Filter().read_write[Int32](), required]
+):
     """Adds the last sample through the source-oriented getter on either target.
 
     Args:
@@ -139,7 +141,7 @@ def check_components(mut world: World[Int32], expected: Int32) raises:
         Error: If a component differs or row count is incorrect.
     """
     var count = 0
-    for entity in world.storage.query[Filter().include[Int32]()]():
+    for entity in world.storage.query[Filter().read_write[Int32]()]():
         assert_equal(entity.get[Int32](), expected)
         count += 1
     assert_equal(count, 37)

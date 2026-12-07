@@ -15,7 +15,7 @@ the kernel describes the filtered component work that can execute on the host
 or device.
 
 ```mojo {doctest="guide_vectorization" global=true}
-from larecs import ExecutionBackend, Scheduler, System, SystemContext, KernelContext, Filter
+from larecs import ExecutionBackend, Scheduler, System, SystemContext, KernelContext, Components
 
 @fieldwise_init
 struct Position(Copyable):
@@ -27,7 +27,7 @@ struct Velocity(Copyable):
     var dx: Float32
     var dy: Float32
 
-comptime move_filter = Filter().include[Position].read[Velocity]()
+comptime move_filter = Components.read_write[Position].read[Velocity]()
 
 def move_entities(context: KernelContext[move_filter]):
     for entity in context:

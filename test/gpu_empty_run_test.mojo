@@ -29,7 +29,7 @@ struct Required(ResourceType, TrivialRegisterPassable):
 
 def touch[
     filter: Filter
-](context: KernelContext[filter, Resources[Marker, Required]()],):
+](context: KernelContext[filter, Resources.read_write[Marker, Required]()],):
     """Records launches even when the row iterator is empty.
 
     Parameters:
@@ -107,7 +107,7 @@ def test_gpu_empty_include_lifecycle() raises:
     Raises:
         Error: If a lifecycle check fails.
     """
-    check_empty_lifecycle[Filter().include[Float32]().exclude[Int32]()]()
+    check_empty_lifecycle[Filter().read_write[Float32]().exclude[Int32]()]()
 
 
 def test_gpu_empty_read_lifecycle() raises:
@@ -128,7 +128,7 @@ def test_gpu_empty_write_lifecycle() raises:
     check_empty_lifecycle[Filter().write[Float32]().exclude[Int32]()]()
 
 
-def include_float(context: KernelContext[Filter().include[Float32]()]):
+def include_float(context: KernelContext[Filter().read_write[Float32]()]):
     """Updates Float32 rows for the original fresh-world reproducer.
 
     Args:
@@ -166,7 +166,8 @@ def test_gpu_empty_run_validates_resources_and_device() raises:
     var raised = False
     try:
         context.run[
-            touch[Filter().include[Float32]()], backend=ExecutionBackend.DEVICE
+            touch[Filter().read_write[Float32]()],
+            backend=ExecutionBackend.DEVICE,
         ]()
     except e:
         raised = True
@@ -182,7 +183,7 @@ def test_gpu_empty_run_validates_resources_and_device() raises:
 
     world.resources.add(Required(42))
     context.run[
-        touch[Filter().include[Float32]()], backend=ExecutionBackend.DEVICE
+        touch[Filter().read_write[Float32]()], backend=ExecutionBackend.DEVICE
     ]()
     world._device_storage[].synchronize()
     assert_equal(world.resources.get[Marker]().value, 7)
@@ -192,7 +193,8 @@ def test_gpu_empty_run_validates_resources_and_device() raises:
     raised = False
     try:
         context.run[
-            touch[Filter().include[Float32]()], backend=ExecutionBackend.DEVICE
+            touch[Filter().read_write[Float32]()],
+            backend=ExecutionBackend.DEVICE,
         ]()
     except e:
         raised = True
@@ -211,7 +213,7 @@ def test_launch_probe_compiles_for_host() raises:
     var entity = world.storage.add_entity(Float32(2))
     var context = SystemContext(world)
     context.run[
-        touch[Filter().include[Float32]()], backend=ExecutionBackend.HOST
+        touch[Filter().read_write[Float32]()], backend=ExecutionBackend.HOST
     ]()
     assert_equal(world.storage.get[Float32](entity), 9.0)
     assert_equal(world.resources.get[Marker]().value, 7)

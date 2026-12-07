@@ -31,7 +31,7 @@ comptime GRID_CAP = 2
 """Forced grid cap, so each launched thread covers more than one row."""
 
 
-def add_one(context: KernelContext[Filter().include[Position]()]):
+def add_one(context: KernelContext[Filter().read_write[Position]()]):
     """Adds one to each position.
 
     Args:
@@ -113,7 +113,7 @@ def test_capped_selection_run_covers_every_row() raises:
                 world.storage.get[Position](entities[i]).value, Float32(i)
             )
         var selected_rows = 0
-        for row in world.storage.query[Filter().include[Position]()]():
+        for row in world.storage.query[Filter().read_write[Position]()]():
             if row.get[Position]().value == -9.0:
                 selected_rows += 1
         assert_equal(selected_rows, ROW_COUNT)
