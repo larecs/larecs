@@ -89,9 +89,7 @@ same call, even for different components, is a compile error.
 
 > [!Note]
 > `SystemContext[...]` uses `...` to let the compiler infer the context's
-> world origin and component types from where the system is used, rather
-> than spelling them out. The `world` field is a `Pointer`, so it must be
-> dereferenced (`context.world[]`) to reach the world itself.
+> world origin and component types from where the system is used.
 
 ## Scheduler
 
@@ -127,7 +125,7 @@ struct AddMovers[count: Int](System):
 
     # This is executed once at the beginning
     def initialize(mut self, mut context: SystemContext[...]) raises:
-        _ = context.world[].storage.add_entities(
+        _ = context.add_entities(
             Position(0, 0), Velocity(1, 0), count=Self.count
         )
 
@@ -150,13 +148,13 @@ struct Logger[interval: Int](System):
         self._logging_step = 0
 
     def _print_positions(self, mut context: SystemContext[...]) raises:
-        for entity in context.world[].storage.query[Components.read_write[Position, Velocity]()]():
+        for entity in context.query[Components.read_write[Position, Velocity]()]():
             ref pos = entity.get[Position]()
             print("(", pos.x, ",", pos.y, ")")
 
     # This is executed once at the beginning
     def initialize(mut self, mut context: SystemContext[...]) raises:
-        print("Starting with", len(context.world[].storage.query[Components.read_write[Position, Velocity]()]()),
+        print("Starting with", len(context.query[Components.read_write[Position, Velocity]()]()),
               "moving entities.")
 
     # This is executed in each step
@@ -201,7 +199,7 @@ def main() raises:
 ## Resources in kernels
 
 Systems may access the world's resource storage directly through
-`context.world[].resources`, for example when adding a resource during
+`context.resources()`, for example when adding a resource during
 `initialize`. The example above adds `Time` before `Move` runs and declares it
 in the kernel's `Resources.read_write[Time]()` list. See
 [Resources](../resources#using-resources-in-kernels) for the complete kernel

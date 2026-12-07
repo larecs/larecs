@@ -61,7 +61,7 @@ struct Scheduler[*ComponentTypes: ComponentType](Copyable):
 
         # This is executed once at the beginning
         def initialize(mut self, mut context: SystemContext[...]) raises:
-            _ = context.world[].storage.add_entities(
+            _ = context.add_entities(
                 Position(0.0, 0.0), Velocity(1.0, 1.0), count=10
             )
 
@@ -72,7 +72,7 @@ struct Scheduler[*ComponentTypes: ComponentType](Copyable):
         # This is executed at the end
         def finalize(mut self, mut context: SystemContext[...]) raises:
             print("Final positions")
-            for entity in context.world[].storage.query[Filter().read_write[Position]()]():
+            for entity in context.query[Filter().read_write[Position]()]():
                 print(entity.get[Position]().x, entity.get[Position]().y)
     ```
 

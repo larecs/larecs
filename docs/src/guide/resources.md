@@ -71,7 +71,7 @@ The examples below access a `World` directly to introduce the resource API.
 During application execution, resource changes should generally be owned by a
 [system](../systems_scheduler), keeping them in the same scheduled lifecycle
 as entity and component changes. Its lifecycle methods can access resources
-through `context.world[].resources`.
+through `context.resources()`.
 
 Resources can be accessed and added via the `resources` field
 of {{< api World >}}. Adding a resource is done via the

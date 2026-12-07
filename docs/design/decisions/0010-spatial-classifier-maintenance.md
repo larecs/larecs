@@ -72,7 +72,7 @@ unchanged; references and queries cannot survive maintenance.
 
 No ordinary write, entity mutation, kernel completion, system completion, or
 device copy-back triggers maintenance. Systems may explicitly call
-`context.world[].maintain_spatial()` after releasing all queries/selections.
+`context.maintain_spatial()` after releasing all queries/selections.
 Device execution continues to pack the current host row order and scatter writes
 back; classification remains on the host.
 

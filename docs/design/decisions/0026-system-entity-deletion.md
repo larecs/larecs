@@ -28,6 +28,9 @@ errors preserve membership and the guard.
 
 `SystemContext.maintain_spatial()` delegates to `World.maintain_spatial()`
 with the same explicit boundary, lock checks, and error behavior.
+The world pointer is internal to `SystemContext`. Systems use
+`context.query[filter]()` for locked read-only queries and
+`context.resources()` for lifecycle resource access.
 
 ## Rationale
 

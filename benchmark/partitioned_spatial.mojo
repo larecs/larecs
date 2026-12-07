@@ -215,7 +215,7 @@ def sample(
             world.resources.get[ScanSum]().value = 0
             var context = SystemContext(world)
             context.run[scan]()
-            keep(context.world[].resources.get[ScanSum]().value)
+            keep(context.resources().get[ScanSum]().value)
         elif mode == 3:
             keep(cell_workload(world, rows // group, stride))
         else:

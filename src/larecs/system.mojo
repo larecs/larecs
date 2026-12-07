@@ -26,7 +26,7 @@ from tracy import Zone
 from .archetype import Archetype as _Archetype
 from .world import World
 from .host_storage import _sort_entity_ranges
-from .entity import EntityRange
+from .entity import Entity, EntityRange
 from .error import LarecsError, WorldError
 from .component import (
     ComponentType,
@@ -1481,7 +1481,6 @@ struct HostKernelContext[
             dst[].capture = CaptureAccessor[Self.captures](capture_columns^)
 
 
-@fieldwise_init
 struct SystemContext[
     world_origin: MutOrigin,
     *WorldTs: ComponentType,
@@ -1496,8 +1495,7 @@ struct SystemContext[
     comptime World = World[*Self.WorldTs]
     """The concrete world type this context wraps."""
 
-    var world: Pointer[Self.World, Self.world_origin]
-    """Pointer to the borrowed world."""
+    var _world: Pointer[Self.World, Self.world_origin]
 
     var _execution_config: ThreadedExecutionConfig
     """Settings for threaded runs and selections created by this context."""
@@ -1519,8 +1517,43 @@ struct SystemContext[
         ):
             comptime assert origin_of(world).mut, "world must be mutable"
 
-            self.world = Pointer(to=world)
+            self._world = Pointer(to=world)
             self._execution_config = execution_config.copy()
+
+    @always_inline
+    def resources(
+        mut self,
+    ) -> ref[origin_of(self._world[].resources)] ResourceStorage:
+        """Borrows the world's resource storage for system-level access.
+
+        Returns:
+            A mutable reference to resource storage in the borrowed world.
+        """
+        return self._world[].resources
+
+    @always_inline
+    def query[
+        filter: Filter
+    ](
+        mut self,
+        out iterator: Self.World.HostStorage.Iterator[
+            ImmOrigin(origin_of(self._world[].storage._archetypes)),
+            origin_of(self._world[].storage._locks),
+            row_filter=filter,
+        ],
+    ) raises LarecsError:
+        """Queries matching entities with read-only component access.
+
+        Parameters:
+            filter: Component filter selecting the entities to query.
+
+        Raises:
+            LarecsError: If no structural lock is available.
+
+        Returns:
+            A query that retains its structural lock until destruction.
+        """
+        iterator = self._world[].storage.query[filter]()
 
     @doc_hidden
     def _empty_selection(
@@ -1536,7 +1569,7 @@ struct SystemContext[
             An empty selection borrowing this context's world.
         """
         selection = EntitySelection[Self.world_origin, *Self.WorldTs](
-            self.world, List[EntityRange](), self._execution_config
+            self._world, List[EntityRange](), self._execution_config
         )
 
     def _select[
@@ -1556,11 +1589,11 @@ struct SystemContext[
         Returns:
             A locked selection of the currently matching rows.
         """
-        self.world[].storage._assert_unlocked()
+        self._world[].storage._assert_unlocked()
         selection = EntitySelection[Self.world_origin, *Self.WorldTs](
-            self.world, List[EntityRange](), self._execution_config
+            self._world, List[EntityRange](), self._execution_config
         )
-        var bitmask_filter = self.world[].storage.filter[filter]()
+        var bitmask_filter = self._world[].storage.filter[filter]()
         for archetype_index in range(
             len(selection._world[].storage._archetypes)
         ):
@@ -1598,20 +1631,20 @@ struct SystemContext[
         Returns:
             A locked selection, empty when the maintained cluster has no matches.
         """
-        self.world[].storage._assert_unlocked()
-        if not self.world[].storage._spatial_partitioned:
+        self._world[].storage._assert_unlocked()
+        if not self._world[].storage._spatial_partitioned:
             raise Error(
                 "Cluster selection requires partitioned spatial storage"
             )
         if (
-            self.world[].storage._spatial_full
-            or len(self.world[].storage._spatial_dirty) > 0
+            self._world[].storage._spatial_full
+            or len(self._world[].storage._spatial_dirty) > 0
         ):
             raise Error("Cluster selection requires clean spatial maintenance")
         selection = EntitySelection[Self.world_origin, *Self.WorldTs](
-            self.world, List[EntityRange](), self._execution_config
+            self._world, List[EntityRange](), self._execution_config
         )
-        var bitmask_filter = self.world[].storage.filter[filter]()
+        var bitmask_filter = self._world[].storage.filter[filter]()
         for index in range(len(selection._world[].storage._archetypes)):
             ref block = selection._world[].storage._archetypes[index]
             if block._partition_key and len(block) > 0:
@@ -1638,7 +1671,7 @@ struct SystemContext[
         Returns:
             The handle for the newly created entity.
         """
-        return self.world[].storage.add_entity(*components^)
+        return self._world[].storage.add_entity(*components^)
 
     def add_entities[
         *Ts: ComponentType
@@ -1669,9 +1702,9 @@ struct SystemContext[
         ](), "Duplicate component types in add_entities are not allowed."
         if count < 0:
             raise LarecsError(WorldError.negative_count)
-        self.world[].storage._assert_unlocked()
+        self._world[].storage._assert_unlocked()
         selection = EntitySelection[Self.world_origin, *Self.WorldTs](
-            self.world, List[EntityRange](), self._execution_config
+            self._world, List[EntityRange](), self._execution_config
         )
         if count == 0:
             return
@@ -1705,7 +1738,7 @@ struct SystemContext[
             LarecsError: If the world is structurally locked or the handle
                 does not identify a live entity.
         """
-        self.world[].storage.remove_entity(entity)
+        self._world[].storage.remove_entity(entity)
 
     def remove_entities[filter: Filter](mut self) raises LarecsError:
         """Deletes every entity matching a component filter.
@@ -1716,7 +1749,7 @@ struct SystemContext[
         Raises:
             LarecsError: If the world is structurally locked.
         """
-        self.world[].storage.remove_entities[filter]()
+        self._world[].storage.remove_entities[filter]()
 
     def maintain_spatial(mut self) raises LarecsError:
         """Classifies and groups eligible rows using the world's spatial policy.
@@ -1728,7 +1761,7 @@ struct SystemContext[
         Raises:
             LarecsError: If the world is locked or classification fails.
         """
-        self.world[].maintain_spatial()
+        self._world[].maintain_spatial()
 
     def add[
         *Ts: ComponentType, filter: Filter
@@ -1860,16 +1893,16 @@ struct SystemContext[
                 ), "Threaded execution does not support captures"
                 _run_threaded[
                     filter, required_resources, captures, KernelFunc, False
-                ](self.world[], List[EntityRange](), self._execution_config)
+                ](self._world[], List[EntityRange](), self._execution_config)
                 return
-            self.world[]._check_execution()
+            self._world[]._check_execution()
             _validate_resource_spec[
                 required_resources, backend == ExecutionBackend.DEVICE
             ]()
             var host_captures = _bind_captures[captures](*bindings)
             comptime if backend != ExecutionBackend.DEVICE:
                 var resource_binding = _bind_host_resources[required_resources](
-                    self.world[].resources
+                    self._world[].resources
                 )
                 var resource_accessor = ResourceAccessor[required_resources](
                     resource_binding.pointers.copy()
@@ -1879,21 +1912,21 @@ struct SystemContext[
                 ]()
                 # Fix the invocation boundary and reacquire each archetype by
                 # index instead of retaining the list buffer across callbacks.
-                var archetype_count = len(self.world[].storage._archetypes)
+                var archetype_count = len(self._world[].storage._archetypes)
                 for index in range(archetype_count):
                     if (
-                        self.world[].storage._spatial_enabled
+                        self._world[].storage._spatial_enabled
                         and bitmask_filter.matches(
-                            self.world[].storage._archetypes[index].get_mask()
+                            self._world[].storage._archetypes[index].get_mask()
                         )
                     ):
-                        self.world[].storage._mark_spatial_range[filter](
+                        self._world[].storage._mark_spatial_range[filter](
                             index,
                             0,
-                            len(self.world[].storage._archetypes[index]),
+                            len(self._world[].storage._archetypes[index]),
                         )
-                    ref archetype = self.world[].storage._archetypes.unsafe_get(
-                        index
+                    ref archetype = (
+                        self._world[].storage._archetypes.unsafe_get(index)
                     )
                     if len(archetype) == 0 or not bitmask_filter.matches(
                         archetype.get_mask()
@@ -1917,7 +1950,7 @@ struct SystemContext[
                 comptime include_mask = filter.get_include_mask[*Self.WorldTs]()
                 comptime exclude_mask = filter.get_exclude_mask[*Self.WorldTs]()
                 var matching_archetypes = (
-                    self.world[].storage._get_archetype_iterator(
+                    self._world[].storage._get_archetype_iterator(
                         include_mask,
                         exclude_mask,
                     )
@@ -1935,7 +1968,7 @@ struct SystemContext[
                     " copyable and trivially deletable for raw byte transfer."
                 )
 
-                if not self.world[]._device_storage:
+                if not self._world[]._device_storage:
                     raise Error(
                         "SystemContext.run(...,"
                         " backend=ExecutionBackend.DEVICE) requires a working"
@@ -1949,15 +1982,15 @@ struct SystemContext[
                 # No component columns exist for an unmatched filter. Validate
                 # resources without allocating or launching any device work.
                 var resource_binding = _ResourceInvocation[
-                    required_resources, origin_of(self.world[].resources)
-                ](self.world[].resources)
+                    required_resources, origin_of(self._world[].resources)
+                ](self._world[].resources)
                 resource_binding.validate_device(
-                    self.world[]._device_storage[]._device_context
+                    self._world[]._device_storage[]._device_context
                 )
                 if length == 0:
                     resource_binding.complete_without_launch()
                     resource_binding.release()
-                    self.world[]._last_device_upload = _TransferStats()
+                    self._world[]._last_device_upload = _TransferStats()
                     return
 
                 # Reuse the world's device storage across calls instead of
@@ -1970,7 +2003,7 @@ struct SystemContext[
                 # the rest of this branch, rather than one that is
                 # immediately invalidated by the reassignment that used to
                 # follow it.
-                ref device_storage = self.world[]._device_storage[]
+                ref device_storage = self._world[]._device_storage[]
 
                 var frame = _TransferFrame(device_storage._device_context)
                 var device_captures = DeviceCaptureStorage[captures]()
@@ -2003,14 +2036,14 @@ struct SystemContext[
                                 index,
                                 0,
                                 len(
-                                    self.world[].storage._archetypes.unsafe_get(
+                                    self._world[].storage._archetypes.unsafe_get(
                                         index
                                     )
                                 ),
                             )
                         )
                     var column_records = _stage_device_columns[filter](
-                        self.world[], matched_ranges, length, frame
+                        self._world[], matched_ranges, length, frame
                     )
                     var kernel_columns = HostKernelContext[
                         filter, required_resources, captures
@@ -2044,16 +2077,16 @@ struct SystemContext[
                                 var offset = 0
                                 for ref archetype in matching_archetypes.copy():
                                     if (
-                                        self.world[].storage._spatial_enabled
-                                        and not self.world[].storage._spatial_full
-                                        and self.world[].storage._spatial_inputs.get(
+                                        self._world[].storage._spatial_enabled
+                                        and not self._world[].storage._spatial_full
+                                        and self._world[].storage._spatial_inputs.get(
                                             Self.World.HostStorage.component_manager.get_id[
                                                 T
                                             ]()
                                         )
                                     ):
                                         for row in range(len(archetype)):
-                                            self.world[].storage._enqueue_spatial_dirty(
+                                            self._world[].storage._enqueue_spatial_dirty(
                                                 archetype.get_entity(row)
                                             )
                                     device_storage.stage_to_host[T](
@@ -2075,20 +2108,20 @@ struct SystemContext[
                     frame.publish()
                     resource_binding.commit_device()
                     _commit_device_columns[filter](
-                        self.world[], column_records^
+                        self._world[], column_records^
                     )
                     # Outputs are published; adapter failures keep them.
                     resource_binding.finalize()
                 except error:
                     _drain_failed_device(
-                        self.world[].resources,
+                        self._world[].resources,
                         device_storage._device_context,
                         error^,
-                        self.world[]._execution_unusable,
+                        self._world[]._execution_unusable,
                     )
                 finally:
                     resource_binding.release()
-                    self.world[]._last_device_upload = frame.uploaded.copy()
+                    self._world[]._last_device_upload = frame.uploaded.copy()
 
     def run[
         filter: Filter,
@@ -2138,13 +2171,13 @@ struct SystemContext[
                 backend == ExecutionBackend.HOST
             ), "Value-taking kernel callables require ExecutionBackend.HOST"
             _validate_backend[backend]()
-            self.world[]._check_execution()
+            self._world[]._check_execution()
             _validate_resource_spec[
                 required_resources, backend == ExecutionBackend.DEVICE
             ]()
             var host_captures = _bind_captures[captures](*bindings)
             var resource_binding = _bind_host_resources[required_resources](
-                self.world[].resources
+                self._world[].resources
             )
             var resource_accessor = ResourceAccessor[required_resources](
                 resource_binding.pointers.copy()
@@ -2152,18 +2185,18 @@ struct SystemContext[
             comptime bitmask_filter = filter.get_bitmask_filter[*Self.WorldTs]()
             # Fix the invocation boundary and reacquire each archetype by
             # index instead of retaining the list buffer across callbacks.
-            var archetype_count = len(self.world[].storage._archetypes)
+            var archetype_count = len(self._world[].storage._archetypes)
             for index in range(archetype_count):
                 if (
-                    self.world[].storage._spatial_enabled
+                    self._world[].storage._spatial_enabled
                     and bitmask_filter.matches(
-                        self.world[].storage._archetypes[index].get_mask()
+                        self._world[].storage._archetypes[index].get_mask()
                     )
                 ):
-                    self.world[].storage._mark_spatial_range[filter](
-                        index, 0, len(self.world[].storage._archetypes[index])
+                    self._world[].storage._mark_spatial_range[filter](
+                        index, 0, len(self._world[].storage._archetypes[index])
                     )
-                ref archetype = self.world[].storage._archetypes.unsafe_get(
+                ref archetype = self._world[].storage._archetypes.unsafe_get(
                     index
                 )
                 if len(archetype) == 0 or not bitmask_filter.matches(

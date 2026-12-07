@@ -238,10 +238,10 @@ def test_dirty_classification_and_no_implicit_maintenance() raises:
     var context = SystemContext(world)
     context.run[reverse_positions]()
     assert_equal(calls, 2)
-    assert_equal(context.world[].storage._archetypes[index].get_entity(0), b)
-    context.world[].maintain_spatial()
+    assert_equal(world.storage._archetypes[index].get_entity(0), b)
+    context.maintain_spatial()
     assert_equal(calls, 4)
-    assert_equal(context.world[].storage._archetypes[index].get_entity(0), a)
+    assert_equal(world.storage._archetypes[index].get_entity(0), a)
 
 
 def test_classifier_failure_preserves_all_archetypes_and_unlocks() raises:
@@ -498,9 +498,9 @@ def test_structural_eligibility_recycling_and_selected_creation() raises:
     var selected = context.add_entities(Position(5), count=2)
     selected.run[reverse_positions]()
     selected^.release()
-    context.world[].maintain_spatial()
+    context.maintain_spatial()
     assert_equal(calls, 7)
-    context.world[].maintain_spatial()
+    context.maintain_spatial()
     assert_equal(calls, 7)
 
 
@@ -624,12 +624,12 @@ def test_readonly_kernels_and_exact_selected_writes() raises:
 
     var observed = 0
     context.run[read_positions]()
-    context.world[].maintain_spatial()
+    context.maintain_spatial()
     assert_equal(calls, 2)
     var selected = context._select[Filter().read_write[Payload]()]()
     selected.run[reverse_positions]()
     selected^.release()
-    context.world[].maintain_spatial()
+    context.maintain_spatial()
     assert_equal(calls, 3)
     var selected_again = context._select[Filter().read_write[Payload]()]()
 
@@ -647,7 +647,7 @@ def test_readonly_kernels_and_exact_selected_writes() raises:
 
     selected_again.run(lexical_write)
     selected_again^.release()
-    context.world[].maintain_spatial()
+    context.maintain_spatial()
     assert_equal(calls, 4)
 
 
@@ -687,12 +687,12 @@ def test_bulk_selected_replacement_and_apply_invalidation() raises:
     var selected = context._select[Filter().read_write[Payload]()]()
     selected.add(Excluded())
     selected^.release()
-    context.world[].maintain_spatial()
+    context.maintain_spatial()
     assert_equal(calls, 9)
     var selected_excluded = context._select[Filter().read_write[Excluded]()]()
     selected_excluded.remove[Excluded]()
     selected_excluded^.release()
-    context.world[].maintain_spatial()
+    context.maintain_spatial()
     assert_equal(calls, 12)
     _ = context^
 

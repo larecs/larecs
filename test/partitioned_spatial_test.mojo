@@ -180,8 +180,8 @@ def test_cluster_selection_exact_chains_locks_and_existing_destination() raises:
     var selected = context.select_cluster(UInt64(1))
     assert_equal(len(selected), 22)
     with assert_raises():
-        context.world[].maintain_spatial()
-    var query = context.world[].storage.query[Filter().read[Int]()]()
+        context.maintain_spatial()
+    var query = context.query[Filter().read[Int]()]()
     with assert_raises():
         selected.remove[Tag, filter=Filter().read_write[Tag]()]()
     _ = query^
@@ -191,14 +191,14 @@ def test_cluster_selection_exact_chains_locks_and_existing_destination() raises:
     selected.replace[remove=ComponentTypes[Tag]()](Tag(20))
     selected.run[bump]()
     selected^.release()
-    for row in context.world[].storage.query[Filter().read[Int, Tag]()]():
+    for row in context.query[Filter().read[Int, Tag]()]():
         var id = Int(row.get_entity().get_id())
         var expected = 21 if id % 2 == 1 and (id - 1) % 3 == 1 else 1
         assert_equal(row.get[Tag]().value, expected)
     with assert_raises(contains="clean"):
         var pending = context.select_cluster(UInt64(1))
-    context.world[].maintain_spatial()
-    validate(context.world[])
+    context.maintain_spatial()
+    validate(world)
     var empty = context.select_cluster(UInt64(999))
     assert_equal(len(empty), 0)
     empty^.release()
@@ -384,7 +384,7 @@ def test_query_copy_cursors_and_cpu_closure_across_blocks() raises:
     var context = SystemContext(world)
     context.run(count)
     assert_equal(visits, 65)
-    assert_equal(len(context.world[].storage._spatial_dirty), 0)
+    assert_equal(len(world.storage._spatial_dirty), 0)
 
 
 def test_mask_lookup_after_recycling_and_new_logical_transition() raises:

@@ -231,7 +231,7 @@ def _check_empty[closure: Bool, selected: Bool]() raises:
                 context.run[update_rows](
                     read_capture(increment), mut_capture(total)
                 )
-        context.world[].resources.add(History(List[Int](), List[Int32]()))
+        context.resources().add(History(List[Int](), List[Int32]()))
         comptime if closure:
             context.run(
                 empty_kernel, read_capture(increment), mut_capture(total)

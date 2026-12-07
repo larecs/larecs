@@ -10,7 +10,7 @@ from components import Position, Velocity
 def update(
     mut context: SystemContext[_, Position, Velocity], step: Float64
 ) raises:
-    ref parameters = context.world[].resources.get[Parameters]()
+    ref parameters = context.resources().get[Parameters]()
     for _ in range(Int(step / parameters.dt)):
         context.run[move]()
         context.run[accelerate]()

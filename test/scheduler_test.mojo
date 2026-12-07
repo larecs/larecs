@@ -33,7 +33,7 @@ struct UpdateOnlySystem(System):
             context: The system context.
         """
         self.updates += 1
-        _ = context.world[].storage.add_entity(1)
+        _ = context.add_entity(1)
 
 
 def test_scheduler_default_lifecycle_hooks() raises:
@@ -53,12 +53,12 @@ struct TestSystem[copies: Int, count: Int = 10](System):
 
     def initialize(mut self, mut context: SystemContext[...]) raises:
         assert_equal(self.a, 0)
-        _ = context.world[].storage.add_entities(self.a, count=Self.count)
+        _ = context.add_entities(self.a, count=Self.count)
         self.a = 1
 
     def update(mut self, mut context: SystemContext[...]) raises:
         assert_equal(self.a, 1)
-        assert_equal(len(context.world[]), Self.count * Self.copies)
+        assert_equal(len(context.query[Filter()]()), Self.count * Self.copies)
 
         comptime filter = Filter().read_write[Int]()
 
@@ -85,7 +85,7 @@ struct TestSystem[copies: Int, count: Int = 10](System):
 
         assert_equal(counter, Self.count * Self.copies)
 
-        context.world[].resources.set[add_if_not_found=True](
+        context.resources().set[add_if_not_found=True](
             MeanState(Float64(sum) / Float64(counter))
         )
 
