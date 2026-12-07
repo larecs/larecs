@@ -120,7 +120,7 @@ failures do not provide rollback.
 
 Maintenance requires an unlocked world. Release live queries and selections
 first, and do not keep component references across the call. In a system, use
-`context.world[].maintain_spatial()` after releasing its selections. Writes,
+`context.maintain_spatial()` after releasing its selections. Writes,
 entity changes, kernel completion, and system completion never invoke maintenance
 automatically. Device copy-back updates current host values; the next explicit pass
 classifies invalidated identities from those values, and subsequent host/device kernels see the new row order.

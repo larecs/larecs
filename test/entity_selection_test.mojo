@@ -346,6 +346,76 @@ def test_disjoint_partial_ranges_preserve_unselected_rows_and_locations() raises
             assert_false(world.storage.has[Tag](entities[i]))
 
 
+def test_selection_deletes_exact_rows_and_retains_lock() raises:
+    """Deleting disjoint selected rows preserves unselected heap-owned values.
+
+    Raises:
+        Error: If setup, deletion, or an assertion fails.
+    """
+    var world = World[Counter, HeapValues]()
+    var entities = List[Entity]()
+    for i in range(6):
+        entities.append(world.storage.add_entity(Counter(i), HeapValues([i])))
+
+    var context = SystemContext(world)
+    var selected = context._empty_selection()
+    var store = world.storage._entity_locations[
+        entities[0].get_id()
+    ].archetype_index
+    selected._ranges.append(EntityRange(store, 4, 1))
+    selected._ranges.append(EntityRange(store, 1, 2))
+
+    var other = context._empty_selection()
+    with assert_raises():
+        selected.remove_entities()
+    assert_equal(len(selected), 3)
+    assert_equal(len(world), 6)
+    other^.release()
+
+    selected.remove_entities()
+    selected.remove_entities()
+    assert_equal(len(selected), 0)
+    assert_true(selected._is_world_locked())
+    selected^.release()
+    assert_false(world.storage.is_locked())
+    assert_equal(len(world), 3)
+    for i in range(6):
+        if i == 1 or i == 2 or i == 4:
+            assert_false(world.storage.is_alive(entities[i]))
+        else:
+            assert_equal(
+                world.storage.get[HeapValues](entities[i]).values[0], i
+            )
+
+    for _ in range(3):
+        var recycled = world.storage.add_entity(Counter(10), HeapValues([10]))
+        assert_true(recycled.get_id() <= 6)
+    for i in [1, 2, 4]:
+        assert_false(world.storage.is_alive(entities[i]))
+
+
+def test_context_deletes_filtered_entities() raises:
+    """Context deletion respects component exclusions and active locks.
+
+    Raises:
+        Error: If setup, deletion, or an assertion fails.
+    """
+    var world = World[Counter, Tag]()
+    var deleted = world.storage.add_entity(Counter(0))
+    var kept = world.storage.add_entity(Counter(1), Tag(1))
+    var context = SystemContext(world)
+    comptime filter = Filter().read[Counter]().exclude[Tag]()
+    with context.add_entities(Counter(2), count=2) as selected:
+        with assert_raises():
+            context.remove_entities[filter]()
+        selected.remove_entities()
+        assert_equal(len(selected), 0)
+    context.remove_entities[filter]()
+    assert_false(world.storage.is_alive(deleted))
+    assert_true(world.storage.is_alive(kept))
+    assert_equal(len(world), 1)
+
+
 def test_overlapping_selection_ranges_fail_before_mutation() raises:
     """Rejects overlapping out-of-order ranges without changing entities.
 
@@ -363,6 +433,10 @@ def test_overlapping_selection_ranges_fail_before_mutation() raises:
     selection._ranges.append(EntityRange(1, 1, 2))
     with assert_raises():
         selection.add(Tag(5))
+    with assert_raises():
+        selection.remove_entities()
+    assert_equal(len(selection), 4)
+    assert_equal(len(world), 6)
     assert_true(selection._authorizes_structural_change())
     selection^.release()
     for entity in entities:

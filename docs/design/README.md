@@ -12,7 +12,7 @@ decision record before changing an established behavior:
 
 | Decision                                                        | Status                          | Subject                                                                  |
 | --------------------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------ |
-| [0001](decisions/0001-locked-entity-selections.md)              | Accepted                        | Locked entity selections and exact-range execution                       |
+| [0001](decisions/0001-locked-entity-selections.md)              | Superseded by 0026              | Locked entity selections and exact-range execution                       |
 | [0002](decisions/0002-gpu-system-execution.md)                  | Accepted                        | Device system execution and transfer boundaries                             |
 | [0003](decisions/0003-grid-stride-entity-iteration.md)          | Accepted                        | Host/device grid-stride entity iteration                                     |
 | [0004](decisions/0004-scoped-selection-errors.md)               | Accepted                        | Error propagation across scoped selection mutation and execution         |
@@ -36,6 +36,7 @@ decision record before changing an established behavior:
 | [0023](decisions/0023-explicit-execution-backend.md) | Accepted | Compile-time explicit host/device targets without automatic fallback |
 | [0024](decisions/0024-locked-storage-ranges.md) | Accepted | Locked storage ranges, bounded batch membership, and independent shared-metadata cursors |
 | [0025](decisions/0025-strict-kernel-component-borrows.md) | Accepted | One shared, tracked origin for all component references from a kernel context |
+| [0026](decisions/0026-system-entity-deletion.md) | Accepted | Entity deletion and spatial maintenance through system APIs |
 
 ## Research evidence
 

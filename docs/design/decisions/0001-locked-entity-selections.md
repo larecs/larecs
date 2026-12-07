@@ -1,7 +1,7 @@
 ---
 id: "0001"
 title: "Locked entity selections"
-status: accepted
+status: superseded by 0026
 ---
 
 # Decision 0001: Locked entity selections

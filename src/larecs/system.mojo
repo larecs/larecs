@@ -727,6 +727,20 @@ struct EntitySelection[
         """
         return self._world[].storage._locks.owns_only(self._lock)
 
+    def remove_entities(mut self) raises LarecsError:
+        """Deletes every selected entity and leaves an empty locked selection.
+
+        Raises:
+            LarecsError: If this selection does not hold the sole structural
+                lock. On failure, its membership and lock are unchanged.
+        """
+        self._world[].storage._remove_entities_in_ranges(
+            self._ranges,
+            Int(Pointer(to=self._world[].storage._locks)),
+            self._lock,
+        )
+        self._ranges.clear()
+
     def add[
         *Ts: ComponentType, filter: Filter = Filter()
     ](mut self, *components: *Ts) raises LarecsError:
@@ -1661,6 +1675,29 @@ struct SystemContext[
             comptime T = Ts[i]
             archetype.init_component_range[T](first_row, count, components[i])
         selection._ranges.append(EntityRange(archetype_index, first_row, count))
+
+    def remove_entities[filter: Filter](mut self) raises LarecsError:
+        """Deletes every entity matching a component filter.
+
+        Parameters:
+            filter: Component filter selecting the entities to delete.
+
+        Raises:
+            LarecsError: If the world is structurally locked.
+        """
+        self.world[].storage.remove_entities[filter]()
+
+    def maintain_spatial(mut self) raises LarecsError:
+        """Classifies and groups eligible rows using the world's spatial policy.
+
+        Release queries and selections before calling. Component references
+        must not survive maintenance. Without a registered policy, the call
+        checks that the world is unlocked and returns.
+
+        Raises:
+            LarecsError: If the world is locked or classification fails.
+        """
+        self.world[].maintain_spatial()
 
     def add[
         *Ts: ComponentType, filter: Filter

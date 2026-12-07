@@ -128,9 +128,9 @@ def test_spatial_registration_lock_and_duplicate() raises:
     var context = SystemContext(world)
     var selection = context.add_entities(Position(0), count=1)
     with assert_raises():
-        context.world[].maintain_spatial()
+        context.maintain_spatial()
     selection^.release()
-    context.world[].maintain_spatial()
+    context.maintain_spatial()
 
 
 def test_grid_bounds_floor_and_morton_identity() raises:
@@ -710,10 +710,18 @@ def test_bulk_selected_replacement_and_apply_invalidation() raises:
     world.storage.apply[filter=Filter().read_write[Position]()](update_row)
     world.maintain_spatial()
     assert_equal(calls, 15)
-    world.storage.remove_entities[Filter().read_write[Position]()]()
-    world.maintain_spatial()
-    world.maintain_spatial()
-    assert_equal(calls, 15)
+    var deletion_context = SystemContext(world)
+    var selected_for_deletion = deletion_context._select[
+        Filter().read[Payload]()
+    ]()
+    selected_for_deletion.remove_entities()
+    selected_for_deletion^.release()
+    deletion_context.maintain_spatial()
+    assert_equal(calls, 16)
+    deletion_context.remove_entities[Filter().read[Position]()]()
+    deletion_context.maintain_spatial()
+    deletion_context.maintain_spatial()
+    assert_equal(calls, 16)
     assert_equal(len(world), 0)
 
 

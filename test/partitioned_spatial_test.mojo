@@ -204,6 +204,26 @@ def test_cluster_selection_exact_chains_locks_and_existing_destination() raises:
     empty^.release()
 
 
+def test_cluster_selection_deletes_across_archetypes() raises:
+    """Deleting a cluster preserves other clusters and reclaims empty stores.
+
+    Raises:
+        Error: If deletion, maintenance, or an invariant fails.
+    """
+    var world = prepare()
+    var context = SystemContext(world)
+    with context.select_cluster(UInt64(1)) as selected:
+        assert_equal(len(selected), 22)
+        selected.remove_entities()
+        assert_equal(len(selected), 0)
+
+    context.maintain_spatial()
+    validate(world)
+    assert_equal(len(world), 43)
+    for i in range(65):
+        assert_equal(world.storage.is_alive(Entity(i + 1)), i % 3 != 1)
+
+
 def test_low_level_bulk_and_same_mask_replacement() raises:
     """Bulk mutations move all source blocks once and preserve iterator membership.
 

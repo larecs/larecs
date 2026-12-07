@@ -112,19 +112,27 @@ need no change. See [decision 0022](../../design/decisions/0024-locked-storage-r
 
 ## Batch removal
 
-If we want to remove multiple entities at once,
-we need to characterize which entities we mean. To that
-end, we use queries, which characterize entities
-by their components. For example, removing all
-entities that have the component `Position`
-can be done with {{< api HostStorage.remove_entities remove_entities >}} as follows:
+Use {{< api EntitySelection.remove_entities remove_entities >}} to delete the
+exact batch held by a selection. The selection must hold the world's only
+structural lock. A successful call empties the selection and retains the lock
+until release or scope exit.
 
 ```mojo {doctest="guide_add_remove_entities" global=true}
-    # Remove all entities that have a Position component
-    world.storage.remove_entities[Components.read_write[Position]()]()
+    with context.add_entities(Position(0, 0), count=2) as temporary:
+        temporary.remove_entities()
 ```
 
-More on queries can be found in the chapter [Queries and iteration](../queries_iteration).
+Use {{< api SystemContext.remove_entities remove_entities >}} to delete all
+entities matching a component filter. Release active queries and selections
+before the call. For example, delete all entities with `Position`:
+
+```mojo {doctest="guide_add_remove_entities" global=true}
+    context.remove_entities[Components.read[Position]()]()
+```
+
+Outside a system, use {{< api HostStorage.remove_entities world.storage.remove_entities >}}
+with the same filter. See [Queries and iteration](../queries_iteration) for
+filter syntax.
 
 > [!Tip]
 > Adding and removing many components in one go is significantly

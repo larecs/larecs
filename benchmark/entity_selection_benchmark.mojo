@@ -6,6 +6,7 @@ from std.sys import has_accelerator
 
 from custom_benchmark import DefaultBench
 from larecs import (
+    Entity,
     ExecutionBackend,
     EntityRange,
     Filter,
@@ -291,6 +292,58 @@ def _bench_large_disjoint_mutation(mut bencher: Bencher):
         abort("Entity selection benchmark setup failed")
 
 
+def _bench_selection_deletion[disjoint: Bool](mut bencher: Bencher):
+    """Measures deletion of a small subset of a large archetype.
+
+    Parameters:
+        disjoint: Select alternating rows instead of one contiguous range.
+
+    Args:
+        bencher: Benchmark driver.
+    """
+    try:
+        var world = World[Value, SelectedTag]()
+        _populate(world)
+        var context = SystemContext(world)
+        var selected = context._empty_selection()
+        var deleted = List[Entity](capacity=SELECTION_SIZE)
+        ref archetype = world.storage._archetypes[1]
+        var survivor = archetype.get_entity(WORLD_SIZE - 1)
+        comptime if disjoint:
+            for i in range(SELECTION_SIZE):
+                selected._ranges.append(EntityRange(1, i * 2, 1))
+                deleted.append(archetype.get_entity(i * 2))
+        else:
+            selected._ranges.append(EntityRange(1, 0, SELECTION_SIZE))
+            for i in range(SELECTION_SIZE):
+                deleted.append(archetype.get_entity(i))
+
+        def run_once() {mut selected}:
+            """Deletes the selected rows once."""
+            try:
+                selected.remove_entities()
+            except e:
+                print(e)
+                abort("Entity selection benchmark workload failed")
+
+        bencher.iter(run_once)
+        if len(selected) != 0:
+            abort("Deletion left a nonempty selection")
+        selected^.release()
+        for entity in deleted:
+            if world.storage.is_alive(entity):
+                abort("A selected entity survived deletion")
+        if (
+            len(world) != WORLD_SIZE - SELECTION_SIZE
+            or world.storage.get[Value](survivor).value != 0.0
+        ):
+            abort("Deletion did not preserve the expected survivors")
+        keep(len(world))
+    except e:
+        print(e)
+        abort("Entity selection benchmark setup failed")
+
+
 def run_all_entity_selection_benchmarks(mut bench: Bench) raises:
     """Registers selected and ordinary execution benchmarks.
 
@@ -333,6 +386,16 @@ def run_all_entity_selection_benchmarks(mut bench: Bench) raises:
     bench.bench_function(
         _bench_large_disjoint_mutation,
         BenchId("selection cpu, 512 disjoint add/remove first pass"),
+        fixed_iterations=1,
+    )
+    bench.bench_function(
+        _bench_selection_deletion[False],
+        BenchId("selection delete, 64 of 100k contiguous"),
+        fixed_iterations=1,
+    )
+    bench.bench_function(
+        _bench_selection_deletion[True],
+        BenchId("selection delete, 64 of 100k disjoint"),
         fixed_iterations=1,
     )
     comptime if has_accelerator():
