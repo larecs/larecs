@@ -491,9 +491,9 @@ Register one classifier with an explicit read-only filter, then call world.maint
             </li><li class="hx-flex hx-flex-col "><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
-    href="/larecs/larecs/Resources/"
+    href="/larecs/larecs/ResourceSpec/"
     
-  >Resources
+  >ResourceSpec
     </a>
               
             </li><li class="hx-flex hx-flex-col "><a
@@ -923,9 +923,9 @@ Register one classifier with an explicit read-only filter, then call world.maint
             </li><li class="hx-flex hx-flex-col "><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
-    href="/larecs/larecs/Resources/"
+    href="/larecs/larecs/ResourceSpec/"
     
-  >Resources
+  >ResourceSpec
     </a>
               
             </li><li class="hx-flex hx-flex-col "><a
@@ -1080,7 +1080,7 @@ Configuration belongs to the classifier value; the world owns it and copies it
 when the world is copied. Registration does not classify or move any rows.</p>
 <div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
 
-<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="kn">from</span><span class="w"> </span><span class="nn">larecs</span><span class="w"> </span><span class="kn">import</span><span class="w"> </span><span class="n">World</span><span class="p">,</span><span class="w"> </span><span class="n">Filter</span><span class="p">,</span><span class="w"> </span><span class="n">SpatialClassifier</span><span class="p">,</span><span class="w"> </span><span class="n">grid_cell</span><span class="p">,</span><span class="w"> </span><span class="n">morton_key_3d</span><span class="w">
+<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="kn">from</span><span class="w"> </span><span class="nn">larecs</span><span class="w"> </span><span class="kn">import</span><span class="w"> </span><span class="n">World</span><span class="p">,</span><span class="w"> </span><span class="n">Components</span><span class="p">,</span><span class="w"> </span><span class="n">SpatialClassifier</span><span class="p">,</span><span class="w"> </span><span class="n">grid_cell</span><span class="p">,</span><span class="w"> </span><span class="n">morton_key_3d</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="kn">from</span><span class="w"> </span><span class="nn">larecs.entity</span><span class="w"> </span><span class="kn">import</span><span class="w"> </span><span class="n">EntityAccessor</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="kn">from</span><span class="w"> </span><span class="nn">std.testing</span><span class="w"> </span><span class="kn">import</span><span class="w"> </span><span class="n">assert_equal</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
@@ -1091,7 +1091,7 @@ when the world is copied. Registration does not classify or move any rows.</p>
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">var</span><span class="w"> </span><span class="nv">y</span><span class="p">:</span><span class="w"> </span><span class="nb">Float64</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="n">comptime</span><span class="w"> </span><span class="n">spatial_filter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Filter</span><span class="p">()</span><span class="o">.</span><span class="n">read</span><span class="p">[</span><span class="n">Position</span><span class="p">]()</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="n">comptime</span><span class="w"> </span><span class="n">spatial_filter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Components.read</span><span class="p">[</span><span class="n">Position</span><span class="p">]()</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="nd">@fieldwise_init</span><span class="w">
@@ -1142,7 +1142,7 @@ when the world is copied. Registration does not classify or move any rows.</p>
   </button>
 </div>
 </div>
-<p><code>Filter.read</code> permits immutable access. Writable <code>include</code>/<code>write</code> declarations
+<p><code>Filter.read</code> permits immutable access. Writable <code>read_write</code>/<code>write</code> declarations
 are rejected at registration, as is an accessor type that does not match the
 registration filter. Inclusion, exclusion, and exclusive matching use the same
 rules as ordinary queries. Nonmatching archetypes are never classified or moved.
@@ -1201,14 +1201,14 @@ explicit full rebuilds; it does not establish a spatial workload speedup.</p>
 between persistent clusters rather than reordering entire archetypes:</p>
 <div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
 
-<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="kn">from</span><span class="w"> </span><span class="nn">larecs</span><span class="w"> </span><span class="kn">import</span><span class="w"> </span><span class="n">World</span><span class="p">,</span><span class="w"> </span><span class="n">Filter</span><span class="p">,</span><span class="w"> </span><span class="n">SpatialClassifier</span><span class="p">,</span><span class="w"> </span><span class="n">SystemContext</span><span class="w">
+<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="kn">from</span><span class="w"> </span><span class="nn">larecs</span><span class="w"> </span><span class="kn">import</span><span class="w"> </span><span class="n">World</span><span class="p">,</span><span class="w"> </span><span class="n">Components</span><span class="p">,</span><span class="w"> </span><span class="n">SpatialClassifier</span><span class="p">,</span><span class="w"> </span><span class="n">SystemContext</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="kn">from</span><span class="w"> </span><span class="nn">larecs.entity</span><span class="w"> </span><span class="kn">import</span><span class="w"> </span><span class="n">EntityAccessor</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="kn">from</span><span class="w"> </span><span class="nn">std.testing</span><span class="w"> </span><span class="kn">import</span><span class="w"> </span><span class="n">assert_equal</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="nd">@fieldwise_init</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="k">struct</span><span class="w"> </span><span class="nc">Cells</span><span class="p">(</span><span class="n">SpatialClassifier</span><span class="p">):</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">comptime</span><span class="w"> </span><span class="n">Accessor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">EntityAccessor</span><span class="p">[</span><span class="n">Filter</span><span class="p">()</span><span class="o">.</span><span class="n">read</span><span class="p">[</span><span class="nb">Int</span><span class="p">]()]</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">comptime</span><span class="w"> </span><span class="n">Accessor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">EntityAccessor</span><span class="p">[</span><span class="n">Components.read</span><span class="p">[</span><span class="nb">Int</span><span class="p">]()]</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">def</span><span class="w"> </span><span class="nf">classify</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">entity</span><span class="p">:</span><span class="w"> </span><span class="n">Self.Accessor</span><span class="p">)</span><span class="w"> </span><span class="n">raises</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="nb">UInt64</span><span class="p">:</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="s2">&#34;&#34;&#34;Use the nonnegative integer input as the exact cluster key.
@@ -1234,12 +1234,12 @@ between persistent clusters rather than reordering entire archetypes:</p>
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">var</span><span class="w"> </span><span class="nv">world</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">World</span><span class="p">[</span><span class="nb">Int</span><span class="p">]()</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">world.storage.add_entity</span><span class="p">(</span><span class="mi">7</span><span class="p">)</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">world.storage.add_entity</span><span class="p">(</span><span class="mi">9</span><span class="p">)</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">world.register_spatial_classifier</span><span class="p">[</span><span class="n">Filter</span><span class="p">()</span><span class="o">.</span><span class="n">read</span><span class="p">[</span><span class="nb">Int</span><span class="p">]()](</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">world.register_spatial_classifier</span><span class="p">[</span><span class="n">Components.read</span><span class="p">[</span><span class="nb">Int</span><span class="p">]()](</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="n">Cells</span><span class="p">(),</span><span class="w"> </span><span class="n">partitioned</span><span class="o">=</span><span class="kc">True</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="p">)</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">world.maintain_spatial</span><span class="p">()</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">var</span><span class="w"> </span><span class="nv">context</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SystemContext</span><span class="p">(</span><span class="n">world</span><span class="p">)</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">var</span><span class="w"> </span><span class="nv">selected</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">context.select_cluster</span><span class="p">[</span><span class="n">Filter</span><span class="p">()</span><span class="o">.</span><span class="n">read</span><span class="p">[</span><span class="nb">Int</span><span class="p">]()](</span><span class="nb">UInt64</span><span class="p">(</span><span class="mi">7</span><span class="p">))</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">var</span><span class="w"> </span><span class="nv">selected</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">context.select_cluster</span><span class="p">[</span><span class="n">Components.read</span><span class="p">[</span><span class="nb">Int</span><span class="p">]()](</span><span class="nb">UInt64</span><span class="p">(</span><span class="mi">7</span><span class="p">))</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">assert_equal</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">selected</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">selected</span><span class="o">^.</span><span class="n">release</span><span class="p">()</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
   <button

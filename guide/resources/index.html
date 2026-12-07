@@ -34,7 +34,7 @@ possible." />
   <meta itemprop="name" content="Resources">
   <meta itemprop="description" content="Not all data in a world is associated with specific entities. This often applies to parameters (such as a time step), global state variables (such as the current time), or spatial data structures (such as a grid displaying entity positions). These data are called resources.
 Defining resources Similar to components, resources are defined via structs. That is, each resource has a specific type, and having two resources of the same type is not possible.">
-  <meta itemprop="wordCount" content="3406">
+  <meta itemprop="wordCount" content="3415">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Resources">
   <meta name="twitter:description" content="Not all data in a world is associated with specific entities. This often applies to parameters (such as a time step), global state variables (such as the current time), or spatial data structures (such as a grid displaying entity positions). These data are called resources.
@@ -543,9 +543,9 @@ Defining resources Similar to components, resources are defined via structs. Tha
             </li><li class="hx-flex hx-flex-col "><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
-    href="/larecs/larecs/Resources/"
+    href="/larecs/larecs/ResourceSpec/"
     
-  >Resources
+  >ResourceSpec
     </a>
               
             </li><li class="hx-flex hx-flex-col "><a
@@ -975,9 +975,9 @@ Defining resources Similar to components, resources are defined via structs. Tha
             </li><li class="hx-flex hx-flex-col "><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
-    href="/larecs/larecs/Resources/"
+    href="/larecs/larecs/ResourceSpec/"
     
-  >Resources
+  >ResourceSpec
     </a>
               
             </li><li class="hx-flex hx-flex-col "><a
@@ -1194,7 +1194,7 @@ keyed by their runtime type name.</p>
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">Entity</span><span class="p">,</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">SystemContext</span><span class="p">,</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">KernelContext</span><span class="p">,</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">Filter</span><span class="p">,</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">Components</span><span class="p">,</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">Resources</span><span class="p">,</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">ResourceType</span><span class="p">,</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="p">)</span><span class="w">
@@ -1349,7 +1349,7 @@ We can use them to store arbitrary amounts of data.</p>
 </div>
 <h2>Using resources in kernels<span class="hx-absolute -hx-mt-20" id="using-resources-in-kernels"></span>
     <a href="#using-resources-in-kernels" class="subheading-anchor" aria-label="Permalink for this section"></a></h2><p>A kernel declares the resource types it may access with a compile-time
-<a href="/larecs/larecs/Resources" target="_blank"><code>Resources</code></a> list. Pass that list as the second parameter of
+<a href="/larecs/larecs/ResourceSpec" target="_blank"><code>ResourceSpec</code></a> built with <code>Resources</code>. Pass it as the second parameter of
 <a href="/larecs/larecs/KernelContext" target="_blank"><code>KernelContext</code></a>, then retrieve a resource through
 <code>context.resources.get[T]()</code>:</p>
 <div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
@@ -1360,8 +1360,8 @@ We can use them to store arbitrary amounts of data.</p>
 </span></span></span><span class="line"><span class="cl"><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">def</span><span class="w"> </span><span class="nf">move_with_time</span><span class="p">(</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="n">context</span><span class="p">:</span><span class="w"> </span><span class="n">KernelContext</span><span class="p">[</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="n">Filter</span><span class="p">()</span><span class="o">.</span><span class="n">include</span><span class="p">[</span><span class="n">Position</span><span class="p">]</span><span class="o">.</span><span class="n">read</span><span class="p">[</span><span class="n">Velocity</span><span class="p">](),</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="n">Resources</span><span class="p">[</span><span class="n">Time</span><span class="p">](),</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="n">Components.read_write</span><span class="p">[</span><span class="n">Position</span><span class="p">]</span><span class="o">.</span><span class="n">read</span><span class="p">[</span><span class="n">Velocity</span><span class="p">](),</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="n">Resources.read_write</span><span class="p">[</span><span class="n">Time</span><span class="p">](),</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="p">]</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="p">):</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="n">ref</span><span class="w"> </span><span class="n">time</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">context.resources.get</span><span class="p">[</span><span class="n">Time</span><span class="p">]()</span><span class="w">
@@ -1387,7 +1387,7 @@ We can use them to store arbitrary amounts of data.</p>
   </button>
 </div>
 </div>
-<p>Here, <code>Resources[Time]()</code> makes <code>Time</code> available to <code>move_with_time</code>.
+<p>Here, <code>Resources.read_write[Time]()</code> makes <code>Time</code> available to <code>move_with_time</code>.
 <code>get[Time]()</code> returns a mutable reference, so a kernel may also update the
 resource. Such changes remain in the world&rsquo;s resource storage after the
 kernel finishes. Every declared resource must already have been added to the
@@ -1430,10 +1430,10 @@ values are accepted without declaring <code>TrivialRegisterPassable</code>. Owni
 collections, host pointers, and opaque representations (including fixed <code>Array</code>
 fields in this increment) are rejected. Host kernels still support owning resources.</p>
 <h2>Resource permissions<span class="hx-absolute -hx-mt-20" id="resource-permissions"></span>
-    <a href="#resource-permissions" class="subheading-anchor" aria-label="Permalink for this section"></a></h2><p><code>Resources[T]()</code> preserves <code>read_write</code> access. Prefer explicit declarations:</p>
+    <a href="#resource-permissions" class="subheading-anchor" aria-label="Permalink for this section"></a></h2><p>Chain the access declarations and call <code>()</code> after the final selector to construct a <code>ResourceSpec</code>:</p>
 <div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
 
-<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="n">comptime</span><span class="w"> </span><span class="n">required</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Resources</span><span class="p">()</span><span class="o">.</span><span class="n">read</span><span class="p">[</span><span class="n">Time</span><span class="p">]()</span><span class="o">.</span><span class="n">read_write</span><span class="p">[</span><span class="n">Statistics</span><span class="p">]()</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
+<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="n">comptime</span><span class="w"> </span><span class="n">required</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Resources.read</span><span class="p">[</span><span class="n">Time</span><span class="p">]</span><span class="o">.</span><span class="n">read_write</span><span class="p">[</span><span class="n">Statistics</span><span class="p">]()</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
   <button
     class="hextra-code-copy-btn hx-group/copybtn hx-transition-all active:hx-opacity-50 hx-bg-primary-700/5 hx-border hx-border-black/5 hx-text-gray-600 hover:hx-text-gray-900 hx-rounded-md hx-p-1.5 dark:hx-bg-primary-300/10 dark:hx-border-white/10 dark:hx-text-gray-400 dark:hover:hx-text-gray-50"
     title="Copy code"
@@ -1455,12 +1455,12 @@ the original source type and receives its read-only <code>ReadBuffer</code> view
 backends:</p>
 <div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
 
-<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="kn">from</span><span class="w"> </span><span class="nn">larecs</span><span class="w"> </span><span class="kn">import</span><span class="w"> </span><span class="n">ExecutionBackend</span><span class="p">,</span><span class="w"> </span><span class="n">BufferResource</span><span class="p">,</span><span class="w"> </span><span class="n">Filter</span><span class="p">,</span><span class="w"> </span><span class="n">KernelContext</span><span class="p">,</span><span class="w"> </span><span class="n">Resources</span><span class="p">,</span><span class="w"> </span><span class="n">SystemContext</span><span class="p">,</span><span class="w"> </span><span class="n">World</span><span class="w">
+<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="kn">from</span><span class="w"> </span><span class="nn">larecs</span><span class="w"> </span><span class="kn">import</span><span class="w"> </span><span class="n">ExecutionBackend</span><span class="p">,</span><span class="w"> </span><span class="n">BufferResource</span><span class="p">,</span><span class="w"> </span><span class="n">Components</span><span class="p">,</span><span class="w"> </span><span class="n">KernelContext</span><span class="p">,</span><span class="w"> </span><span class="n">Resources</span><span class="p">,</span><span class="w"> </span><span class="n">SystemContext</span><span class="p">,</span><span class="w"> </span><span class="n">World</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="n">comptime</span><span class="w"> </span><span class="n">Samples</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">BufferResource</span><span class="p">[</span><span class="nb">DType</span><span class="o">.</span><span class="n">int32</span><span class="p">]</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="n">comptime</span><span class="w"> </span><span class="n">required</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Resources</span><span class="p">()</span><span class="o">.</span><span class="n">read</span><span class="p">[</span><span class="n">Samples</span><span class="p">]()</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="n">comptime</span><span class="w"> </span><span class="n">required</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Resources.read</span><span class="p">[</span><span class="n">Samples</span><span class="p">]()</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="k">def</span><span class="w"> </span><span class="nf">add_sample</span><span class="p">(</span><span class="n">context</span><span class="p">:</span><span class="w"> </span><span class="n">KernelContext</span><span class="p">[</span><span class="n">Filter</span><span class="p">()</span><span class="o">.</span><span class="n">include</span><span class="p">[</span><span class="nb">Int32</span><span class="p">](),</span><span class="w"> </span><span class="n">required</span><span class="p">]):</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="k">def</span><span class="w"> </span><span class="nf">add_sample</span><span class="p">(</span><span class="n">context</span><span class="p">:</span><span class="w"> </span><span class="n">KernelContext</span><span class="p">[</span><span class="n">Components.read_write</span><span class="p">[</span><span class="nb">Int32</span><span class="p">](),</span><span class="w"> </span><span class="n">required</span><span class="p">]):</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">ref</span><span class="w"> </span><span class="n">samples</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">context.resources.get</span><span class="p">[</span><span class="n">Samples</span><span class="p">]()</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="n">entity</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">context</span><span class="p">:</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="n">entity.get</span><span class="p">[</span><span class="nb">Int32</span><span class="p">]()</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">samples</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w">
@@ -1535,7 +1535,7 @@ provide interpolation, coordinate lookup, or other read-only operations.</p>
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">DevicePassableResource</span><span class="p">,</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">ResourceAdapter</span><span class="p">,</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">ResourceDeviceCache</span><span class="p">,</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">Filter</span><span class="p">,</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">Components</span><span class="p">,</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">KernelContext</span><span class="p">,</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">Resources</span><span class="p">,</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">SystemContext</span><span class="p">,</span><span class="w">
@@ -1660,11 +1660,11 @@ host and device. Outside the kernel, <code>world.resources.get[Grid]()</code> re
 owning <code>Grid</code> for edits. The following continues the example above:</p>
 <div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
 
-<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="n">comptime</span><span class="w"> </span><span class="n">required</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Resources</span><span class="p">()</span><span class="o">.</span><span class="n">read</span><span class="p">[</span><span class="n">Grid</span><span class="p">]()</span><span class="w">
+<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="n">comptime</span><span class="w"> </span><span class="n">required</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Resources.read</span><span class="p">[</span><span class="n">Grid</span><span class="p">]()</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="k">def</span><span class="w"> </span><span class="nf">add_grid_sample</span><span class="p">(</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">context</span><span class="p">:</span><span class="w"> </span><span class="n">KernelContext</span><span class="p">[</span><span class="n">Filter</span><span class="p">()</span><span class="o">.</span><span class="n">include</span><span class="p">[</span><span class="nb">Int32</span><span class="p">](),</span><span class="w"> </span><span class="n">required</span><span class="p">]</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">context</span><span class="p">:</span><span class="w"> </span><span class="n">KernelContext</span><span class="p">[</span><span class="n">Components.read_write</span><span class="p">[</span><span class="nb">Int32</span><span class="p">](),</span><span class="w"> </span><span class="n">required</span><span class="p">]</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="p">):</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="s2">&#34;&#34;&#34;Adds the grid&#39;s last sample to each matching component.
 </span></span></span><span class="line"><span class="cl"><span class="s2">
@@ -1746,7 +1746,7 @@ valid device addresses and pointee interpretation.</p>
 share the same view type. A wrapper can adapt a third-party owner. See the
 <a href="../../design/research/resource-view-probe.mojo" >compiled grid example</a>.</p>
 <p>Adapters without mutation support accept only <code>read</code>, including on the host;
-<code>Resources[AdaptedSource]()</code> and mutable declarations fail compilation.
+<code>Resources.read_write[AdaptedSource]()</code> and mutable declarations fail compilation.
 <code>get[Source]()</code> always returns the associated view; kernels cannot access the
 owner. Edit the world-side owner between runs, including whole-instance
 assignment through <code>world.resources.get[T]() = T(...)</code>; the next run validates
@@ -1766,17 +1766,17 @@ every target. The access declaration selects the view:</p>
   </thead>
   <tbody>
       <tr>
-          <td><code>Resources().read[T]()</code></td>
+          <td><code>Resources.read[T]()</code></td>
           <td><code>T.View[False]</code></td>
           <td>Not applicable</td>
       </tr>
       <tr>
-          <td><code>Resources().write[T]()</code></td>
+          <td><code>Resources.write[T]()</code></td>
           <td><code>T.View[True]</code></td>
           <td>Fresh, initialized by the adapter</td>
       </tr>
       <tr>
-          <td><code>Resources().read_write[T]()</code></td>
+          <td><code>Resources.read_write[T]()</code></td>
           <td><code>T.View[True]</code></td>
           <td>Existing contents preserved</td>
       </tr>

@@ -10,17 +10,17 @@
 <link rel="icon" href="/larecs/favicon-32x32.png" type="image/png" sizes="32x32" />
 <link rel="apple-touch-icon" href="/larecs/apple-touch-icon.png" sizes="180x180" />
 <link fetchpriority="low" href="/larecs/site.webmanifest" rel="manifest" />
-<title>Resources – Larecs🌲</title>
+<title>ResourceSpec – Larecs🌲</title>
   <meta name="description" content="Mojo struct 🡭
-Resources @memory_only struct Resources[*ResourceTypes: ResourceType, *, _readonly: _ResourceTypes[_readonly.Types] = _ResourceTypes(), _writeonly: _ResourceTypes[_writeonly.Types] = _ResourceTypes()] Ordered source declarations with read, write, or read_write access.
-Aliases access[T: ResourceType]: ResourceAccess = ResourceAccess(Int(1) if TypeList.contains[T]() else Int(2) if TypeList.contains[T]() else Int(3)): Declared access of a source; undeclared types report READ_WRITE. Parameters *ResourceTypes (ResourceType): Resource source types; constructor defaults to read_write. _readonly (_ResourceTypes[_readonly.Types]): Internal source types restricted to read access. _writeonly (_ResourceTypes[_writeonly.Types]): Internal source types restricted to write access. Implemented traits AnyType, Deinitable, Movable, Sized" /><link rel="canonical" href="https://larecs.github.io/larecs/larecs/Resources/" itemprop="url" />
+ResourceSpec @memory_only struct ResourceSpec[*ResourceTypes: ResourceType, *, _readonly: _ResourceTypes[_readonly.Types] = _ResourceTypes(), _writeonly: _ResourceTypes[_writeonly.Types] = _ResourceTypes()] Ordered source declarations with read, write, or read_write access.
+Aliases access[T: ResourceType]: ResourceAccess = ResourceAccess(Int(1) if TypeList.contains[T]() else Int(2) if TypeList.contains[T]() else Int(3)): Declared access of a source; undeclared types report READ_WRITE. read[*Ts: ResourceType]: AnyStruct[ResourceSpec[*#kgen.param_list.concat(values, values), _readonly=_ResourceTypes(), _writeonly=_writeonly]] = ResourceSpec[*#kgen.param_list.concat(values, values), _readonly=_ResourceTypes(), _writeonly=_writeonly]: Appends read-only sources. write[*Ts: ResourceType]: AnyStruct[ResourceSpec[*#kgen.param_list.concat(values, values), _readonly=_readonly, _writeonly=_ResourceTypes()]] = ResourceSpec[*#kgen.param_list.concat(values, values), _readonly=_readonly, _writeonly=_ResourceTypes()]: Appends write-only sources. Ordinary sources offer host set only; device write access is unsupported for them. Adapted sources whose adapter supports mutation expose View[True] over fresh, adapter-initialized output. read_write[*Ts: ResourceType]: AnyStruct[ResourceSpec[*#kgen.param_list.concat(values, values), _readonly=_readonly, _writeonly=_writeonly]] = ResourceSpec[*#kgen.param_list.concat(values, values), _readonly=_readonly, _writeonly=_writeonly]: Appends mutable sources preserving existing contents. Parameters *ResourceTypes (ResourceType): Resource source types; constructor defaults to read_write. _readonly (_ResourceTypes[_readonly.Types]): Internal source types restricted to read access. _writeonly (_ResourceTypes[_writeonly.Types]): Internal source types restricted to write access. Implemented traits AnyType, Deinitable, Movable, Sized" /><link rel="canonical" href="https://larecs.github.io/larecs/larecs/ResourceSpec/" itemprop="url" />
 
-<meta property="og:title" content="Resources" />
+<meta property="og:title" content="ResourceSpec" />
 <meta property="og:description" content="Mojo struct 🡭
-Resources
+ResourceSpec
 
 @memory_only
-struct Resources[*ResourceTypes: ResourceType, *, _readonly: _ResourceTypes[_readonly.Types] = _ResourceTypes(), _writeonly: _ResourceTypes[_writeonly.Types] = _ResourceTypes()]
+struct ResourceSpec[*ResourceTypes: ResourceType, *, _readonly: _ResourceTypes[_readonly.Types] = _ResourceTypes(), _writeonly: _ResourceTypes[_writeonly.Types] = _ResourceTypes()]
   
     
     
@@ -31,6 +31,11 @@ Ordered source declarations with read, write, or read_write access.
 Aliases
     
 access[T: ResourceType]: ResourceAccess = ResourceAccess(Int(1) if TypeList.contains[T]() else Int(2) if TypeList.contains[T]() else Int(3)): Declared access of a source; undeclared types report READ_WRITE.
+read[*Ts: ResourceType]: AnyStruct[ResourceSpec[*#kgen.param_list.concat(values, values), _readonly=_ResourceTypes(), _writeonly=_writeonly]] = ResourceSpec[*#kgen.param_list.concat(values, values), _readonly=_ResourceTypes(), _writeonly=_writeonly]: Appends read-only sources.
+write[*Ts: ResourceType]: AnyStruct[ResourceSpec[*#kgen.param_list.concat(values, values), _readonly=_readonly, _writeonly=_ResourceTypes()]] = ResourceSpec[*#kgen.param_list.concat(values, values), _readonly=_readonly, _writeonly=_ResourceTypes()]: Appends write-only sources. Ordinary sources offer host set only; device write access is
+unsupported for them. Adapted sources whose adapter supports mutation
+expose View[True] over fresh, adapter-initialized output.
+read_write[*Ts: ResourceType]: AnyStruct[ResourceSpec[*#kgen.param_list.concat(values, values), _readonly=_readonly, _writeonly=_writeonly]] = ResourceSpec[*#kgen.param_list.concat(values, values), _readonly=_readonly, _writeonly=_writeonly]: Appends mutable sources preserving existing contents.
 
 Parameters
     
@@ -41,20 +46,20 @@ _writeonly (_ResourceTypes[_writeonly.Types]): Internal source types restricted 
 Implemented traits
     AnyType, Deinitable, Movable, Sized" />
 <meta property="og:type" content="article" />
-<meta property="og:url" content="https://larecs.github.io/larecs/larecs/Resources/" /><meta property="article:section" content="larecs" />
+<meta property="og:url" content="https://larecs.github.io/larecs/larecs/ResourceSpec/" /><meta property="article:section" content="larecs" />
 
 
 
-  <meta itemprop="name" content="Resources">
+  <meta itemprop="name" content="ResourceSpec">
   <meta itemprop="description" content="Mojo struct 🡭
-Resources @memory_only struct Resources[*ResourceTypes: ResourceType, *, _readonly: _ResourceTypes[_readonly.Types] = _ResourceTypes(), _writeonly: _ResourceTypes[_writeonly.Types] = _ResourceTypes()] Ordered source declarations with read, write, or read_write access.
-Aliases access[T: ResourceType]: ResourceAccess = ResourceAccess(Int(1) if TypeList.contains[T]() else Int(2) if TypeList.contains[T]() else Int(3)): Declared access of a source; undeclared types report READ_WRITE. Parameters *ResourceTypes (ResourceType): Resource source types; constructor defaults to read_write. _readonly (_ResourceTypes[_readonly.Types]): Internal source types restricted to read access. _writeonly (_ResourceTypes[_writeonly.Types]): Internal source types restricted to write access. Implemented traits AnyType, Deinitable, Movable, Sized">
-  <meta itemprop="wordCount" content="326">
+ResourceSpec @memory_only struct ResourceSpec[*ResourceTypes: ResourceType, *, _readonly: _ResourceTypes[_readonly.Types] = _ResourceTypes(), _writeonly: _ResourceTypes[_writeonly.Types] = _ResourceTypes()] Ordered source declarations with read, write, or read_write access.
+Aliases access[T: ResourceType]: ResourceAccess = ResourceAccess(Int(1) if TypeList.contains[T]() else Int(2) if TypeList.contains[T]() else Int(3)): Declared access of a source; undeclared types report READ_WRITE. read[*Ts: ResourceType]: AnyStruct[ResourceSpec[*#kgen.param_list.concat(values, values), _readonly=_ResourceTypes(), _writeonly=_writeonly]] = ResourceSpec[*#kgen.param_list.concat(values, values), _readonly=_ResourceTypes(), _writeonly=_writeonly]: Appends read-only sources. write[*Ts: ResourceType]: AnyStruct[ResourceSpec[*#kgen.param_list.concat(values, values), _readonly=_readonly, _writeonly=_ResourceTypes()]] = ResourceSpec[*#kgen.param_list.concat(values, values), _readonly=_readonly, _writeonly=_ResourceTypes()]: Appends write-only sources. Ordinary sources offer host set only; device write access is unsupported for them. Adapted sources whose adapter supports mutation expose View[True] over fresh, adapter-initialized output. read_write[*Ts: ResourceType]: AnyStruct[ResourceSpec[*#kgen.param_list.concat(values, values), _readonly=_readonly, _writeonly=_writeonly]] = ResourceSpec[*#kgen.param_list.concat(values, values), _readonly=_readonly, _writeonly=_writeonly]: Appends mutable sources preserving existing contents. Parameters *ResourceTypes (ResourceType): Resource source types; constructor defaults to read_write. _readonly (_ResourceTypes[_readonly.Types]): Internal source types restricted to read access. _writeonly (_ResourceTypes[_writeonly.Types]): Internal source types restricted to write access. Implemented traits AnyType, Deinitable, Movable, Sized">
+  <meta itemprop="wordCount" content="251">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Resources">
+  <meta name="twitter:title" content="ResourceSpec">
   <meta name="twitter:description" content="Mojo struct 🡭
-Resources @memory_only struct Resources[*ResourceTypes: ResourceType, *, _readonly: _ResourceTypes[_readonly.Types] = _ResourceTypes(), _writeonly: _ResourceTypes[_writeonly.Types] = _ResourceTypes()] Ordered source declarations with read, write, or read_write access.
-Aliases access[T: ResourceType]: ResourceAccess = ResourceAccess(Int(1) if TypeList.contains[T]() else Int(2) if TypeList.contains[T]() else Int(3)): Declared access of a source; undeclared types report READ_WRITE. Parameters *ResourceTypes (ResourceType): Resource source types; constructor defaults to read_write. _readonly (_ResourceTypes[_readonly.Types]): Internal source types restricted to read access. _writeonly (_ResourceTypes[_writeonly.Types]): Internal source types restricted to write access. Implemented traits AnyType, Deinitable, Movable, Sized">
+ResourceSpec @memory_only struct ResourceSpec[*ResourceTypes: ResourceType, *, _readonly: _ResourceTypes[_readonly.Types] = _ResourceTypes(), _writeonly: _ResourceTypes[_writeonly.Types] = _ResourceTypes()] Ordered source declarations with read, write, or read_write access.
+Aliases access[T: ResourceType]: ResourceAccess = ResourceAccess(Int(1) if TypeList.contains[T]() else Int(2) if TypeList.contains[T]() else Int(3)): Declared access of a source; undeclared types report READ_WRITE. read[*Ts: ResourceType]: AnyStruct[ResourceSpec[*#kgen.param_list.concat(values, values), _readonly=_ResourceTypes(), _writeonly=_writeonly]] = ResourceSpec[*#kgen.param_list.concat(values, values), _readonly=_ResourceTypes(), _writeonly=_writeonly]: Appends read-only sources. write[*Ts: ResourceType]: AnyStruct[ResourceSpec[*#kgen.param_list.concat(values, values), _readonly=_readonly, _writeonly=_ResourceTypes()]] = ResourceSpec[*#kgen.param_list.concat(values, values), _readonly=_readonly, _writeonly=_ResourceTypes()]: Appends write-only sources. Ordinary sources offer host set only; device write access is unsupported for them. Adapted sources whose adapter supports mutation expose View[True] over fresh, adapter-initialized output. read_write[*Ts: ResourceType]: AnyStruct[ResourceSpec[*#kgen.param_list.concat(values, values), _readonly=_readonly, _writeonly=_writeonly]] = ResourceSpec[*#kgen.param_list.concat(values, values), _readonly=_readonly, _writeonly=_writeonly]: Appends mutable sources preserving existing contents. Parameters *ResourceTypes (ResourceType): Resource source types; constructor defaults to read_write. _readonly (_ResourceTypes[_readonly.Types]): Internal source types restricted to read access. _writeonly (_ResourceTypes[_writeonly.Types]): Internal source types restricted to write access. Implemented traits AnyType, Deinitable, Movable, Sized">
 
     <link rel="preload" href="/larecs/css/compiled/main.min.d13c9c12854b01b728255f63737aeb45ada9ad287eb5422a5bb2b71ec073a4b8.css" as="style" integrity="sha256-0TycEoVLAbcoJV9jc3rrRa2prSh&#43;tUIqW7K3HsBzpLg=" />
     <link href="/larecs/css/compiled/main.min.d13c9c12854b01b728255f63737aeb45ada9ad287eb5422a5bb2b71ec073a4b8.css" rel="stylesheet" integrity="sha256-0TycEoVLAbcoJV9jc3rrRa2prSh&#43;tUIqW7K3HsBzpLg=" />
@@ -502,9 +507,9 @@ Aliases access[T: ResourceType]: ResourceAccess = ResourceAccess(Int(1) if TypeL
             </li><li class="hx-flex hx-flex-col open"><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       sidebar-active-item hx-bg-primary-100 hx-font-semibold hx-text-primary-800 contrast-more:hx-border contrast-more:hx-border-primary-500 dark:hx-bg-primary-400/10 dark:hx-text-primary-600 contrast-more:dark:hx-border-primary-500"
-    href="/larecs/larecs/Resources/"
+    href="/larecs/larecs/ResourceSpec/"
     
-  >Resources
+  >ResourceSpec
     </a>
   
     <ul class='hx-flex hx-flex-col hx-gap-1 hx-relative before:hx-absolute before:hx-inset-y-1 before:hx-w-px before:hx-bg-gray-200 before:hx-content-[""] dark:before:hx-bg-neutral-800 ltr:hx-pl-3 ltr:before:hx-left-0 rtl:hx-pr-3 rtl:before:hx-right-0 ltr:hx-ml-3 rtl:hx-mr-3'><li>
@@ -961,9 +966,9 @@ Aliases access[T: ResourceType]: ResourceAccess = ResourceAccess(Int(1) if TypeL
             </li><li class="hx-flex hx-flex-col open"><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       sidebar-active-item hx-bg-primary-100 hx-font-semibold hx-text-primary-800 contrast-more:hx-border contrast-more:hx-border-primary-500 dark:hx-bg-primary-400/10 dark:hx-text-primary-600 contrast-more:dark:hx-border-primary-500"
-    href="/larecs/larecs/Resources/"
+    href="/larecs/larecs/ResourceSpec/"
     
-  >Resources
+  >ResourceSpec
     </a>
               
             </li><li class="hx-flex hx-flex-col "><a
@@ -1099,18 +1104,6 @@ Aliases access[T: ResourceType]: ResourceAccess = ResourceAccess(Int(1) if TypeL
         </a>
       </li>
       <li class="hx-my-2 hx-scroll-my-6 hx-scroll-py-6">
-        <a class="ltr:hx-pl-4 rtl:hx-pr-4 hx-inline-block hx-text-gray-500 hover:hx-text-gray-900 dark:hx-text-gray-400 dark:hover:hx-text-gray-300 contrast-more:hx-text-gray-900 contrast-more:hx-underline contrast-more:dark:hx-text-gray-50 hx-w-full hx-break-words" href="#read">read
-        </a>
-      </li>
-      <li class="hx-my-2 hx-scroll-my-6 hx-scroll-py-6">
-        <a class="ltr:hx-pl-4 rtl:hx-pr-4 hx-inline-block hx-text-gray-500 hover:hx-text-gray-900 dark:hx-text-gray-400 dark:hover:hx-text-gray-300 contrast-more:hx-text-gray-900 contrast-more:hx-underline contrast-more:dark:hx-text-gray-50 hx-w-full hx-break-words" href="#write">write
-        </a>
-      </li>
-      <li class="hx-my-2 hx-scroll-my-6 hx-scroll-py-6">
-        <a class="ltr:hx-pl-4 rtl:hx-pr-4 hx-inline-block hx-text-gray-500 hover:hx-text-gray-900 dark:hx-text-gray-400 dark:hover:hx-text-gray-300 contrast-more:hx-text-gray-900 contrast-more:hx-underline contrast-more:dark:hx-text-gray-50 hx-w-full hx-break-words" href="#read_write">read_write
-        </a>
-      </li>
-      <li class="hx-my-2 hx-scroll-my-6 hx-scroll-py-6">
         <a class="ltr:hx-pl-4 rtl:hx-pr-4 hx-inline-block hx-text-gray-500 hover:hx-text-gray-900 dark:hx-text-gray-400 dark:hover:hx-text-gray-300 contrast-more:hx-text-gray-900 contrast-more:hx-underline contrast-more:dark:hx-text-gray-50 hx-w-full hx-break-words" href="#__len__">__len__
         </a>
       </li>
@@ -1140,16 +1133,16 @@ Aliases access[T: ResourceType]: ResourceAccess = ResourceAccess(Int(1) if TypeL
   <div class="hx-mt-1.5 hx-flex hx-items-center hx-gap-1 hx-overflow-hidden hx-text-sm hx-text-gray-500 dark:hx-text-gray-400 contrast-more:hx-text-current">
         <div class="hx-whitespace-nowrap hx-transition-colors hx-min-w-[24px] hx-overflow-hidden hx-text-ellipsis hover:hx-text-gray-900 dark:hover:hx-text-gray-100">
           <a href="/larecs/larecs/">API docs</a>
-        </div><svg class="hx-w-3.5 hx-shrink-0 rtl:-hx-rotate-180" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg><div class="hx-whitespace-nowrap hx-transition-colors hx-font-medium hx-text-gray-700 contrast-more:hx-font-bold contrast-more:hx-text-current dark:hx-text-gray-100 contrast-more:dark:hx-text-current">Resources</div>
+        </div><svg class="hx-w-3.5 hx-shrink-0 rtl:-hx-rotate-180" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg><div class="hx-whitespace-nowrap hx-transition-colors hx-font-medium hx-text-gray-700 contrast-more:hx-font-bold contrast-more:hx-text-current dark:hx-text-gray-100 contrast-more:dark:hx-text-current">ResourceSpec</div>
   </div>
 
         <div class="content">
-          <h1>Resources</h1>
+          <h1>ResourceSpec</h1>
           <p>Mojo struct <a href="https://github.com/larecs/larecs/blob/main/src/larecs/resource.mojo" target="_blank" rel="noopener">🡭</a></p>
-<h1><code>Resources</code></h1><div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
+<h1><code>ResourceSpec</code></h1><div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
 
 <div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="nd">@memory_only</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="k">struct</span><span class="w"> </span><span class="nc">Resources</span><span class="p">[</span><span class="o">*</span><span class="n">ResourceTypes</span><span class="p">:</span><span class="w"> </span><span class="n">ResourceType</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="p">,</span><span class="w"> </span><span class="n">_readonly</span><span class="p">:</span><span class="w"> </span><span class="n">_ResourceTypes</span><span class="p">[</span><span class="n">_readonly.Types</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">_ResourceTypes</span><span class="p">(),</span><span class="w"> </span><span class="n">_writeonly</span><span class="p">:</span><span class="w"> </span><span class="n">_ResourceTypes</span><span class="p">[</span><span class="n">_writeonly.Types</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">_ResourceTypes</span><span class="p">()]</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
+</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="k">struct</span><span class="w"> </span><span class="nc">ResourceSpec</span><span class="p">[</span><span class="o">*</span><span class="n">ResourceTypes</span><span class="p">:</span><span class="w"> </span><span class="n">ResourceType</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="p">,</span><span class="w"> </span><span class="n">_readonly</span><span class="p">:</span><span class="w"> </span><span class="n">_ResourceTypes</span><span class="p">[</span><span class="n">_readonly.Types</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">_ResourceTypes</span><span class="p">(),</span><span class="w"> </span><span class="n">_writeonly</span><span class="p">:</span><span class="w"> </span><span class="n">_ResourceTypes</span><span class="p">[</span><span class="n">_writeonly.Types</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">_ResourceTypes</span><span class="p">()]</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
   <button
     class="hextra-code-copy-btn hx-group/copybtn hx-transition-all active:hx-opacity-50 hx-bg-primary-700/5 hx-border hx-border-black/5 hx-text-gray-600 hover:hx-text-gray-900 hx-rounded-md hx-p-1.5 dark:hx-bg-primary-300/10 dark:hx-border-white/10 dark:hx-text-gray-400 dark:hover:hx-text-gray-50"
     title="Copy code"
@@ -1163,6 +1156,11 @@ Aliases access[T: ResourceType]: ResourceAccess = ResourceAccess(Int(1) if TypeL
 <h2>Aliases<span class="hx-absolute -hx-mt-20" id="aliases"></span>
     <a href="#aliases" class="subheading-anchor" aria-label="Permalink for this section"></a></h2><ul>
 <li><code>access[T: ResourceType]: ResourceAccess = ResourceAccess(Int(1) if TypeList.contains[T]() else Int(2) if TypeList.contains[T]() else Int(3))</code>: Declared access of a source; undeclared types report <code>READ_WRITE</code>.</li>
+<li><code>read[*Ts: ResourceType]: AnyStruct[ResourceSpec[*#kgen.param_list.concat(values, values), _readonly=_ResourceTypes(), _writeonly=_writeonly]] = ResourceSpec[*#kgen.param_list.concat(values, values), _readonly=_ResourceTypes(), _writeonly=_writeonly]</code>: Appends read-only sources.</li>
+<li><code>write[*Ts: ResourceType]: AnyStruct[ResourceSpec[*#kgen.param_list.concat(values, values), _readonly=_readonly, _writeonly=_ResourceTypes()]] = ResourceSpec[*#kgen.param_list.concat(values, values), _readonly=_readonly, _writeonly=_ResourceTypes()]</code>: Appends write-only sources. Ordinary sources offer host <code>set</code> only; device write access is
+unsupported for them. Adapted sources whose adapter supports mutation
+expose <code>View[True]</code> over fresh, adapter-initialized output.</li>
+<li><code>read_write[*Ts: ResourceType]: AnyStruct[ResourceSpec[*#kgen.param_list.concat(values, values), _readonly=_readonly, _writeonly=_writeonly]] = ResourceSpec[*#kgen.param_list.concat(values, values), _readonly=_readonly, _writeonly=_writeonly]</code>: Appends mutable sources preserving existing contents.</li>
 </ul>
 <h2>Parameters<span class="hx-absolute -hx-mt-20" id="parameters"></span>
     <a href="#parameters" class="subheading-anchor" aria-label="Permalink for this section"></a></h2><ul>
@@ -1192,97 +1190,6 @@ function collapseAll() {
 </script>
 <a class="" onclick="expandAll()" style="cursor:pointer;">Expand&nbsp;all</a>&nbsp;&nbsp;
 <a class="" onclick="collapseAll()" style="cursor:pointer;">Collapse&nbsp;all</a>
-<h3><code>read</code><span class="hx-absolute -hx-mt-20" id="read"></span>
-    <a href="#read" class="subheading-anchor" aria-label="Permalink for this section"></a></h3><div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
-
-<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="k">fn</span><span class="w"> </span><span class="nf">def</span><span class="w"> </span><span class="n">read</span><span class="p">[</span><span class="o">*</span><span class="n">Ts</span><span class="p">:</span><span class="w"> </span><span class="n">ResourceType</span><span class="p">](</span><span class="bp">self</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">Resources</span><span class="p">[</span><span class="o">*</span><span class="c1">#kgen.param_list.concat(ResourceTypes.values, Ts.values), _readonly=_ResourceTypes(), _writeonly=_writeonly]</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
-  <button
-    class="hextra-code-copy-btn hx-group/copybtn hx-transition-all active:hx-opacity-50 hx-bg-primary-700/5 hx-border hx-border-black/5 hx-text-gray-600 hover:hx-text-gray-900 hx-rounded-md hx-p-1.5 dark:hx-bg-primary-300/10 dark:hx-border-white/10 dark:hx-text-gray-400 dark:hover:hx-text-gray-50"
-    title="Copy code"
-  >
-    <div class="copy-icon group-[.copied]/copybtn:hx-hidden hx-pointer-events-none hx-h-4 hx-w-4"></div>
-    <div class="success-icon hx-hidden group-[.copied]/copybtn:hx-block hx-pointer-events-none hx-h-4 hx-w-4"></div>
-  </button>
-</div>
-</div>
-<p>
-<details>
-<summary>Appends read-only sources.
-</summary>
-<strong>Parameters:</strong></p>
-<ul>
-<li>*<strong>Ts</strong> (<code>ResourceType</code>): Types exposed as immutable sources or portable views.</li>
-</ul>
-<p><strong>Args:</strong></p>
-<ul>
-<li><strong>self</strong> (<code>Self</code>)</li>
-</ul>
-<p><strong>Returns:</strong></p>
-<p><code>Resources[*#kgen.param_list.concat(ResourceTypes.values, Ts.values), _readonly=_ResourceTypes(), _writeonly=_writeonly]</code>: Extended access declarations.</p>
-
-</details>
-<h3><code>write</code><span class="hx-absolute -hx-mt-20" id="write"></span>
-    <a href="#write" class="subheading-anchor" aria-label="Permalink for this section"></a></h3><div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
-
-<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="k">fn</span><span class="w"> </span><span class="nf">def</span><span class="w"> </span><span class="n">write</span><span class="p">[</span><span class="o">*</span><span class="n">Ts</span><span class="p">:</span><span class="w"> </span><span class="n">ResourceType</span><span class="p">](</span><span class="bp">self</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">Resources</span><span class="p">[</span><span class="o">*</span><span class="c1">#kgen.param_list.concat(ResourceTypes.values, Ts.values), _readonly=_readonly, _writeonly=_ResourceTypes()]</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
-  <button
-    class="hextra-code-copy-btn hx-group/copybtn hx-transition-all active:hx-opacity-50 hx-bg-primary-700/5 hx-border hx-border-black/5 hx-text-gray-600 hover:hx-text-gray-900 hx-rounded-md hx-p-1.5 dark:hx-bg-primary-300/10 dark:hx-border-white/10 dark:hx-text-gray-400 dark:hover:hx-text-gray-50"
-    title="Copy code"
-  >
-    <div class="copy-icon group-[.copied]/copybtn:hx-hidden hx-pointer-events-none hx-h-4 hx-w-4"></div>
-    <div class="success-icon hx-hidden group-[.copied]/copybtn:hx-block hx-pointer-events-none hx-h-4 hx-w-4"></div>
-  </button>
-</div>
-</div>
-<p>
-<details>
-<summary>Appends write-only sources.
-</summary>
-Ordinary sources offer host <code>set</code> only; device write access is
-unsupported for them. Adapted sources whose adapter supports mutation
-expose <code>View[True]</code> over fresh, adapter-initialized output.</p>
-<p><strong>Parameters:</strong></p>
-<ul>
-<li>*<strong>Ts</strong> (<code>ResourceType</code>): Ordinary types available through set, or mutable adapted sources.</li>
-</ul>
-<p><strong>Args:</strong></p>
-<ul>
-<li><strong>self</strong> (<code>Self</code>)</li>
-</ul>
-<p><strong>Returns:</strong></p>
-<p><code>Resources[*#kgen.param_list.concat(ResourceTypes.values, Ts.values), _readonly=_readonly, _writeonly=_ResourceTypes()]</code>: Extended access declarations.</p>
-
-</details>
-<h3><code>read_write</code><span class="hx-absolute -hx-mt-20" id="read_write"></span>
-    <a href="#read_write" class="subheading-anchor" aria-label="Permalink for this section"></a></h3><div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
-
-<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="k">fn</span><span class="w"> </span><span class="nf">def</span><span class="w"> </span><span class="n">read_write</span><span class="p">[</span><span class="o">*</span><span class="n">Ts</span><span class="p">:</span><span class="w"> </span><span class="n">ResourceType</span><span class="p">](</span><span class="bp">self</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">Resources</span><span class="p">[</span><span class="o">*</span><span class="c1">#kgen.param_list.concat(ResourceTypes.values, Ts.values), _readonly=_readonly, _writeonly=_writeonly]</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
-  <button
-    class="hextra-code-copy-btn hx-group/copybtn hx-transition-all active:hx-opacity-50 hx-bg-primary-700/5 hx-border hx-border-black/5 hx-text-gray-600 hover:hx-text-gray-900 hx-rounded-md hx-p-1.5 dark:hx-bg-primary-300/10 dark:hx-border-white/10 dark:hx-text-gray-400 dark:hover:hx-text-gray-50"
-    title="Copy code"
-  >
-    <div class="copy-icon group-[.copied]/copybtn:hx-hidden hx-pointer-events-none hx-h-4 hx-w-4"></div>
-    <div class="success-icon hx-hidden group-[.copied]/copybtn:hx-block hx-pointer-events-none hx-h-4 hx-w-4"></div>
-  </button>
-</div>
-</div>
-<p>
-<details>
-<summary>Appends mutable sources preserving existing contents.
-</summary>
-<strong>Parameters:</strong></p>
-<ul>
-<li>*<strong>Ts</strong> (<code>ResourceType</code>): Ordinary types exposed as mutable source references, or adapted
-sources exposing <code>View[True]</code> over their current contents.</li>
-</ul>
-<p><strong>Args:</strong></p>
-<ul>
-<li><strong>self</strong> (<code>Self</code>)</li>
-</ul>
-<p><strong>Returns:</strong></p>
-<p><code>Resources[*#kgen.param_list.concat(ResourceTypes.values, Ts.values), _readonly=_readonly, _writeonly=_writeonly]</code>: Extended access declarations.</p>
-
-</details>
 <h3><code>__len__</code><span class="hx-absolute -hx-mt-20" id="__len__"></span>
     <a href="#__len__" class="subheading-anchor" aria-label="Permalink for this section"></a></h3><div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
 
@@ -1298,7 +1205,7 @@ sources exposing <code>View[True]</code> over their current contents.</li>
 </div>
 <p>
 <details>
-<summary>Returns the number of component types included by the filter.
+<summary>Returns the number of declared resource types.
 </summary>
 <strong>Args:</strong></p>
 <ul>

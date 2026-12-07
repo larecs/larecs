@@ -12,14 +12,14 @@
 <link fetchpriority="low" href="/larecs/site.webmanifest" rel="manifest" />
 <title>KernelContext – Larecs🌲</title>
   <meta name="description" content="Mojo struct 🡭
-KernelContext @memory_only struct KernelContext[filter: Filter[filter._include, filter._exclude, filter._is_exclusive, filter._read, filter._written], required_resources: Resources[required_resources.ResourceTypes, _readonly=required_resources._readonly, _writeonly=required_resources._writeonly] = Resources(), captures: Captures[captures.Specs] = Captures()] Component columns, resources, and row/thread counts available to a kernel body." /><link rel="canonical" href="https://larecs.github.io/larecs/larecs/KernelContext/" itemprop="url" />
+KernelContext @memory_only struct KernelContext[filter: Filter[filter._include, filter._exclude, filter._is_exclusive, filter._read, filter._written], required_resources: ResourceSpec[required_resources.ResourceTypes, _readonly=required_resources._readonly, _writeonly=required_resources._writeonly] = ResourceSpec(), captures: Captures[captures.Specs] = Captures()] Component columns, resources, and row/thread counts available to a kernel body." /><link rel="canonical" href="https://larecs.github.io/larecs/larecs/KernelContext/" itemprop="url" />
 
 <meta property="og:title" content="KernelContext" />
 <meta property="og:description" content="Mojo struct 🡭
 KernelContext
 
 @memory_only
-struct KernelContext[filter: Filter[filter._include, filter._exclude, filter._is_exclusive, filter._read, filter._written], required_resources: Resources[required_resources.ResourceTypes, _readonly=required_resources._readonly, _writeonly=required_resources._writeonly] = Resources(), captures: Captures[captures.Specs] = Captures()]
+struct KernelContext[filter: Filter[filter._include, filter._exclude, filter._is_exclusive, filter._read, filter._written], required_resources: ResourceSpec[required_resources.ResourceTypes, _readonly=required_resources._readonly, _writeonly=required_resources._writeonly] = ResourceSpec(), captures: Captures[captures.Specs] = Captures()]
   
     
     
@@ -34,12 +34,12 @@ Component columns, resources, and row/thread counts available to a kernel body."
 
   <meta itemprop="name" content="KernelContext">
   <meta itemprop="description" content="Mojo struct 🡭
-KernelContext @memory_only struct KernelContext[filter: Filter[filter._include, filter._exclude, filter._is_exclusive, filter._read, filter._written], required_resources: Resources[required_resources.ResourceTypes, _readonly=required_resources._readonly, _writeonly=required_resources._writeonly] = Resources(), captures: Captures[captures.Specs] = Captures()] Component columns, resources, and row/thread counts available to a kernel body.">
-  <meta itemprop="wordCount" content="257">
+KernelContext @memory_only struct KernelContext[filter: Filter[filter._include, filter._exclude, filter._is_exclusive, filter._read, filter._written], required_resources: ResourceSpec[required_resources.ResourceTypes, _readonly=required_resources._readonly, _writeonly=required_resources._writeonly] = ResourceSpec(), captures: Captures[captures.Specs] = Captures()] Component columns, resources, and row/thread counts available to a kernel body.">
+  <meta itemprop="wordCount" content="294">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="KernelContext">
   <meta name="twitter:description" content="Mojo struct 🡭
-KernelContext @memory_only struct KernelContext[filter: Filter[filter._include, filter._exclude, filter._is_exclusive, filter._read, filter._written], required_resources: Resources[required_resources.ResourceTypes, _readonly=required_resources._readonly, _writeonly=required_resources._writeonly] = Resources(), captures: Captures[captures.Specs] = Captures()] Component columns, resources, and row/thread counts available to a kernel body.">
+KernelContext @memory_only struct KernelContext[filter: Filter[filter._include, filter._exclude, filter._is_exclusive, filter._read, filter._written], required_resources: ResourceSpec[required_resources.ResourceTypes, _readonly=required_resources._readonly, _writeonly=required_resources._writeonly] = ResourceSpec(), captures: Captures[captures.Specs] = Captures()] Component columns, resources, and row/thread counts available to a kernel body.">
 
     <link rel="preload" href="/larecs/css/compiled/main.min.d13c9c12854b01b728255f63737aeb45ada9ad287eb5422a5bb2b71ec073a4b8.css" as="style" integrity="sha256-0TycEoVLAbcoJV9jc3rrRa2prSh&#43;tUIqW7K3HsBzpLg=" />
     <link href="/larecs/css/compiled/main.min.d13c9c12854b01b728255f63737aeb45ada9ad287eb5422a5bb2b71ec073a4b8.css" rel="stylesheet" integrity="sha256-0TycEoVLAbcoJV9jc3rrRa2prSh&#43;tUIqW7K3HsBzpLg=" />
@@ -520,9 +520,9 @@ KernelContext @memory_only struct KernelContext[filter: Filter[filter._include, 
             </li><li class="hx-flex hx-flex-col "><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
-    href="/larecs/larecs/Resources/"
+    href="/larecs/larecs/ResourceSpec/"
     
-  >Resources
+  >ResourceSpec
     </a>
               
             </li><li class="hx-flex hx-flex-col "><a
@@ -952,9 +952,9 @@ KernelContext @memory_only struct KernelContext[filter: Filter[filter._include, 
             </li><li class="hx-flex hx-flex-col "><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
-    href="/larecs/larecs/Resources/"
+    href="/larecs/larecs/ResourceSpec/"
     
-  >Resources
+  >ResourceSpec
     </a>
               
             </li><li class="hx-flex hx-flex-col "><a
@@ -1128,7 +1128,7 @@ KernelContext @memory_only struct KernelContext[filter: Filter[filter._include, 
 <h1><code>KernelContext</code></h1><div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
 
 <div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="nd">@memory_only</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="k">struct</span><span class="w"> </span><span class="nc">KernelContext</span><span class="p">[</span><span class="nb">filter</span><span class="p">:</span><span class="w"> </span><span class="n">Filter</span><span class="p">[</span><span class="nb">filter</span><span class="o">.</span><span class="n">_include</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_exclude</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_is_exclusive</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_read</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_written</span><span class="p">],</span><span class="w"> </span><span class="n">required_resources</span><span class="p">:</span><span class="w"> </span><span class="n">Resources</span><span class="p">[</span><span class="n">required_resources.ResourceTypes</span><span class="p">,</span><span class="w"> </span><span class="n">_readonly</span><span class="o">=</span><span class="n">required_resources._readonly</span><span class="p">,</span><span class="w"> </span><span class="n">_writeonly</span><span class="o">=</span><span class="n">required_resources._writeonly</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Resources</span><span class="p">(),</span><span class="w"> </span><span class="n">captures</span><span class="p">:</span><span class="w"> </span><span class="n">Captures</span><span class="p">[</span><span class="n">captures.Specs</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Captures</span><span class="p">()]</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
+</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="k">struct</span><span class="w"> </span><span class="nc">KernelContext</span><span class="p">[</span><span class="nb">filter</span><span class="p">:</span><span class="w"> </span><span class="n">Filter</span><span class="p">[</span><span class="nb">filter</span><span class="o">.</span><span class="n">_include</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_exclude</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_is_exclusive</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_read</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_written</span><span class="p">],</span><span class="w"> </span><span class="n">required_resources</span><span class="p">:</span><span class="w"> </span><span class="n">ResourceSpec</span><span class="p">[</span><span class="n">required_resources.ResourceTypes</span><span class="p">,</span><span class="w"> </span><span class="n">_readonly</span><span class="o">=</span><span class="n">required_resources._readonly</span><span class="p">,</span><span class="w"> </span><span class="n">_writeonly</span><span class="o">=</span><span class="n">required_resources._writeonly</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ResourceSpec</span><span class="p">(),</span><span class="w"> </span><span class="n">captures</span><span class="p">:</span><span class="w"> </span><span class="n">Captures</span><span class="p">[</span><span class="n">captures.Specs</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Captures</span><span class="p">()]</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
   <button
     class="hextra-code-copy-btn hx-group/copybtn hx-transition-all active:hx-opacity-50 hx-bg-primary-700/5 hx-border hx-border-black/5 hx-text-gray-600 hover:hx-text-gray-900 hx-rounded-md hx-p-1.5 dark:hx-bg-primary-300/10 dark:hx-border-white/10 dark:hx-text-gray-400 dark:hover:hx-text-gray-50"
     title="Copy code"
@@ -1146,7 +1146,7 @@ KernelContext @memory_only struct KernelContext[filter: Filter[filter._include, 
 <h2>Parameters<span class="hx-absolute -hx-mt-20" id="parameters"></span>
     <a href="#parameters" class="subheading-anchor" aria-label="Permalink for this section"></a></h2><ul>
 <li><strong>filter</strong> (<code>Filter[filter._include, filter._exclude, filter._is_exclusive, filter._read, filter._written]</code>): The comptime <a href="https://larecs.github.io/larecs/larecs/Filter/" ><code>Filter</code></a> describing the accessed components.</li>
-<li><strong>required_resources</strong> (<code>Resources[required_resources.ResourceTypes, _readonly=required_resources._readonly, _writeonly=required_resources._writeonly]</code>): Compile-time resources the kernel may access.</li>
+<li><strong>required_resources</strong> (<code>ResourceSpec[required_resources.ResourceTypes, _readonly=required_resources._readonly, _writeonly=required_resources._writeonly]</code>): Compile-time resources the kernel may access.</li>
 <li><strong>captures</strong> (<code>Captures[captures.Specs]</code>): Ordered read-only and mutable host-local capture slots.</li>
 </ul>
 <h2>Fields<span class="hx-absolute -hx-mt-20" id="fields"></span>
@@ -1211,7 +1211,7 @@ function collapseAll() {
 <h3><code>__iter__</code><span class="hx-absolute -hx-mt-20" id="__iter__"></span>
     <a href="#__iter__" class="subheading-anchor" aria-label="Permalink for this section"></a></h3><div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
 
-<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="k">fn</span><span class="w"> </span><span class="nf">def</span><span class="w"> </span><span class="fm">__iter__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">EntityAccessorIterator</span><span class="p">[</span><span class="nb">filter</span><span class="p">]</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
+<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="k">fn</span><span class="w"> </span><span class="nf">def</span><span class="w"> </span><span class="fm">__iter__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">EntityAccessorIterator</span><span class="p">[</span><span class="nb">filter</span><span class="p">,</span><span class="w"> </span><span class="n">origin_of</span><span class="p">(</span><span class="bp">self</span><span class="p">)]</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
   <button
     class="hextra-code-copy-btn hx-group/copybtn hx-transition-all active:hx-opacity-50 hx-bg-primary-700/5 hx-border hx-border-black/5 hx-text-gray-600 hover:hx-text-gray-900 hx-rounded-md hx-p-1.5 dark:hx-bg-primary-300/10 dark:hx-border-white/10 dark:hx-text-gray-400 dark:hover:hx-text-gray-50"
     title="Copy code"
@@ -1225,12 +1225,16 @@ function collapseAll() {
 <details>
 <summary>Returns an iterator over the rows matching <code>filter</code>.
 </summary>
-<strong>Args:</strong></p>
+Component references from the yielded accessors borrow this context,
+so two of them cannot be passed mutably into the same call. The
+context only holds column pointers; writable components stay mutable
+through an immutable context.</p>
+<p><strong>Args:</strong></p>
 <ul>
 <li><strong>self</strong> (<code>Self</code>)</li>
 </ul>
 <p><strong>Returns:</strong></p>
-<p><code>EntityAccessorIterator[filter]</code>: An iterator that yields one row accessor per matching row.</p>
+<p><code>EntityAccessorIterator[filter, origin_of(self)]</code>: An iterator that yields one row accessor per matching row.</p>
 
 </details>
 

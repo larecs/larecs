@@ -12,32 +12,25 @@
 <link fetchpriority="low" href="/larecs/site.webmanifest" rel="manifest" />
 <title>EntityAccessor – Larecs🌲</title>
   <meta name="description" content="Mojo struct 🡭
-EntityAccessor @memory_only struct EntityAccessor[filter: Filter[filter._include, filter._exclude, filter._is_exclusive, filter._read, filter._written]] Non-owning mutable accessor for a single entity.
-Parameters filter (Filter[filter._include, filter._exclude, filter._is_exclusive, filter._read, filter._written]): The comptime Filter controlling which components are accessible via this accessor. Fields idx (Int): The index of the entity row in the component table. Implemented traits AnyType, Copyable, Deinitable, Movable" /><link rel="canonical" href="https://larecs.github.io/larecs/larecs/EntityAccessor/" itemprop="url" />
+EntityAccessor @memory_only struct EntityAccessor[mut: Bool, //, filter: Filter[filter._include, filter._exclude, filter._is_exclusive, filter._read, filter._written], origin: Origin[mut=mut] = ImmUntrackedOrigin] Non-owning accessor for a single entity.
+All component references share origin, so the borrow checker rejects passing two references obtained from the same accessor mutably into one call, even for different components." /><link rel="canonical" href="https://larecs.github.io/larecs/larecs/EntityAccessor/" itemprop="url" />
 
 <meta property="og:title" content="EntityAccessor" />
 <meta property="og:description" content="Mojo struct 🡭
 EntityAccessor
 
 @memory_only
-struct EntityAccessor[filter: Filter[filter._include, filter._exclude, filter._is_exclusive, filter._read, filter._written]]
+struct EntityAccessor[mut: Bool, //, filter: Filter[filter._include, filter._exclude, filter._is_exclusive, filter._read, filter._written], origin: Origin[mut=mut] = ImmUntrackedOrigin]
   
     
     
   
 
 
-Non-owning mutable accessor for a single entity.
-Parameters
-    
-filter (Filter[filter._include, filter._exclude, filter._is_exclusive, filter._read, filter._written]): The comptime Filter controlling which components are accessible via this accessor.
-
-Fields
-    
-idx (Int): The index of the entity row in the component table.
-
-Implemented traits
-    AnyType, Copyable, Deinitable, Movable" />
+Non-owning accessor for a single entity.
+All component references share origin, so the borrow checker rejects
+passing two references obtained from the same accessor mutably into one
+call, even for different components." />
 <meta property="og:type" content="article" />
 <meta property="og:url" content="https://larecs.github.io/larecs/larecs/EntityAccessor/" /><meta property="article:section" content="larecs" />
 
@@ -45,14 +38,14 @@ Implemented traits
 
   <meta itemprop="name" content="EntityAccessor">
   <meta itemprop="description" content="Mojo struct 🡭
-EntityAccessor @memory_only struct EntityAccessor[filter: Filter[filter._include, filter._exclude, filter._is_exclusive, filter._read, filter._written]] Non-owning mutable accessor for a single entity.
-Parameters filter (Filter[filter._include, filter._exclude, filter._is_exclusive, filter._read, filter._written]): The comptime Filter controlling which components are accessible via this accessor. Fields idx (Int): The index of the entity row in the component table. Implemented traits AnyType, Copyable, Deinitable, Movable">
-  <meta itemprop="wordCount" content="195">
+EntityAccessor @memory_only struct EntityAccessor[mut: Bool, //, filter: Filter[filter._include, filter._exclude, filter._is_exclusive, filter._read, filter._written], origin: Origin[mut=mut] = ImmUntrackedOrigin] Non-owning accessor for a single entity.
+All component references share origin, so the borrow checker rejects passing two references obtained from the same accessor mutably into one call, even for different components.">
+  <meta itemprop="wordCount" content="264">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="EntityAccessor">
   <meta name="twitter:description" content="Mojo struct 🡭
-EntityAccessor @memory_only struct EntityAccessor[filter: Filter[filter._include, filter._exclude, filter._is_exclusive, filter._read, filter._written]] Non-owning mutable accessor for a single entity.
-Parameters filter (Filter[filter._include, filter._exclude, filter._is_exclusive, filter._read, filter._written]): The comptime Filter controlling which components are accessible via this accessor. Fields idx (Int): The index of the entity row in the component table. Implemented traits AnyType, Copyable, Deinitable, Movable">
+EntityAccessor @memory_only struct EntityAccessor[mut: Bool, //, filter: Filter[filter._include, filter._exclude, filter._is_exclusive, filter._read, filter._written], origin: Origin[mut=mut] = ImmUntrackedOrigin] Non-owning accessor for a single entity.
+All component references share origin, so the borrow checker rejects passing two references obtained from the same accessor mutably into one call, even for different components.">
 
     <link rel="preload" href="/larecs/css/compiled/main.min.d13c9c12854b01b728255f63737aeb45ada9ad287eb5422a5bb2b71ec073a4b8.css" as="style" integrity="sha256-0TycEoVLAbcoJV9jc3rrRa2prSh&#43;tUIqW7K3HsBzpLg=" />
     <link href="/larecs/css/compiled/main.min.d13c9c12854b01b728255f63737aeb45ada9ad287eb5422a5bb2b71ec073a4b8.css" rel="stylesheet" integrity="sha256-0TycEoVLAbcoJV9jc3rrRa2prSh&#43;tUIqW7K3HsBzpLg=" />
@@ -527,9 +520,9 @@ Parameters filter (Filter[filter._include, filter._exclude, filter._is_exclusive
             </li><li class="hx-flex hx-flex-col "><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
-    href="/larecs/larecs/Resources/"
+    href="/larecs/larecs/ResourceSpec/"
     
-  >Resources
+  >ResourceSpec
     </a>
               
             </li><li class="hx-flex hx-flex-col "><a
@@ -959,9 +952,9 @@ Parameters filter (Filter[filter._include, filter._exclude, filter._is_exclusive
             </li><li class="hx-flex hx-flex-col "><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
-    href="/larecs/larecs/Resources/"
+    href="/larecs/larecs/ResourceSpec/"
     
-  >Resources
+  >ResourceSpec
     </a>
               
             </li><li class="hx-flex hx-flex-col "><a
@@ -1131,7 +1124,7 @@ Parameters filter (Filter[filter._include, filter._exclude, filter._is_exclusive
 <h1><code>EntityAccessor</code></h1><div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
 
 <div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="nd">@memory_only</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="k">struct</span><span class="w"> </span><span class="nc">EntityAccessor</span><span class="p">[</span><span class="nb">filter</span><span class="p">:</span><span class="w"> </span><span class="n">Filter</span><span class="p">[</span><span class="nb">filter</span><span class="o">.</span><span class="n">_include</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_exclude</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_is_exclusive</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_read</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_written</span><span class="p">]]</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
+</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="k">struct</span><span class="w"> </span><span class="nc">EntityAccessor</span><span class="p">[</span><span class="n">mut</span><span class="p">:</span><span class="w"> </span><span class="n">Bool</span><span class="p">,</span><span class="w"> </span><span class="o">//</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="p">:</span><span class="w"> </span><span class="n">Filter</span><span class="p">[</span><span class="nb">filter</span><span class="o">.</span><span class="n">_include</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_exclude</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_is_exclusive</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_read</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_written</span><span class="p">],</span><span class="w"> </span><span class="n">origin</span><span class="p">:</span><span class="w"> </span><span class="n">Origin</span><span class="p">[</span><span class="n">mut</span><span class="o">=</span><span class="n">mut</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ImmUntrackedOrigin</span><span class="p">]</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
   <button
     class="hextra-code-copy-btn hx-group/copybtn hx-transition-all active:hx-opacity-50 hx-bg-primary-700/5 hx-border hx-border-black/5 hx-text-gray-600 hover:hx-text-gray-900 hx-rounded-md hx-p-1.5 dark:hx-bg-primary-300/10 dark:hx-border-white/10 dark:hx-text-gray-400 dark:hover:hx-text-gray-50"
     title="Copy code"
@@ -1141,10 +1134,18 @@ Parameters filter (Filter[filter._include, filter._exclude, filter._is_exclusive
   </button>
 </div>
 </div>
-<p>Non-owning mutable accessor for a single entity.</p>
+<p>Non-owning accessor for a single entity.</p>
+<p>All component references share <code>origin</code>, so the borrow checker rejects
+passing two references obtained from the same accessor mutably into one
+call, even for different components.</p>
 <h2>Parameters<span class="hx-absolute -hx-mt-20" id="parameters"></span>
     <a href="#parameters" class="subheading-anchor" aria-label="Permalink for this section"></a></h2><ul>
+<li><strong>mut</strong> (<code>Bool</code>): Whether <code>origin</code> is mutable. Only a mutable accessor writes
+components.</li>
 <li><strong>filter</strong> (<code>Filter[filter._include, filter._exclude, filter._is_exclusive, filter._read, filter._written]</code>): The comptime <a href="https://larecs.github.io/larecs/larecs/Filter/" ><code>Filter</code></a> controlling which components are accessible via this accessor.</li>
+<li><strong>origin</strong> (<code>Origin[mut=mut]</code>): The origin of the kernel context the component references
+borrow from. The default is immutable and untracked, as used for
+spatial classifier callbacks.</li>
 </ul>
 <h2>Fields<span class="hx-absolute -hx-mt-20" id="fields"></span>
     <a href="#fields" class="subheading-anchor" aria-label="Permalink for this section"></a></h2><ul>
@@ -1175,7 +1176,7 @@ function collapseAll() {
 <h3><code>get</code><span class="hx-absolute -hx-mt-20" id="get"></span>
     <a href="#get" class="subheading-anchor" aria-label="Permalink for this section"></a></h3><div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
 
-<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="k">fn</span><span class="w"> </span><span class="nf">def</span><span class="w"> </span><span class="n">get</span><span class="p">[</span><span class="n">T</span><span class="p">:</span><span class="w"> </span><span class="n">ComponentType</span><span class="p">](</span><span class="bp">self</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">ref</span><span class="p">[</span><span class="n">UntrackedOrigin</span><span class="p">[</span><span class="n">TypeList.contains</span><span class="p">[</span><span class="nb">filter</span><span class="o">.</span><span class="n">_include.ComponentTypes.values</span><span class="p">]()]]</span><span class="w"> </span><span class="n">T</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
+<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="k">fn</span><span class="w"> </span><span class="nf">def</span><span class="w"> </span><span class="n">get</span><span class="p">[</span><span class="n">T</span><span class="p">:</span><span class="w"> </span><span class="n">ComponentType</span><span class="p">](</span><span class="bp">self</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">ref</span><span class="p">[</span><span class="n">origin</span><span class="p">]</span><span class="w"> </span><span class="n">T</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
   <button
     class="hextra-code-copy-btn hx-group/copybtn hx-transition-all active:hx-opacity-50 hx-bg-primary-700/5 hx-border hx-border-black/5 hx-text-gray-600 hover:hx-text-gray-900 hx-rounded-md hx-p-1.5 dark:hx-bg-primary-300/10 dark:hx-border-white/10 dark:hx-text-gray-400 dark:hover:hx-text-gray-50"
     title="Copy code"
@@ -1190,7 +1191,7 @@ function collapseAll() {
 <summary>Loads an included component value for this entity.
 </summary>
 Returns a mutable reference when the kernel&rsquo;s filter marked <code>T</code>
-writable (via <code>Filter.include</code> or <code>Filter.write</code>), and an
+writable (via <code>Filter.read_write</code> or <code>Filter.write</code>), and an
 immutable reference when the filter marked <code>T</code> read-only (via
 <code>Filter.read</code>). This is enforced by the compiler, not just
 documented: the returned reference&rsquo;s own type differs between the
@@ -1205,7 +1206,7 @@ error rather than a runtime one.</p>
 <li><strong>self</strong> (<code>Self</code>)</li>
 </ul>
 <p><strong>Returns:</strong></p>
-<p><code>ref[UntrackedOrigin[TypeList.contains[filter._include.ComponentTypes.values]()]] T</code>: A reference to the component value for this entity.</p>
+<p><code>ref[origin] T</code>: A reference to the component value for this entity.</p>
 
 </details>
 <h3><code>set</code><span class="hx-absolute -hx-mt-20" id="set"></span>

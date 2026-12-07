@@ -32,7 +32,7 @@ in a defined order with access to the appropriate context." />
   <meta itemprop="name" content="Systems and the scheduler">
   <meta itemprop="description" content="A key feature of entity-component systems is that operations on the entities are organized in systems, which operate independently from one another and can be added or removed as required.
 Systems Systems are the principal way to mutate the state of the ECS. Application logic that creates or removes entities, changes components, or updates resources should generally live in a system, where the scheduler can run it in a defined order with access to the appropriate context.">
-  <meta itemprop="wordCount" content="2413">
+  <meta itemprop="wordCount" content="2475">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Systems and the scheduler">
   <meta name="twitter:description" content="A key feature of entity-component systems is that operations on the entities are organized in systems, which operate independently from one another and can be added or removed as required.
@@ -529,9 +529,9 @@ Systems Systems are the principal way to mutate the state of the ECS. Applicatio
             </li><li class="hx-flex hx-flex-col "><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
-    href="/larecs/larecs/Resources/"
+    href="/larecs/larecs/ResourceSpec/"
     
-  >Resources
+  >ResourceSpec
     </a>
               
             </li><li class="hx-flex hx-flex-col "><a
@@ -961,9 +961,9 @@ Systems Systems are the principal way to mutate the state of the ECS. Applicatio
             </li><li class="hx-flex hx-flex-col "><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
-    href="/larecs/larecs/Resources/"
+    href="/larecs/larecs/ResourceSpec/"
     
-  >Resources
+  >ResourceSpec
     </a>
               
             </li><li class="hx-flex hx-flex-col "><a
@@ -1163,7 +1163,7 @@ system and is not registered with the scheduler.</p>
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">System</span><span class="p">,</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">SystemContext</span><span class="p">,</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">KernelContext</span><span class="p">,</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">Filter</span><span class="p">,</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">Components</span><span class="p">,</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">Resources</span><span class="p">,</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">ResourceType</span><span class="p">,</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="p">)</span><span class="w">
@@ -1174,11 +1174,11 @@ system and is not registered with the scheduler.</p>
 </span></span></span><span class="line"><span class="cl"><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="c1"># This kernel writes Position and reads Velocity for every matching entity.</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="c1"># Move.update invokes it through the system&#39;s SystemContext below.</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="n">comptime</span><span class="w"> </span><span class="n">move_resources</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Resources</span><span class="p">[</span><span class="n">Time</span><span class="p">]()</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="n">comptime</span><span class="w"> </span><span class="n">move_resources</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Resources.read_write</span><span class="p">[</span><span class="n">Time</span><span class="p">]()</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="k">def</span><span class="w"> </span><span class="nf">move_entities</span><span class="p">(</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">context</span><span class="p">:</span><span class="w"> </span><span class="n">KernelContext</span><span class="p">[</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="n">Filter</span><span class="p">()</span><span class="o">.</span><span class="n">include</span><span class="p">[</span><span class="n">Position</span><span class="p">]</span><span class="o">.</span><span class="n">read</span><span class="p">[</span><span class="n">Velocity</span><span class="p">](),</span><span class="w"> </span><span class="n">move_resources</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="n">Components.read_write</span><span class="p">[</span><span class="n">Position</span><span class="p">]</span><span class="o">.</span><span class="n">read</span><span class="p">[</span><span class="n">Velocity</span><span class="p">](),</span><span class="w"> </span><span class="n">move_resources</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="p">]</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="p">):</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">ref</span><span class="w"> </span><span class="n">time</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">context.resources.get</span><span class="p">[</span><span class="n">Time</span><span class="p">]()</span><span class="w">
@@ -1214,6 +1214,10 @@ system and is not registered with the scheduler.</p>
   </button>
 </div>
 </div>
+<p><code>entity.get[T]()</code> returns a mutable reference for components declared with
+<code>read_write</code> or <code>write</code>, and an immutable one for <code>read</code>. All references from
+one kernel context share an origin, so passing two of them mutably into the
+same call, even for different components, is a compile error.</p>
 <div class="hx-overflow-x-auto hx-mt-6 hx-flex hx-flex-col hx-rounded-lg hx-border hx-py-4 hx-px-4 contrast-more:hx-border-current contrast-more:dark:hx-border-current hx-border-blue-200 hx-bg-blue-100 hx-text-blue-900 dark:hx-border-blue-200/30 dark:hx-bg-blue-900/30 dark:hx-text-blue-200">
   <p class="hx-flex hx-items-center hx-font-medium"><svg height=16px class="hx-inline-block hx-align-middle hx-mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>Note</p>
 
@@ -1267,13 +1271,13 @@ further systems for adding entities and logging their positions.</p>
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="bp">self</span><span class="o">.</span><span class="n">_logging_step</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">def</span><span class="w"> </span><span class="nf">_print_positions</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">mut</span><span class="w"> </span><span class="n">context</span><span class="p">:</span><span class="w"> </span><span class="n">SystemContext</span><span class="p">[</span><span class="o">...</span><span class="p">])</span><span class="w"> </span><span class="n">raises</span><span class="p">:</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="n">entity</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">context.world</span><span class="p">[]</span><span class="o">.</span><span class="n">storage.query</span><span class="p">[</span><span class="n">Filter</span><span class="p">()</span><span class="o">.</span><span class="n">include</span><span class="p">[</span><span class="n">Position</span><span class="p">,</span><span class="w"> </span><span class="n">Velocity</span><span class="p">]()]():</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="n">entity</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">context.world</span><span class="p">[]</span><span class="o">.</span><span class="n">storage.query</span><span class="p">[</span><span class="n">Components.read_write</span><span class="p">[</span><span class="n">Position</span><span class="p">,</span><span class="w"> </span><span class="n">Velocity</span><span class="p">]()]():</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="n">ref</span><span class="w"> </span><span class="n">pos</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">entity.get</span><span class="p">[</span><span class="n">Position</span><span class="p">]()</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;(&#34;</span><span class="p">,</span><span class="w"> </span><span class="n">pos.x</span><span class="p">,</span><span class="w"> </span><span class="s2">&#34;,&#34;</span><span class="p">,</span><span class="w"> </span><span class="n">pos.y</span><span class="p">,</span><span class="w"> </span><span class="s2">&#34;)&#34;</span><span class="p">)</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="c1"># This is executed once at the beginning</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">def</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="n">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">mut</span><span class="w"> </span><span class="n">context</span><span class="p">:</span><span class="w"> </span><span class="n">SystemContext</span><span class="p">[</span><span class="o">...</span><span class="p">])</span><span class="w"> </span><span class="n">raises</span><span class="p">:</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;Starting with&#34;</span><span class="p">,</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="n">context.world</span><span class="p">[]</span><span class="o">.</span><span class="n">storage.query</span><span class="p">[</span><span class="n">Filter</span><span class="p">()</span><span class="o">.</span><span class="n">include</span><span class="p">[</span><span class="n">Position</span><span class="p">,</span><span class="w"> </span><span class="n">Velocity</span><span class="p">]()]()),</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;Starting with&#34;</span><span class="p">,</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="n">context.world</span><span class="p">[]</span><span class="o">.</span><span class="n">storage.query</span><span class="p">[</span><span class="n">Components.read_write</span><span class="p">[</span><span class="n">Position</span><span class="p">,</span><span class="w"> </span><span class="n">Velocity</span><span class="p">]()]()),</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">              </span><span class="s2">&#34;moving entities.&#34;</span><span class="p">)</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="c1"># This is executed in each step</span><span class="w">
@@ -1340,7 +1344,7 @@ Import the scheduler struct:</p>
     <a href="#resources-in-kernels" class="subheading-anchor" aria-label="Permalink for this section"></a></h2><p>Systems may access the world&rsquo;s resource storage directly through
 <code>context.world[].resources</code>, for example when adding a resource during
 <code>initialize</code>. The example above adds <code>Time</code> before <code>Move</code> runs and declares it
-in the kernel&rsquo;s <code>Resources[Time]()</code> list. See
+in the kernel&rsquo;s <code>Resources.read_write[Time]()</code> list. See
 <a href="../resources#using-resources-in-kernels" >Resources</a> for the complete kernel
 API, missing-resource behavior, mutation semantics, and runnable examples.</p>
 <h2>Threaded host execution (experimental)<span class="hx-absolute -hx-mt-20" id="threaded-host-execution-experimental"></span>
@@ -1352,10 +1356,10 @@ threaded backend on each kernel call.</p>
 <div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
 
 <div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="kn">from</span><span class="w"> </span><span class="nn">larecs</span><span class="w"> </span><span class="kn">import</span><span class="w"> </span><span class="n">ExecutionBackend</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="kn">from</span><span class="w"> </span><span class="nn">larecs</span><span class="w"> </span><span class="kn">import</span><span class="w"> </span><span class="n">World</span><span class="p">,</span><span class="w"> </span><span class="n">SystemContext</span><span class="p">,</span><span class="w"> </span><span class="n">KernelContext</span><span class="p">,</span><span class="w"> </span><span class="n">Filter</span><span class="p">,</span><span class="w"> </span><span class="n">ThreadedExecutionConfig</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="kn">from</span><span class="w"> </span><span class="nn">larecs</span><span class="w"> </span><span class="kn">import</span><span class="w"> </span><span class="n">World</span><span class="p">,</span><span class="w"> </span><span class="n">SystemContext</span><span class="p">,</span><span class="w"> </span><span class="n">KernelContext</span><span class="p">,</span><span class="w"> </span><span class="n">Components</span><span class="p">,</span><span class="w"> </span><span class="n">ThreadedExecutionConfig</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="k">def</span><span class="w"> </span><span class="nf">increment_threaded</span><span class="p">(</span><span class="n">rows</span><span class="p">:</span><span class="w"> </span><span class="n">KernelContext</span><span class="p">[</span><span class="n">Filter</span><span class="p">()</span><span class="o">.</span><span class="n">include</span><span class="p">[</span><span class="nb">Int32</span><span class="p">]()]):</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="k">def</span><span class="w"> </span><span class="nf">increment_threaded</span><span class="p">(</span><span class="n">rows</span><span class="p">:</span><span class="w"> </span><span class="n">KernelContext</span><span class="p">[</span><span class="n">Components.read_write</span><span class="p">[</span><span class="nb">Int32</span><span class="p">]()]):</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="s2">&#34;&#34;&#34;Increments each row in one prepared range.
 </span></span></span><span class="line"><span class="cl"><span class="s2">
 </span></span></span><span class="line"><span class="cl"><span class="s2">    Args:
@@ -1411,7 +1415,7 @@ or worker settings change; cross-chunk dependencies require a later run.
 <code>KernelContext.thread_count</code> remains one within each host chunk; it does not
 report the configured worker-task budget.</p>
 <p>The initial engine accepts nonraising thin kernels, pointer-free plain-value
-accessed components, and explicit <code>Resources().read[T]()</code> resources.
+accessed components, and explicit <code>Resources.read[T]()</code> resources.
 Reflection cannot inspect <code>StaticTuple</code> or <code>InlineArray</code> storage, so a type
 holding such a field of scalars must conform to <code>PlainValue</code> to declare that it
 holds no pointers; Larecs trusts the declaration. Ordinary
@@ -1420,9 +1424,8 @@ views, bound once on the caller and shared until join. Adapted resources may be
 declared <code>write</code> or <code>read_write</code> when their adapter declares
 <code>supports_concurrent_mutation</code>; see
 <a href="../resources#mutable-adapted-resources-experimental" >mutable adapted resources</a>.
-Unaccessed owning components do not prevent threading. Other mutable resources
-(including the legacy <code>Resources[T]()</code> default), explicit captures,
-and lexical closures are rejected even on whole-range fallback.</p>
+Unaccessed owning components do not prevent threading. Other mutable resources,
+explicit captures, and lexical closures are rejected even on whole-range fallback.</p>
 <p>Every explicitly threaded call acquires an additional structural lock, including
 whole-range fallback and calls on an already locked selection. Exhausting the
 world&rsquo;s lock slots raises before execution; the selection&rsquo;s own lock remains
@@ -1445,9 +1448,11 @@ engine is experimental.</p>
     <a href="#capturing-host-kernels" class="subheading-anchor" aria-label="Permalink for this section"></a></h2><p>Pass a closure as an argument to <code>context.run(kernel)</code> to borrow surrounding
 values on the host. Use <code>imm</code> for read-only captures and <code>mut</code> for values the
 kernel updates. Capturing kernels may also declare required resources.</p>
+<p>If Mojo 1.0 reports an invalid redefinition for two capturing kernels with
+different resource declarations, use distinct names for their context arguments.</p>
 <div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
 
-<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="kn">from</span><span class="w"> </span><span class="nn">larecs</span><span class="w"> </span><span class="kn">import</span><span class="w"> </span><span class="n">World</span><span class="p">,</span><span class="w"> </span><span class="n">SystemContext</span><span class="p">,</span><span class="w"> </span><span class="n">KernelContext</span><span class="p">,</span><span class="w"> </span><span class="n">Filter</span><span class="p">,</span><span class="w"> </span><span class="n">Resources</span><span class="p">,</span><span class="w"> </span><span class="n">ResourceType</span><span class="w">
+<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="kn">from</span><span class="w"> </span><span class="nn">larecs</span><span class="w"> </span><span class="kn">import</span><span class="w"> </span><span class="n">World</span><span class="p">,</span><span class="w"> </span><span class="n">SystemContext</span><span class="p">,</span><span class="w"> </span><span class="n">KernelContext</span><span class="p">,</span><span class="w"> </span><span class="n">Components</span><span class="p">,</span><span class="w"> </span><span class="n">Resources</span><span class="p">,</span><span class="w"> </span><span class="n">ResourceType</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="kn">from</span><span class="w"> </span><span class="nn">std.testing</span><span class="w"> </span><span class="kn">import</span><span class="w"> </span><span class="n">assert_equal</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="nd">@fieldwise_init</span><span class="w">
@@ -1462,7 +1467,7 @@ kernel updates. Capturing kernels may also declare required resources.</p>
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">var</span><span class="w"> </span><span class="nv">visits</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">def</span><span class="w"> </span><span class="nf">scale_rows</span><span class="p">(</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="n">rows</span><span class="p">:</span><span class="w"> </span><span class="n">KernelContext</span><span class="p">[</span><span class="n">Filter</span><span class="p">()</span><span class="o">.</span><span class="n">include</span><span class="p">[</span><span class="nb">Int32</span><span class="p">](),</span><span class="w"> </span><span class="n">Resources</span><span class="p">[</span><span class="n">Offset</span><span class="p">]()]</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="n">rows</span><span class="p">:</span><span class="w"> </span><span class="n">KernelContext</span><span class="p">[</span><span class="n">Components.read_write</span><span class="p">[</span><span class="nb">Int32</span><span class="p">](),</span><span class="w"> </span><span class="n">Resources.read_write</span><span class="p">[</span><span class="n">Offset</span><span class="p">]()]</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="n">imm</span><span class="w"> </span><span class="n">factor</span><span class="p">,</span><span class="w"> </span><span class="n">mut</span><span class="w"> </span><span class="n">visits</span><span class="p">}:</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="s2">&#34;&#34;&#34;Updates matching rows and counts visits.
 </span></span></span><span class="line"><span class="cl"><span class="s2">
@@ -1502,7 +1507,7 @@ The slot index is compile-time; two slots may have the same value type.</p>
 
 <div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="kn">from</span><span class="w"> </span><span class="nn">larecs</span><span class="w"> </span><span class="kn">import</span><span class="w"> </span><span class="p">(</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">ExecutionBackend</span><span class="p">,</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">World</span><span class="p">,</span><span class="w"> </span><span class="n">SystemContext</span><span class="p">,</span><span class="w"> </span><span class="n">KernelContext</span><span class="p">,</span><span class="w"> </span><span class="n">Filter</span><span class="p">,</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">World</span><span class="p">,</span><span class="w"> </span><span class="n">SystemContext</span><span class="p">,</span><span class="w"> </span><span class="n">KernelContext</span><span class="p">,</span><span class="w"> </span><span class="n">Components</span><span class="p">,</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">Captures</span><span class="p">,</span><span class="w"> </span><span class="n">ReadCapture</span><span class="p">,</span><span class="w"> </span><span class="n">MutCapture</span><span class="p">,</span><span class="w"> </span><span class="n">read_capture</span><span class="p">,</span><span class="w"> </span><span class="n">mut_capture</span><span class="p">,</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="p">)</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="kn">from</span><span class="w"> </span><span class="nn">std.gpu</span><span class="w"> </span><span class="kn">import</span><span class="w"> </span><span class="n">global_idx</span><span class="w">
@@ -1513,7 +1518,7 @@ The slot index is compile-time; two slots may have the same value type.</p>
 </span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="n">comptime</span><span class="w"> </span><span class="n">locals_spec</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Captures</span><span class="p">[</span><span class="n">ReadCapture</span><span class="p">[</span><span class="nb">Int32</span><span class="p">],</span><span class="w"> </span><span class="n">MutCapture</span><span class="p">[</span><span class="nb">Int32</span><span class="p">]]()</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="k">def</span><span class="w"> </span><span class="nf">scale</span><span class="p">(</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">context</span><span class="p">:</span><span class="w"> </span><span class="n">KernelContext</span><span class="p">[</span><span class="n">Filter</span><span class="p">()</span><span class="o">.</span><span class="n">include</span><span class="p">[</span><span class="nb">Int32</span><span class="p">](),</span><span class="w"> </span><span class="n">captures</span><span class="o">=</span><span class="n">locals_spec</span><span class="p">]</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">context</span><span class="p">:</span><span class="w"> </span><span class="n">KernelContext</span><span class="p">[</span><span class="n">Components.read_write</span><span class="p">[</span><span class="nb">Int32</span><span class="p">](),</span><span class="w"> </span><span class="n">captures</span><span class="o">=</span><span class="n">locals_spec</span><span class="p">]</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="p">):</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="s2">&#34;&#34;&#34;Scales components and reports the number of processed entities.
 </span></span></span><span class="line"><span class="cl"><span class="s2">

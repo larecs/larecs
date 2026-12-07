@@ -12,7 +12,7 @@
 <link fetchpriority="low" href="/larecs/site.webmanifest" rel="manifest" />
 <title>Queries and iteration – Larecs🌲</title>
   <meta name="description" content="Iterating over entities can be done via classic for loops applied to queries. Queries provide read-only access to their results. In application logic, systems are the principal place for mutations; use a kernel to update components across all entities matching a filter.
-Queries The query method of HostStorage allows to iterate over all entities with or without a specific set of components. It takes a compile-time Filter specifying the components that each entity we look for must have (and, optionally, must not have). For example, if we want to iterate over all entities with a Position and a Velocity component, we can do this as follows:" /><link rel="canonical" href="https://larecs.github.io/larecs/guide/queries_iteration/" itemprop="url" />
+Queries The query method of HostStorage allows to iterate over all entities with or without a specific set of components. It takes a compile-time Filter that specifies which components entities must have or lack. Start with Components and call () after the final selector. The following examples query entities with a Position component." /><link rel="canonical" href="https://larecs.github.io/larecs/guide/queries_iteration/" itemprop="url" />
 
 <meta property="og:title" content="Queries and iteration" />
 <meta property="og:description" content="Iterating over entities can be done via
@@ -26,10 +26,9 @@ Queries
 HostStorage allows to iterate over all
 entities with or without a specific
 set of components. It takes a compile-time Filter
-specifying the components that each entity we look for must have
-(and, optionally, must not have). For example, if we want to
-iterate over all entities with a Position and a Velocity component,
-we can do this as follows:" />
+that specifies which components entities must have or lack. Start with
+Components and call () after the final selector. The following
+examples query entities with a Position component." />
 <meta property="og:type" content="article" />
 <meta property="og:url" content="https://larecs.github.io/larecs/guide/queries_iteration/" /><meta property="article:section" content="guide" />
 
@@ -37,12 +36,12 @@ we can do this as follows:" />
 
   <meta itemprop="name" content="Queries and iteration">
   <meta itemprop="description" content="Iterating over entities can be done via classic for loops applied to queries. Queries provide read-only access to their results. In application logic, systems are the principal place for mutations; use a kernel to update components across all entities matching a filter.
-Queries The query method of HostStorage allows to iterate over all entities with or without a specific set of components. It takes a compile-time Filter specifying the components that each entity we look for must have (and, optionally, must not have). For example, if we want to iterate over all entities with a Position and a Velocity component, we can do this as follows:">
-  <meta itemprop="wordCount" content="953">
+Queries The query method of HostStorage allows to iterate over all entities with or without a specific set of components. It takes a compile-time Filter that specifies which components entities must have or lack. Start with Components and call () after the final selector. The following examples query entities with a Position component.">
+  <meta itemprop="wordCount" content="942">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Queries and iteration">
   <meta name="twitter:description" content="Iterating over entities can be done via classic for loops applied to queries. Queries provide read-only access to their results. In application logic, systems are the principal place for mutations; use a kernel to update components across all entities matching a filter.
-Queries The query method of HostStorage allows to iterate over all entities with or without a specific set of components. It takes a compile-time Filter specifying the components that each entity we look for must have (and, optionally, must not have). For example, if we want to iterate over all entities with a Position and a Velocity component, we can do this as follows:">
+Queries The query method of HostStorage allows to iterate over all entities with or without a specific set of components. It takes a compile-time Filter that specifies which components entities must have or lack. Start with Components and call () after the final selector. The following examples query entities with a Position component.">
 
     <link rel="preload" href="/larecs/css/compiled/main.min.d13c9c12854b01b728255f63737aeb45ada9ad287eb5422a5bb2b71ec073a4b8.css" as="style" integrity="sha256-0TycEoVLAbcoJV9jc3rrRa2prSh&#43;tUIqW7K3HsBzpLg=" />
     <link href="/larecs/css/compiled/main.min.d13c9c12854b01b728255f63737aeb45ada9ad287eb5422a5bb2b71ec073a4b8.css" rel="stylesheet" integrity="sha256-0TycEoVLAbcoJV9jc3rrRa2prSh&#43;tUIqW7K3HsBzpLg=" />
@@ -511,9 +510,9 @@ Queries The query method of HostStorage allows to iterate over all entities with
             </li><li class="hx-flex hx-flex-col "><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
-    href="/larecs/larecs/Resources/"
+    href="/larecs/larecs/ResourceSpec/"
     
-  >Resources
+  >ResourceSpec
     </a>
               
             </li><li class="hx-flex hx-flex-col "><a
@@ -943,9 +942,9 @@ Queries The query method of HostStorage allows to iterate over all entities with
             </li><li class="hx-flex hx-flex-col "><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
-    href="/larecs/larecs/Resources/"
+    href="/larecs/larecs/ResourceSpec/"
     
-  >Resources
+  >ResourceSpec
     </a>
               
             </li><li class="hx-flex hx-flex-col "><a
@@ -1110,10 +1109,9 @@ entities matching a filter.</p>
 <a href="/larecs/larecs/HostStorage" target="_blank"><code>HostStorage</code></a> allows to iterate over all
 entities with or without a specific
 set of components. It takes a compile-time <a href="/larecs/larecs/Filter" target="_blank"><code>Filter</code></a>
-specifying the components that each entity we look for must have
-(and, optionally, must not have). For example, if we want to
-iterate over all entities with a <code>Position</code> and a <code>Velocity</code> component,
-we can do this as follows:</p>
+that specifies which components entities must have or lack. Start with
+<code>Components</code> and call <code>()</code> after the final selector. The following
+examples query entities with a <code>Position</code> component.</p>
 <div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
 
 <div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="w">    </span><span class="c1"># Add entities with different components</span><span class="w">
@@ -1123,7 +1121,7 @@ we can do this as follows:</p>
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">world.storage.add_entity</span><span class="p">(</span><span class="n">Position</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="n">Velocity</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">))</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="c1"># Query all entities that have a position.</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">var</span><span class="w"> </span><span class="nv">query</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">world.storage.query</span><span class="p">[</span><span class="n">Filter</span><span class="p">()</span><span class="o">.</span><span class="n">include</span><span class="p">[</span><span class="n">Position</span><span class="p">]()]()</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">var</span><span class="w"> </span><span class="nv">query</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">world.storage.query</span><span class="p">[</span><span class="n">Components.read_write</span><span class="p">[</span><span class="n">Position</span><span class="p">]()]()</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="c1"># Of the entities we have just added,</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="c1"># two have a position component</span><span class="w">
@@ -1161,7 +1159,7 @@ using <a href="/larecs/larecs/Filter#exclude" target="_blank"><code>exclude</cod
 <div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
 
 <div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="w">    </span><span class="k">var</span><span class="w"> </span><span class="nv">excluding_query</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">world.storage.query</span><span class="p">[</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="n">Filter</span><span class="p">()</span><span class="o">.</span><span class="n">include</span><span class="p">[</span><span class="n">Position</span><span class="p">]</span><span class="o">.</span><span class="n">exclude</span><span class="p">[</span><span class="n">Velocity</span><span class="p">]()</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="n">Components.read_write</span><span class="p">[</span><span class="n">Position</span><span class="p">]</span><span class="o">.</span><span class="n">exclude</span><span class="p">[</span><span class="n">Velocity</span><span class="p">]()</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="p">]()</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">excluding_query</span><span class="p">))</span><span class="w"> </span><span class="c1"># &#34;1&#34;</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
   <button
@@ -1182,7 +1180,7 @@ we can do this as follows:</p>
 <div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
 
 <div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="w">    </span><span class="k">var</span><span class="w"> </span><span class="nv">exclusive_query</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">world.storage.query</span><span class="p">[</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="n">Filter</span><span class="p">()</span><span class="o">.</span><span class="n">include</span><span class="p">[</span><span class="n">Position</span><span class="p">]</span><span class="o">.</span><span class="n">exclusive</span><span class="p">()</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="n">Components.read_write</span><span class="p">[</span><span class="n">Position</span><span class="p">]</span><span class="o">.</span><span class="n">exclusive</span><span class="p">()</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="p">]()</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">exclusive_query</span><span class="p">))</span><span class="w"> </span><span class="c1"># &#34;1&#34;</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
   <button
@@ -1227,7 +1225,7 @@ you only conditionally access after checking
 checks at runtime and raises if the component is missing.</p>
 <div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
 
-<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="n">entity</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">world.storage.query</span><span class="p">[</span><span class="n">Filter</span><span class="p">()</span><span class="o">.</span><span class="n">include</span><span class="p">[</span><span class="n">Position</span><span class="p">]()]():</span><span class="w">
+<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="n">entity</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">world.storage.query</span><span class="p">[</span><span class="n">Components.read_write</span><span class="p">[</span><span class="n">Position</span><span class="p">]()]():</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="n">ref</span><span class="w"> </span><span class="n">pos</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">entity.get</span><span class="p">[</span><span class="n">Position</span><span class="p">]()</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nb">print</span><span class="p">(</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="s2">&#34;Entity at position: (&#34;</span><span class="w">
