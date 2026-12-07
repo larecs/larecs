@@ -8,6 +8,14 @@ PRELUDE = """from larecs import World, SystemContext, Filter, EntitySelection
 from larecs.host_storage import HostStorage
 from larecs.iteration import LockedEntityRange
 """
+KERNEL = (
+    "from larecs import Components, KernelContext\n\n"
+    "def add(mut target: Int32, mut source: Int64):\n    target += source.cast[DType.int32]()\n\n"
+    "def swap(mut left: Int32, mut right: Int32):\n    left, right = right, left\n\n"
+    "def kernel(context: KernelContext[Components.read_write[Int32, Int64].read[Int8]()]):\n"
+    "    for entity in context:\n        BODY\n\n"
+    "def main():\n    pass\n"
+)
 CASES = {
     "batch_component_presence": (
         "def main() raises:\n    var world = World[Int32, Int64]()\n"
@@ -61,6 +69,21 @@ CASES = {
         "origin",
         "return storage.add_entities(1, count=2)",
     ),
+    "kernel_component_aliasing": (
+        KERNEL.replace("BODY", "swap(entity.get[Int32](), entity.get[Int32]())"),
+        "aliasing values passed mutably",
+        "entity.get[Int32]() += entity.get[Int8]().cast[DType.int32]()",
+    ),
+    "kernel_distinct_component_aliasing": (
+        KERNEL.replace("BODY", "add(entity.get[Int32](), entity.get[Int64]())"),
+        "aliasing values passed mutably",
+        "entity.get[Int32]() += entity.get[Int64]().cast[DType.int32]()",
+    ),
+    "kernel_read_only": (
+        KERNEL.replace("BODY", "entity.get[Int8]() += 1"),
+        "expression must be mutable",
+        "entity.get[Int64]() += 1",
+    ),
 }
 
 
@@ -82,6 +105,8 @@ def main():
                 control = program.replace("var copied = selected.copy()", replacement)
             elif name == "query_storage_origin":
                 control = program.replace("return local.query[Filter().read_write[Int]()]()", replacement)
+            elif name.startswith("kernel_"):
+                control = KERNEL.replace("BODY", replacement)
             elif name == "scoped_selection_origin":
                 control = program.replace("    with context.add_entities(1, count=2) as selected:\n        return selected^", replacement)
             else:
