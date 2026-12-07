@@ -45,6 +45,7 @@ class VersionTests(unittest.TestCase):
             self.assertEqual(manifest["default"], "v1.0.0/")
             self.assertEqual([entry["id"] for entry in manifest["versions"]], ["dev", "v1.0.0", "v1.0.0b1", "v0.4.0"])
             self.assertEqual(manifest["versions"][-1]["url"], "https://github.com/owner/repo/tree/v0.4.0")
+            self.assertEqual([entry.get("latest", False) for entry in manifest["versions"]], [False, True, False, False])
 
     def test_root_uses_development_before_first_release(self):
         with tempfile.TemporaryDirectory() as directory:

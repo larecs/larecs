@@ -1,0 +1,19 @@
+---
+import Default from '@astrojs/starlight/components/Banner.astro';
+---
+<Default {...Astro.props} />
+<!-- SiteTitle fills this notice once the version manifest shows a newer release. -->
+<div class="version-notice" data-version-notice data-pagefind-ignore hidden></div>
+<style>
+  .version-notice {
+    padding: var(--sl-nav-pad-y) var(--sl-nav-pad-x);
+    border-bottom: 1px solid var(--sl-color-orange);
+    background: var(--sl-color-orange-low);
+    text-align: center;
+    text-wrap: balance;
+    color: var(--sl-color-orange-high);
+    font-size: var(--sl-text-sm);
+  }
+  .version-notice[hidden] { display: none; }
+  .version-notice :global(a) { color: inherit; font-weight: 600; }
+</style>

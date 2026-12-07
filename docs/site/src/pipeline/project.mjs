@@ -12,9 +12,9 @@ export function deployment(url = base, packageVersion = version) {
   const release = path.match(/^(.*\/)v(\d+\.\d+\.\d+(?:(?:a|b|rc)\d+)?)\/$/);
   if (release) return { kind: 'Release', root: release[1], version: release[2], label: `v${release[2]}` };
   const preview = path.match(/^(.*\/)pr-preview\/pr-(\d+)\/$/);
-  if (preview) return { kind: 'Preview', root: preview[1], version: packageVersion, label: `PR #${preview[2]} preview` };
+  if (preview) return { kind: 'Preview', root: preview[1], version: packageVersion, label: `PR #${preview[2]}` };
   const development = path.match(/^(.*\/)dev\/$/);
-  return { kind: 'Development', root: development ? development[1] : path, version: packageVersion, label: `Development · ${packageVersion}` };
+  return { kind: 'Development', root: development ? development[1] : path, version: packageVersion, label: 'Development' };
 }
 export const read = (path) => readFileSync(resolve(root, path), 'utf8');
 export const version = parse(read('pixi.toml')).workspace.version;

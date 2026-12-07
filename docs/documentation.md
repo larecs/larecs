@@ -106,9 +106,12 @@ Use `verify-docs` before publishing.
 release verifies its tag and deploys it once to `/larecs/v<version>/`; reruns
 never replace an existing release folder. `scripts/docs_versions.py` then
 refreshes `versions.json` and the `/larecs/` redirect, which opens the newest
-release, or development docs before the first versioned release. The header
-selector reads that manifest at runtime, so published pages list later releases
-without a rebuild. Tags without a site build link to GitHub.
+release, or development docs before the first versioned release. The version
+menu beside the site title reads that manifest at runtime, so published pages
+list later releases without a rebuild. Choosing a version keeps the current page
+when it exists there and otherwise opens that version's home. Tags without a
+site build appear under *Earlier releases* and link to GitHub. Development docs,
+PR previews, and older releases show a notice linking to the latest release.
 The [publishing workflow](../.github/workflows/publish.yml) deploys
 only after the execution and rendering gates pass.
 

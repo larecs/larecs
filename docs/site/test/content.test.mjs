@@ -148,8 +148,8 @@ test('type pages group members under section headings', () => {
 });
 test('deployment prefixes identify their version and shared root', () => {
   assert.deepEqual(deployment('https://example.test/larecs/v1.2.0rc1/', '9.9.9'), { kind: 'Release', root: '/larecs/', version: '1.2.0rc1', label: 'v1.2.0rc1' });
-  assert.deepEqual(deployment('https://example.test/larecs/dev/', '9.9.9'), { kind: 'Development', root: '/larecs/', version: '9.9.9', label: 'Development · 9.9.9' });
-  assert.deepEqual(deployment('https://example.test/deploy/pr-preview/pr-999/', '9.9.9'), { kind: 'Preview', root: '/deploy/', version: '9.9.9', label: 'PR #999 preview' });
+  assert.deepEqual(deployment('https://example.test/larecs/dev/', '9.9.9'), { kind: 'Development', root: '/larecs/', version: '9.9.9', label: 'Development' });
+  assert.deepEqual(deployment('https://example.test/deploy/pr-preview/pr-999/', '9.9.9'), { kind: 'Preview', root: '/deploy/', version: '9.9.9', label: 'PR #999' });
 });
 test('legacy guide fragments survive Astro rendering', () => {
   assert.equal(docs.shortcodes('{{< legacy-anchor "old-section" >}}'), '<a id="old-section"></a>');

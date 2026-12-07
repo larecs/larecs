@@ -64,11 +64,10 @@ def build_manifest(pages: Path, tags, repository: str) -> dict:
     if (pages / "dev/index.html").is_file():
         versions.append({"id": "dev", "label": "Development", "path": "dev/"})
     for index, name in enumerate(built):
-        label = f"{name} (latest)" if index == 0 else name
-        versions.append({"id": name, "label": label, "path": f"{name}/"})
+        entry = {"id": name, "label": name, "path": f"{name}/"}
+        versions.append({**entry, "latest": True} if index == 0 else entry)
     for name in releases(set(tags) - set(built)):
-        versions.append({"id": name, "label": f"{name} (GitHub)",
-                         "url": f"https://github.com/{repository}/tree/{name}"})
+        versions.append({"id": name, "label": name, "url": f"https://github.com/{repository}/tree/{name}"})
     default = f"{built[0]}/" if built else "dev/" if versions and versions[0]["id"] == "dev" else None
     if default is None:
         raise ValueError("The Pages branch has no release or development docs")

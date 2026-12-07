@@ -12,8 +12,8 @@ from check_docs import ROOT, Site
 
 VERSION_FIXTURE = {"default": "v9.9.9/", "versions": [
     {"id": "dev", "label": "Development", "path": "dev/"},
-    {"id": "v9.9.9", "label": "v9.9.9 (latest)", "path": "v9.9.9/"},
-    {"id": "v0.4.0", "label": "v0.4.0 (GitHub)", "url": "https://github.com/larecs/larecs/tree/v0.4.0"},
+    {"id": "v9.9.9", "label": "v9.9.9", "path": "v9.9.9/", "latest": True},
+    {"id": "v0.4.0", "label": "v0.4.0", "url": "https://github.com/larecs/larecs/tree/v0.4.0"},
 ]}
 
 
@@ -154,12 +154,15 @@ def check_browser(public=None, base=None):
         # The selector keeps the page in another version and falls back to its home.
         for route, expected in (("guide/", "v9.9.9/guide/"), ("guide/data_model/", "v9.9.9/")):
             page.goto(urljoin(site.base, route), wait_until="networkidle")
-            selector = page.get_by_label("Documentation version")
-            selector.wait_for()
-            if "v9.9.9 (latest)" not in selector.inner_text() or "v0.4.0 (GitHub)" not in selector.inner_text():
+            page.get_by_role("button", name="Documentation version").click()
+            menu = page.get_by_role("menu", name="Documentation versions")
+            menu.get_by_role("menuitem", name="v0.4.0").wait_for()
+            if [item.inner_text().split()[0] for item in menu.get_by_role("menuitem").all()][-3:] != ["Development", "v9.9.9", "v0.4.0"]:
                 raise ValueError("Version selector omits manifest entries")
+            if "Switch to v9.9.9" not in page.locator("[data-version-notice]").inner_text():
+                raise ValueError("Unreleased docs do not point readers to the latest release")
             mark = len(errors)
-            selector.select_option(label="v9.9.9 (latest)")
+            menu.get_by_role("menuitem", name="v9.9.9").click()
             page.wait_for_url(f"{urlsplit(site.base).scheme}://{urlsplit(site.base).netloc}{version_root}{expected}")
             del errors[mark:]  # The missing-page probe logs an expected 404.
 

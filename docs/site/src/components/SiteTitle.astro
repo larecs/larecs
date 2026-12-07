@@ -2,14 +2,27 @@
 import { site } from 'virtual:larecs/project';
 import Default from '@astrojs/starlight/components/SiteTitle.astro';
 ---
-<div>
+<div class="title">
   <Default {...Astro.props} />
-  <span class="version" data-version-picker data-root={site.root} data-base={site.base} data-label={site.label}>{site.label}</span>
+  <div class="version-picker" data-version-picker data-root={site.root} data-base={site.base} data-kind={site.kind}>
+    <button type="button" class="version-button" popovertarget="version-menu" aria-haspopup="menu" aria-label={`Documentation version: ${site.label}`}>
+      <span>{site.label}</span>
+      <svg aria-hidden="true" viewBox="0 0 16 16" width="12" height="12"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
+    </button>
+    <div id="version-menu" class="version-menu" popover role="menu" aria-label="Documentation versions">
+      <a role="menuitem" href={site.base} aria-current="true"><span>{site.label}</span></a>
+    </div>
+  </div>
 </div>
 <script>
-  // The manifest lives at the Pages root so published builds list later releases.
+  // The manifest lives at the Pages root, so published builds list releases made after them.
+  type Version = { id: string; label: string; path?: string; url?: string; latest?: boolean };
+  type Manifest = { default: string; versions: Version[] };
+
   const picker = document.querySelector<HTMLElement>('[data-version-picker]');
-  type Version = { id: string; label: string; path?: string; url?: string };
+  const notice = document.querySelector<HTMLElement>('[data-version-notice]');
+
+  /** Opens the current page in another version, or that version's home when the page is missing. */
   async function openVersion(entry: Version, root: string, base: string) {
     if (entry.url) {
       if (new URL(entry.url).protocol === 'https:') location.assign(entry.url);
@@ -24,36 +37,166 @@ import Default from '@astrojs/starlight/components/SiteTitle.astro';
       location.assign(home.href);
     }
   }
+
+  function item(entry: Version, current: boolean, root: string, base: string) {
+    const link = document.createElement('a');
+    link.setAttribute('role', 'menuitem');
+    link.href = entry.url ?? root + entry.path;
+    if (current) link.setAttribute('aria-current', 'true');
+    const label = document.createElement('span');
+    label.textContent = entry.label;
+    link.append(label);
+    if (entry.latest) {
+      const badge = document.createElement('small');
+      badge.textContent = 'Latest';
+      link.append(badge);
+    } else if (entry.url) {
+      const badge = document.createElement('small');
+      badge.textContent = 'GitHub ↗';
+      link.append(badge);
+    }
+    link.addEventListener('click', (event) => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (!current) openVersion(entry, root, base);
+    });
+    return link;
+  }
+
+  function heading(text: string) {
+    const element = document.createElement('div');
+    element.className = 'version-group';
+    element.setAttribute('role', 'presentation');
+    element.textContent = text;
+    return element;
+  }
+
+  /** Explains non-latest builds and offers the latest release, keeping the current page. */
+  function showNotice(element: HTMLElement, kind: string, latest: Version | undefined, root: string, base: string) {
+    if (!latest || kind === 'Release' && root + latest.path === base) return;
+    const text = { Development: 'You are reading the development docs for unreleased changes.',
+                   Preview: 'You are reading a preview of unmerged changes.',
+                   Release: 'You are reading the docs for an older release.' }[kind];
+    if (!text) return;
+    const link = document.createElement('a');
+    link.href = root + latest.path;
+    link.textContent = `Switch to ${latest.label} (latest)`;
+    link.addEventListener('click', (event) => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      openVersion(latest, root, base);
+    });
+    element.replaceChildren(`${text} `, link);
+    element.hidden = false;
+  }
+
   async function loadVersions(element: HTMLElement) {
-    const { root = '/', base = '/', label = '' } = element.dataset;
+    const { root = '/', base = '/', kind = '' } = element.dataset;
     const response = await fetch(root + 'versions.json', { cache: 'no-cache' });
     if (!response.ok) return;
-    const { versions } = (await response.json()) as { versions: Version[] };
-    const current = versions.findIndex((entry) => entry.path && root + entry.path === base);
-    const select = document.createElement('select');
-    select.setAttribute('aria-label', 'Documentation version');
-    if (current < 0) select.add(new Option(label, '', true, true));
-    versions.forEach((entry, index) => select.add(new Option(entry.label, String(index), false, index === current)));
-    const selected = select.selectedIndex;
-    select.addEventListener('change', () => {
-      const entry = versions[Number(select.value)];
-      if (entry) openVersion(entry, root, base);
-    });
-    addEventListener('pageshow', () => { select.selectedIndex = selected; });
-    element.replaceChildren(select);
+    const { versions } = (await response.json()) as Manifest;
+    const menu = element.querySelector<HTMLElement>('.version-menu')!;
+    const fallback = menu.firstElementChild!;
+    const isCurrent = (entry: Version) => Boolean(entry.path) && root + entry.path === base;
+    const built = versions.filter((entry) => entry.path);
+    const archived = versions.filter((entry) => entry.url);
+    const items: Element[] = [];
+    // A PR preview is not in the manifest, so it stays listed as the current entry.
+    if (!versions.some(isCurrent)) items.push(fallback);
+    items.push(...built.map((entry) => item(entry, isCurrent(entry), root, base)));
+    if (archived.length) items.push(heading('Earlier releases'), ...archived.map((entry) => item(entry, false, root, base)));
+    menu.replaceChildren(...items);
+    if (notice) showNotice(notice, kind, versions.find((entry) => entry.latest), root, base);
   }
-  if (picker) loadVersions(picker).catch(() => {});
+
+  function placeMenu(button: HTMLElement, menu: HTMLElement) {
+    const rect = button.getBoundingClientRect();
+    menu.style.top = `${rect.bottom + 6}px`;
+    menu.style.left = `${Math.max(8, Math.min(rect.left, innerWidth - menu.offsetWidth - 8))}px`;
+  }
+
+  if (picker) {
+    const button = picker.querySelector<HTMLElement>('.version-button')!;
+    const menu = picker.querySelector<HTMLElement>('.version-menu')!;
+    const links = () => [...menu.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+    menu.addEventListener('toggle', (event) => {
+      const open = (event as ToggleEvent).newState === 'open';
+      button.setAttribute('aria-expanded', String(open));
+      if (!open) return;
+      placeMenu(button, menu);
+      (menu.querySelector<HTMLElement>('[aria-current]') ?? links()[0])?.focus();
+    });
+    menu.addEventListener('keydown', (event) => {
+      const all = links();
+      const index = all.indexOf(document.activeElement as HTMLElement);
+      const next = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: all.length - 1 }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      all[(next + all.length) % all.length]?.focus();
+    });
+    addEventListener('resize', () => menu.matches(':popover-open') && placeMenu(button, menu));
+    loadVersions(picker).catch(() => {});
+  }
 </script>
 <style>
-  .version { display: block; font-size: .75rem; color: var(--sl-color-gray-2); }
-  .version :global(select) {
-    max-width: 10rem;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: inherit;
+  .title { display: flex; align-items: center; gap: .75rem; min-width: 0; }
+  .version-button {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    padding: .2rem .55rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 999px;
+    background: var(--sl-color-gray-6);
+    color: var(--sl-color-gray-2);
     font: inherit;
+    font-size: var(--sl-text-xs);
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
     cursor: pointer;
   }
-  .version :global(option) { color: var(--sl-color-white); background: var(--sl-color-bg-nav); }
+  .version-button:hover, .version-button[aria-expanded='true'] { color: var(--sl-color-white); border-color: var(--sl-color-gray-4); }
+  .version-menu {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    min-width: 12rem;
+    max-height: min(24rem, 70vh);
+    overflow-y: auto;
+    padding: .35rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: .5rem;
+    background: var(--sl-color-bg-nav);
+    color: var(--sl-color-gray-2);
+    box-shadow: var(--sl-shadow-md);
+  }
+  .version-menu :global(a) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: .4rem .6rem;
+    border-radius: .3rem;
+    color: inherit;
+    font-size: var(--sl-text-sm);
+    text-decoration: none;
+  }
+  .version-menu :global(a:hover), .version-menu :global(a:focus-visible) { background: var(--sl-color-gray-6); color: var(--sl-color-white); outline: none; }
+  .version-menu :global(a[aria-current]) { color: var(--sl-color-text-accent); font-weight: 600; }
+  .version-menu :global(small) {
+    font-size: var(--sl-text-2xs, .7rem);
+    font-weight: 600;
+    color: var(--sl-color-gray-3);
+  }
+  .version-menu :global(.version-group) {
+    margin: .35rem .6rem .15rem;
+    padding-top: .45rem;
+    border-top: 1px solid var(--sl-color-gray-5);
+    font-size: var(--sl-text-2xs, .7rem);
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--sl-color-gray-3);
+  }
 </style>
