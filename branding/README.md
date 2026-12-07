@@ -6,28 +6,9 @@ slant turn it into one side of a spruce. It is a refinement of concept T03R.
 Production assets are in `final/`; the tooling and exploration that led to it
 are described below.
 
-## Final assets
-
-| File | Use |
-|---|---|
-| `final/larecs-icon.svg` | Icon for light backgrounds (forest + green), transparent |
-| `final/larecs-icon-dark.svg` | Icon for dark backgrounds (ivory + light green), transparent |
-| `final/larecs-icon-{black,white,forest,ivory}.svg` | Single-colour icons |
-| `final/larecs-avatar.svg`, `final/larecs-avatar-dark.svg` | GitHub avatar on ivory or deep forest; fits a circular crop |
-| `final/larecs-lockup.svg`, `final/larecs-lockup-dark.svg` | Icon + wordmark, text outlined |
-| `final/larecs-lockup-editable.svg` | Same lockup with live Inter text |
-| `final/favicon.svg`, `final/favicon.ico` | Favicon; the SVG follows the browser's colour scheme |
-| `final/png/` | Icons at 16–512 px, avatars at 512 and 1024 px, lockups at 240 px height |
-
-Colours: forest `#1F5138` with green `#4E8B58` on light backgrounds, ivory
-`#F1E9D2` with light green `#91C96B` on dark ones. Wordmark: Inter, weight 500,
-lowercase.
-
-Geometry is defined by the `V12` parameters in `generate_logos.py` (units
-where the mark is 3 tall): stem 0.29 wide, foot 0.37 thick and 1.1 long with a
-square-cut tip, four branches 0.28 thick with a 0.17 gap to the stem and
-lengths from 1.0 (bottom) to 0.44 (top), 36° slant, bend radii 0.2, and
-separate radii on each stem-top and foot-tip corner.
+See the [brand style guide](STYLE_GUIDE.md) for asset selection, clear space,
+minimum sizes, colour, and typography. The `V12` and `V12_COMPACT` parameters in
+[`generate_logos.py`](generate_logos.py) define the standard and compact marks.
 
 ## Regenerating
 
@@ -49,9 +30,6 @@ The generator also writes the production assets for the chosen logo (`V12`) to
 `final/`. Open `previews/index.html` to compare all concepts. Concepts,
 variants, avatars, wordmarks and previews are regenerated on demand and not
 tracked.
-
-Use the three-branch `larecs-icon-compact*.svg` variants at 32 px and below.
-The 16 px and 32 px PNGs and the browser favicon already use the compact mark.
 
 ## Concepts
 
