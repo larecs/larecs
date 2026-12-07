@@ -24,6 +24,13 @@ export function writeRedirects(publicDir) {
   copyFileSync(resolve(publicDir, '404/index.html'), resolve(publicDir, '404.html'));
 }
 
+/** Brand icons served from the site root, keyed by published name. */
+export const brandIcons = {
+  'favicon.svg': 'branding/final/favicon.svg',
+  'favicon.ico': 'branding/final/favicon.ico',
+  'apple-touch-icon.png': 'branding/final/png/larecs-avatar-512.png',
+};
+
 export function larecsDocumentation() {
   return {
     name: 'larecs-documentation',
@@ -36,12 +43,20 @@ export function larecsDocumentation() {
           load(id) { if (id === '\0larecs-project') return `export const site = ${JSON.stringify({ ...deployment(), base: new URL(base).pathname })};`; },
         }] } });
       },
+      'astro:server:setup': ({ server }) => {
+        server.middlewares.use((request, response, next) => {
+          const name = Object.keys(brandIcons).find((file) => request.url?.split('?')[0] === new URL(file, base).pathname);
+          if (!name) return next();
+          response.end(readFileSync(resolve(root, brandIcons[name])));
+        });
+      },
       'astro:build:setup': () => {
         if (process.env.DOCS_RENDER_ONLY === '1') return;
         for (const args of [['run', '--manifest-path', resolve(root, 'pixi.toml'), 'doctest'], ['run', '--manifest-path', resolve(root, 'pixi.toml'), 'docs-contracts']]) execFileSync('pixi', args, { cwd: root, stdio: 'inherit' });
         execFileSync('python', ['scripts/build_figures.py', '--check'], { cwd: root, stdio: 'inherit' });
       },
       'astro:build:done': ({ dir }) => {
+        for (const [name, source] of Object.entries(brandIcons)) copyFileSync(resolve(root, source), resolve(fileURLToPath(dir), name));
         writeRedirects(fileURLToPath(dir));
         execFileSync('python', ['scripts/check_docs.py'], { cwd: root, stdio: 'inherit' });
       },

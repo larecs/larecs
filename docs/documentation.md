@@ -53,6 +53,12 @@ Markdown tree. Compiler metadata and HTML live under `docs/site/data/` and
 `docs/src/`, runnable programs, renderer sources, lock files,
 and figure sources with their SVGs.
 
+The site follows the [brand style guide](../branding/STYLE_GUIDE.md).
+`docs/site/src/styles/brand.css` maps its palette onto both Starlight themes
+and loads the bundled Inter font. The header lockup and the favicon, ICO, and
+touch icon come from `branding/final/` at build time; replace those assets
+there rather than copying them into the site.
+
 `output/docs/examples.json` records actual device execution separately from
 hardware skips. Set `DOCS_REQUIRE_DEVICE=1` on an accelerator machine to reject
 skips. A successful compilation alone is not device coverage.

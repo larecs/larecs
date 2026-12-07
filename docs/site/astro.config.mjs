@@ -12,12 +12,19 @@ export default defineConfig({
   publicDir: './static',
   markdown: { shikiConfig: { langs: [], defaultColor: 'light' } },
   integrations: [starlight({
-    title: 'Larecs🌲',
+    title: 'Larecs',
+    logo: { light: '../../branding/final/larecs-lockup.svg', dark: '../../branding/final/larecs-lockup-dark.svg', alt: 'Larecs', replacesTitle: true },
+    // The integration copies these icons from branding/final/ into the site root.
+    favicon: '/favicon.svg',
+    head: [
+      { tag: 'link', attrs: { rel: 'icon', href: `${deployment.pathname}favicon.ico`, sizes: '32x32' } },
+      { tag: 'link', attrs: { rel: 'apple-touch-icon', href: `${deployment.pathname}apple-touch-icon.png` } },
+    ],
     disable404Route: true,
     description: 'An Entity Component System for Mojo',
     social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/larecs/larecs' }],
     components: { SiteTitle: './src/components/SiteTitle.astro', Banner: './src/components/Banner.astro', PageSidebar: './src/components/PageSidebar.astro', Sidebar: './src/components/Sidebar.astro' },
-    customCss: ['./src/styles/api.css'],
+    customCss: ['./src/styles/brand.css', './src/styles/api.css'],
     sidebar: [
       { label: 'Start', items: [overview('start'), { autogenerate: { directory: 'start' } }] },
       { label: 'Guides', items: [
