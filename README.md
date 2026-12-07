@@ -1,6 +1,14 @@
-# Larecs🌲 – Lightweight archetype-based ECS
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="branding/final/larecs-lockup-dark.svg">
+    <img src="branding/final/larecs-lockup.svg" width="276" alt="">
+  </picture>
+</p>
 
-Larecs🌲 is a performance-oriented archetype-based ECS for [Mojo](https://www.modular.com/mojo)🔥.
+# Larecs – Lightweight archetype-based ECS
+
+Larecs is a performance-oriented, archetype-based entity component system (ECS)
+for [Mojo](https://www.modular.com/mojo)🔥.
 Larecs was inspired by the Go ECS [Arche](https://github.com/mlange-42/arche);
 its storage and execution architecture has since diverged.
 Larecs 1.0 is currently in beta, so public APIs may still change before the
@@ -15,12 +23,12 @@ execution, device execution, mutable resource adapters, and device-copy reuse.
 - Systems can run their component-processing kernels on the host or (experimentally) on an accelerator device via `SystemContext.run(..., backend=ExecutionBackend.DEVICE)`
 - Tested and benchmarked
 
-Larecs🌲 depends on [Tracy](https://github.com/wolfpld/tracy) via the
+Larecs depends on [Tracy](https://github.com/wolfpld/tracy) via the
 [Mojo Tracy bindings](https://github.com/moseschmiedel/mojo-tracy) for its
 built-in instrumentation (see [Profiling with Tracy](#profiling-with-tracy)
 below) and on [MAX](https://www.modular.com/max) for device execution support;
 both are pulled in automatically by Pixi. Beyond Mojo, MAX, and Tracy,
-Larecs🌲 has no other external dependencies.
+Larecs has no other external dependencies.
 
 ## Installation
 
@@ -88,7 +96,7 @@ newest-version discovery are configured in `MOJO_SEARCH_CHANNELS`.
 
 ### Profiling with Tracy
 
-Larecs🌲's internals are instrumented with [Tracy](https://github.com/wolfpld/tracy) zones via the [Mojo Tracy bindings](https://github.com/moseschmiedel/mojo-tracy), which is a required build dependency (see `mojo-tracy` in `pixi.toml`). Actually capturing and viewing that instrumentation is optional and only takes effect when the application is compiled with `-DTRACY_ENABLED`.
+Larecs's internals are instrumented with [Tracy](https://github.com/wolfpld/tracy) zones via the [Mojo Tracy bindings](https://github.com/moseschmiedel/mojo-tracy), which is a required build dependency (see `mojo-tracy` in `pixi.toml`). Actually capturing and viewing that instrumentation is optional and only takes effect when the application is compiled with `-DTRACY_ENABLED`.
 
 To enable Tracy profiling, the final application must be compiled with the following flags (see the `profiling` task in `pixi.toml` for reference):
 
