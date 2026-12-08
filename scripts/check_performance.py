@@ -298,6 +298,62 @@ def sample_round(suite, binaries, runner):
     return analyze(base, head, suite.cases)
 
 
+def case_order(case):
+    """Sort scenario IDs by their numeric fields rather than as text.
+
+    Args:
+        case: Scenario ID.
+
+    Returns:
+        A sort key.
+    """
+    return [int(part) if part.isdigit() else part for part in case.split("/")]
+
+
+def describe(suite, case):
+    """Name a scenario's workload and configuration for the console table.
+
+    Args:
+        suite: Workload manifest the case belongs to.
+        case: Scenario ID.
+
+    Returns:
+        The workload and configuration columns.
+    """
+    if suite.name != "spatial":
+        operation, _, rows = case.partition("/")
+        return operation, f"{rows} rows" if rows else ""
+    rows, group, stride, cadence, ordered, maintenance = map(int, case.split("/"))
+    mode = "Maintenance" if maintenance else "Moving gather" if cadence else "Static gather"
+    layout = "ordered" if ordered else "scrambled"
+    return mode, f"{rows}/{group}/{stride}/{cadence or 'off'}/{layout}"
+
+
+def print_round(suite, evidence, flagged, confirming):
+    """Print every case with a verdict for one sampling round.
+
+    Args:
+        suite: Workload manifest.
+        evidence: Per-case paired evidence from `analyze`.
+        flagged: Scenario IDs flagged in this round.
+        confirming: Whether this round confirms earlier candidates.
+    """
+    status, round_name = ("CRITICAL", "Confirmation") if confirming else ("RECHECK", "Initial")
+    columns = ("Configuration (rows/cell/key step/cadence/order)" if suite.name == "spatial"
+               else "Configuration")
+    print(f"\n{round_name} {suite.name} comparison (median µs per operation/frame, "
+          "positive change is slower)", flush=True)
+    print(f"{'Workload':<17}  {columns:<48}  {'Before':>10} {'After':>10} {'Change':>8}  Verdict",
+          flush=True)
+    for case in sorted(evidence, key=case_order):
+        data = evidence[case]
+        workload, configuration = describe(suite, case)
+        old, new = data["base_median_ns"], data["head_median_ns"]
+        print(f"{workload:<17}  {configuration:<48}  {old / 1000:>10.3f} {new / 1000:>10.3f} "
+              f"{(new / old - 1) * 100:>+7.1f}%  {status if case in flagged else 'ACCEPTABLE'}",
+              flush=True)
+
+
 def compare_suite(suite, binaries, runner, evidence):
     """Confirm candidates with a fresh round, retaining both sets of evidence.
 
@@ -317,12 +373,16 @@ def compare_suite(suite, binaries, runner, evidence):
     first = sample_round(suite, binaries, runner)
     evidence["rounds"].append(first)
     candidates = {case for case, data in first.items() if data["candidate"]}
+    print_round(suite, first, candidates, confirming=False)
     if not candidates:
         return []
-    print(f"{suite.name}: confirming {len(candidates)} candidate regressions", flush=True)
+    print(f"\n{suite.name}: rechecking {len(candidates)} flagged case(s) with a new set of pairs",
+          flush=True)
     second = sample_round(suite, binaries, runner)
     evidence["rounds"].append(second)
-    return sorted(candidates & {case for case, data in second.items() if data["candidate"]})
+    confirmed = candidates & {case for case, data in second.items() if data["candidate"]}
+    print_round(suite, second, confirmed, confirming=True)
+    return sorted(confirmed, key=case_order)
 
 
 def markdown(report):
@@ -413,6 +473,9 @@ def execute(args, report, runner):
                 extract_sources(effective, source_root, runner)
             binaries = [scratch / f"{name}-base", scratch / f"{name}-head"]
             print(f"{name}: baseline {effective}, {len(suite.cases)} cases", flush=True)
+            print(f"A case is critical if it slows down by more than {(RATIO_LIMIT - 1) * 100:.0f}% "
+                  f"and {ABSOLUTE_LIMIT_NS} ns in at least four of five pairs and in the paired "
+                  "medians, in both rounds.", flush=True)
             for label, source, binary in zip(("base", "head"),
                                             (source_root / "src", ROOT / "src"), binaries):
                 before = time.monotonic()
@@ -424,10 +487,6 @@ def execute(args, report, runner):
                 evidence["regressions"] = compare_suite(suite, binaries, runner, evidence)
             finally:
                 evidence["execution_seconds"] = time.monotonic() - before
-            for case, data in evidence["rounds"][0].items():
-                print(f"{name}/{case}: {data['base_median_ns']:.1f} -> "
-                      f"{data['head_median_ns']:.1f}ns "
-                      f"({(data['paired_ratio_median'] - 1) * 100:+.1f}%)", flush=True)
     report["status"] = "regression" if any(s["regressions"] for s in report["suites"].values()) else "passed"
 
 

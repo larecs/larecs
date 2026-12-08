@@ -19,7 +19,7 @@ struct Tag(Copyable, Movable):
     var value: Int
 
 
-def increment(context: KernelContext[Filter().include[Value]()]):
+def increment(context: KernelContext[Filter().read_write[Value]()]):
     """Increments each matched row once.
 
     Args:
@@ -206,7 +206,7 @@ def measure_batch(rows: Int) raises:
     for row in world.storage.add_entities(Value(7), count=rows):
         if row.unsafe_get[Value]().value != 7:
             raise Error("Core batch payload mismatch")
-    world.storage.remove_entities[Filter().include[Value]()]()
+    world.storage.remove_entities[Filter().read_write[Value]()]()
     var frames = 8
     var elapsed: Int
     while True:
@@ -214,7 +214,7 @@ def measure_batch(rows: Int) raises:
         for _ in range(frames):
             _ = world.storage.add_entities(Value(7), count=rows)
             keep(len(world))
-            world.storage.remove_entities[Filter().include[Value]()]()
+            world.storage.remove_entities[Filter().read_write[Value]()]()
         elapsed = Int(perf_counter_ns() - start)
         if len(world) != 1 or world.storage.get[Tag](control).value != 9:
             raise Error("Core batch removal/control mismatch")
@@ -228,7 +228,7 @@ def measure_batch(rows: Int) raises:
         visited += 1
     if visited != rows:
         raise Error("Core recycled batch membership mismatch")
-    world.storage.remove_entities[Filter().include[Value]()]()
+    world.storage.remove_entities[Filter().read_write[Value]()]()
     report("batch_cycle", rows, elapsed, frames)
 
 

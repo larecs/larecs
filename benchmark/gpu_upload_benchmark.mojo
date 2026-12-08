@@ -29,7 +29,7 @@ comptime ROWS = 65_536
 comptime REPEATS = 20
 
 
-def bump(context: KernelContext[Filter().include[Value]()]):
+def bump(context: KernelContext[Filter().read_write[Value]()]):
     """Updates each row to make uploads and downloads observable.
 
     Args:

@@ -10,29 +10,42 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: >-
+    ${{ github.event_name == 'pull_request'
+    && format('{0}-pr-{1}', github.workflow, github.event.pull_request.number)
+    || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   # Previews are served from https://larecs.github.io/larecs/pr-preview/pr-<number>/.
   PREVIEW_UMBRELLA: pr-preview
 
 jobs:
+  # Build docs and run doctests only when their inputs change: the guides, the
+  # API docstrings, the examples they include, or the tooling.
   changes:
     name: Detect documentation changes
-    if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       pull-requests: read
     outputs:
       docs: ${{ steps.filter.outputs.docs }}
     steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Filter changed paths
         id: filter
-        uses: dorny/paths-filter@v3
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         with:
           filters: |
             docs:
               - 'docs/**'
               - 'src/**'
               - 'examples/**'
+              - 'benchmark/plots/**'
               - 'README.md'
               - 'pixi.toml'
               - 'pixi.lock'
@@ -41,7 +54,8 @@ jobs:
 
   publish:
     name: Publish API docs
-    if: ${{ github.event.action != 'closed' }}
+    needs: changes
+    if: ${{ github.event.action != 'closed' && needs.changes.outputs.docs == 'true' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -113,6 +127,10 @@ jobs:
       contents: write
     # Main deployments rebase onto concurrent preview pushes without cancelling older jobs.
     steps:
+      - name: Checkout Larecs
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Download HTML artifacts
         uses: actions/download-artifact@v4
         with:
@@ -154,7 +172,7 @@ jobs:
       pull-requests: write
     concurrency:
       group: gh-pages
-      cancel-in-progress: false
+      queue: max
     steps:
       - name: Checkout Larecs
         uses: actions/checkout@v6
@@ -163,7 +181,7 @@ jobs:
         with:
           name: public
           path: public
-      # A PR can close during its build; removal then runs before this deployment.
+      # A PR can close during its build and have its preview removed first.
       - name: Check that the PR is still open
         id: pull-request
         env:
@@ -194,7 +212,8 @@ jobs:
       pull-requests: write
     concurrency:
       group: gh-pages
-      cancel-in-progress: false
+      # A queued removal must survive other PRs' preview deployments.
+      queue: max
     steps:
       - name: Checkout Larecs
         uses: actions/checkout@v6

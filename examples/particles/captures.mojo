@@ -8,7 +8,7 @@ from larecs import ComponentType, ResourceType
 from std.testing import assert_almost_equal, assert_equal
 from larecs import (
     ExecutionBackend,
-    Filter,
+    Components,
     KernelContext,
     Resources,
     Scheduler,
@@ -50,8 +50,8 @@ struct Time(ResourceType):
 
 
 # region kernel
-comptime move_filter = Filter().include[Position]().read[Velocity]()
-comptime move_resources = Resources().read[Time]()
+comptime move_filter = Components.read_write[Position].read[Velocity]()
+comptime move_resources = Resources.read[Time]()
 comptime locals_spec = Captures[ReadCapture[Float32], MutCapture[Int32]]()
 
 
@@ -62,7 +62,7 @@ def move(context: KernelContext[move_filter, move_resources, locals_spec]):
         context: Rows, time, and ordered scale/count capture slots.
     """
     ref time = context.resources.get[Time]()
-    var scale = context.captures.get[0]()
+    var scale = context.capture.get[0]()
     for particle in context:
         ref position = particle.get[Position]()
         ref velocity = particle.get[Velocity]()
@@ -72,7 +72,7 @@ def move(context: KernelContext[move_filter, move_resources, locals_spec]):
     comptime if is_gpu():
         if global_idx.x != 0:
             return
-    context.captures.get[1]() += context.length
+    context.capture.get[1]() += context.length
 
 
 # endregion kernel

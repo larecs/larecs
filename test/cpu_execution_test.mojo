@@ -1,3 +1,5 @@
+# MOJO_BUILD_ARGS: -g1
+
 """Shared host execution preserves exact ranges and invocation-wide bindings."""
 
 from std.testing import (
@@ -36,11 +38,13 @@ comptime slots = Captures[ReadCapture[Int32], MutCapture[Int32]]()
 """Increment and running total shared across all execution ranges."""
 
 
-comptime cpu_filter = Filter().include[Int32]()
+comptime cpu_filter = Filter().read_write[Int32]()
 """Component access shared by the ordinary and selected range checks."""
 
 
-def update_rows(rows: KernelContext[cpu_filter, Resources[History](), slots]):
+def update_rows(
+    rows: KernelContext[cpu_filter, Resources.read_write[History](), slots]
+):
     """Updates a range and records its values through shared host bindings.
 
     Args:
@@ -49,8 +53,8 @@ def update_rows(rows: KernelContext[cpu_filter, Resources[History](), slots]):
     ref history = rows.resources.get[History]()
     history.lengths.append(Int(rows.length))
     for row in rows:
-        row.set(row.get[Int32]() + rows.captures.get[0]())
-        rows.captures.get[1]() += row.get[Int32]()
+        row.set(row.get[Int32]() + rows.capture.get[0]())
+        rows.capture.get[1]() += row.get[Int32]()
         history.values.append(row.get[Int32]())
 
 
@@ -80,7 +84,7 @@ def _check_ranges[selected: Bool, closure: Bool]() raises:
     var lexical_calls = 0
 
     def update_closure(
-        rows: KernelContext[cpu_filter, Resources[History](), slots]
+        rows: KernelContext[cpu_filter, Resources.read_write[History](), slots]
     ) {mut lexical_calls}:
         """Checks lexical captures alongside explicit captures and resources.
 
@@ -181,7 +185,7 @@ def _check_empty[closure: Bool, selected: Bool]() raises:
 
     def empty_kernel(
         rows: KernelContext[
-            Filter().include[Int32](), Resources[History](), slots
+            Filter().read_write[Int32](), Resources.read_write[History](), slots
         ]
     ) {mut calls}:
         """Records unexpected invocation on an empty match.
@@ -254,7 +258,7 @@ def test_empty_cpu_matches_validate_resources() raises:
 
 def excluded_rows(
     rows: KernelContext[
-        Filter().include[Int32]().exclude[Float32](), capture_spec=slots
+        Filter().read_write[Int32]().exclude[Float32](), captures=slots
     ]
 ):
     """Updates only rows that do not carry the excluded component.
@@ -263,8 +267,8 @@ def excluded_rows(
         rows: Filtered rows and shared explicit captures.
     """
     for row in rows:
-        row.get[Int32]() += rows.captures.get[0]()
-        rows.captures.get[1]() += row.get[Int32]()
+        row.get[Int32]() += rows.capture.get[0]()
+        rows.capture.get[1]() += row.get[Int32]()
 
 
 def _check_filtered[selected: Bool]() raises:
@@ -286,7 +290,7 @@ def _check_filtered[selected: Bool]() raises:
 
     def exclusive_rows(
         rows: KernelContext[
-            Filter().include[Int32]().exclusive(), capture_spec=slots
+            Filter().read_write[Int32]().exclusive(), captures=slots
         ]
     ) {mut visits}:
         """Updates exactly the Int32-only archetype.
@@ -295,8 +299,8 @@ def _check_filtered[selected: Bool]() raises:
             rows: Exclusively filtered rows and explicit captures.
         """
         for row in rows:
-            row.get[Int32]() += rows.captures.get[0]()
-            rows.captures.get[1]() += row.get[Int32]()
+            row.get[Int32]() += rows.capture.get[0]()
+            rows.capture.get[1]() += row.get[Int32]()
             visits += 1
 
     var context = SystemContext(world)
@@ -341,7 +345,9 @@ struct GrowthState(ResourceType):
 
 
 def grow_archetypes(
-    rows: KernelContext[Filter().include[Int32](), Resources[GrowthState]()]
+    rows: KernelContext[
+        Filter().read_write[Int32](), Resources.read_write[GrowthState]()
+    ]
 ):
     """Exercises storage growth without retaining an archetype-list reference.
 
@@ -391,7 +397,9 @@ def _check_archetype_growth[closure: Bool]() raises:
     var lexical_calls = 0
 
     def grow_closure(
-        rows: KernelContext[Filter().include[Int32](), Resources[GrowthState]()]
+        rows: KernelContext[
+            Filter().read_write[Int32](), Resources.read_write[GrowthState]()
+        ]
     ) {mut lexical_calls}:
         """Exercises the same internal growth callback through a closure.
 

@@ -27,12 +27,12 @@ def benchmark_replace_1_comp_1_000_batch_1_000(
         try:
             for _ in range(500):
                 _ = world.storage.replace[FlexibleComponent[0]]().by[
-                    filter=Filter().include[FlexibleComponent[0]]()
+                    filter=Filter().read_write[FlexibleComponent[0]]()
                 ](
                     FlexibleComponent[1](3.0, 4.0),
                 )
                 _ = world.storage.replace[FlexibleComponent[1]]().by[
-                    filter=Filter().include[FlexibleComponent[1]]()
+                    filter=Filter().read_write[FlexibleComponent[1]]()
                 ](
                     FlexibleComponent[0](1.0, 2.0),
                 )

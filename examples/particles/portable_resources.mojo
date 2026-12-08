@@ -8,7 +8,7 @@ from larecs import ComponentType, ResourceType
 from std.testing import assert_almost_equal, assert_equal
 from larecs import (
     ExecutionBackend,
-    Filter,
+    Components,
     KernelContext,
     Resources,
     Scheduler,
@@ -152,8 +152,8 @@ struct GridAdapter(ResourceAdapter):
 
 # endregion adapter
 # region kernel
-comptime move_filter = Filter().include[Position]().read[Velocity]()
-comptime move_resources = Resources().read[Time, Samples, Grid]()
+comptime move_filter = Components.read_write[Position].read[Velocity]()
+comptime move_resources = Resources.read[Time, Samples, Grid]()
 
 
 def move(context: KernelContext[move_filter, move_resources]):

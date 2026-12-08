@@ -5,7 +5,7 @@ from larecs import ComponentType, ResourceType
 from std.testing import assert_almost_equal, assert_equal
 from larecs import (
     ExecutionBackend,
-    Filter,
+    Components,
     KernelContext,
     Resources,
     Scheduler,
@@ -61,8 +61,8 @@ struct Move(System):
 
         def move(
             rows: KernelContext[
-                Filter().include[Position]().read[Velocity](),
-                Resources().read[Time](),
+                Components.read_write[Position].read[Velocity](),
+                Resources.read[Time](),
             ]
         ) {imm scale, mut visits}:
             """Moves each row and counts it through a host borrow.

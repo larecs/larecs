@@ -201,7 +201,7 @@ struct RecordingPolicy(SpatialClassifier):
         return morton_key_3d(grid_cell(entity.get[Position]().x, 1), 0)
 
 
-def reverse_positions(context: KernelContext[Filter().include[Position]()]):
+def reverse_positions(context: KernelContext[Filter().read_write[Position]()]):
     """Changes classifier inputs without requesting maintenance.
 
     Args:
@@ -626,15 +626,15 @@ def test_readonly_kernels_and_exact_selected_writes() raises:
     context.run[read_positions]()
     context.world[].maintain_spatial()
     assert_equal(calls, 2)
-    var selected = context._select[Filter().include[Payload]()]()
+    var selected = context._select[Filter().read_write[Payload]()]()
     selected.run[reverse_positions]()
     selected^.release()
     context.world[].maintain_spatial()
     assert_equal(calls, 3)
-    var selected_again = context._select[Filter().include[Payload]()]()
+    var selected_again = context._select[Filter().read_write[Payload]()]()
 
     def lexical_write(
-        kernel: KernelContext[Filter().include[Position]().read[Payload]()],
+        kernel: KernelContext[Filter().read_write[Position]().read[Payload]()],
     ) {mut observed}:
         """Writes through a reference in a selected lexical host kernel.
 
@@ -669,13 +669,13 @@ def test_bulk_selected_replacement_and_apply_invalidation() raises:
     )
     world.maintain_spatial()
     var added = world.storage.add[
-        Excluded, filter=Filter().include[Position]().exclude[Excluded]()
+        Excluded, filter=Filter().read_write[Position]().exclude[Excluded]()
     ](Excluded())
     _ = added^
     world.maintain_spatial()
     assert_equal(calls, 2)
     var removed = world.storage.remove[
-        Excluded, filter=Filter().include[Excluded]()
+        Excluded, filter=Filter().read_write[Excluded]()
     ]()
     _ = removed^
     world.maintain_spatial()
@@ -684,12 +684,12 @@ def test_bulk_selected_replacement_and_apply_invalidation() raises:
     world.maintain_spatial()
     assert_equal(calls, 8)
     var context = SystemContext(world)
-    var selected = context._select[Filter().include[Payload]()]()
+    var selected = context._select[Filter().read_write[Payload]()]()
     selected.add(Excluded())
     selected^.release()
     context.world[].maintain_spatial()
     assert_equal(calls, 9)
-    var selected_excluded = context._select[Filter().include[Excluded]()]()
+    var selected_excluded = context._select[Filter().read_write[Excluded]()]()
     selected_excluded.remove[Excluded]()
     selected_excluded^.release()
     context.world[].maintain_spatial()
@@ -707,10 +707,10 @@ def test_bulk_selected_replacement_and_apply_invalidation() raises:
         """
         accessor.unsafe_get[Position]().x = 0
 
-    world.storage.apply[filter=Filter().include[Position]()](update_row)
+    world.storage.apply[filter=Filter().read_write[Position]()](update_row)
     world.maintain_spatial()
     assert_equal(calls, 15)
-    world.storage.remove_entities[Filter().include[Position]()]()
+    world.storage.remove_entities[Filter().read_write[Position]()]()
     world.maintain_spatial()
     world.maintain_spatial()
     assert_equal(calls, 15)

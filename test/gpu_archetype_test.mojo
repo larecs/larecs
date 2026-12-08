@@ -18,10 +18,6 @@ from larecs import (
 )
 
 
-# `TrivialRegisterPassable` on every component below satisfies
-# `DeviceComponentType` (see component.mojo): `SystemContext.run(...,
-# backend=ExecutionBackend.DEVICE)` moves component columns as raw bytes, which is only
-# compile-time-permitted for a type with no non-trivial state.
 @fieldwise_init
 struct Position(Copyable, TrivialRegisterPassable):
     var x: Float32
@@ -37,7 +33,7 @@ struct Tag(Copyable, TrivialRegisterPassable):
     var t: Int32
 
 
-def bump(context: KernelContext[Filter().include[Position, Velocity]()]):
+def bump(context: KernelContext[Filter().read_write[Position, Velocity]()]):
     """Adds `Velocity` into `Position` for every matching row."""
     for entity in context:
         entity.get[Position]().x += entity.get[Velocity]().dx

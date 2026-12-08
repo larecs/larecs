@@ -216,7 +216,7 @@ def _maintain_spatial[
                 Pointer[UInt8, MutUntrackedOrigin], len(filter)
             ](uninitialized=True)
             comptime for column in range(len(filter)):
-                comptime T = filter._include.ComponentTypes[column]
+                comptime T = filter._include.Ts[column]
                 columns[column] = archetype._storage.get_component_ptr[
                     T
                 ]().unsafe_bitcast[UInt8]()
@@ -246,7 +246,7 @@ def _maintain_spatial[
                     Pointer[UInt8, MutUntrackedOrigin], len(filter)
                 ](uninitialized=True)
                 comptime for column in range(len(filter)):
-                    comptime T = filter._include.ComponentTypes[column]
+                    comptime T = filter._include.Ts[column]
                     columns[column] = archetype._storage.get_component_ptr[
                         T
                     ]().unsafe_bitcast[UInt8]()

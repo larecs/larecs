@@ -26,7 +26,7 @@ struct Scale(ResourceType):
     var value: Int32
 
 
-def control(rows: KernelContext[Filter().include[Int32]()]):
+def control(rows: KernelContext[Filter().read_write[Int32]()]):
     """Increments rows without resources.
 
     Args:
@@ -36,7 +36,11 @@ def control(rows: KernelContext[Filter().include[Int32]()]):
         entity.get[Int32]() += 1
 
 
-def plain(rows: KernelContext[Filter().include[Int32](), Resources[Scale]()]):
+def plain(
+    rows: KernelContext[
+        Filter().read_write[Int32](), Resources.read_write[Scale]()
+    ]
+):
     """Reads the legacy plain resource on either backend.
 
     Args:
@@ -58,7 +62,7 @@ def check(mut world: World[Int32], expected: Int32) raises:
         Error: If outputs differ or rows were lost.
     """
     var count = 0
-    for entity in world.storage.query[Filter().include[Int32]()]():
+    for entity in world.storage.query[Filter().read_write[Int32]()]():
         assert_equal(entity.get[Int32](), expected)
         count += 1
     assert_equal(count, 512)

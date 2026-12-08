@@ -63,8 +63,8 @@ Iterating the context visits every entity that matches the kernel's filter:
 
 - **Which entities match.** Only entities with both `Position` and `Velocity`
   are visited.
-- **How the kernel accesses each component.** `include[Position]()` grants
-  read-write access, and `read[Velocity]()` grants read-only access. Larecs
+- **How the kernel accesses each component.** `read_write[Position]` grants
+  read-write access, and `read[Velocity]` grants read-only access. Larecs
   rejects writes to `Velocity` at compile time.
 
 `move_resources` declares that the kernel reads `Time`. A kernel can access

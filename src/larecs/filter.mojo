@@ -1,49 +1,42 @@
 """Compile-time component inclusion/exclusion specs for queries.
 
-Provides `Filter`, built up via `include`/`exclude`, and `BitMaskFilter`,
-its runtime BitMask-based counterpart used to match archetypes.
+Use `Components` to build a `Filter`. Larecs converts it to a
+`BitMaskFilter` to match archetypes at runtime.
 """
 
 from tracy import Zone
 
 from .bitmask import BitMask
-from .component import Components, ComponentType, ComponentManager
+from .component import ComponentTypes, ComponentType, ComponentManager
 from .static_optional import StaticOptional
 
 
 @fieldwise_init
 struct Filter[
-    _include: Components = Components[](),
-    _exclude: Components = Components[](),
+    _include: ComponentTypes = ComponentTypes[](),
+    _exclude: ComponentTypes = ComponentTypes[](),
     _is_exclusive: Bool = False,
-    _read: Components = Components[](),
-    _written: Components = Components[](),
+    _read: ComponentTypes = ComponentTypes[](),
+    _written: ComponentTypes = ComponentTypes[](),
 ](Sized):
     """Compile-time component inclusion and exclusion spec used to build queries.
 
-    Every included component is tracked separately as readable (`_read`)
-    and/or writable (`_written`). `include` -- the default, and the only
-    mode that matters for the host query API, where this distinction is not
-    used -- marks a component both readable and writable, matching this
-    type's behavior before `_read`/`_written` existed. `read` and `write`
-    mark a component for one direction only: a kernel running on the device then only
-    pays for the transfer direction it actually needs (see `SystemContext.run`),
-    and `EntityAccessor.get`/`set` enforce the declared mode at compile
-    time, not just by convention -- see `read` and `write` below.
+    The host query API matches entities by their component types. In kernels,
+    `read_write` allows both access modes and `read` and `write` allow one
+    direction each. Device execution transfers data in the declared directions.
+    `EntityAccessor.get` and `EntityAccessor.set` enforce access at compile time.
 
-    Build a filter by chaining `include`, `read`, `write`, `exclude`, and
-    `exclusive`, then call the result, as in
-    `Filter().include[Position].read[Velocity]()`. Each step names a new
+    Build a filter with `Components` by chaining `read_write`, `read`, `write`,
+    `exclude`, and `exclusive`, then call the result once, as in
+    `Components.read_write[Position].read[Velocity]()`. Each step names a new
     `Filter` type; the trailing `()` constructs the filter value that queries
-    and kernels take. Without it, the compiler reports
-    `failed to infer parameter '_include'`. Calling every step, as in
-    `Filter().include[Position]().exclude[Velocity]()`, builds the same filter.
+    and kernels take.
 
     A named filter can be extended, which lets several systems share a base
     filter:
 
     ```mojo {doctest="filter_composition" global=true hide=true}
-    from larecs import Filter, World
+    from larecs import Components, World
     from std.testing import assert_equal
     ```
 
@@ -62,7 +55,7 @@ struct Filter[
     struct Frozen(Copyable, Movable):
         pass
 
-    comptime moving = Filter().include[Position].read[Velocity]()
+    comptime moving = Components.read_write[Position].read[Velocity]()
     comptime moving_unfrozen = moving.exclude[Frozen]()
 
     def main() raises:
@@ -81,42 +74,32 @@ struct Filter[
         _written: The included component types accessible for writing.
     """
 
-    comptime include[*ComponentTypes: ComponentType] = Filter[
-        Components[
-            *TypeList._concat[
-                Self._include.ComponentTypes.values, ComponentTypes.values
-            ]()
+    comptime read_write[*Ts: ComponentType] = Filter[
+        ComponentTypes[
+            *TypeList._concat[Self._include.Ts.values, Ts.values]()
         ](),
         Self._exclude,
         Self._is_exclusive,
-        Components[
-            *TypeList._concat[
-                Self._read.ComponentTypes.values, ComponentTypes.values
-            ]()
+        ComponentTypes[
+            *TypeList._concat[Self._read.Ts.values, Ts.values]()
         ](),
-        Components[
-            *TypeList._concat[
-                Self._written.ComponentTypes.values, ComponentTypes.values
-            ]()
+        ComponentTypes[
+            *TypeList._concat[Self._written.Ts.values, Ts.values]()
         ](),
     ]
     """Returns a Filter also including the given component types for both reading and writing.
 
     Parameters:
-        ComponentTypes: The component types to include.
+        Ts: The component types to include.
     """
-    comptime read[*ComponentTypes: ComponentType] = Filter[
-        Components[
-            *TypeList._concat[
-                Self._include.ComponentTypes.values, ComponentTypes.values
-            ]()
+    comptime read[*Ts: ComponentType] = Filter[
+        ComponentTypes[
+            *TypeList._concat[Self._include.Ts.values, Ts.values]()
         ](),
         Self._exclude,
         Self._is_exclusive,
-        Components[
-            *TypeList._concat[
-                Self._read.ComponentTypes.values, ComponentTypes.values
-            ]()
+        ComponentTypes[
+            *TypeList._concat[Self._read.Ts.values, Ts.values]()
         ](),
         Self._written,
     ]
@@ -129,21 +112,17 @@ struct Filter[
     them.
 
     Parameters:
-        ComponentTypes: The component types to include for reading only.
+        Ts: The component types to include for reading only.
     """
-    comptime write[*ComponentTypes: ComponentType] = Filter[
-        Components[
-            *TypeList._concat[
-                Self._include.ComponentTypes.values, ComponentTypes.values
-            ]()
+    comptime write[*Ts: ComponentType] = Filter[
+        ComponentTypes[
+            *TypeList._concat[Self._include.Ts.values, Ts.values]()
         ](),
         Self._exclude,
         Self._is_exclusive,
         Self._read,
-        Components[
-            *TypeList._concat[
-                Self._written.ComponentTypes.values, ComponentTypes.values
-            ]()
+        ComponentTypes[
+            *TypeList._concat[Self._written.Ts.values, Ts.values]()
         ](),
     ]
     """Returns a Filter also including the given component types, accessible only for writing.
@@ -155,14 +134,12 @@ struct Filter[
     beforehand, since a write-only kernel never reads their prior value.
 
     Parameters:
-        ComponentTypes: The component types to include for writing only.
+        Ts: The component types to include for writing only.
     """
-    comptime exclude[*ComponentTypes: ComponentType] = Filter[
+    comptime exclude[*Ts: ComponentType] = Filter[
         Self._include,
-        Components[
-            *TypeList._concat[
-                Self._exclude.ComponentTypes.values, ComponentTypes.values
-            ]()
+        ComponentTypes[
+            *TypeList._concat[Self._exclude.Ts.values, Ts.values]()
         ](),
         Self._is_exclusive,
         Self._read,
@@ -171,23 +148,23 @@ struct Filter[
     """Returns a Filter also excluding the given component types.
 
     Parameters:
-        ComponentTypes: The component types to exclude.
+        Ts: The component types to exclude.
     """
 
     comptime exclusive = Filter[
         Self._include,
-        Components[](),
+        ComponentTypes[](),
         True,
         Self._read,
         Self._written,
     ]
-    """Returns a Filter that matches only entities with exactly the included components.
+    """Matches only entities with exactly the included components.
 
-    `exclusive` discards the component types excluded so far, because an
-    exclusive filter already rejects every component it does not include.
-    `Filter().include[B]().exclude[A]().exclusive()` therefore holds no
-    excluded types, while `Filter().include[B]().exclusive().exclude[A]()`
-    holds `A`; both match only entities whose components are exactly `B`.
+    Clears earlier exclusions because every component outside the included set
+    is already excluded. `Components.read_write[B].exclude[A].exclusive()`
+    therefore holds no excluded types, while
+    `Components.read_write[B].exclusive.exclude[A]()` holds `A`; both match only
+    entities whose components are exactly `B`.
     """
 
     def __len__(self) -> Int:
@@ -215,7 +192,7 @@ struct Filter[
         """
         with Zone(function_name="Filter.includes[T: ComponentType]()"):
             comptime for i in range(len(Self._include)):
-                comptime if Self._include.ComponentTypes[i] == T:
+                comptime if Self._include.Ts[i] == T:
                     return i
             return -1
 
@@ -236,11 +213,11 @@ struct Filter[
         """
         with Zone(function_name="Filter.excludes[T: ComponentType]()"):
             comptime for i in range(len(Self._exclude)):
-                comptime if Self._exclude.ComponentTypes[i] == T:
+                comptime if Self._exclude.Ts[i] == T:
                     return i
             return -1
 
-    comptime reads[T: ComponentType] = Self._read.ComponentTypes.contains[T]()
+    comptime reads[T: ComponentType] = Self._read.Ts.contains[T]()
     """Returns whether this filter allows reading component ``T``.
 
     Parameters:
@@ -248,10 +225,10 @@ struct Filter[
 
     Returns:
         True when ``T`` is accessible for reading, via `read` or
-        `include`.
+        `read_write`.
     """
 
-    comptime writes[T: ComponentType] = Self._written.ComponentTypes.contains[
+    comptime writes[T: ComponentType] = Self._written.Ts.contains[
         T
     ]()
     """Returns whether this filter allows writing component ``T``.
@@ -261,7 +238,7 @@ struct Filter[
 
     Returns:
         True when ``T`` is accessible for writing, via `write` or
-        `include`.
+        `read_write`.
     """
 
     def get_include_mask[*ComponentTypes: ComponentType](self) -> BitMask:
@@ -282,7 +259,7 @@ struct Filter[
             comptime component_manager = ComponentManager[*ComponentTypes]
 
             return BitMask(
-                component_manager.get_id_arr[*Self._include.ComponentTypes]()
+                component_manager.get_id_arr[*Self._include.Ts]()
             )
 
     def get_exclude_mask[*ComponentTypes: ComponentType](self) -> BitMask:
@@ -306,13 +283,13 @@ struct Filter[
             comptime if Self._is_exclusive:
                 return ~BitMask(
                     component_manager.get_id_arr[
-                        *Self._include.ComponentTypes
+                        *Self._include.Ts
                     ]()
                 )
             else:
                 return BitMask(
                     component_manager.get_id_arr[
-                        *Self._exclude.ComponentTypes
+                        *Self._exclude.Ts
                     ]()
                 )
 
@@ -351,6 +328,10 @@ struct Filter[
                         include=self.get_include_mask[*ComponentTypes](),
                     )
                 )
+
+
+comptime Components = Filter[]
+"""Builds a component filter. Chain selectors and call ``()`` on the final type."""
 
 
 struct BitMaskFilter[

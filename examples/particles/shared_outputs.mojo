@@ -5,7 +5,7 @@ from larecs import ComponentType, ResourceType
 from std.testing import assert_almost_equal, assert_equal
 from larecs import (
     ExecutionBackend,
-    Filter,
+    Components,
     KernelContext,
     Resources,
     Scheduler,
@@ -54,10 +54,10 @@ struct Displacement(Copyable, Movable, TrivialRegisterPassable):
     var y: Float32
 
 
-comptime move_filter = Filter().include[Position]().read[Velocity]().write[
+comptime move_filter = Components.read_write[Position].read[Velocity].write[
     Displacement
 ]()
-comptime move_resources = Resources().read[Time]()
+comptime move_resources = Resources.read[Time]()
 
 
 def move(context: KernelContext[move_filter, move_resources]):
@@ -95,7 +95,7 @@ struct Move(System):
         context.run[move]()
         var total = Displacement(0, 0)
         for particle in context.world[].storage.query[
-            Filter().read[Displacement]()
+            Components.read[Displacement]()
         ]():
             ref value = particle.get[Displacement]()
             total.x += value.x

@@ -9,7 +9,7 @@ from larecs import ComponentType, ResourceType
 from std.testing import assert_almost_equal, assert_equal
 
 from larecs import (
-    Filter,
+    Components,
     KernelContext,
     Resources,
     Scheduler,
@@ -58,8 +58,8 @@ struct Time(ResourceType):
 
 
 # region kernel
-comptime move_filter = Filter().include[Position]().read[Velocity]()
-comptime move_resources = Resources().read[Time]()
+comptime move_filter = Components.read_write[Position].read[Velocity]()
+comptime move_resources = Resources.read[Time]()
 
 
 def move(context: KernelContext[move_filter, move_resources]):
@@ -80,7 +80,7 @@ def move(context: KernelContext[move_filter, move_resources]):
 
 
 # region write_only
-def reset_position(context: KernelContext[Filter().write[Position]()]):
+def reset_position(context: KernelContext[Components.write[Position]()]):
     """Initializes every selected position without reading it.
 
     Args:
@@ -112,7 +112,7 @@ struct Spawn(System):
             selected.run[reset_position]()
             selected.run[move]()
         context.world[].storage.remove_entities[
-            Filter().include[Position]().exclude[Velocity]()
+            Components.read_write[Position].exclude[Velocity]()
         ]()
 
     def update(mut self, mut context: SystemContext[...]) raises:
@@ -203,7 +203,7 @@ def main() raises:
     ref storage = scheduler.world.storage
     assert_almost_equal(storage.get[Position](walker).x, 2.5)
     assert_almost_equal(storage.get[Position](climber).y, 5.0)
-    assert_equal(len(storage.query[Filter().include[Position]()]()), 5)
+    assert_equal(len(storage.query[Components.read_write[Position]()]()), 5)
     var spawned_count = 0
     for row in storage.query[move_filter]():
         var entity = row.get_entity()

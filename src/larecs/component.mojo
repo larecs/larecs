@@ -18,33 +18,26 @@ comptime ComponentType = Copyable & Deinitable
 """The trait that components must conform to."""
 
 comptime DeviceComponentType = TrivialRegisterPassable
-"""Trait subset of [.ComponentType] safe for device raw-byte transfer.
+"""Compatibility alias for the register-passing component constraint.
 
-`SystemContext.run(..., backend=ExecutionBackend.DEVICE)` moves component columns between host
-and device buffers via a plain byte copy (see
-[..device_storage.DeviceComponentStorage]): the destination never runs
-`T`'s copy constructor or destructor, only `memcpy`s its bytes. That is
-only sound for a type with no non-trivial state -- no owned heap
-allocation, no custom copy/move/destroy logic -- since a bitwise copy of
-such a type would corrupt or leak it. `TrivialRegisterPassable` already
-encodes exactly that constraint at the type-system level (bitwise
-copyable, trivially destroyed, and transitively so for every member), so
-it is reused here rather than inventing a new marker trait.
-
-It also already implies `Copyable & Deinitable` (i.e. [.ComponentType]),
-so it alone is the constraint -- composing it with `ComponentType` would
-be redundant.
+Use [.constrain_device_safe_components] to check eligibility for device
+component column transfer.
 """
 
 
 def constrain_device_safe_components[*Ts: ComponentType]() -> Bool:
-    """Checks whether all component types are safe for device raw-byte transfer.
+    """Checks the lifecycle requirements for device raw-byte transfer.
+
+    Device execution copies component columns as bytes without invoking copy
+    constructors or destructors. Pointers dereferenced on device must refer to
+    device-accessible memory.
 
     Parameters:
         Ts: The component types to check.
 
     Returns:
-        True when every type in ``Ts`` conforms to [.DeviceComponentType].
+        True when every type in ``Ts`` is trivially copyable and trivially
+        deletable.
     """
     with Zone(
         function_name=(
@@ -55,11 +48,11 @@ def constrain_device_safe_components[*Ts: ComponentType]() -> Bool:
 
 
 @fieldwise_init
-struct Components[*ComponentTypes: ComponentType](Sized):
+struct ComponentTypes[*Ts: ComponentType](Sized):
     """A compile-time list of component types.
 
     Parameters:
-        ComponentTypes: The listed component types.
+        Ts: The listed component types.
     """
 
     def __len__(self) -> Int:
@@ -68,8 +61,8 @@ struct Components[*ComponentTypes: ComponentType](Sized):
         Returns:
             The number of listed component types.
         """
-        with Zone(function_name="Components.__len__()"):
-            return len(self.ComponentTypes)
+        with Zone(function_name="ComponentTypes.__len__()"):
+            return len(self.Ts)
 
 
 @always_inline
@@ -109,7 +102,7 @@ def constrain_valid_components[*Ts: ComponentType]() -> Bool:
 
 
 struct ComponentManager[
-    *ComponentTypes: ComponentType,
+    *Types: ComponentType,
 ](TrivialRegisterPassable, Writable):
     """ComponentManager is a manager for ECS components.
 
@@ -117,13 +110,13 @@ struct ComponentManager[
     references for passing them around.
 
     Parameters:
-        ComponentTypes: The component types that the manager should handle.
+        Types: The component types that the manager should handle.
     """
 
     comptime max_size = BitMask.total_bits
     """The maximal number of component types."""
 
-    comptime component_count = len(Self.ComponentTypes)
+    comptime component_count = len(Self.Types)
     """The number of component types handled by this ComponentManager."""
 
     comptime _registry = Self._create_registry()
@@ -153,8 +146,8 @@ struct ComponentManager[
             )
 
             dict = {}
-            comptime for i in range(len(Self.ComponentTypes)):
-                comptime T = Self.ComponentTypes[i]
+            comptime for i in range(len(Self.Types)):
+                comptime T = Self.Types[i]
                 dict[reflect[T].name()] = ComponentId(i)
 
     @staticmethod
@@ -168,8 +161,8 @@ struct ComponentManager[
             )
         ):
             sizes = Array[Int, Self.component_count](fill=0)
-            comptime for i in range(len(Self.ComponentTypes)):
-                comptime T = Self.ComponentTypes[i]
+            comptime for i in range(len(Self.Types)):
+                comptime T = Self.Types[i]
                 sizes[i] = size_of[T]()
 
     @staticmethod
@@ -206,7 +199,7 @@ struct ComponentManager[
         ):
             comptime for i in range(len(Ts)):
                 comptime T = Ts[i]
-                comptime if _TypeChecks[*Self.ComponentTypes].index_of[
+                comptime if _TypeChecks[*Self.Types].index_of[
                     T, by_name=True
                 ]() == -1:
                     return False
@@ -286,9 +279,9 @@ struct ComponentManager[
             function_name="ComponentManager.write_to(mut writer: Some[Writer])"
         ):
             writer.write("ComponentManager[")
-            comptime if len(Self.ComponentTypes) > 0:
+            comptime if len(Self.Types) > 0:
                 writer.write(self.get_type_name(0))
-            comptime for i in range(1, len(Self.ComponentTypes)):
+            comptime for i in range(1, len(Self.Types)):
                 writer.write(", ")
                 writer.write(self.get_type_name(i))
             writer.write("]")
@@ -307,8 +300,8 @@ struct ComponentManager[
         with Zone(
             function_name="ComponentManager.get_type_name(id: ComponentId)"
         ):
-            comptime for i in range(len(Self.ComponentTypes)):
+            comptime for i in range(len(Self.Types)):
                 if id == i:
-                    return reflect[Self.ComponentTypes[i]].name()
+                    return reflect[Self.Types[i]].name()
 
             return "<UNKNOWN_COMPONENT>"

@@ -420,7 +420,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
             return
         var overlaps = False
         comptime for i in range(len(filter)):
-            comptime T = filter._include.ComponentTypes[i]
+            comptime T = filter._include.Ts[i]
             comptime if filter.writes[T]:
                 overlaps |= self._spatial_inputs.get(
                     Self.component_manager.get_id[T]()
@@ -473,7 +473,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
 
         The yielded [..archetype.ArchetypeRowAccessor]'s `get[T]()` is
         checked at compile time against `filter`: `T` must be included by
-        `filter` (via `Filter.include`), since only then is every matching
+        `filter` (via `Filter.read_write`), since only then is every matching
         archetype guaranteed to carry it. Use `unsafe_get[T]()` for a
         component `filter` doesn't guarantee, or `has[T]()` to check first.
 
@@ -691,12 +691,13 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         out iterator: Self.Iterator[
             origin_of(self._archetypes),
             origin_of(self._locks),
+            row_filter=Filter().read_write[*Ts](),
             has_ranges=True,
         ],
     ) raises LarecsError:
         """Adds a batch of [..entity.Entity Entities].
 
-        The given component types are added to the entities.
+        Each row supports `get[T]()` for every supplied component type.
         Do not use during [.HostStorage.query] iteration!
 
         Example:
@@ -955,7 +956,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
             _ = world.storage.add_entity(Float64(0))
 
             # Remove all entities with a Float32 component.
-            world.storage.remove_entities[Filter().include[Float32]()]()
+            world.storage.remove_entities[Filter().read_write[Float32]()]()
             assert_equal(len(world), 1)
         ```
 
@@ -1273,7 +1274,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
 
             for entity in world.storage.add[
                 Velocity,
-                filter=Filter().include[Position]().exclude[Velocity](),
+                filter=Filter().read_write[Position]().exclude[Velocity](),
             ](
                 Velocity(0.5, -0.5),
             ):
@@ -1282,7 +1283,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
                 position.x += velocity.dx
                 position.y += velocity.dy
             assert_equal(
-                len(world.storage.query[Filter().include[Velocity]()]()), 100
+                len(world.storage.query[Filter().read_write[Velocity]()]()), 100
             )
         ```
 
@@ -1430,7 +1431,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
             )
 
             for entity in world.storage.remove[
-                Velocity, filter=Filter().include[Position, Velocity]()
+                Velocity, filter=Filter().read_write[Position, Velocity]()
             ]():
                 assert_false(entity.has[Velocity]())
         ```

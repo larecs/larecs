@@ -13,7 +13,7 @@ from std.testing import (
     assert_true,
 )
 
-from larecs import Filter, World
+from larecs import Components, World
 
 
 # region components
@@ -100,7 +100,7 @@ def main() raises:
         world.storage.set(marker, Velocity(1, 1))
     with assert_raises():
         world.storage.remove[Velocity](marker)
-    var positions = world.storage.query[Filter().include[Position]()]()
+    var positions = world.storage.query[Components.read_write[Position]()]()
     with assert_raises():
         world.storage.add(marker, Velocity(1, 1))
     assert_equal(len(positions), 2)

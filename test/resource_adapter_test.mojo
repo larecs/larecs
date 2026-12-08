@@ -28,11 +28,11 @@ from max.gpu.host import DeviceContext
 from std.sys import size_of
 
 comptime Samples = BufferResource[DType.int32]
-comptime sample_spec = Resources().read[Samples]()
+comptime sample_spec = Resources.read[Samples]()
 
 
 def sample_kernel(
-    context: KernelContext[Filter().include[Int32](), sample_spec]
+    context: KernelContext[Filter().read_write[Int32](), sample_spec]
 ):
     """Adds the first sample and logical length to every matching component.
 
@@ -64,7 +64,7 @@ def test_portable_buffer_host_device_host() raises:
         context.run[sample_kernel]()
     context.run[sample_kernel]()
     assert_equal(world.resources.get[Samples]().samples[0], 7)
-    for entity in world.storage.query[Filter().include[Int32]()]():
+    for entity in world.storage.query[Filter().read_write[Int32]()]():
         assert_equal(entity.get[Int32](), 28)
 
 
@@ -243,10 +243,10 @@ struct OtherGridAdapter(ResourceAdapter):
         return GridAdapter.prepare_device(source.grid, cache)
 
 
-comptime grids = Resources().read[Grid, OtherGrid]()
+comptime grids = Resources.read[Grid, OtherGrid]()
 
 
-def grid_kernel(context: KernelContext[Filter().include[Int32](), grids]):
+def grid_kernel(context: KernelContext[Filter().read_write[Int32](), grids]):
     """Uses current metadata and samples from two sources with the same view.
 
     Args:
@@ -273,7 +273,7 @@ def _check_rows(mut world: World[Int32], expected: Int32) raises:
     Raises:
         Error: If any row differs.
     """
-    for entity in world.storage.query[Filter().include[Int32]()]():
+    for entity in world.storage.query[Filter().read_write[Int32]()]():
         assert_equal(entity.get[Int32](), expected)
 
 
@@ -455,6 +455,44 @@ def test_staged_download_publication() raises:
         assert_equal(output, 9)
 
 
+@fieldwise_init
+struct PlainSample(ImplicitlyCopyable):
+    """Pointer-free aggregate used as a device buffer element."""
+
+    var x: Float32
+    var y: Float32
+
+
+def test_cache_plain_aggregate_round_trip() raises:
+    """Round-trips plain aggregates through every typed cache transfer.
+
+    Raises:
+        Error: If device transfers fail or any returned element differs.
+    """
+    comptime if has_accelerator():
+        var context = DeviceContext()
+        var cache = ResourceDeviceCache(context)
+        var samples = [PlainSample(1, 2), PlainSample(3, 4)]
+        var fill = PlainSample(5, 6)
+        var result = List[PlainSample](
+            length=len(samples), fill=PlainSample(0, 0)
+        )
+        _ = cache.upload(0, Span(samples))
+        _ = cache.upload_mutable(1, Span(samples))
+        _ = cache.fill(2, len(samples), fill)
+
+        for slot in range(3):
+            cache.download(slot, Span(result))
+            var frame = _TransferFrame(context)
+            swap(frame.downloads, cache._downloads)
+            context.synchronize()
+            frame.publish()
+            for i in range(len(samples)):
+                var expected = fill if slot == 2 else samples[i]
+                assert_equal(result[i].x, expected.x)
+                assert_equal(result[i].y, expected.y)
+
+
 def test_selected_portable_views() raises:
     """Uses the source-oriented API for packed disjoint device row selections.
 
@@ -474,7 +512,7 @@ def test_selected_portable_views() raises:
         selection.run[sample_kernel]()
     selection^.release()
     var index = 0
-    for entity in world.storage.query[Filter().include[Int32]()]():
+    for entity in world.storage.query[Filter().read_write[Int32]()]():
         assert_equal(
             entity.get[Int32](), Int32(10 if index == 1 or index == 4 else 1)
         )
@@ -516,7 +554,7 @@ def test_unknown_completion_poisoning() raises:
             assert_true(String(error).find("Injected completion failure") >= 0)
         assert_true(world.resources._poisoned)
 
-        def empty(rows: KernelContext[Filter().include[Int32]()]):
+        def empty(rows: KernelContext[Filter().read_write[Int32]()]):
             """Provides an empty kernel to probe poisoned-world execution.
 
             Args:
@@ -582,7 +620,7 @@ def test_plain_read_skips_download() raises:
         var context = world._device_storage[]._device_context
         var frame = _TransferFrame(context)
         var binding = _ResourceInvocation[
-            Resources().read[PlainRead](), origin_of(world.resources)
+            Resources.read[PlainRead](), origin_of(world.resources)
         ](world.resources)
         var pointers = binding.bind_device(context, frame)
         pointers[0].buffer().enqueue_fill(0)
@@ -599,7 +637,7 @@ comptime FloatSamples = BufferResource[DType.float32]
 
 def float_sample_kernel(
     context: KernelContext[
-        Filter().include[Float32](), Resources().read[FloatSamples]()
+        Filter().read_write[Float32](), Resources.read[FloatSamples]()
     ]
 ):
     """Reads contiguous floating-point scientific samples on either target.
@@ -628,7 +666,7 @@ def test_floating_point_samples() raises:
     else:
         context.run[float_sample_kernel]()
     context.run[float_sample_kernel]()
-    for entity in world.storage.query[Filter().include[Float32]()]():
+    for entity in world.storage.query[Filter().read_write[Float32]()]():
         assert_equal(entity.get[Float32](), 4.5)
     assert_equal(world.resources.get[FloatSamples]().samples[0], 1.5)
 

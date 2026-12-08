@@ -20,7 +20,7 @@ Start with [Update entities with systems and kernels](../systems_kernels) and
 | --- | --- | --- | --- |
 | Call form | `context.run[move]()` | `context.run[move, backend=ExecutionBackend.HOST_THREADED]()` | `context.run[move, backend=ExecutionBackend.DEVICE]()` |
 | Kernel | Thin kernel or lexical closure | Thin kernel without captures | Thin kernel |
-| Accessed components | Any `ComponentType`, including owning ones | Pointer-free values that own no memory | `TrivialRegisterPassable` |
+| Accessed components | Any `ComponentType`, including owning ones | Pointer-free values that own no memory | Trivially copyable and trivially deletable values |
 | Ordinary resources | Any declared access | `read` only, pointer-free values | `read` or `read_write`, pointer-free values |
 | Owning resource data | Ordinary resource | [Portable resource](../shared_resources#read-owning-data-on-any-target) | Portable resource |
 | Explicit captures | Read and mutable slots | Rejected | Read and mutable slots |
@@ -48,9 +48,11 @@ execution:
 - The fields are `Float32`, because Apple GPUs have no 64-bit floating-point
   arithmetic. The host runs use `Float32` too, so host and device compute the
   same values.
-- `Position` and `Velocity` conform to `TrivialRegisterPassable`. Device
-  execution requires it of every component a kernel accesses, because Larecs
-  copies those components to the device byte by byte.
+- `Position` and `Velocity` conform to `TrivialRegisterPassable`, which makes
+  them trivially copyable and trivially deletable. Device execution requires
+  that of every component a kernel accesses, because Larecs copies those
+  components to the device byte by byte. Pointers a component holds must refer
+  to device-accessible memory.
 
 Threaded host execution needs neither change. It accepts any component whose
 fields hold no pointers and own no memory, such as the `Float64` types of the
@@ -67,12 +69,12 @@ after another in registration order.
 {{< example file="particles/threaded.mojo" region="kernel" >}}
 
 Each row writes only its own `Position`, so no two chunks write the same data.
-`Resources().read[Time]()` declares `Time` read-only, so all chunks share one
+`Resources.read[Time]()` declares `Time` read-only, so all chunks share one
 immutable value. Opt in for one call with `backend=ExecutionBackend.HOST_THREADED`:
 
 {{< example file="particles/threaded.mojo" region="system" >}}
 
-Then give the world more than one worker:
+Then give the scheduler more than one worker:
 
 {{< example file="particles/threaded.mojo" region="check" >}}
 
@@ -133,9 +135,9 @@ rows.
 
 | Declaration | Upload before the kernel | Copy back after the kernel |
 | --- | --- | --- |
-| `include[Position]()` | Yes | Yes |
-| `read[Velocity]()`, `Resources().read[Time]()` | Yes | No |
-| `write[T]()` | No; the kernel must `set` every row it visits | Yes |
+| `read_write[Position]` | Yes | Yes |
+| `read[Velocity]`, `Resources.read[Time]` | Yes | No |
+| `write[T]` | No; the kernel must `set` every row it visits | Yes |
 
 Rows that the filter does not match stay untouched. When no rows match, Larecs
 still validates the declared resources but allocates, uploads, and launches
@@ -300,12 +302,12 @@ the host ran.
 | Failure | Cause and fix |
 | --- | --- |
 | `Threaded components require pointer-free trivial plain values` | An accessed component holds a pointer or owns memory. Remove it from the filter, or keep that data in a portable resource. |
-| `Threaded resources require explicit read access` | The kernel declares an ordinary resource writable, including through the `Resources[Time]()` read-write default. Declare it with `read`, or write per-particle output. |
+| `Threaded resources require explicit read access` | The kernel declares an ordinary resource writable, for example with `Resources.read_write[Time]()`. Declare it with `read`, or write per-particle output. |
 | `Threaded resources require pointer-free plain values or DevicePassableResource adapters` | A `read` resource owns memory or holds a pointer. Use a [portable resource](../shared_resources#read-owning-data-on-any-target). |
 | `ThreadedExecutionConfig` raises | `workers` and `chunks_per_worker` must be positive, their product must fit in an `Int`, and `min_parallel_rows` must not be negative. |
 | Structural lock exhaustion in a threaded call | Live queries and selections, even empty ones, hold the other locks. End those you no longer need. |
 | `run` raises that DEVICE requires accelerator support or a working device context | No usable accelerator. Fix the toolchain or select `ExecutionBackend.HOST`; there is no fallback. |
-| Compile error: every accessed component type must be device-safe | Make the component `TrivialRegisterPassable`. Only accessed components are checked. |
+| Compile error: every accessed component type must be device-safe | Give the component trivial copy and destruction, for example by conforming to `TrivialRegisterPassable`. Only accessed components are checked. |
 | Compile error: device resources require pointer-free trivial plain values | The resource owns memory. Use a portable resource. |
 | Compile error: device write-only resources are unsupported | Declare an ordinary device resource with `read` or `read_write`. |
 | Compile error for a lexical closure with `DEVICE` or `HOST_THREADED` | Lexical closures run only sequentially on the host. Use explicit capture slots for a device. |

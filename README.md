@@ -122,11 +122,11 @@ components and resources they access:
 | --- | --- | --- |
 | Sequential host (default) | No further requirement | No further requirement |
 | Threaded host (experimental) | Pointer-free values with trivial copy, move, and destruction | Read-only pointer-free values, or `DevicePassableResource` adapters |
-| Device (experimental) | `TrivialRegisterPassable` | Pointer-free values (read or read-write), or `DevicePassableResource` adapters |
+| Device (experimental) | Trivially copyable and trivially deletable; pointers they hold must refer to device-accessible memory | Pointer-free values (read or read-write), or `DevicePassableResource` adapters |
 
 Device execution copies component columns as raw bytes and never runs a
-type's copy constructor or destructor, so it requires the
-`TrivialRegisterPassable` declaration. Resources are checked by their
+type's copy constructor or destructor, so it requires trivially copyable and
+trivially deletable components. Resources are checked by their
 representation instead: numeric values, `Bool`, and structs built only from
 such values qualify without declaring `TrivialRegisterPassable`. A resource
 that owns data, such as a `List`, can still reach threaded and device kernels

@@ -132,8 +132,8 @@ test('real contracts show linked parameter, argument and result types', () => {
   const added = docs.contract(method('host_storage', 'HostStorage', 'add_entity'), 'host_storage.HostStorage', 'fixture');
   assert.ok(added.includes('larecs/component/#ComponentType'));
   assert.ok(added.includes('<p class="api-label">Returns:</p>\n\n- <code class="api-type"><a href="' + base + 'larecs/entity/Entity/">Entity</a></code>'));
-  const world = docs.contract(method('world', 'World', '__init__'), 'world.World', 'fixture');
-  assert.ok(world.includes('<strong class="api-name">execution_config</strong> (<code class="api-type"><a href="' + base + 'larecs/execution/ThreadedExecutionConfig/">'));
+  const scheduler = docs.contract(method('scheduler', 'Scheduler', '__init__'), 'scheduler.Scheduler', 'fixture');
+  assert.ok(scheduler.includes('<strong class="api-name">execution_config</strong> (<code class="api-type"><a href="' + base + 'larecs/execution/ThreadedExecutionConfig/">'));
 });
 
 test('type pages group members under section headings', () => {

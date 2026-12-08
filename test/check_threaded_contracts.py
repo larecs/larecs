@@ -83,7 +83,7 @@ def thin_program(component="Int32", resources="Resources()", captures="Captures(
     if binding is None:
         binding = "read_capture(value)" if captures != "Captures()" else ""
     return (
-        f"def kernel(rows: KernelContext[Filter().include[{component}](), {resources}, {captures}]):\n    pass\n"
+        f"def kernel(rows: KernelContext[Filter().read_write[{component}](), {resources}, {captures}]):\n    pass\n"
         f"def main() raises:\n    var world = World[{component}]()\n"
         "    var context = SystemContext(world)\n    var value = Int32(1)\n"
         + extra + f"    {target}.run[kernel, {options}]({binding})\n"
@@ -92,27 +92,27 @@ def thin_program(component="Int32", resources="Resources()", captures="Captures(
 
 CASES = {
     "declared_nontrivial_threaded_resource": (
-        thin_program(resources="Resources().read[Nontrivial]()"),
+        thin_program(resources="Resources.read[Nontrivial]()"),
         "Threaded resources require pointer-free plain values or DevicePassableResource adapters",
     ),
     "declared_nontrivial_device_resource": (
-        "def main():\n    _validate_resource_spec[Resources().read[Nontrivial](), True]()\n",
+        "def main():\n    _validate_resource_spec[Resources.read[Nontrivial](), True]()\n",
         "Device resources require pointer-free trivial plain values or DevicePassableResource",
     ),
     "owning_component": (thin_program(component="Owner"), "Threaded components require pointer-free trivial plain values"),
     "pointer_component": (thin_program(component="Indirect"), "Threaded components require pointer-free trivial plain values"),
     "undeclared_array_component": (thin_program(component="Undeclared"), "Threaded components require pointer-free trivial plain values"),
-    "owning_read_resource": (thin_program(resources="Resources().read[Owner]()"), "Threaded resources require pointer-free plain values or DevicePassableResource adapters"),
-    "mutable_resource": (thin_program(resources="Resources[Int32]()"), "Threaded resources require explicit read access"),
-    "read_write_resource": (thin_program(resources="Resources().read_write[Int32]()"), "Threaded resources require explicit read access"),
-    "write_resource": (thin_program(resources="Resources().write[Int32]()"), "Threaded resources require explicit read access"),
+    "owning_read_resource": (thin_program(resources="Resources.read[Owner]()"), "Threaded resources require pointer-free plain values or DevicePassableResource adapters"),
+    "mutable_resource": (thin_program(resources="Resources.read_write[Int32]()"), "Threaded resources require explicit read access"),
+    "read_write_resource": (thin_program(resources="Resources.read_write[Int32]()"), "Threaded resources require explicit read access"),
+    "write_resource": (thin_program(resources="Resources.write[Int32]()"), "Threaded resources require explicit read access"),
     "read_capture": (thin_program(captures="Captures[ReadCapture[Int32]]()"), "Threaded execution does not support captures"),
     "legacy_threaded_flag": (thin_program(options="threaded=True"), "threaded"),
     "selected_component": (thin_program(component="Owner", selected=True), "Threaded components require pointer-free trivial plain values"),
-    "selected_resource": (thin_program(resources="Resources[Int32]()", selected=True), "Threaded resources require explicit read access"),
-    "read_only_adapter_write": (thin_program(resources="Resources().write[BufferResource[DType.int32]]()"), "DevicePassableResource mutable access requires Adapter.supports_mutation"),
-    "sequential_adapter": (thin_program(resources="Resources().read_write[Counter]()"), "Device or threaded mutable adapted access requires Adapter.supports_concurrent_mutation"),
-    "selected_sequential_adapter": (thin_program(resources="Resources().write[Counter]()", selected=True), "Device or threaded mutable adapted access requires Adapter.supports_concurrent_mutation"),
+    "selected_resource": (thin_program(resources="Resources.read_write[Int32]()", selected=True), "Threaded resources require explicit read access"),
+    "read_only_adapter_write": (thin_program(resources="Resources.write[BufferResource[DType.int32]]()"), "DevicePassableResource mutable access requires Adapter.supports_mutation"),
+    "sequential_adapter": (thin_program(resources="Resources.read_write[Counter]()"), "Device or threaded mutable adapted access requires Adapter.supports_concurrent_mutation"),
+    "selected_sequential_adapter": (thin_program(resources="Resources.write[Counter]()", selected=True), "Device or threaded mutable adapted access requires Adapter.supports_concurrent_mutation"),
     "selected_legacy_flag": (thin_program(options="threaded=True", selected=True), "threaded"),
 }
 
@@ -126,14 +126,14 @@ for selected in (False, True):
     extra = "    var selection = context._empty_selection()\n" if selected else ""
     CASES[f"closure_{selected}"] = (
         "def main() raises:\n    var world = World[Int32]()\n    var context = SystemContext(world)\n"
-        "    var calls = 0\n    def kernel(rows: KernelContext[Filter().include[Int32]()]) {mut calls}:\n        calls += 1\n"
+        "    var calls = 0\n    def kernel(rows: KernelContext[Filter().read_write[Int32]()]) {mut calls}:\n        calls += 1\n"
         + extra + f"    {target}.run[backend=ExecutionBackend.HOST_THREADED](kernel)\n",
         "Value-taking kernel callables require ExecutionBackend.HOST",
     )
 
 # A live tracked context must prevent moving its owner before its last use.
 CASES["move_borrowed_world"] = (
-    "def kernel(rows: KernelContext[Filter().include[Int32]()]):\n    pass\n"
+    "def kernel(rows: KernelContext[Filter().read_write[Int32]()]):\n    pass\n"
     "def main() raises:\n    var world = World[Int32]()\n    var context = SystemContext(world)\n"
     "    var moved = world^\n    context.run[kernel, backend=ExecutionBackend.HOST_THREADED]()\n",
     "use of uninitialized value 'world'",
@@ -166,19 +166,19 @@ struct Adapter(ResourceAdapter):
 {action}
         return {Pointer[Bool, ImmUntrackedOrigin](unsafe_from_address=Int(Pointer(to=source.world[]._execution_active)))}
 
-def plain(rows: KernelContext[Filter().include[Int32]()]):
+def plain(rows: KernelContext[Filter().read_write[Int32]()]):
     pass
 
-def kernel(rows: KernelContext[Filter().include[Int32](), Resources().read[Probe]()]):
+def kernel(rows: KernelContext[Filter().read_write[Int32](), Resources.read[Probe]()]):
     for row in rows:
         row.get[Int32]() += Int32(1 if rows.resources.get[Probe]().active[] else 1000)
 
 def main() raises:
-    var world = W(execution_config=ThreadedExecutionConfig(workers=4, min_parallel_rows=0))
+    var world = W()
     var entity = world.storage.add_entity(Int32(1))
     _ = world.storage.add_entities(Int32(1), count=63)
     world.resources.add(Probe(Pointer[W, MutUntrackedOrigin](unsafe_from_address=Int(Pointer(to=world)))))
-    var context = SystemContext(world)
+    var context = SystemContext(world, execution_config=ThreadedExecutionConfig(workers=4, min_parallel_rows=0))
 {invoke}
 """
 

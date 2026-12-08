@@ -73,8 +73,7 @@ Worker configuration alone never activates threaded execution.
 
 The budget bounds submitted worker tasks; MAX owns the shared runtime. It does
 not reserve CPU cores, guarantee simultaneous execution, or create a dedicated
-pool of persistent OS threads. Idle world copies/moves preserve configuration
-without duplicating a pool.
+pool of persistent OS threads.
 
 ### Components, resources, and kernels
 
@@ -139,8 +138,9 @@ a fixed speedup. Keep support experimental wherever validation is incomplete.
 
 The public configuration is `ThreadedExecutionConfig(workers=1,
 chunks_per_worker=4, min_parallel_rows=65_536)`, supplied to
-`World(execution_config=...)`; its no-argument constructor supplies the defaults.
-Settings are returned by value through `World.execution_config()`. Custom
+`Scheduler(execution_config=...)` or directly to
+`SystemContext(world, execution_config=...)`. Both default to one worker and
+pass their settings to the contexts or selections they create. Custom
 configuration construction raises on invalid bounds or chunk-target overflow.
 Row totals, range bounds, context lengths, and terminal atomic claims use
 checked arithmetic before dispatch.

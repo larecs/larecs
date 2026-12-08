@@ -36,6 +36,7 @@ decision record before changing an established behavior:
 | [0022](decisions/0022-mutable-adapted-resources.md) | Accepted; experimental | Access-selected adapter views, opt-in mutation capabilities, and once-per-invocation preparation and finalization |
 | [0023](decisions/0023-explicit-execution-backend.md) | Accepted | Compile-time explicit host/device targets without automatic fallback |
 | [0024](decisions/0024-locked-storage-ranges.md) | Accepted | Locked storage ranges, bounded batch membership, and independent shared-metadata cursors |
+| [0025](decisions/0025-strict-kernel-component-borrows.md) | Accepted | One shared, tracked origin for all component references from a kernel context |
 
 ## Research evidence
 
@@ -66,7 +67,7 @@ the [Mojo GPU package terminology](https://docs.modular.com/mojo/std/gpu/).
 
 Keep **CPU** and **GPU** when identifying hardware, GPU thread/grid facilities,
 toolchain requirements, hardware validation, or processor-specific performance
-evidence. Larecs APIs use `backend=ExecutionBackend.HOST/HOST_THREADED/DEVICE`, `DeviceComponentType`,
+evidence. Larecs APIs use `backend=ExecutionBackend.HOST/HOST_THREADED/DEVICE`,
 `DeviceResourceType`, `constrain_device_safe_components`, and
 `constrain_device_safe_resources`; see [decision 0023](decisions/0023-explicit-execution-backend.md)
 for target selection and [decision 0015](decisions/0015-host-device-execution-terminology.md)

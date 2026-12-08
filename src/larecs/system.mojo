@@ -12,7 +12,11 @@ from std.reflection import reflect_fn
 
 from max.gpu.host import DevicePointer
 from max.algorithm import parallelize
-from .execution import _ExecutionGuard, ExecutionBackend
+from .execution import (
+    _ExecutionGuard,
+    ExecutionBackend,
+    ThreadedExecutionConfig,
+)
 from .lock import LockGuard
 from .sync import AtomicValue
 from .resource_representation import _plain_device_value
@@ -27,14 +31,14 @@ from .error import LarecsError, WorldError
 from .component import (
     ComponentType,
     ComponentManager,
-    Components,
+    ComponentTypes,
     constrain_device_safe_components,
 )
 from .filter import Filter
 from .iteration import EntityAccessorIterator
 from .unsafe_box import UnsafeBox
 from .resource import (
-    Resources,
+    ResourceSpec,
     ResourceType,
     ResourceStorage,
     _drain_failed_device,
@@ -169,7 +173,7 @@ def _finalize_system[
 
 @always_inline
 def _bind_host_resources[
-    required_resources: Resources, origin: MutOrigin
+    required_resources: ResourceSpec, origin: MutOrigin
 ](ref[origin] resources: ResourceStorage) raises -> _ResourceInvocation[
     required_resources, origin
 ]:
@@ -197,22 +201,22 @@ def _bind_host_resources[
 @always_inline
 def _host_kernel_context[
     filter: Filter,
-    required_resources: Resources,
-    capture_spec: Captures,
+    required_resources: ResourceSpec,
+    captures: Captures,
     *WorldTs: ComponentType,
 ](
     mut archetype: _Archetype[*WorldTs],
     first_row: Int,
     row_count: Int,
     resources: ResourceAccessor[required_resources],
-    captures: CaptureAccessor[capture_spec],
-) raises -> KernelContext[filter, required_resources, capture_spec]:
+    bound_captures: CaptureAccessor[captures],
+) raises -> KernelContext[filter, required_resources, captures]:
     """Prepares one bounded host range using invocation-wide bindings.
 
     Parameters:
         filter: Component access declarations for this range.
         required_resources: Resource declarations for the invocation.
-        capture_spec: Explicit capture declarations for the invocation.
+        captures: Explicit capture declarations for the invocation.
         WorldTs: Component types declared by the world.
 
     Args:
@@ -220,7 +224,7 @@ def _host_kernel_context[
         first_row: First row in the caller-validated range.
         row_count: Exact number of rows to execute.
         resources: Validated resource pointers shared across ranges.
-        captures: Bound capture pointers shared across ranges.
+        bound_captures: Bound capture pointers shared across ranges.
 
     Raises:
         Error: If a declared component column is missing.
@@ -231,25 +235,25 @@ def _host_kernel_context[
         Revisions of the written columns of the store advance (decision 0021).
     """
     comptime for i in range(len(filter)):
-        comptime T = filter._include.ComponentTypes[i]
+        comptime T = filter._include.Ts[i]
         comptime if filter.writes[T]:
             archetype._storage._touch_column(
                 ComponentManager[*WorldTs].get_id[T]()
             )
-    var columns = KernelContext[
-        filter, required_resources, capture_spec
-    ].Columns(uninitialized=True)
+    var columns = KernelContext[filter, required_resources, captures].Columns(
+        uninitialized=True
+    )
     comptime for i in range(len(filter)):
-        comptime T = filter._include.ComponentTypes[i]
+        comptime T = filter._include.Ts[i]
         columns[i] = (
             archetype._storage.get_component_ptr[T]()
             .unsafe_offset(first_row)
             .unsafe_bitcast[UInt8]()
         )
-    return KernelContext[filter, required_resources, capture_spec](
+    return KernelContext[filter, required_resources, captures](
         columns^,
         resources.copy(),
-        capture_columns=captures._pointers.copy(),
+        capture_columns=bound_captures._pointers.copy(),
         length=Int32(row_count),
         thread_count=1,
     )
@@ -293,7 +297,7 @@ def _stage_device_columns[
     comptime column_count = len(filter)
     var records = List[List[_Segment]](capacity=column_count)
     comptime for i in range(len(filter)):
-        comptime T = filter._include.ComponentTypes[i]
+        comptime T = filter._include.Ts[i]
         comptime id = ComponentManager[*WorldTs].get_id[T]()
         var previous = device._take_records[T]()
         var current = List[_Segment]()
@@ -358,7 +362,7 @@ def _commit_device_columns[
     """
     ref device = world._device_storage.unsafe_value()
     comptime for i in range(len(filter)):
-        comptime T = filter._include.ComponentTypes[i]
+        comptime T = filter._include.Ts[i]
         comptime id = ComponentManager[*WorldTs].get_id[T]()
         comptime if filter.writes[T]:
             for segment in records[i]:
@@ -373,7 +377,7 @@ def _commit_device_columns[
 
 
 def _validate_threaded_spec[
-    filter: Filter, required_resources: Resources, capture_spec: Captures
+    filter: Filter, required_resources: ResourceSpec, captures: Captures
 ]():
     """Checks eligibility independently of worker count or sequential fallback.
 
@@ -381,7 +385,7 @@ def _validate_threaded_spec[
         filter: Accessed components, excluding filter-only exclusions.
         required_resources: Explicit read-only plain values or adapted sources;
             adapted sources may be mutable with concurrent-mutation support.
-        capture_spec: Must be empty for threaded kernels.
+        captures: Must be empty for threaded kernels.
 
     Constraints:
         Accessed components and ordinary resources must be pointer-free values;
@@ -389,11 +393,11 @@ def _validate_threaded_spec[
         `supports_concurrent_mutation`; explicit captures are unsupported.
     """
     comptime assert (
-        len(capture_spec) == 0
+        len(captures) == 0
     ), "Threaded execution does not support captures"
     comptime for i in range(len(filter)):
         comptime assert _plain_device_value[
-            filter._include.ComponentTypes[i]
+            filter._include.Ts[i]
         ](), "Threaded components require pointer-free trivial plain values"
     _validate_resource_spec[required_resources, False, True]()
     comptime for i in range(len(required_resources)):
@@ -410,20 +414,24 @@ def _validate_threaded_spec[
 
 def _run_threaded[
     filter: Filter,
-    required_resources: Resources,
-    capture_spec: Captures,
+    required_resources: ResourceSpec,
+    captures: Captures,
     KernelFunc: def(
-        KernelContext[filter, required_resources, capture_spec]
+        KernelContext[filter, required_resources, captures]
     ) thin -> None,
     selected: Bool,
     *WorldTs: ComponentType,
-](mut world: World[*WorldTs], saved_ranges: List[EntityRange]) raises:
+](
+    mut world: World[*WorldTs],
+    saved_ranges: List[EntityRange],
+    config: ThreadedExecutionConfig,
+) raises:
     """Prepares all ranges on the caller, then drains disjoint host jobs and joins.
 
     Parameters:
         filter: Kernel component access declaration.
         required_resources: Read-only invocation resource declarations.
-        capture_spec: Empty capture declaration, retained in the kernel type.
+        captures: Empty capture declaration, retained in the kernel type.
         KernelFunc: Nonraising thin kernel invoked once per prepared context.
         selected: Use saved exact ranges rather than discovering whole stores.
         WorldTs: Component types supported by the world.
@@ -431,12 +439,13 @@ def _run_threaded[
     Args:
         world: Caller-confined world, retained until every worker joins.
         saved_ranges: Selection membership; ignored for ordinary execution.
+        config: Worker budget, chunk target, and parallel dispatch threshold.
 
     Raises:
         Error: If execution, resources, ranges, or checked arithmetic are invalid.
         Preparation completes before any kernel writes; worker failures are fatal.
     """
-    _validate_threaded_spec[filter, required_resources, capture_spec]()
+    _validate_threaded_spec[filter, required_resources, captures]()
     world._check_execution()
     var active = _ExecutionGuard(
         Pointer[Bool, MutUntrackedOrigin](
@@ -448,7 +457,7 @@ def _run_threaded[
     var resources = ResourceAccessor[required_resources](
         binding.pointers.copy()
     )
-    var captures = CaptureAccessor[capture_spec]({uninitialized = True})
+    var bound_captures = CaptureAccessor[captures]({uninitialized = True})
     var ranges = List[EntityRange]()
     comptime bitmask = filter.get_bitmask_filter[*WorldTs]()
     comptime if selected:
@@ -495,15 +504,12 @@ def _run_threaded[
                 raise Error("Threaded selected ranges overlap")
             previous_store = rows.archetype_index
             previous_end = rows.first_row + rows.row_count
-    var config = world.execution_config()
     var parallel = config.workers() > 1 and total >= config.min_parallel_rows()
     var chunk_size = max(1, total)
     if parallel:
         var target = config.workers() * config.chunks_per_worker()
         chunk_size = max(1, total // target + Int(total % target != 0))
-    var contexts = List[
-        KernelContext[filter, required_resources, capture_spec]
-    ]()
+    var contexts = List[KernelContext[filter, required_resources, captures]]()
     for rows in ranges:
         if (
             not bitmask.matches(
@@ -520,8 +526,8 @@ def _run_threaded[
             if count > Int(Int32.MAX):
                 raise Error("Threaded context exceeds Int32 row limit")
             contexts.append(
-                _host_kernel_context[filter, required_resources, capture_spec](
-                    store, first, count, resources, captures
+                _host_kernel_context[filter, required_resources, captures](
+                    store, first, count, resources, bound_captures
                 )
             )
             first += count
@@ -594,24 +600,28 @@ struct EntitySelection[
     var _ranges: List[EntityRange]
     var _lock: Int
     var _owns_lock: Bool
+    var _execution_config: ThreadedExecutionConfig
 
     @doc_hidden
     def __init__(
         out self,
         world: Pointer[Self.World, Self.world_origin],
         var ranges: List[EntityRange],
+        execution_config: ThreadedExecutionConfig,
     ) raises LarecsError:
         """Acquires a structural lock and initializes a selection.
 
         Args:
             world: The world containing the selected rows.
             ranges: Exact bounded row ranges owned by the selection.
+            execution_config: Settings inherited from the creating context.
 
         Raises:
             LarecsError: If no structural lock is available.
         """
         self._world = world
         self._ranges = ranges^
+        self._execution_config = execution_config.copy()
         self._owns_lock = True
         try:
             self._lock = self._world[].storage._locks.lock()
@@ -663,10 +673,12 @@ struct EntitySelection[
         # Narrow the world borrow to this manager's lifetime. The manager
         # retains the origin-bound world pointer and the sole owning guard;
         # the returned selection must not escape that manager.
+        var execution_config = self._execution_config.copy()
         return EntitySelection[origin_of(self), *Self.WorldTs](
             self._world.unsafe_origin_cast[origin_of(self)](),
             self._ranges.copy(),
             self._lock,
+            execution_config,
         )
 
     @doc_hidden
@@ -675,6 +687,7 @@ struct EntitySelection[
         world: Pointer[Self.World, Self.world_origin],
         var ranges: List[EntityRange],
         lock: Int,
+        execution_config: ThreadedExecutionConfig,
     ):
         """Creates a scope-bound selection borrowing an existing lock.
 
@@ -682,9 +695,11 @@ struct EntitySelection[
             world: World borrowed through the owning context manager.
             ranges: Exact selected ranges.
             lock: Lock retained by the owning context manager.
+            execution_config: Settings inherited from the owning selection.
         """
         self._world = world
         self._ranges = ranges^
+        self._execution_config = execution_config.copy()
         self._lock = lock
         self._owns_lock = False
 
@@ -776,7 +791,7 @@ struct EntitySelection[
         self._ranges = next_ranges^
 
     def replace[
-        remove: Components,
+        remove: ComponentTypes,
         filter: Filter = Filter(),
         *AddTs: ComponentType,
     ](mut self, *components: *AddTs) raises LarecsError:
@@ -799,16 +814,16 @@ struct EntitySelection[
             lock. Validation errors leave its membership and lock unchanged.
         """
         comptime assert constrain_components_unique[
-            *remove.ComponentTypes
+            *remove.Ts
         ](), "Duplicate component types in replace are not allowed."
         comptime assert constrain_components_unique[
             *AddTs
         ](), "Duplicate replacement component types are not allowed."
         var next_ranges = self._world[].storage._batch_remove_and_add_ranges[
             *AddTs,
-            rem_size=len(remove.ComponentTypes),
+            rem_size=len(remove.Ts),
             remove_ids=Self.World.HostStorage._optional_component_ids[
-                *remove.ComponentTypes
+                *remove.Ts
             ],
         ](
             self._ranges,
@@ -821,11 +836,11 @@ struct EntitySelection[
 
     def run[
         filter: Filter,
-        required_resources: Resources = Resources[](),
-        capture_spec: Captures = Captures[](),
+        required_resources: ResourceSpec = ResourceSpec[](),
+        captures: Captures = Captures[](),
         //,
         KernelFunc: def(
-            KernelContext[filter, required_resources, capture_spec]
+            KernelContext[filter, required_resources, captures]
         ) thin -> None,
         *Bindings: CaptureBindingType,
         backend: ExecutionBackend = ExecutionBackend.HOST,
@@ -834,14 +849,14 @@ struct EntitySelection[
 
         Parameters:
             filter: Kernel filter intersected with saved selection membership.
-            required_resources: Resources available to the kernel.
-            capture_spec: Explicit read-only and mutable capture slots.
+            required_resources: ResourceSpec available to the kernel.
+            captures: Explicit read-only and mutable capture slots.
             KernelFunc: Thin kernel function to invoke.
             Bindings: Inferred explicit capture binding types.
             backend: HOST (default), HOST_THREADED, or DEVICE; no device fallback.
 
         Args:
-            bindings: Capture bindings in ``capture_spec`` order.
+            bindings: Capture bindings in ``captures`` order.
 
         Raises:
             Error: If the world is unusable or already executing; selected ranges
@@ -856,14 +871,14 @@ struct EntitySelection[
                 len(Bindings) == 0
             ), "Threaded execution does not support captures"
             _run_threaded[
-                filter, required_resources, capture_spec, KernelFunc, True
-            ](self._world[], self._ranges)
+                filter, required_resources, captures, KernelFunc, True
+            ](self._world[], self._ranges, self._execution_config)
             return
         self._world[]._check_execution()
         _validate_resource_spec[
             required_resources, backend == ExecutionBackend.DEVICE
         ]()
-        var host_captures = _bind_captures[capture_spec](*bindings)
+        var host_captures = _bind_captures[captures](*bindings)
         comptime if backend != ExecutionBackend.DEVICE:
             var resource_binding = _bind_host_resources[required_resources](
                 self._world[].resources
@@ -886,9 +901,7 @@ struct EntitySelection[
                 ):
                     continue
                 KernelFunc(
-                    _host_kernel_context[
-                        filter, required_resources, capture_spec
-                    ](
+                    _host_kernel_context[filter, required_resources, captures](
                         archetype,
                         selected_range.first_row,
                         selected_range.row_count,
@@ -913,10 +926,11 @@ struct EntitySelection[
                     total_length += selected_range.row_count
 
             comptime assert constrain_device_safe_components[
-                *filter._include.ComponentTypes
+                *filter._include.Ts
             ](), (
                 "EntitySelection.run(..., backend=ExecutionBackend.DEVICE)"
-                " requires every accessed component type to be device-safe."
+                " requires every accessed component type to be trivially"
+                " copyable and trivially deletable for raw byte transfer."
             )
             if not self._world[]._device_storage:
                 raise Error(
@@ -940,15 +954,15 @@ struct EntitySelection[
 
             ref device_storage = self._world[]._device_storage[]
             var frame = _TransferFrame(device_storage._device_context)
-            var device_captures = DeviceCaptureStorage[capture_spec]()
+            var device_captures = DeviceCaptureStorage[captures]()
             try:
                 device_captures.prepare(
                     device_storage._device_context, host_captures, frame
                 )
                 var capture_pointers = HostKernelContext[
-                    filter, required_resources, capture_spec
+                    filter, required_resources, captures
                 ].CaptureBuffers(uninitialized=True)
-                comptime for i in range(len(capture_spec)):
+                comptime for i in range(len(captures)):
                     capture_pointers[i] = rebind[
                         DevicePointer[mut=True, DType.uint8, MutUntrackedOrigin]
                     ](device_captures._buffers[i].unsafe_value().device_ptr())
@@ -959,17 +973,17 @@ struct EntitySelection[
                     self._world[], matching_ranges, total_length, frame
                 )
                 var kernel_columns = HostKernelContext[
-                    filter, required_resources, capture_spec
+                    filter, required_resources, captures
                 ].Columns(uninitialized=True)
                 comptime for i in range(len(filter)):
-                    comptime T = filter._include.ComponentTypes[i]
+                    comptime T = filter._include.Ts[i]
                     kernel_columns[i] = device_storage.get_device_ptr[T]()
 
                 var grid_dim = gpu_grid_dim(
                     total_length, device_storage._max_grid_dim
                 )
                 var kernel_context = HostKernelContext[
-                    filter, required_resources, capture_spec
+                    filter, required_resources, captures
                 ](
                     kernel_columns^,
                     resource_pointers^,
@@ -984,7 +998,7 @@ struct EntitySelection[
                 )
 
                 comptime for i in range(len(filter)):
-                    comptime T = filter._include.ComponentTypes[i]
+                    comptime T = filter._include.Ts[i]
                     comptime if filter.writes[T]:
                         var packed_offset = 0
                         for selected_range in matching_ranges:
@@ -1028,11 +1042,11 @@ struct EntitySelection[
 
     def run[
         filter: Filter,
-        required_resources: Resources = Resources[](),
-        capture_spec: Captures = Captures[](),
+        required_resources: ResourceSpec = ResourceSpec[](),
+        captures: Captures = Captures[](),
         //,
         KernelFunc: def(
-            KernelContext[filter, required_resources, capture_spec]
+            KernelContext[filter, required_resources, captures]
         ) -> None,
         *Bindings: CaptureBindingType,
         backend: ExecutionBackend = ExecutionBackend.HOST,
@@ -1041,15 +1055,15 @@ struct EntitySelection[
 
         Parameters:
             filter: Kernel filter intersected with saved selection membership.
-            required_resources: Resources available to the closure.
-            capture_spec: Explicit read-only and mutable capture slots.
+            required_resources: ResourceSpec available to the closure.
+            captures: Explicit read-only and mutable capture slots.
             KernelFunc: Inferred unified closure type.
             Bindings: Inferred explicit capture binding types.
             backend: Must be HOST; value-taking device callables are unsupported.
 
         Args:
             kernel_func: Closure invoked once per matching selected range.
-            bindings: Capture bindings in ``capture_spec`` order.
+            bindings: Capture bindings in ``captures`` order.
 
         Raises:
             Error: If explicit bindings or required resources are invalid.
@@ -1062,7 +1076,7 @@ struct EntitySelection[
         _validate_resource_spec[
             required_resources, backend == ExecutionBackend.DEVICE
         ]()
-        var host_captures = _bind_captures[capture_spec](*bindings)
+        var host_captures = _bind_captures[captures](*bindings)
         var resource_binding = _bind_host_resources[required_resources](
             self._world[].resources
         )
@@ -1084,7 +1098,7 @@ struct EntitySelection[
             ):
                 continue
             kernel_func(
-                _host_kernel_context[filter, required_resources, capture_spec](
+                _host_kernel_context[filter, required_resources, captures](
                     archetype,
                     selected_range.first_row,
                     selected_range.row_count,
@@ -1098,7 +1112,7 @@ struct EntitySelection[
 
 
 @fieldwise_init
-struct ResourceAccessor[resources: Resources](Copyable):
+struct ResourceAccessor[resources: ResourceSpec](Copyable):
     """Points to the resource buffers required by a kernel, indexed by
     position in ``resources``.
 
@@ -1227,15 +1241,15 @@ struct ResourceAccessor[resources: Resources](Copyable):
 @fieldwise_init
 struct KernelContext[
     filter: Filter,
-    required_resources: Resources = Resources[](),
-    capture_spec: Captures = Captures[](),
+    required_resources: ResourceSpec = ResourceSpec[](),
+    captures: Captures = Captures[](),
 ](Copyable):
     """Component columns, resources, and row/thread counts available to a kernel body.
 
     Parameters:
         filter: The comptime [..filter.Filter] describing the accessed components.
         required_resources: Compile-time resources the kernel may access.
-        capture_spec: Ordered read-only and mutable host-local capture slots.
+        captures: Ordered read-only and mutable host-local capture slots.
     """
 
     var length: Int32
@@ -1250,7 +1264,7 @@ struct KernelContext[
     var _columns: Self.Columns
     """Byte pointers to each included component's column, indexed by position in ``filter``."""
 
-    var captures: CaptureAccessor[Self.capture_spec]
+    var capture: CaptureAccessor[Self.captures]
     """Explicitly bound host-local values available to this kernel."""
 
     var resources: ResourceAccessor[Self.required_resources]
@@ -1262,8 +1276,8 @@ struct KernelContext[
         var resources: ResourceAccessor[Self.required_resources],
         *,
         var capture_columns: Array[
-            Pointer[UInt8, MutUntrackedOrigin], len(Self.capture_spec)
-        ] = Array[Pointer[UInt8, MutUntrackedOrigin], len(Self.capture_spec)](
+            Pointer[UInt8, MutUntrackedOrigin], len(Self.captures)
+        ] = Array[Pointer[UInt8, MutUntrackedOrigin], len(Self.captures)](
             uninitialized=True
         ),
         length: Int32,
@@ -1289,35 +1303,47 @@ struct KernelContext[
             self.thread_count = thread_count
             self._columns = columns^
             self.resources = resources^
-            self.captures = CaptureAccessor[Self.capture_spec](capture_columns^)
+            self.capture = CaptureAccessor[Self.captures](capture_columns^)
 
-    def __iter__(self) -> EntityAccessorIterator[Self.filter]:
+    def __iter__(
+        self,
+    ) -> EntityAccessorIterator[
+        Self.filter, type_of(Pointer(to=self).unsafe_mut_cast[True]()).origin
+    ]:
         """Returns an iterator over the rows matching ``filter``.
+
+        Component references from the yielded accessors borrow this context,
+        so two of them cannot be passed mutably into the same call. The
+        context only holds column pointers; writable components stay mutable
+        through an immutable context.
 
         Returns:
             An iterator that yields one row accessor per matching row.
         """
         # No `Zone` here: this runs as part of the kernel body on the device,
         # where the host-only Tracy FFI calls are not available.
-        return EntityAccessorIterator[Self.filter](self)
+        return EntityAccessorIterator[
+            Self.filter,
+            type_of(Pointer(to=self).unsafe_mut_cast[True]()).origin,
+        ](self)
 
 
 @fieldwise_init
 struct HostKernelContext[
     filter: Filter,
-    required_resources: Resources = Resources[](),
-    capture_spec: Captures = Captures[](),
+    required_resources: ResourceSpec = ResourceSpec[](),
+    captures: Captures = Captures[](),
 ](Copyable, DevicePassable):
     """Device-passable view of the component columns used by a kernel.
 
     Parameters:
         filter: The comptime [..filter.Filter] describing the accessed components.
         required_resources: Compile-time resources the kernel may access.
-        capture_spec: Ordered read-only and mutable host-local capture slots.
+        captures: Ordered read-only and mutable host-local capture slots.
     """
 
     comptime device_type = KernelContext[
-        Self.filter, Self.required_resources, Self.capture_spec
+        Self.filter, Self.required_resources, Self.captures
     ]
     """The device-side type this host context is encoded into."""
 
@@ -1353,7 +1379,7 @@ struct HostKernelContext[
 
     comptime CaptureBuffers = Array[
         DevicePointer[mut=True, dtype=DType.uint8, origin=MutUntrackedOrigin],
-        len(Self.capture_spec),
+        len(Self.captures),
     ]
     """The type of the per-capture device pointer array."""
     var _capture_pointers: Self.CaptureBuffers
@@ -1433,15 +1459,13 @@ struct HostKernelContext[
             )
 
             var capture_columns = Array[
-                Pointer[UInt8, MutUntrackedOrigin], len(Self.capture_spec)
+                Pointer[UInt8, MutUntrackedOrigin], len(Self.captures)
             ](uninitialized=True)
-            comptime for i in range(len(Self.capture_spec)):
+            comptime for i in range(len(Self.captures)):
                 capture_columns[i] = (
                     self._capture_pointers[i].buffer().unsafe_ptr()
                 )
-            dst[].captures = CaptureAccessor[Self.capture_spec](
-                capture_columns^
-            )
+            dst[].capture = CaptureAccessor[Self.captures](capture_columns^)
 
 
 @fieldwise_init
@@ -1460,13 +1484,22 @@ struct SystemContext[
     """The concrete world type this context wraps."""
 
     var world: Pointer[Self.World, Self.world_origin]
-    """Pointer to the world borrowed by the scheduler."""
+    """Pointer to the borrowed world."""
 
-    def __init__(out self, ref[Self.world_origin] world: Self.World):
-        """Creates a context borrowing the scheduler's world.
+    var _execution_config: ThreadedExecutionConfig
+    """Settings for threaded runs and selections created by this context."""
+
+    def __init__(
+        out self,
+        ref[Self.world_origin] world: Self.World,
+        *,
+        execution_config: ThreadedExecutionConfig = ThreadedExecutionConfig(),
+    ):
+        """Creates a context borrowing a world.
 
         Args:
             world: The world to borrow.
+            execution_config: Settings for explicitly threaded kernel runs.
         """
         with Zone(
             function_name="SystemContext.__init__(ref world: Self.World)"
@@ -1474,6 +1507,7 @@ struct SystemContext[
             comptime assert origin_of(world).mut, "world must be mutable"
 
             self.world = Pointer(to=world)
+            self._execution_config = execution_config.copy()
 
     @doc_hidden
     def _empty_selection(
@@ -1489,7 +1523,7 @@ struct SystemContext[
             An empty selection borrowing this context's world.
         """
         selection = EntitySelection[Self.world_origin, *Self.WorldTs](
-            self.world, List[EntityRange]()
+            self.world, List[EntityRange](), self._execution_config
         )
 
     def _select[
@@ -1511,7 +1545,7 @@ struct SystemContext[
         """
         self.world[].storage._assert_unlocked()
         selection = EntitySelection[Self.world_origin, *Self.WorldTs](
-            self.world, List[EntityRange]()
+            self.world, List[EntityRange](), self._execution_config
         )
         var bitmask_filter = self.world[].storage.filter[filter]()
         for archetype_index in range(
@@ -1562,7 +1596,7 @@ struct SystemContext[
         ):
             raise Error("Cluster selection requires clean spatial maintenance")
         selection = EntitySelection[Self.world_origin, *Self.WorldTs](
-            self.world, List[EntityRange]()
+            self.world, List[EntityRange](), self._execution_config
         )
         var bitmask_filter = self.world[].storage.filter[filter]()
         for index in range(len(selection._world[].storage._archetypes)):
@@ -1605,7 +1639,7 @@ struct SystemContext[
             raise LarecsError(WorldError.negative_count)
         self.world[].storage._assert_unlocked()
         selection = EntitySelection[Self.world_origin, *Self.WorldTs](
-            self.world, List[EntityRange]()
+            self.world, List[EntityRange](), self._execution_config
         )
         if count == 0:
             return
@@ -1678,7 +1712,7 @@ struct SystemContext[
         selection = candidates^
 
     def replace[
-        remove: Components,
+        remove: ComponentTypes,
         filter: Filter,
         *AddTs: ComponentType,
     ](
@@ -1708,11 +1742,11 @@ struct SystemContext[
 
     def run[
         filter: Filter,
-        required_resources: Resources = Resources[](),
-        capture_spec: Captures = Captures[](),
+        required_resources: ResourceSpec = ResourceSpec[](),
+        captures: Captures = Captures[](),
         //,
         KernelFunc: def(
-            KernelContext[filter, required_resources, capture_spec]
+            KernelContext[filter, required_resources, captures]
         ) thin -> None,
         *Bindings: CaptureBindingType,
         backend: ExecutionBackend = ExecutionBackend.HOST,
@@ -1730,7 +1764,7 @@ struct SystemContext[
         - `context.run[move](read_capture(x), mut_capture(y))`: pass
           host-local values to a kernel that declares captures.
 
-        `filter`, `required_resources`, and `capture_spec` are inferred from
+        `filter`, `required_resources`, and `captures` are inferred from
         the kernel's `KernelContext` parameter. The tutorial
         [Your first simulation](../../../start/first_simulation) shows a complete
         program.
@@ -1769,15 +1803,15 @@ struct SystemContext[
             filter: Components a row must have or lack, and how the kernel
                 accesses them.
             required_resources: Resources the kernel may access, and how.
-            capture_spec: Ordered read-only and mutable host-local capture slots.
+            captures: Ordered read-only and mutable host-local capture slots.
             KernelFunc: The kernel function, specialized for ``filter``,
-                ``required_resources``, and ``capture_spec``.
+                ``required_resources``, and ``captures``.
             Bindings: The inferred types of the supplied capture bindings.
             backend: HOST (default), HOST_THREADED, or DEVICE; no device fallback.
 
         Args:
             bindings: Read-only and mutable capture bindings, in the slot
-                order of ``capture_spec``.
+                order of ``captures``.
 
         Constraints:
             HOST_THREADED requires a thin kernel and no capture bindings. DEVICE requires
@@ -1793,7 +1827,7 @@ struct SystemContext[
         with Zone(
             function_name=String(
                 t"SystemContext.run[filter: Filter, required_resources:"
-                t" Resources, //, KernelFunc:"
+                t" ResourceSpec, //, KernelFunc:"
                 t" {reflect_fn[KernelFunc].display_name()} , *, backend:"
                 t" ExecutionBackend]()"
             )
@@ -1804,14 +1838,14 @@ struct SystemContext[
                     len(Bindings) == 0
                 ), "Threaded execution does not support captures"
                 _run_threaded[
-                    filter, required_resources, capture_spec, KernelFunc, False
-                ](self.world[], List[EntityRange]())
+                    filter, required_resources, captures, KernelFunc, False
+                ](self.world[], List[EntityRange](), self._execution_config)
                 return
             self.world[]._check_execution()
             _validate_resource_spec[
                 required_resources, backend == ExecutionBackend.DEVICE
             ]()
-            var host_captures = _bind_captures[capture_spec](*bindings)
+            var host_captures = _bind_captures[captures](*bindings)
             comptime if backend != ExecutionBackend.DEVICE:
                 var resource_binding = _bind_host_resources[required_resources](
                     self.world[].resources
@@ -1846,7 +1880,7 @@ struct SystemContext[
                         continue
                     KernelFunc(
                         _host_kernel_context[
-                            filter, required_resources, capture_spec
+                            filter, required_resources, captures
                         ](
                             archetype,
                             0,
@@ -1870,25 +1904,14 @@ struct SystemContext[
                 for ref archetype in matching_archetypes.copy():
                     length += len(archetype)
 
-                # Device execution moves every accessed component and resource
-                # across the host/device boundary as raw bytes (see
-                # `DeviceComponentStorage`/`DeviceResourceStorage`): the
-                # destination is never constructed through `T`'s copy
-                # constructor, only `memcpy`'d into. A type with non-trivial
-                # state (an owned heap allocation, custom copy/destroy
-                # logic) would be silently corrupted or leaked by that copy,
-                # so reject it here at compile time rather than at the
-                # `DeviceBuffer` call sites below where the failure would be
-                # far less legible. Host execution is
-                # unaffected -- it never takes this branch.
+                # Raw column transfers bypass component copy constructors and
+                # destructors.
                 comptime assert constrain_device_safe_components[
-                    *filter._include.ComponentTypes
+                    *filter._include.Ts
                 ](), (
                     "SystemContext.run(..., backend=ExecutionBackend.DEVICE)"
-                    " requires every accessed component type to be device-safe"
-                    " (conform to DeviceComponentType, i.e."
-                    " TrivialRegisterPassable) for raw byte transfer between"
-                    " host and device."
+                    " requires every accessed component type to be trivially"
+                    " copyable and trivially deletable for raw byte transfer."
                 )
 
                 if not self.world[]._device_storage:
@@ -1929,15 +1952,15 @@ struct SystemContext[
                 ref device_storage = self.world[]._device_storage[]
 
                 var frame = _TransferFrame(device_storage._device_context)
-                var device_captures = DeviceCaptureStorage[capture_spec]()
+                var device_captures = DeviceCaptureStorage[captures]()
                 try:
                     device_captures.prepare(
                         device_storage._device_context, host_captures, frame
                     )
                     var capture_pointers = HostKernelContext[
-                        filter, required_resources, capture_spec
+                        filter, required_resources, captures
                     ].CaptureBuffers(uninitialized=True)
-                    comptime for i in range(len(capture_spec)):
+                    comptime for i in range(len(captures)):
                         capture_pointers[i] = rebind[
                             DevicePointer[
                                 mut=True, DType.uint8, MutUntrackedOrigin
@@ -1969,17 +1992,17 @@ struct SystemContext[
                         self.world[], matched_ranges, length, frame
                     )
                     var kernel_columns = HostKernelContext[
-                        filter, required_resources, capture_spec
+                        filter, required_resources, captures
                     ].Columns(uninitialized=True)
                     comptime for i in range(len(filter)):
-                        comptime T = filter._include.ComponentTypes[i]
+                        comptime T = filter._include.Ts[i]
                         kernel_columns[i] = device_storage.get_device_ptr[T]()
                     var grid_dim = gpu_grid_dim(
                         length, device_storage._max_grid_dim
                     )
                     if length > 0:
                         var kernel_context = HostKernelContext[
-                            filter, required_resources, capture_spec
+                            filter, required_resources, captures
                         ](
                             kernel_columns^,
                             resource_pointers^,
@@ -1995,7 +2018,7 @@ struct SystemContext[
                             block_dim=BLOCK_SIZE,
                         )
                         comptime for i in range(len(filter)):
-                            comptime T = filter._include.ComponentTypes[i]
+                            comptime T = filter._include.Ts[i]
                             comptime if filter.writes[T]:
                                 var offset = 0
                                 for ref archetype in matching_archetypes.copy():
@@ -2048,11 +2071,11 @@ struct SystemContext[
 
     def run[
         filter: Filter,
-        required_resources: Resources = Resources[](),
-        capture_spec: Captures = Captures[](),
+        required_resources: ResourceSpec = ResourceSpec[](),
+        captures: Captures = Captures[](),
         //,
         KernelFunc: def(
-            KernelContext[filter, required_resources, capture_spec]
+            KernelContext[filter, required_resources, captures]
         ) -> None,
         *Bindings: CaptureBindingType,
         backend: ExecutionBackend = ExecutionBackend.HOST,
@@ -2073,16 +2096,16 @@ struct SystemContext[
             filter: Components a row must have or lack, and how the kernel
                 accesses them.
             required_resources: Resources the kernel may access, and how.
-            capture_spec: Ordered read-only and mutable host-local capture slots.
+            captures: Ordered read-only and mutable host-local capture slots.
             KernelFunc: The closure type, specialized for ``filter``,
-                ``required_resources``, and ``capture_spec``.
+                ``required_resources``, and ``captures``.
             Bindings: The inferred types of the supplied capture bindings.
             backend: Must be HOST; value-taking device callables are unsupported.
 
         Args:
             kernel_func: The closure to call once per matching physical store.
             bindings: Read-only and mutable capture bindings, in the slot
-                order of ``capture_spec``.
+                order of ``captures``.
 
         Constraints:
             `backend` must be HOST.
@@ -2094,7 +2117,7 @@ struct SystemContext[
         with Zone(
             function_name=(
                 "SystemContext.run[filter: Filter, required_resources:"
-                " Resources, //, KernelFunc: def(KernelContext[filter,"
+                " ResourceSpec, //, KernelFunc: def(KernelContext[filter,"
                 " required_resources]) -> None, *, backend:"
                 " ExecutionBackend](kernel_func: KernelFunc)"
             )
@@ -2107,7 +2130,7 @@ struct SystemContext[
             _validate_resource_spec[
                 required_resources, backend == ExecutionBackend.DEVICE
             ]()
-            var host_captures = _bind_captures[capture_spec](*bindings)
+            var host_captures = _bind_captures[captures](*bindings)
             var resource_binding = _bind_host_resources[required_resources](
                 self.world[].resources
             )
@@ -2136,9 +2159,7 @@ struct SystemContext[
                 ):
                     continue
                 kernel_func(
-                    _host_kernel_context[
-                        filter, required_resources, capture_spec
-                    ](
+                    _host_kernel_context[filter, required_resources, captures](
                         archetype,
                         0,
                         len(archetype),

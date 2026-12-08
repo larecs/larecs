@@ -14,7 +14,7 @@ from tracy import Zone
 from .component import ComponentType, ComponentManager
 from .debug_utils import debug_warn
 from .gpu_launch import max_resident_blocks
-from .resource import ResourceType, Resources
+from .resource import ResourceType, ResourceSpec
 from .resource_adapter import _TransferFrame
 from .resource_representation import _plain_device_value
 
@@ -646,7 +646,7 @@ struct DeviceComponentStorage[*ComponentTypes: ComponentType](Copyable):
             self._device_context.synchronize()
 
 
-struct DeviceResourceStorage[resources: Resources](Copyable):
+struct DeviceResourceStorage[resources: ResourceSpec](Copyable):
     """Owns one byte-addressed device buffer per resource type required by
     a kernel.
 

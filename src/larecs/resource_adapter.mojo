@@ -232,7 +232,7 @@ struct ResourceDeviceCache(Movable):
         self._downloads = List[_Download]()
 
     def upload[
-        mut: Bool, origin: Origin[mut=mut], //, T: TrivialRegisterPassable
+        mut: Bool, origin: Origin[mut=mut], //, T: Copyable & Deinitable
     ](mut self, slot: Int, samples: Span[T, origin]) raises -> Pointer[
         T, ImmUntrackedOrigin
     ]:
@@ -241,7 +241,7 @@ struct ResourceDeviceCache(Movable):
         Parameters:
             mut: Source span mutability.
             origin: Source span borrow origin.
-            T: Trivial sample element type.
+            T: Pointer-free sample type with trivial copy, move, and destruction.
 
         Args:
             slot: Nonnegative adapter allocation identifier.
@@ -259,7 +259,7 @@ struct ResourceDeviceCache(Movable):
         )
 
     def upload_mutable[
-        mut: Bool, origin: Origin[mut=mut], //, T: TrivialRegisterPassable
+        mut: Bool, origin: Origin[mut=mut], //, T: Copyable & Deinitable
     ](mut self, slot: Int, samples: Span[T, origin]) raises -> Pointer[
         T, MutUntrackedOrigin
     ]:
@@ -270,7 +270,7 @@ struct ResourceDeviceCache(Movable):
         Parameters:
             mut: Source span mutability.
             origin: Source span borrow origin.
-            T: Trivial sample element type.
+            T: Pointer-free sample type with trivial copy, move, and destruction.
 
         Args:
             slot: Nonnegative adapter allocation identifier.
@@ -288,7 +288,7 @@ struct ResourceDeviceCache(Movable):
         )
 
     def fill[
-        T: TrivialRegisterPassable
+        T: Copyable & Deinitable
     ](mut self, slot: Int, count: Int, value: T) raises -> Pointer[
         T, MutUntrackedOrigin
     ]:
@@ -298,7 +298,7 @@ struct ResourceDeviceCache(Movable):
         contents. The fill is snapshotted in staging and queued like an upload.
 
         Parameters:
-            T: Trivial element type.
+            T: Pointer-free element type with trivial copy, move, and destruction.
 
         Args:
             slot: Nonnegative adapter allocation identifier.
@@ -322,7 +322,7 @@ struct ResourceDeviceCache(Movable):
         )
 
     def download[
-        origin: MutOrigin, //, T: TrivialRegisterPassable
+        origin: MutOrigin, //, T: Copyable & Deinitable
     ](mut self, slot: Int, target: Span[T, origin]) raises:
         """Stages a device buffer prefix for publication into host memory.
 
@@ -332,7 +332,7 @@ struct ResourceDeviceCache(Movable):
 
         Parameters:
             origin: Mutable host target origin.
-            T: Trivial element type.
+            T: Pointer-free element type with trivial copy, move, and destruction.
 
         Args:
             slot: Previously prepared adapter allocation identifier.
@@ -368,14 +368,14 @@ struct ResourceDeviceCache(Movable):
         )
 
     def _upload[
-        mut: Bool, origin: Origin[mut=mut], //, T: TrivialRegisterPassable
+        mut: Bool, origin: Origin[mut=mut], //, T: Copyable & Deinitable
     ](mut self, slot: Int, samples: Span[T, origin]) raises -> Int:
         """Snapshots and uploads samples, returning the device address.
 
         Parameters:
             mut: Source span mutability.
             origin: Source span borrow origin.
-            T: Trivial sample element type.
+            T: Pointer-free sample type with trivial copy, move, and destruction.
 
         Args:
             slot: Nonnegative adapter allocation identifier.
@@ -688,27 +688,33 @@ struct ReadBuffer[dtype: DType](Sized, TrivialRegisterPassable):
 
 
 @fieldwise_init
-struct BufferResource[dtype: DType](DevicePassableResource):
+struct BufferResource[dtype: DType, id: StaticString = "BufferResource"](
+    DevicePassableResource
+):
     """Owns host samples exposed through ReadBuffer on host and device.
 
     Parameters:
         dtype: Scalar sample datatype.
+        id: Compile-time identifier for distinguishing buffers of the same datatype.
     """
 
-    comptime Adapter = BufferResourceAdapter[Self.dtype]
-    """Read-only contiguous-buffer adapter for this scalar datatype."""
+    comptime Adapter = BufferResourceAdapter[Self.dtype, Self.id]
+    """Read-only contiguous-buffer adapter for this scalar datatype and identifier."""
     var samples: List[Scalar[Self.dtype]]
     """Owned host samples; edit them between kernel invocations."""
 
 
-struct BufferResourceAdapter[dtype: DType](ResourceAdapter):
+struct BufferResourceAdapter[dtype: DType, buffer_resource_id: StaticString](
+    ResourceAdapter
+):
     """Stateless adapter for a contiguous scalar BufferResource.
 
     Parameters:
         dtype: Scalar sample datatype.
+        buffer_resource_id: Identifier of the source buffer resource.
     """
 
-    comptime Source = BufferResource[Self.dtype]
+    comptime Source = BufferResource[Self.dtype, Self.buffer_resource_id]
     """Owning host buffer type."""
     comptime View[mut: Bool] = ReadBuffer[Self.dtype]
     """Read-only sample view; mutable resource declarations are rejected.

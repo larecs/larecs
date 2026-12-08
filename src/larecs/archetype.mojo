@@ -149,7 +149,7 @@ struct ArchetypeRowAccessor[
         Constraints:
             `T` must be included by the `Filter` this accessor
             was created with (e.g. via `HostStorage.query`'s
-            `Filter.include`). Every archetype an accessor with that
+            `Filter.read_write`). Every archetype an accessor with that
             filter can be created for is guaranteed to carry `T`, so
             this is enforced at compile time rather than by a runtime
             check. Use `unsafe_get[T]()` for components the filter

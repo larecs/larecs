@@ -1,3 +1,5 @@
+# MOJO_BUILD_ARGS: -g1
+
 from larecs import (
     World,
     Scheduler,
@@ -58,7 +60,7 @@ struct TestSystem[copies: Int, count: Int = 10](System):
         assert_equal(self.a, 1)
         assert_equal(len(context.world[]), Self.count * Self.copies)
 
-        comptime filter = Filter().include[Int]()
+        comptime filter = Filter().read_write[Int]()
 
         def increment_entities(context: KernelContext[filter]):
             for entity in context:
@@ -70,7 +72,7 @@ struct TestSystem[copies: Int, count: Int = 10](System):
         var sum = 0
         var counter = 0
 
-        comptime filter = Filter().include[Int]()
+        comptime filter = Filter().read_write[Int]()
 
         def sum_entities(
             context: KernelContext[filter],
@@ -105,7 +107,9 @@ struct Scale(ResourceType):
 
 
 def scale_entities(
-    context: KernelContext[Filter().include[Int](), Resources[Scale]()]
+    context: KernelContext[
+        Filter().read_write[Int](), Resources.read_write[Scale]()
+    ]
 ):
     """Multiplies every matching entity's value by the `Scale` resource."""
     ref scale = context.resources.get[Scale]()
@@ -124,7 +128,7 @@ def test_kernel_context_required_resources() raises:
     context.run[scale_entities]()
 
     var total = 0
-    for entity in world.storage.query[Filter().include[Int]()]():
+    for entity in world.storage.query[Filter().read_write[Int]()]():
         total += entity.get[Int]()
 
     assert_equal(total, 15)

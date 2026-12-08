@@ -22,7 +22,7 @@ comptime rows = 6
 
 
 def accumulate(
-    context: KernelContext[Filter().include[Int32]().read[Float32]()],
+    context: KernelContext[Filter().read_write[Int32]().read[Float32]()],
 ):
     """Adds each row's float to its integer.
 
@@ -541,14 +541,14 @@ def test_replacement_row_access_revisions() raises:
     """
     var world = _world()
     var before = world.storage._archetypes[1]._storage._column_revision(1)
-    for row in world.storage.query[Filter().include[Float32]()]():
+    for row in world.storage.query[Filter().read_write[Float32]()]():
         _ = row.get[Float32]()
         _ = row.unsafe_get[Float32]()
     assert_equal(
         world.storage._archetypes[1]._storage._column_revision(1), before
     )
     for row in world.storage.replace[Int32]().by[
-        filter=Filter().include[Int32, Float32]()
+        filter=Filter().read_write[Int32, Float32]()
     ](Int32(2)):
         row.unsafe_get[Float32]() = 4
     assert_true(
@@ -557,7 +557,7 @@ def test_replacement_row_access_revisions() raises:
     before = world.storage._archetypes[1]._storage._column_revision(1)
     var ints = world.storage._archetypes[1]._storage._column_revision(0)
     var accessor = world.storage._archetypes[1].get_row_accessor[
-        Filter().include[Float32]()
+        Filter().read_write[Float32]()
     ](0)
     accessor.get[Float32]() = 8
     assert_true(
@@ -627,7 +627,7 @@ def test_replacement_iterator_refreshes_other_column() raises:
         world.reuse_device_copies(True)
         _ = _run(world)
         for row in world.storage.replace[Int32]().by[
-            filter=Filter().include[Int32, Float32]()
+            filter=Filter().read_write[Int32, Float32]()
         ](Int32(2)):
             row.unsafe_get[Float32]() = 4
         assert_equal(

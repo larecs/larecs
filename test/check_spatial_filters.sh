@@ -53,7 +53,7 @@ MOJO
     echo "PASS: $name"
 }
 
-check_rejected writable_include 'Filter().include[Int]()' 'Filter().include[Int]()' 'Spatial classifier filters must be read-only'
+check_rejected writable_include 'Filter().read_write[Int]()' 'Filter().read_write[Int]()' 'Spatial classifier filters must be read-only'
 check_rejected writable_only 'Filter().write[Int]()' 'Filter().write[Int]()' 'Spatial classifier filters must be read-only'
 check_rejected unknown_include 'Filter().read[Float64]()' 'Filter().read[Float64]()' 'Spatial classifier includes an unknown world component'
 check_rejected unknown_exclude 'Filter().read[Int]().exclude[Float64]()' 'Filter().read[Int]().exclude[Float64]()' 'Spatial classifier excludes an unknown world component'

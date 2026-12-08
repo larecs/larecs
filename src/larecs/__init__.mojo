@@ -21,16 +21,18 @@ Exports:
  - error.EntityError
  - error.UnknownError
  - component.ComponentType
- - component.Components
+ - component.ComponentTypes
  - types.ComponentId
  - archetype.MutArchetypeRowAccessor
  - archetype.ArchetypeRowAccessor
  - resource.Resources
+ - resource.ResourceSpec
  - resource.ResourceStorage
  - resource.ResourceType
  - entity.Entity
  - lock.LockGuard
  - lock.LockManager
+ - filter.Components
  - filter.Filter
  - filter.BitMaskFilter
  - system.System
@@ -72,13 +74,13 @@ from .error import (
     EntityError,
     UnknownError,
 )
-from .component import ComponentType, Components
+from .component import ComponentType, ComponentTypes
 from .types import ComponentId
 from .archetype import MutArchetypeRowAccessor, ArchetypeRowAccessor
-from .resource import Resources, ResourceStorage, ResourceType
+from .resource import Resources, ResourceSpec, ResourceStorage, ResourceType
 from .entity import Entity
 from .lock import LockGuard, LockManager
-from .filter import Filter, BitMaskFilter
+from .filter import Components, Filter, BitMaskFilter
 from .system import System, SystemContext, KernelContext, EntitySelection
 from .entity import EntityRange
 from .scheduler import Scheduler

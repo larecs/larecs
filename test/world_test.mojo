@@ -45,7 +45,7 @@ def test_add_entities() raises:
     def validate(
         rows: KernelContext[
             Filter()
-            .include[Position, Velocity]()
+            .read_write[Position, Velocity]()
             .exclude[
                 FlexibleComponent[0], FlexibleComponent[1], FlexibleComponent[2]
             ]()
@@ -96,8 +96,8 @@ def test_add_entities_iterator_length() raises:
     for remaining in range(12, 0, -1):
         assert_equal(len(iter), remaining)
         var entity = iter.__next__()
-        assert_equal(entity.unsafe_get[Position]().x, pos.x)
-        assert_equal(entity.unsafe_get[Velocity]().dy, vel.dy)
+        assert_equal(entity.get[Position]().x, pos.x)
+        assert_equal(entity.get[Velocity]().dy, vel.dy)
 
     assert_equal(len(iter), 0)
 
@@ -182,28 +182,30 @@ def test_world_remove_entities() raises:
 
     _ = world.storage.add_entities(pos, count=13)
     world.storage.remove_entities[
-        Filter().include[Position, Velocity].exclusive()
+        Filter().read_write[Position, Velocity].exclusive()
     ]()
 
     assert_equal(
         len(
             world.storage.query[
-                Filter().include[Position, Velocity].exclusive()
+                Filter().read_write[Position, Velocity].exclusive()
             ]()
         ),
         0,
     )
     assert_equal(
-        len(world.storage.query[Filter().include[Position, Velocity]()]()),
+        len(world.storage.query[Filter().read_write[Position, Velocity]()]()),
         entity_count - 12,
     )
     assert_equal(len(world), entity_count - 12 + 13)
 
-    world.storage.remove_entities[Filter().include[Position, Velocity]()]()
+    world.storage.remove_entities[Filter().read_write[Position, Velocity]()]()
     assert_equal(
-        len(world.storage.query[Filter().include[Position, Velocity]()]()), 0
+        len(world.storage.query[Filter().read_write[Position, Velocity]()]()), 0
     )
-    assert_equal(len(world.storage.query[Filter().include[Position]()]()), 13)
+    assert_equal(
+        len(world.storage.query[Filter().read_write[Position]()]()), 13
+    )
     assert_equal(len(world), 13)
 
     var entity = world.storage.add_entity(pos, vel)
@@ -349,17 +351,17 @@ def test_world_batch_add() raises:
     assert_equal(
         len(
             world.storage.query[
-                Filter().include[Position].exclude[Velocity]()
+                Filter().read_write[Position].exclude[Velocity]()
             ]()
         ),
         n,
     )
     assert_equal(
-        len(world.storage.query[Filter().include[Position, Velocity]()]()), 0
+        len(world.storage.query[Filter().read_write[Position, Velocity]()]()), 0
     )
 
     for entity in world.storage.add[
-        Velocity, filter=Filter().include[Position].exclude[Velocity]()
+        Velocity, filter=Filter().read_write[Position].exclude[Velocity]()
     ](
         Velocity(0.1, 0.2),
     ):
@@ -370,13 +372,13 @@ def test_world_batch_add() raises:
     assert_equal(
         len(
             world.storage.query[
-                Filter().include[Position].exclude[Velocity]()
+                Filter().read_write[Position].exclude[Velocity]()
             ]()
         ),
         0,
     )
     assert_equal(
-        len(world.storage.query[Filter().include[Position, Velocity]()]()), n
+        len(world.storage.query[Filter().read_write[Position, Velocity]()]()), n
     )
     for i in range(n):
         var entity = entities[i]
@@ -391,27 +393,29 @@ def test_world_batch_add() raises:
         _ = world.storage.add[
             Velocity,
             FlexibleComponent[0],
-            filter=Filter().include[Position].exclude[LargerComponent](),
+            filter=Filter().read_write[Position].exclude[LargerComponent](),
         ](
             Velocity(0.3, 0.4),
             FlexibleComponent[0](1.0, 2.0),
         )
 
     # Check that this raises no error, despite there is no `exclude_mask`
-    _ = world.storage.add[LargerComponent, filter=Filter().include[Position]()](
+    _ = world.storage.add[
+        LargerComponent, filter=Filter().read_write[Position]()
+    ](
         LargerComponent(0.3, 0.4, 0.5),
     )
 
     assert_equal(
         len(
             world.storage.query[
-                Filter().include[Position].exclude[Velocity]()
+                Filter().read_write[Position].exclude[Velocity]()
             ]()
         ),
         0,
     )
     assert_equal(
-        len(world.storage.query[Filter().include[Position, Velocity]()]()), n
+        len(world.storage.query[Filter().read_write[Position, Velocity]()]()), n
     )
 
 
@@ -458,31 +462,31 @@ def test_world_batch_remove() raises:
     )
 
     assert_equal(
-        len(world.storage.query[Filter().include[Position, Velocity]()]()), n
+        len(world.storage.query[Filter().read_write[Position, Velocity]()]()), n
     )
     assert_equal(
         len(
             world.storage.query[
-                Filter().include[Position].exclude[Velocity]()
+                Filter().read_write[Position].exclude[Velocity]()
             ]()
         ),
         0,
     )
 
     for entity in world.storage.remove[
-        Velocity, filter=Filter().include[Position, Velocity]()
+        Velocity, filter=Filter().read_write[Position, Velocity]()
     ]():
         assert_false(entity.has[Velocity]())
         assert_equal(entity.unsafe_get[Position]().x, 1.0)
         assert_equal(entity.unsafe_get[Position]().y, 2.0)
 
     assert_equal(
-        len(world.storage.query[Filter().include[Position, Velocity]()]()), 0
+        len(world.storage.query[Filter().read_write[Position, Velocity]()]()), 0
     )
     assert_equal(
         len(
             world.storage.query[
-                Filter().include[Position].exclude[Velocity]()
+                Filter().read_write[Position].exclude[Velocity]()
             ]()
         ),
         n,
@@ -492,7 +496,7 @@ def test_world_batch_remove() raises:
         contains=ComponentError.missing_components_on_remove_query.msg()
     ):
         _ = world.storage.remove[
-            Velocity, filter=Filter().include[Position]()
+            Velocity, filter=Filter().read_write[Position]()
         ]()
 
 
@@ -550,13 +554,13 @@ def test_batch_remove_and_add() raises:
         )
 
     assert_equal(
-        len(world.storage.query[Filter().include[Position, Velocity]()]()), n
+        len(world.storage.query[Filter().read_write[Position, Velocity]()]()), n
     )
     assert_equal(
         len(
             world.storage.query[
                 Filter()
-                .include[Position, FlexibleComponent[1]]
+                .read_write[Position, FlexibleComponent[1]]
                 .exclude[Velocity]()
             ]()
         ),
@@ -564,7 +568,7 @@ def test_batch_remove_and_add() raises:
     )
 
     for entity in world.storage.replace[Velocity]().by[
-        filter=Filter().include[Position, Velocity]()
+        filter=Filter().read_write[Position, Velocity]()
     ](
         FlexibleComponent[1](3.0, 4.0),
     ):
@@ -575,13 +579,13 @@ def test_batch_remove_and_add() raises:
         assert_equal(entity.unsafe_get[FlexibleComponent[1]]().y, 4.0)
 
     assert_equal(
-        len(world.storage.query[Filter().include[Position, Velocity]()]()), 0
+        len(world.storage.query[Filter().read_write[Position, Velocity]()]()), 0
     )
     assert_equal(
         len(
             world.storage.query[
                 Filter()
-                .include[Position, FlexibleComponent[1]]
+                .read_write[Position, FlexibleComponent[1]]
                 .exclude[Velocity]()
             ]()
         ),
@@ -598,13 +602,13 @@ def test_batch_remove_and_add() raises:
         contains=ComponentError.existing_components_on_add_query.msg()
     ):
         _ = world.storage.replace[Velocity]().by[
-            filter=Filter().include[Position]()
+            filter=Filter().read_write[Position]()
         ](
             Position(5.0, 6.0),
         )
 
     for entity in world.storage.replace[Position]().by[
-        filter=Filter().include[Position]()
+        filter=Filter().read_write[Position]()
     ](
         Position(42.0, 6.0),
     ):
@@ -633,7 +637,7 @@ def test_world_batch_add_multiple_source_archetypes() raises:
 
     for entity in world.storage.add[
         Velocity,
-        filter=Filter().include[Position]().exclude[Velocity](),
+        filter=Filter().read_write[Position]().exclude[Velocity](),
     ](
         Velocity(9.0, 10.0),
     ):
@@ -723,10 +727,12 @@ def test_world_apply() raises:
         pos2.y += vel2.dy
 
     world.storage.apply[
-        filter=Filter().include[Position, Velocity](), unroll_factor=3
+        filter=Filter().read_write[Position, Velocity](), unroll_factor=3
     ](operation)
 
-    for entity in world.storage.query[Filter().include[Position, Velocity]()]():
+    for entity in world.storage.query[
+        Filter().read_write[Position, Velocity]()
+    ]():
         assert_equal(entity.get[Position]().x, new_pos.x)
         assert_equal(entity.get[Position]().y, new_pos.y)
 

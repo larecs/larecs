@@ -5,7 +5,7 @@ from larecs import ComponentType, ResourceType
 from std.testing import assert_almost_equal, assert_equal
 from larecs import (
     ExecutionBackend,
-    Filter,
+    Components,
     KernelContext,
     Resources,
     Scheduler,
@@ -46,8 +46,8 @@ struct Time(ResourceType):
 
 
 # region kernel
-comptime move_filter = Filter().include[Position]().read[Velocity]()
-comptime move_resources = Resources().read[Time]()
+comptime move_filter = Components.read_write[Position].read[Velocity]()
+comptime move_resources = Resources.read[Time]()
 
 
 def move(context: KernelContext[move_filter, move_resources]):
@@ -68,7 +68,7 @@ def move(context: KernelContext[move_filter, move_resources]):
 
 
 # region classifier
-comptime spatial_filter = Filter().read[Position]().exclude[Int32]()
+comptime spatial_filter = Components.read[Position].exclude[Int32]()
 
 
 @fieldwise_init
@@ -144,15 +144,15 @@ def run_stage[partitioned: Bool]() raises:
     comptime if partitioned:
         # New rows are visible to ordinary execution while still staged.
         var staged = world.storage.add_entity(Position(0.25, 0))
-        assert_equal(len(world.storage.query[Filter().read[Position]()]()), 4)
+        assert_equal(len(world.storage.query[Components.read[Position]()]()), 4)
         var context = SystemContext(world)
         with assert_raises():
-            _ = context.select_cluster[Filter().read[Position]()](
+            _ = context.select_cluster[Components.read[Position]()](
                 morton_key_3d(0, 0)
             )
         world.maintain_spatial()
         var clean_context = SystemContext(world)
-        var selected = clean_context.select_cluster[Filter().read[Position]()](
+        var selected = clean_context.select_cluster[Components.read[Position]()](
             morton_key_3d(0, 0)
         )
         assert_equal(

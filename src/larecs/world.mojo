@@ -6,7 +6,6 @@ Provides `World`, which owns a [..host_storage.HostStorage], a
 
 from std.sys import has_accelerator
 from std.os import abort
-from .execution import ThreadedExecutionConfig
 
 from tracy import Zone
 
@@ -50,8 +49,6 @@ struct World[*component_types: ComponentType](Copyable, Sized):
     var _device_storage: Optional[Self.DeviceComponentStorage]
     """[..device_storage.DeviceComponentStorage Component Storage] associated with the world."""
 
-    var _threaded_config: ThreadedExecutionConfig
-    """Fixed scheduling policy, preserved by idle copies and moves."""
     var _execution_active: Bool
     """Caller-confined flag protecting threaded invocation lifetimes."""
 
@@ -85,20 +82,10 @@ struct World[*component_types: ComponentType](Copyable, Sized):
         if self._execution_unusable:
             raise Error("World is unusable after unconfirmed device completion")
 
-    def __init__(
-        out self,
-        *,
-        execution_config: ThreadedExecutionConfig = ThreadedExecutionConfig(),
-    ):
-        """Creates a world with fixed optional threaded scheduling settings.
-
-        Args:
-            execution_config: Scheduling policy; kernels remain sequential unless
-                explicitly invoked with ``backend=ExecutionBackend.HOST_THREADED``.
-        """
+    def __init__(out self):
+        """Creates an empty world."""
         with Zone(function_name="World.__init__()"):
             self.storage = Self.HostStorage()
-            self._threaded_config = execution_config.copy()
             self._execution_active = False
             self._execution_unusable = False
             self._last_device_upload = _TransferStats()
@@ -151,7 +138,7 @@ struct World[*component_types: ComponentType](Copyable, Sized):
             self.resources = ResourceStorage()
 
     def __init__(out self, *, copy: Self):
-        """Copies an idle world and preserves its scheduling policy.
+        """Copies an idle world.
 
         Args:
             copy: Idle source world; active copies abort unconditionally.
@@ -160,7 +147,6 @@ struct World[*component_types: ComponentType](Copyable, Sized):
             abort("Cannot copy an executing world")
         self.storage = copy.storage.copy()
         self._device_storage = copy._device_storage.copy()
-        self._threaded_config = copy._threaded_config.copy()
         self._execution_active = False
         self._execution_unusable = copy._execution_unusable
         self._last_device_upload = _TransferStats()
@@ -169,7 +155,7 @@ struct World[*component_types: ComponentType](Copyable, Sized):
         self._spatial_maintenance = copy._spatial_maintenance.copy()
 
     def __init__(out self, *, deinit move: Self):
-        """Transfers an idle world, including scheduling policy and device state.
+        """Transfers an idle world, including device state.
 
         Args:
             move: Idle source world; active moves abort unconditionally.
@@ -178,7 +164,6 @@ struct World[*component_types: ComponentType](Copyable, Sized):
             abort("Cannot move an executing world")
         self.storage = move.storage^
         self._device_storage = move._device_storage^
-        self._threaded_config = move._threaded_config^
         self._execution_active = False
         self._execution_unusable = move._execution_unusable
         self._last_device_upload = move._last_device_upload^
@@ -197,15 +182,6 @@ struct World[*component_types: ComponentType](Copyable, Sized):
         _ = self.resources^
         _ = self._spatial_classifier^
         _ = self._spatial_maintenance^
-        _ = self._threaded_config^
-
-    def execution_config(self) -> ThreadedExecutionConfig:
-        """Returns a copy of the world's immutable scheduling policy.
-
-        Returns:
-            Settings preserved by idle world copies and moves.
-        """
-        return self._threaded_config.copy()
 
     def reuse_device_copies(mut self, enabled: Bool):
         """Lets device runs skip uploading unchanged data (experimental).
@@ -330,10 +306,10 @@ struct World[*component_types: ComponentType](Copyable, Sized):
             len(filter._written) == 0
         ), "Spatial classifier filters must be read-only; use Filter.read"
         comptime assert Self.HostStorage.component_manager.contains_components[
-            *filter._include.ComponentTypes
+            *filter._include.Ts
         ](), "Spatial classifier includes an unknown world component"
         comptime assert Self.HostStorage.component_manager.contains_components[
-            *filter._exclude.ComponentTypes
+            *filter._exclude.Ts
         ](), "Spatial classifier excludes an unknown world component"
         comptime assert (
             C.Accessor == EntityAccessor[filter]

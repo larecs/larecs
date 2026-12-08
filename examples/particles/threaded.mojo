@@ -5,7 +5,7 @@ from larecs import ComponentType, ResourceType
 from std.testing import assert_almost_equal, assert_equal
 from larecs import (
     ExecutionBackend,
-    Filter,
+    Components,
     KernelContext,
     Resources,
     Scheduler,
@@ -44,8 +44,8 @@ struct Time(ResourceType):
 
 
 # region kernel
-comptime move_filter = Filter().include[Position]().read[Velocity]()
-comptime move_resources = Resources().read[Time]()
+comptime move_filter = Components.read_write[Position].read[Velocity]()
+comptime move_resources = Resources.read[Time]()
 
 
 def move(context: KernelContext[move_filter, move_resources]):
@@ -102,14 +102,15 @@ def run_stage[threaded: Bool](workers: Int) raises -> Position:
     Returns:
         Coordinate sums after two steps.
     """
-    var world = World[Position, Velocity](
-        execution_config=ThreadedExecutionConfig(
-            workers=workers, chunks_per_worker=2, min_parallel_rows=0
-        )
-    )
+    var world = World[Position, Velocity]()
     world.resources.add(Time(0.25))
     _ = world.storage.add_entities(Position(0, 0), Velocity(1, 2), count=4097)
-    var scheduler = Scheduler[Position, Velocity](world^)
+    var scheduler = Scheduler[Position, Velocity](
+        world^,
+        execution_config=ThreadedExecutionConfig(
+            workers=workers, chunks_per_worker=2, min_parallel_rows=0
+        ),
+    )
     scheduler.add_system(Move[threaded]())
     scheduler.run(steps=2)
     var total = Position(0, 0)

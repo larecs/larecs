@@ -9,7 +9,7 @@ from larecs import ComponentType, ResourceType
 from std.testing import assert_almost_equal
 
 from larecs import (
-    Filter,
+    Components,
     KernelContext,
     Resources,
     Scheduler,
@@ -58,8 +58,8 @@ struct Time(ResourceType):
 
 
 # region kernel
-comptime move_filter = Filter().include[Position]().read[Velocity]()
-comptime move_resources = Resources().read[Time]()
+comptime move_filter = Components.read_write[Position].read[Velocity]()
+comptime move_resources = Resources.read[Time]()
 
 
 def move(context: KernelContext[move_filter, move_resources]):

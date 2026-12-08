@@ -4,17 +4,21 @@ Fixtures use .mojo.in so mogo-tester never discovers invalid Mojo programs.
 Emit LLVM IR to test compilation without depending on the system linker.
 Resource-add fixtures must compile with add replaced by set (which permits
 repeated types), then fail with the specific add diagnostic in their original
-form. Shared type-list fixtures also require a positive compilation control.
+form. Constraint fixtures also require a positive compilation control.
 """
 
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
 DIAGNOSTIC = "ResourceStorage.add requires unique resource types"
+COMPONENT_DIAGNOSTIC = (
+    "requires every accessed component type to be trivially copyable and trivially deletable"
+)
 
 
 class ResourceCompileFailures(unittest.TestCase):
@@ -50,8 +54,8 @@ class ResourceCompileFailures(unittest.TestCase):
                         else:
                             self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_type_list_constraints(self):
-        """Check shared constraints with a valid control for every rejection."""
+    def test_compile_time_constraints(self):
+        """Check compiler constraints with a valid control for every rejection."""
         cases = [
             (
                 "type_list_component_ids.mojo.in", {"@TYPES@": "Int, Float32"},
@@ -64,28 +68,43 @@ class ResourceCompileFailures(unittest.TestCase):
             ),
             (
                 "type_list_gpu.mojo.in",
-                {"@PAYLOAD@": "Int32", "@FILTER@": "Filter().include[Value]()",
-                 "@RESOURCES@": "Resources[]()",
-                 "@CHECK@": "constrain_device_safe_components[Value]()",
-                 "@DIAGNOSTIC@": "DeviceComponentType"},
-                "@PAYLOAD@", "String", "DeviceComponentType",
-            ),
-            (
-                "type_list_gpu.mojo.in",
-                {"@PAYLOAD@": "Int32", "@FILTER@": "Filter().include[Int32]()",
-                 "@RESOURCES@": "Resources[Value]()",
+                {"@PAYLOAD@": "Int32", "@FILTER@": "Filter().read_write[Int32]()",
+                 "@RESOURCES@": "Resources.read_write[Value]()",
                  "@CHECK@": "constrain_device_safe_resources[Value]()",
+                 "@SELECTION@": "False",
                  "@DIAGNOSTIC@": "Device resources require pointer-free trivial plain values"},
                 "@PAYLOAD@", "String", "Device resources require pointer-free trivial plain values",
             ),
         ]
+        for sample in ("List[Int]", "SampleWithCopy", "SampleWithDestructor"):
+            cases.append((
+                "resource_cache_sample.mojo.in",
+                {"@SAMPLE@": "PlainSample"},
+                "@SAMPLE@", sample, "Resource samples require pointer-free trivial values",
+            ))
+        for selection in ("False", "True"):
+            cases.append((
+                "type_list_gpu.mojo.in",
+                {"@PAYLOAD@": "ScalarComponent",
+                 "@FILTER@": "Filter().read_write[Value]()",
+                 "@RESOURCES@": "Resources()",
+                 "@CHECK@": "constrain_device_safe_components[Value]()",
+                 "@SELECTION@": selection,
+                 "@DIAGNOSTIC@": COMPONENT_DIAGNOSTIC},
+                "@PAYLOAD@", "ComponentWithDestructor", COMPONENT_DIAGNOSTIC,
+            ))
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / "fixture.mojo"
             output = Path(directory) / "fixture.ll"
             for fixture, replacements, key, invalid, diagnostic in cases:
+                target_options = []
+                if fixture == "resource_cache_sample.mojo.in":
+                    # DeviceContext needs a GPU target even for compile-only checks.
+                    accelerator = "apple-m1" if sys.platform == "darwin" else "sm_80"
+                    target_options = ["--target-accelerator", accelerator]
                 for reject in (False, True):
                     with self.subTest(
-                        fixture=fixture, diagnostic=diagnostic, reject=reject,
+                        fixture=fixture, invalid=invalid, reject=reject,
                     ):
                         code = (ROOT / "test/compile_fail" / fixture).read_text()
                         for token, value in replacements.items():
@@ -93,7 +112,7 @@ class ResourceCompileFailures(unittest.TestCase):
                             code = code.replace(token, replacement)
                         source.write_text(code)
                         result = subprocess.run(
-                            ["mojo", "build", "--emit", "llvm", "-I",
+                            ["mojo", "build", "--emit", "llvm", *target_options, "-I",
                              str(ROOT / "src"), str(source), "-o", str(output)],
                             capture_output=True, text=True, timeout=120,
                         )

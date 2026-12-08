@@ -1,3 +1,5 @@
+# MOJO_BUILD_ARGS: -g1
+
 """Mutable adapted resources on sequential and threaded host execution."""
 
 from fixtures.finalization import (
@@ -53,23 +55,13 @@ struct Tag(TrivialRegisterPassable):
     var value: Int32
 
 
-def _world(workers: Int = 1) raises -> World[Cell, Int32, Seen, Tag]:
-    """Creates a world whose threaded runs always use parallel chunks.
-
-    Args:
-        workers: Worker-task budget.
-
-    Raises:
-        Error: If the configuration is invalid.
+def _world() -> World[Cell, Int32, Seen, Tag]:
+    """Creates an empty world for the scatter tests.
 
     Returns:
-        An empty world.
+        World with the component types used by the scatter kernels.
     """
-    return World[Cell, Int32, Seen, Tag](
-        execution_config=ThreadedExecutionConfig(
-            workers=workers, chunks_per_worker=4, min_parallel_rows=0
-        )
-    )
+    return World[Cell, Int32, Seen, Tag]()
 
 
 def _populate(
@@ -264,11 +256,16 @@ def test_empty_query_prepares_and_finalizes() raises:
     Raises:
         Error: If empty runs skip preparation, finalization, or reset.
     """
-    var world = _world(4)
+    var world = _world()
     world.resources.add(Scatter(2, 8))
     world.resources.get[Scatter]().counts[0] = 3
     world.resources.get[Scatter]().stats[0] = 9
-    var context = SystemContext(world)
+    var context = SystemContext(
+        world,
+        execution_config=ThreadedExecutionConfig(
+            workers=4, min_parallel_rows=0
+        ),
+    )
     context.run[scatter_append]()
     assert_equal(world.resources.read[Scatter]().count(0), 3)
     assert_equal(world.resources.read[Scatter]().total(), 9)
@@ -311,10 +308,15 @@ def test_threaded_writers() raises:
         Error: If threaded results differ from the sequential contract.
     """
     for workers in [1, 4]:
-        var world = _world(workers)
+        var world = _world()
         world.resources.add(Scatter(3, 512))
         _populate(world, 600, 3)
-        var context = SystemContext(world)
+        var context = SystemContext(
+            world,
+            execution_config=ThreadedExecutionConfig(
+                workers=workers, min_parallel_rows=0
+            ),
+        )
         for run in range(2):
             context.run[scatter_write, backend=ExecutionBackend.HOST_THREADED]()
             _check_cells(world.resources.read[Scatter](), 0, 600, 3)
@@ -332,10 +334,15 @@ def test_threaded_overflow() raises:
     Raises:
         Error: If threaded overflow accounting differs.
     """
-    var world = _world(4)
+    var world = _world()
     world.resources.add(Scatter(2, 100))
     _populate(world, 600, 2)
-    var context = SystemContext(world)
+    var context = SystemContext(
+        world,
+        execution_config=ThreadedExecutionConfig(
+            workers=4, min_parallel_rows=0
+        ),
+    )
     context.run[scatter_write, backend=ExecutionBackend.HOST_THREADED]()
     ref grid = world.resources.read[Scatter]()
     assert_equal(grid.count(0), 100)
@@ -501,7 +508,7 @@ struct HostCounterAdapter(ResourceAdapter):
 
 def count_rows(
     rows: KernelContext[
-        Filter().read[Int32](), Resources().read_write[HostCounter]()
+        Filter().read[Int32](), Resources.read_write[HostCounter]()
     ]
 ):
     """Counts rows sequentially.
@@ -561,7 +568,12 @@ def test_all_finalizers_run_after_error() raises:
     comptime for mode in range(2):
         comptime threaded = mode == 1
         var world = pair_world(32)
-        var context = SystemContext(world)
+        var context = SystemContext(
+            world,
+            execution_config=ThreadedExecutionConfig(
+                workers=4, min_parallel_rows=0
+            ),
+        )
         for run in range(2):
             with assert_raises(
                 contains="Scatter capacity exceeded: 31 dropped"
@@ -596,15 +608,15 @@ def test_closure_finalizers_run_after_error() raises:
     var calls = 0
 
     def write(
-        rows: KernelContext[Filter().read[Int32](), pair_spec]
+        pair_rows: KernelContext[Filter().read[Int32](), pair_spec]
     ) {mut calls}:
         """Writes both grids and records invocation count.
 
         Args:
-            rows: Matching inputs and both mutable resource views.
+            pair_rows: Matching inputs and both mutable resource views.
         """
         calls += 1
-        write_pair(rows)
+        write_pair(pair_rows)
 
     with assert_raises(contains="Scatter capacity exceeded: 31 dropped"):
         context.run(write)
@@ -621,7 +633,12 @@ def test_empty_finalizers_run_after_error() raises:
     comptime for mode in range(2):
         var world = pair_world(0)
         seed_pair(world)
-        var context = SystemContext(world)
+        var context = SystemContext(
+            world,
+            execution_config=ThreadedExecutionConfig(
+                workers=4, min_parallel_rows=0
+            ),
+        )
         with assert_raises(contains="Scatter capacity exceeded: 31 dropped"):
             context.run[
                 preserve_pair,

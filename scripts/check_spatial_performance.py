@@ -2,6 +2,7 @@
 """Compatibility entry point for the spatial-only PR performance check."""
 
 from pathlib import Path
+import subprocess
 import sys
 
 # This module is also loaded by path in the original spatial guard tests.
@@ -65,6 +66,52 @@ def regressions(base, head):
 
     evidence = performance.analyze(convert(base), convert(head), performance.SUITES["spatial"].cases)
     return [tuple(map(int, case.split("/"))) for case, data in evidence.items() if data["candidate"]]
+
+
+def run(binary, timeout=120):
+    """Execute one spatial driver batch.
+
+    Args:
+        binary: Executable path.
+        timeout: Seconds before the batch is stopped.
+
+    Raises:
+        subprocess.SubprocessError: If execution fails or times out.
+
+    Returns:
+        The completed process with captured stdout.
+    """
+    return subprocess.run([str(binary)], check=True, text=True, capture_output=True, timeout=timeout)
+
+
+def compare(base_binary, head_binary, *, initial_failures=None):
+    """Sample one round of paired spatial timings and print every case's verdict.
+
+    Args:
+        base_binary: Baseline executable path.
+        head_binary: Current executable path.
+        initial_failures: Cases flagged in the initial round, when confirming.
+
+    Raises:
+        ValueError: If a report is invalid.
+        subprocess.SubprocessError: If execution fails or times out.
+
+    Returns:
+        Integer scenario tuples flagged for recheck or confirmed critical.
+    """
+    class Runner:
+        """Adapts `run` to the shared sampler's runner interface."""
+
+        def run(self, binary):
+            return run(binary).stdout
+
+    suite = performance.SUITES["spatial"]
+    evidence = performance.sample_round(suite, (base_binary, head_binary), Runner())
+    flagged = {case for case, data in evidence.items() if data["candidate"]}
+    if initial_failures is not None:
+        flagged &= {"/".join(map(str, case)) for case in initial_failures}
+    performance.print_round(suite, evidence, flagged, confirming=initial_failures is not None)
+    return {tuple(map(int, case.split("/"))) for case in flagged}
 
 
 if __name__ == "__main__":

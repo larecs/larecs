@@ -31,7 +31,7 @@ origin:
 
 {{< example file="particles/lifecycle.mojo" region="write_only" >}}
 
-`Filter().write[Position]()` grants write-only access: the kernel can replace a
+`Components.write[Position]()` grants write-only access: the kernel can replace a
 position with `set`, but it cannot read one with `get`. A kernel that writes
 every value it touches needs no more than this.
 

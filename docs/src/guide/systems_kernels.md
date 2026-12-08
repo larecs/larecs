@@ -19,20 +19,24 @@ every entity that matches a filter. This page uses the movement code from
 
 ## Declare component and resource access
 
-A {{< api Filter >}} selects entities and sets how the kernel may access their
-components:
+{{< api Components >}} builds a {{< api Filter >}} that selects entities and sets
+how the kernel may access their components. Chain the steps and call the result
+once, as in `Components.read_write[Position].read[Velocity]()`:
 
 | Step | Matches | Access through the kernel |
 | --- | --- | --- |
-| `include[T]()` | Entities with `T` | Read and write with `get` |
-| `read[T]()` | Entities with `T` | Read with `get` |
-| `write[T]()` | Entities with `T` | Write with `set` only |
-| `exclude[T]()` | Entities without `T` | None |
-| {{< api Filter.exclusive "exclusive()" >}} | Only entities without further components | Unchanged |
+| `read_write[T]` | Entities with `T` | Read and write with `get` |
+| `read[T]` | Entities with `T` | Read with `get` |
+| `write[T]` | Entities with `T` | Write with `set` only |
+| `exclude[T]` | Entities without `T` | None |
+| {{< api Filter.exclusive "exclusive" >}} | Only entities without further components | Unchanged |
 
 The kernel's {{< api KernelContext >}} exposes only the declared access.
 Calling `get` on a component the filter does not guarantee, or writing through
-`read` access, fails to compile. {{< api Resources >}} declares resource access
+`read` access, fails to compile. All component references from one kernel context share
+one origin, so passing two of them mutably into the same call, even for
+different components, also fails to compile. Copy one value first or update the
+components in separate statements. {{< api Resources >}} declares resource access
 separately; see [Share values with resources](../shared_resources).
 
 ## How often a kernel runs

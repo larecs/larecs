@@ -48,14 +48,14 @@ Do not keep a resource reference across removal or replacement.
 {{< example file="particles/configuration.mojo" region="kernel" >}}
 
 A kernel declares its resources with {{< api Resources >}}, separately from its
-component filter:
+component filter. Chain the steps and call the result once, as in
+`Resources.read[Config].read_write[Time]()`:
 
 | Declaration | Access through the kernel |
 | --- | --- |
-| `read[T]()` | Read with `get` |
-| `read_write[T]()` | Read and write with `get` |
-| `write[T]()` | Write with `set` only, on the host; device kernels reject it |
-| `Resources[T]()` | Read and write, like `read_write` |
+| `read[T]` | Read with `get` |
+| `read_write[T]` | Read and write with `get` |
+| `write[T]` | Write with `set` only, on the host; device kernels reject it |
 
 Every declared resource must exist in the world when you call
 {{< api SystemContext.run >}}; otherwise `run` raises, even when no entities
@@ -136,8 +136,8 @@ A lease protects the source's lifetime; it does not synchronize threads.
 
 ### Write through an adapter
 
-`GridAdapter` supports reading only, so declare its source with `read`; the
-`Resources[Grid]()` default means read-write and fails to compile. An adapter
+`GridAdapter` supports reading only, so declare its source with `read`;
+`Resources.read_write[Grid]()` fails to compile. An adapter
 that sets `supports_mutation` can provide a writable view for sequential host
 calls, and one that also sets `supports_concurrent_mutation` can provide it for
 threaded and device calls; both are guarantees from the adapter author.
