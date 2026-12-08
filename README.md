@@ -5,14 +5,14 @@
   </picture>
 </p>
 
-# Larecs – Lightweight archetype-based ECS
-
-Larecs is a performance-oriented, archetype-based entity component system (ECS)
-for [Mojo](https://www.modular.com/mojo)🔥.
-Larecs was inspired by the Go ECS [Arche](https://github.com/mlange-42/arche);
+Larecs🌲 is a lightweight, performance-oriented archetype-based ECS for
+[Mojo](https://www.modular.com/mojo)🔥.
+Larecs was inspired by the Go ECS [Arche](https://github.com/mlange-42/arche)
+and [Ark](https://github.com/mlange-42/ark);
 its storage and execution architecture has since diverged.
+
 Larecs 1.0 is currently in beta, so public APIs may still change before the
-stable 1.0.0 release. After that release, public APIs follow semantic
+stable release. After that release, public APIs follow semantic
 versioning unless they are explicitly marked experimental: threaded host
 execution, device execution, mutable resource adapters, and device-copy reuse.
 
@@ -29,6 +29,31 @@ built-in instrumentation (see [Profiling with Tracy](#profiling-with-tracy)
 below) and on [MAX](https://www.modular.com/max) for device execution support;
 both are pulled in automatically by Pixi. Beyond Mojo, MAX, and Tracy,
 Larecs has no other external dependencies.
+
+## What is an ECS?
+
+ECS stands for Entity Component System. It is a software architecture pattern
+centered around the idea that physical resources (execution time, memory,
+etc.) should be used efficiently. In an ECS the application domain is modelled
+using the three concepts the pattern is named after: entities, components and
+systems.
+
+**Entities** are handles that refer to a certain individual, in
+OOP these are called _objects_. Apart from OOP entities do not store the
+data associated with them directly but only hold a unique identifier which
+can be used to look up the data which is stored in components.
+
+**Components** are user-defined data types and hold the concrete data of the
+entities. They are stored in a cache-optimized data structure that can be
+indexed using the identifier of an entity to retrieve its data.
+
+**Systems** implement the behavior of the program by pairing a query with a
+function. The query names the component types an entity must have, and
+optionally those it must not have. The ECS runs the function once for every
+entity that matches the query, to transform the ECS state by giving it access
+to each entity’s component values.
+
+For more in-depth guides read through the [docs](https://larecs.github.io/larecs).
 
 ## Installation
 
@@ -126,11 +151,11 @@ Any `Copyable & Deinitable` struct can be a component or a resource,
 including one that owns heap memory. Kernels add requirements for the
 components and resources they access:
 
-| Execution | Accessed components | Accessed resources |
-| --- | --- | --- |
-| Sequential host (default) | No further requirement | No further requirement |
-| Threaded host (experimental) | Pointer-free values with trivial copy, move, and destruction | Read-only pointer-free values, or `DevicePassableResource` adapters |
-| Device (experimental) | Trivially copyable and trivially deletable; pointers they hold must refer to device-accessible memory | Pointer-free values (read or read-write), or `DevicePassableResource` adapters |
+| Execution                    | Accessed components                                                                                   | Accessed resources                                                             |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Sequential host (default)    | No further requirement                                                                                | No further requirement                                                         |
+| Threaded host (experimental) | Pointer-free values with trivial copy, move, and destruction                                          | Read-only pointer-free values, or `DevicePassableResource` adapters            |
+| Device (experimental)        | Trivially copyable and trivially deletable; pointers they hold must refer to device-accessible memory | Pointer-free values (read or read-write), or `DevicePassableResource` adapters |
 
 Device execution copies component columns as raw bytes and never runs a
 type's copy constructor or destructor, so it requires trivially copyable and
