@@ -15,7 +15,8 @@ its storage and execution architecture has since diverged.
 
 - Archetype storage and compile-time access checks through Mojo parameters
 - Native support for [resources](guide/shared_resources) and scheduling
-- Systems can run their component-processing kernels on the host or (experimentally) on an accelerator device via `SystemContext.run(..., backend=ExecutionBackend.DEVICE)`
+- Systems can run their component-processing kernels on the host or (experimentally) on an [accelerator device](guide/execution_backends) via `SystemContext.run(..., backend=ExecutionBackend.DEVICE)`
+- Optimize memory locality by defining a [row layout policy](guide/spatial_locality)
 - Tested and benchmarked
 
 ## What is an ECS?
@@ -56,7 +57,7 @@ After that guides explain each Larecs concept in depth:
 - [Batch creation and removal](guide/structural_changes)
 - [Resources](guide/shared_resources)
 - [Threaded and device execution](guide/execution_backends)
-- [Spatial locality](guide/spatial_locality)
+- [Row layout policy](guide/spatial_locality)
 
 If you want to dig into the details the [API reference](larecs) documents all
 declarations.
