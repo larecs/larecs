@@ -21,6 +21,19 @@ def api(path: str, *args: str):
     )
 
 
+def step_conclusion(job: dict, name: str) -> str | None:
+    for step in job["steps"]:
+        if step["name"] != name:
+            continue
+        # Actions can leave a started step in progress after the job finishes.
+        # The test steps have no continue-on-error, so a successful job proves
+        # that a started test step passed.
+        if step["status"] == "in_progress" and job["conclusion"] == "success":
+            return "success"
+        return step["conclusion"]
+    return None
+
+
 def render_status(repository: str, run_id: str, head: str) -> str:
     jobs = {}
     job_pages = api(
@@ -47,13 +60,13 @@ def render_status(repository: str, run_id: str, head: str) -> str:
             "| --- | --- | --- |",
         ]
         for platform, job in sorted(jobs.items()):
-            steps = {step["name"]: step["conclusion"] for step in job["steps"]}
-            runtime = STEP_STATUS.get(steps.get("Run tests"), "Not run")
-            compile_status = STEP_STATUS.get(steps.get("Run compile tests"), "Not run")
+            runtime = STEP_STATUS.get(step_conclusion(job, "Run tests"), "Not run")
+            compile_result = step_conclusion(job, "Run compile tests")
+            compile_status = STEP_STATUS.get(compile_result, "Not run")
             lines.append(
                 f"| [{platform}]({job['html_url']}) | {runtime} | {compile_status} |"
             )
-            if steps.get("Run compile tests") in {"success", "failure"}:
+            if compile_result in {"success", "failure"}:
                 compile_ran = True
                 pages = api(
                     f"{repository}/check-runs/{job['id']}/annotations",
