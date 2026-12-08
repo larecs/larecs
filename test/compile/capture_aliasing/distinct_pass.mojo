@@ -25,7 +25,7 @@ def update(mut first: Int32, mut second: Int32):
 
 def update_distinct_captures(
     context: KernelContext[
-        Filter().include[Int32](),
+        Filter().read_write[Int32](),
         captures=Captures[MutCapture[Int32], MutCapture[Int32]](),
     ]
 ):

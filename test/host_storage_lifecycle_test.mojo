@@ -149,7 +149,7 @@ def test_host_storage_remove_batch_missing_component_mask() raises:
     comptime velocity_id = HS.component_manager.get_id[Velocity]()
 
     with assert_raises(contains="(" + String(velocity_id) + ")"):
-        _ = storage.remove[Velocity, filter=Filter().include[Position]()]()
+        _ = storage.remove[Velocity, filter=Filter().read_write[Position]()]()
 
 
 # ===----------------------------------------------------------------------=== #
@@ -227,7 +227,7 @@ def test_host_storage_add_migration_non_trivial_component() raises:
 
     var migrated = 0
     for _ in storage.add[
-        LargerComponent, filter=Filter().include[TrackedComponent]()
+        LargerComponent, filter=Filter().read_write[TrackedComponent]()
     ](LargerComponent(0, 0, 0)):
         migrated += 1
     assert_equal(migrated, 4)
@@ -324,7 +324,7 @@ def test_host_storage_remove_entities_non_trivial_component() raises:
 
     var base_dels = counters.del_counter()
 
-    storage.remove_entities[Filter().include[TrackedComponent]()]()
+    storage.remove_entities[Filter().read_write[TrackedComponent]()]()
 
     assert_equal(counters.del_counter() - base_dels, count)
 

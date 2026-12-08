@@ -14,7 +14,7 @@ from utils.threaded_eligibility_fixtures import Owner
 
 
 def kernel(
-    rows: KernelContext[Filter().include[Owner](), Resources(), Captures()]
+    rows: KernelContext[Filter().read_write[Owner](), Resources(), Captures()]
 ):
     pass
 

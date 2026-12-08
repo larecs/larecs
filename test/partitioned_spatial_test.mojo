@@ -16,7 +16,7 @@ from larecs import (
     SpatialClassifier,
     SystemContext,
     KernelContext,
-    Components,
+    ComponentTypes,
 )
 from larecs.entity import EntityAccessor
 from larecs.spatial import _PartitionId
@@ -125,7 +125,7 @@ def validate(mut world: TestWorld) raises:
             assert_true(len(block) > 0)
 
 
-def bump(context: KernelContext[Filter().include[Tag]()]):
+def bump(context: KernelContext[Filter().read_write[Tag]()]):
     """Increment each matching selected row once.
 
     Args:
@@ -183,12 +183,12 @@ def test_cluster_selection_exact_chains_locks_and_existing_destination() raises:
         context.world[].maintain_spatial()
     var query = context.world[].storage.query[Filter().read[Int]()]()
     with assert_raises():
-        selected.remove[Tag, filter=Filter().include[Tag]()]()
+        selected.remove[Tag, filter=Filter().read_write[Tag]()]()
     _ = query^
     selected.add[Tag, filter=Filter().exclude[Tag]()](Tag(10))
     assert_equal(len(selected), 11)
     selected.run[bump]()
-    selected.replace[remove=Components[Tag]()](Tag(20))
+    selected.replace[remove=ComponentTypes[Tag]()](Tag(20))
     selected.run[bump]()
     selected^.release()
     for row in context.world[].storage.query[Filter().read[Int, Tag]()]():
@@ -223,11 +223,11 @@ def test_low_level_bulk_and_same_mask_replacement() raises:
     world.maintain_spatial()
     validate(world)
     var replaced = world.storage.replace[Tag]().by[
-        Tag, filter=Filter().include[Tag]()
+        Tag, filter=Filter().read_write[Tag]()
     ](Tag(6))
     assert_equal(len(replaced), 65)
     _ = replaced^
-    var removed = world.storage.remove[Tag, filter=Filter().include[Tag]()]()
+    var removed = world.storage.remove[Tag, filter=Filter().read_write[Tag]()]()
     assert_equal(len(removed), 65)
     _ = removed^
     world.maintain_spatial()

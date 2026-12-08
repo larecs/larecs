@@ -48,7 +48,7 @@ def constrain_device_safe_components[*Ts: ComponentType]() -> Bool:
 
 
 @fieldwise_init
-struct Components[*ComponentTypes: ComponentType](Sized):
+struct ComponentTypes[*ComponentTypes: ComponentType](Sized):
     """A compile-time list of component types.
 
     Parameters:
@@ -61,7 +61,7 @@ struct Components[*ComponentTypes: ComponentType](Sized):
         Returns:
             The number of component types.
         """
-        with Zone(function_name="Components.__len__()"):
+        with Zone(function_name="ComponentTypes.__len__()"):
             return len(self.ComponentTypes)
 
 

@@ -12,5 +12,8 @@ def main() raises:
         Error: If device setup or the checked operation fails.
     """
     check_device_eligibility[
-        String, Filter().include[Int32](), Resources[String](), resource=True
+        String,
+        Filter().read_write[Int32](),
+        Resources.read_write[String](),
+        resource=True,
     ](String(""))

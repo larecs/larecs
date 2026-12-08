@@ -6,7 +6,7 @@ from utils.resource_access_fixtures import Plain
 
 def bad(
     context: KernelContext[
-        Filter().include[Int32](), Resources().write[Plain]()
+        Filter().read_write[Int32](), Resources.write[Plain]()
     ]
 ):
     _ = context.resources.get[Plain]()

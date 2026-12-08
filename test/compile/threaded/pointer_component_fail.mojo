@@ -14,7 +14,9 @@ from utils.threaded_eligibility_fixtures import Indirect
 
 
 def kernel(
-    rows: KernelContext[Filter().include[Indirect](), Resources(), Captures()]
+    rows: KernelContext[
+        Filter().read_write[Indirect](), Resources(), Captures()
+    ]
 ):
     pass
 

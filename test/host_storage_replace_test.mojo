@@ -107,7 +107,7 @@ def test_host_storage_replace_batch_migration_lifecycle() raises:
     var base_copies = retained.copy_counter()
     var count = 0
     for entity in storage.replace[TrackedComponent, Position]().by[
-        filter=Filter().include[TrackedComponent, Position]()
+        filter=Filter().read_write[TrackedComponent, Position]()
     ](replacement.component(), Int(7)):
         assert_equal(storage.get[Int](entity), 7)
         assert_equal(
@@ -148,7 +148,7 @@ def test_host_storage_replace_batch_same_archetype_lifecycle() raises:
     var base_copies = retained.copy_counter()
     var count = 0
     for entity in storage.replace[TrackedComponent]().by[
-        filter=Filter().include[TrackedComponent]()
+        filter=Filter().read_write[TrackedComponent]()
     ](replacement.component()):
         assert_equal(
             storage.get[RetainedComponent](entity).payload, String(count)
@@ -177,7 +177,7 @@ def test_host_storage_replace_owning_strings() raises:
     for _ in range(32):
         _ = storage.add_entity(old_payload.copy())
     for entity in storage.replace[String]().by[
-        filter=Filter().include[String]().exclude[Int]()
+        filter=Filter().read_write[String]().exclude[Int]()
     ](new_payload.copy(), Int(7)):
         assert_equal(storage.get[String](entity), new_payload)
     for _ in range(32):

@@ -46,7 +46,7 @@ struct Counter(ResourceType):
     var value: Int32
 
 
-comptime sum_spec = Resources().read[Samples, Offset]()
+comptime sum_spec = Resources.read[Samples, Offset]()
 
 
 def sum_kernel(context: KernelContext[Filter().write[Int32](), sum_spec]):
@@ -65,7 +65,7 @@ def sum_kernel(context: KernelContext[Filter().write[Int32](), sum_spec]):
 
 def count_kernel(
     context: KernelContext[
-        Filter().write[Int32](), Resources().read_write[Counter]()
+        Filter().write[Int32](), Resources.read_write[Counter]()
     ]
 ):
     """Increments the counter once and writes its new value to every row.
@@ -83,7 +83,7 @@ def count_kernel(
 
 
 def host_write_offset(
-    context: KernelContext[Filter().write[Int32](), Resources().write[Offset]()]
+    context: KernelContext[Filter().write[Int32](), Resources.write[Offset]()]
 ):
     """Replaces the offset through host write access.
 
@@ -95,7 +95,7 @@ def host_write_offset(
 
 def host_read_write_offset(
     context: KernelContext[
-        Filter().write[Int32](), Resources().read_write[Offset]()
+        Filter().write[Int32](), Resources.read_write[Offset]()
     ]
 ):
     """Increments the offset through host read_write access.
@@ -107,7 +107,7 @@ def host_read_write_offset(
 
 
 def host_read_offset(
-    context: KernelContext[Filter().write[Int32](), Resources().read[Offset]()]
+    context: KernelContext[Filter().write[Int32](), Resources.read[Offset]()]
 ):
     """Reads the offset without mutating it.
 
@@ -192,7 +192,7 @@ struct FlakyAdapter(ResourceAdapter):
 
 
 def flaky_kernel(
-    context: KernelContext[Filter().write[Int32](), Resources().read[Flaky]()]
+    context: KernelContext[Filter().write[Int32](), Resources.read[Flaky]()]
 ):
     """Writes the first flaky sample to every row.
 
@@ -258,7 +258,7 @@ def _check_rows(mut world: World[Int32], expected: Int32) raises:
     Raises:
         Error: If any row differs.
     """
-    for entity in world.storage.query[Filter().include[Int32]()]():
+    for entity in world.storage.query[Filter().read_write[Int32]()]():
         assert_equal(entity.get[Int32](), expected)
 
 
@@ -577,7 +577,7 @@ def test_empty_device_runs_clear_upload_stats() raises:
         assert_equal(world._last_device_upload, _TransferStats())
 
         assert_true(_run_sum(world) > 0)
-        world.storage.remove_entities[Filter().include[Int32]()]()
+        world.storage.remove_entities[Filter().read_write[Int32]()]()
         assert_equal(_run_sum(world), 0)
         assert_equal(world._last_device_upload, _TransferStats())
 

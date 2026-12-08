@@ -13,7 +13,7 @@ from std.testing import (
 from larecs import (
     Captures,
     Entity,
-    Components,
+    ComponentTypes,
     EntityRange,
     Filter,
     KernelContext,
@@ -60,7 +60,9 @@ comptime selected_cpu_bindings = Captures[MutCapture[Int]]()
 
 
 def increment_selected(
-    context: KernelContext[Filter().include[Counter](), Resources[Visits]()],
+    context: KernelContext[
+        Filter().read_write[Counter](), Resources.read_write[Visits]()
+    ],
 ):
     """Increments selected counters and records each visited row.
 
@@ -74,7 +76,7 @@ def increment_selected(
 
 
 def increment_selected_without_resources(
-    context: KernelContext[Filter().include[Counter]()],
+    context: KernelContext[Filter().read_write[Counter]()],
 ):
     """Increments counters without a resource or capture binding.
 
@@ -87,7 +89,7 @@ def increment_selected_without_resources(
 
 def count_selected_tags(
     context: KernelContext[
-        Filter().include[Counter, Tag](), Resources[Visits]()
+        Filter().read_write[Counter, Tag](), Resources.read_write[Visits]()
     ],
 ):
     """Records selected rows carrying both counter and tag components.
@@ -102,7 +104,7 @@ def count_selected_tags(
 
 def count_selected_capture(
     context: KernelContext[
-        Filter().include[Counter](), captures=selected_cpu_bindings
+        Filter().read_write[Counter](), captures=selected_cpu_bindings
     ],
 ):
     """Counts selected rows through an explicit mutable binding.
@@ -176,7 +178,7 @@ def test_failed_selection_mutations_preserve_membership_and_lock() raises:
     assert_equal(len(selection), 2)
     raised = False
     try:
-        selection.replace[remove=Components[Tag]()](Counter(9))
+        selection.replace[remove=ComponentTypes[Tag]()](Counter(9))
     except:
         raised = True
     assert_true(raised)
@@ -187,7 +189,7 @@ def test_failed_selection_mutations_preserve_membership_and_lock() raises:
     selection^.release()
     assert_false(world.storage.is_locked())
     var count = 0
-    for row in world.storage.query[Filter().include[Counter]()]():
+    for row in world.storage.query[Filter().read_write[Counter]()]():
         assert_equal(row.get[Counter]().value, 1)
         count += 1
     assert_equal(count, 2)
@@ -205,14 +207,14 @@ def test_create_add_replace_remove_chain() raises:
     assert_equal(len(selection), 4)
     selection.add(Tag(7))
     assert_equal(len(selection), 4)
-    selection.replace[remove=Components[Counter]()](Counter(9))
+    selection.replace[remove=ComponentTypes[Counter]()](Counter(9))
     assert_equal(len(selection), 4)
     selection.remove[Tag]()
     assert_equal(len(selection), 4)
     selection^.release()
 
     var count = 0
-    for row in world.storage.query[Filter().include[Counter]()]():
+    for row in world.storage.query[Filter().read_write[Counter]()]():
         assert_equal(row.get[Counter]().value, 9)
         assert_false(row.has[Tag]())
         count += 1
@@ -231,13 +233,13 @@ def test_context_filtered_add_returns_only_modified_rows() raises:
     _ = world.storage.add_entity(Counter(100), Tag(3))
     var context = SystemContext(world)
     var selection = context.add[
-        Tag, filter=Filter().include[Counter]().exclude[Tag]()
+        Tag, filter=Filter().read_write[Counter]().exclude[Tag]()
     ](Tag(8))
     assert_equal(len(selection), 2)
     selection^.release()
 
     var tagged = 0
-    for row in world.storage.query[Filter().include[Counter, Tag]()]():
+    for row in world.storage.query[Filter().read_write[Counter, Tag]()]():
         if row.get[Counter]().value < 100:
             assert_equal(row.get[Tag]().value, 8)
         tagged += 1
@@ -288,7 +290,7 @@ def test_selected_cpu_execution_is_bounded_reusable_and_filtered() raises:
     var lexical_visits = 0
 
     def add_ten(
-        kernel_context: KernelContext[Filter().include[Counter]()],
+        kernel_context: KernelContext[Filter().read_write[Counter]()],
     ) {mut lexical_visits}:
         """Adds ten through a lexical host closure.
 
@@ -310,7 +312,7 @@ def test_selected_cpu_execution_is_bounded_reusable_and_filtered() raises:
     assert_equal(lexical_visits, 3)
     assert_equal(bound_visits, 3)
     var changed = 0
-    for row in world.storage.query[Filter().include[Counter]()]():
+    for row in world.storage.query[Filter().read_write[Counter]()]():
         if row.get_entity() != untouched:
             assert_equal(row.get[Counter]().value, 13)
             changed += 1
@@ -403,11 +405,11 @@ def test_context_replace_across_archetypes_and_empty_results() raises:
     var second = world.storage.add_entity(Counter(2), Tag(2))
     var context = SystemContext(world)
     var replaced = context.replace[
-        remove=Components[Counter](),
-        filter=Filter().include[Counter](),
+        remove=ComponentTypes[Counter](),
+        filter=Filter().read_write[Counter](),
     ](Counter(7))
     assert_equal(len(replaced), 2)
-    replaced.remove[Tag, filter=Filter().include[Tag]().exclude[Counter]()]()
+    replaced.remove[Tag, filter=Filter().read_write[Tag]().exclude[Counter]()]()
     assert_equal(len(replaced), 0)
     assert_true(replaced._is_world_locked())
     replaced^.release()
@@ -447,12 +449,12 @@ def test_selection_runs_after_mutations_without_resources() raises:
     selection.run[increment_selected_without_resources]()
     selection.remove[Tag]()
     selection.run[increment_selected_without_resources]()
-    selection.replace[remove=Components[Counter]()](Counter(10))
+    selection.replace[remove=ComponentTypes[Counter]()](Counter(10))
     selection.run[increment_selected_without_resources]()
     selection^.release()
     assert_false(world.storage.is_locked())
     var count = 0
-    for entity in world.storage.query[Filter().include[Counter]()]():
+    for entity in world.storage.query[Filter().read_write[Counter]()]():
         assert_equal(entity.get[Counter]().value, 11)
         count += 1
     assert_equal(count, 2)
@@ -472,7 +474,7 @@ def test_scoped_selection_runs_after_adding_component() raises:
         selection.run[increment_selected_without_resources]()
     assert_false(world.storage.is_locked())
     var count = 0
-    for entity in world.storage.query[Filter().include[Counter, Tag]()]():
+    for entity in world.storage.query[Filter().read_write[Counter, Tag]()]():
         assert_equal(entity.get[Counter]().value, 3)
         assert_equal(entity.get[Tag]().value, 7)
         count += 1
@@ -545,7 +547,9 @@ def test_context_mutation_failure_releases_temporary_selection() raises:
     var context = SystemContext(world)
     var caught = False
     try:
-        _ = context.add[Counter, filter=Filter().include[Counter]()](Counter(2))
+        _ = context.add[Counter, filter=Filter().read_write[Counter]()](
+            Counter(2)
+        )
     except:
         caught = True
     assert_true(caught)

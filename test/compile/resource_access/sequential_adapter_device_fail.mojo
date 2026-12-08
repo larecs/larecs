@@ -13,7 +13,7 @@ from utils.resource_access_fixtures import Counter
 
 def bad(
     context: KernelContext[
-        Filter().include[Int32](), Resources().read_write[Counter]()
+        Filter().read_write[Int32](), Resources.read_write[Counter]()
     ]
 ):
     pass

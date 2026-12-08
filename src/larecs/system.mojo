@@ -31,14 +31,14 @@ from .error import LarecsError, WorldError
 from .component import (
     ComponentType,
     ComponentManager,
-    Components,
+    ComponentTypes,
     constrain_device_safe_components,
 )
 from .filter import Filter
 from .iteration import EntityAccessorIterator
 from .unsafe_box import UnsafeBox
 from .resource import (
-    Resources,
+    ResourceSpec,
     ResourceType,
     ResourceStorage,
     _drain_failed_device,
@@ -173,7 +173,7 @@ def _finalize_system[
 
 @always_inline
 def _bind_host_resources[
-    required_resources: Resources, origin: MutOrigin
+    required_resources: ResourceSpec, origin: MutOrigin
 ](ref[origin] resources: ResourceStorage) raises -> _ResourceInvocation[
     required_resources, origin
 ]:
@@ -201,7 +201,7 @@ def _bind_host_resources[
 @always_inline
 def _host_kernel_context[
     filter: Filter,
-    required_resources: Resources,
+    required_resources: ResourceSpec,
     captures: Captures,
     *WorldTs: ComponentType,
 ](
@@ -377,7 +377,7 @@ def _commit_device_columns[
 
 
 def _validate_threaded_spec[
-    filter: Filter, required_resources: Resources, captures: Captures
+    filter: Filter, required_resources: ResourceSpec, captures: Captures
 ]():
     """Checks eligibility independently of worker count or sequential fallback.
 
@@ -414,7 +414,7 @@ def _validate_threaded_spec[
 
 def _run_threaded[
     filter: Filter,
-    required_resources: Resources,
+    required_resources: ResourceSpec,
     captures: Captures,
     KernelFunc: def(
         KernelContext[filter, required_resources, captures]
@@ -791,7 +791,7 @@ struct EntitySelection[
         self._ranges = next_ranges^
 
     def replace[
-        remove: Components,
+        remove: ComponentTypes,
         filter: Filter = Filter(),
         *AddTs: ComponentType,
     ](mut self, *components: *AddTs) raises LarecsError:
@@ -836,7 +836,7 @@ struct EntitySelection[
 
     def run[
         filter: Filter,
-        required_resources: Resources = Resources[](),
+        required_resources: ResourceSpec = ResourceSpec[](),
         captures: Captures = Captures[](),
         //,
         KernelFunc: def(
@@ -849,7 +849,7 @@ struct EntitySelection[
 
         Parameters:
             filter: Kernel filter intersected with saved selection membership.
-            required_resources: Resources available to the kernel.
+            required_resources: ResourceSpec available to the kernel.
             captures: Explicit read-only and mutable capture slots.
             KernelFunc: Thin kernel function to invoke.
             Bindings: Inferred explicit capture binding types.
@@ -1042,7 +1042,7 @@ struct EntitySelection[
 
     def run[
         filter: Filter,
-        required_resources: Resources = Resources[](),
+        required_resources: ResourceSpec = ResourceSpec[](),
         captures: Captures = Captures[](),
         //,
         KernelFunc: def(
@@ -1055,7 +1055,7 @@ struct EntitySelection[
 
         Parameters:
             filter: Kernel filter intersected with saved selection membership.
-            required_resources: Resources available to the closure.
+            required_resources: ResourceSpec available to the closure.
             captures: Explicit read-only and mutable capture slots.
             KernelFunc: Inferred unified closure type.
             Bindings: Inferred explicit capture binding types.
@@ -1112,7 +1112,7 @@ struct EntitySelection[
 
 
 @fieldwise_init
-struct ResourceAccessor[resources: Resources](Copyable):
+struct ResourceAccessor[resources: ResourceSpec](Copyable):
     """Points to the resource buffers required by a kernel, indexed by
     position in ``resources``.
 
@@ -1241,7 +1241,7 @@ struct ResourceAccessor[resources: Resources](Copyable):
 @fieldwise_init
 struct KernelContext[
     filter: Filter,
-    required_resources: Resources = Resources[](),
+    required_resources: ResourceSpec = ResourceSpec[](),
     captures: Captures = Captures[](),
 ](Copyable):
     """Component columns, resources, and row/thread counts available to a kernel body.
@@ -1305,21 +1305,33 @@ struct KernelContext[
             self.resources = resources^
             self.capture = CaptureAccessor[Self.captures](capture_columns^)
 
-    def __iter__(self) -> EntityAccessorIterator[Self.filter]:
+    def __iter__(
+        self,
+    ) -> EntityAccessorIterator[
+        Self.filter, type_of(Pointer(to=self).unsafe_mut_cast[True]()).origin
+    ]:
         """Returns an iterator over the rows matching ``filter``.
+
+        Component references from the yielded accessors borrow this context,
+        so two of them cannot be passed mutably into the same call. The
+        context only holds column pointers; writable components stay mutable
+        through an immutable context.
 
         Returns:
             An iterator that yields one row accessor per matching row.
         """
         # No `Zone` here: this runs as part of the kernel body on the device,
         # where the host-only Tracy FFI calls are not available.
-        return EntityAccessorIterator[Self.filter](self)
+        return EntityAccessorIterator[
+            Self.filter,
+            type_of(Pointer(to=self).unsafe_mut_cast[True]()).origin,
+        ](self)
 
 
 @fieldwise_init
 struct HostKernelContext[
     filter: Filter,
-    required_resources: Resources = Resources[](),
+    required_resources: ResourceSpec = ResourceSpec[](),
     captures: Captures = Captures[](),
 ](Copyable, DevicePassable):
     """Device-passable view of the component columns used by a kernel.
@@ -1699,7 +1711,7 @@ struct SystemContext[
         selection = candidates^
 
     def replace[
-        remove: Components,
+        remove: ComponentTypes,
         filter: Filter,
         *AddTs: ComponentType,
     ](
@@ -1729,7 +1741,7 @@ struct SystemContext[
 
     def run[
         filter: Filter,
-        required_resources: Resources = Resources[](),
+        required_resources: ResourceSpec = ResourceSpec[](),
         captures: Captures = Captures[](),
         //,
         KernelFunc: def(
@@ -1768,7 +1780,7 @@ struct SystemContext[
         with Zone(
             function_name=String(
                 t"SystemContext.run[filter: Filter, required_resources:"
-                t" Resources, //, KernelFunc:"
+                t" ResourceSpec, //, KernelFunc:"
                 t" {reflect_fn[KernelFunc].display_name()} , *, backend:"
                 t" ExecutionBackend]()"
             )
@@ -2012,7 +2024,7 @@ struct SystemContext[
 
     def run[
         filter: Filter,
-        required_resources: Resources = Resources[](),
+        required_resources: ResourceSpec = ResourceSpec[](),
         captures: Captures = Captures[](),
         //,
         KernelFunc: def(
@@ -2049,7 +2061,7 @@ struct SystemContext[
         with Zone(
             function_name=(
                 "SystemContext.run[filter: Filter, required_resources:"
-                " Resources, //, KernelFunc: def(KernelContext[filter,"
+                " ResourceSpec, //, KernelFunc: def(KernelContext[filter,"
                 " required_resources]) -> None, *, backend:"
                 " ExecutionBackend](kernel_func: KernelFunc)"
             )

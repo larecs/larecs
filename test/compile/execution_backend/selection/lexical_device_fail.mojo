@@ -3,7 +3,7 @@
 from larecs import ExecutionBackend, World, SystemContext, KernelContext, Filter
 
 
-def kernel(rows: KernelContext[Filter().include[Int32]()]):
+def kernel(rows: KernelContext[Filter().read_write[Int32]()]):
     """Accepts the rows for the backend contract."""
     pass
 
@@ -15,7 +15,7 @@ def main() raises:
     var selection = context._empty_selection()
     var calls = 0
 
-    def closure(rows: KernelContext[Filter().include[Int32]()]) {mut calls}:
+    def closure(rows: KernelContext[Filter().read_write[Int32]()]) {mut calls}:
         calls += 1
 
     selection.run[backend=ExecutionBackend.DEVICE](closure)

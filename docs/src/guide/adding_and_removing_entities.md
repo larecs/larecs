@@ -17,7 +17,7 @@ logic, these operations should generally be performed by a
 [system](../systems_scheduler) through its `SystemContext`.
 
 ```mojo {doctest="guide_add_remove_entities" global=true hide=true}
-from larecs import World, Filter, SystemContext, KernelContext
+from larecs import World, Components, SystemContext, KernelContext
 
 @fieldwise_init
 struct Position(Copyable, Movable):
@@ -29,7 +29,7 @@ struct Velocity(Copyable, Movable):
     var dx: Float64
     var dy: Float64
 
-def place_batch(rows: KernelContext[Filter().include[Position]()]):
+def place_batch(rows: KernelContext[Components.read_write[Position]()]):
     """Places each execution-local row one unit farther along the x axis."""
     for row in rows:
         row.get[Position]().x = Float64(row.idx)
@@ -121,7 +121,7 @@ can be done with {{< api HostStorage.remove_entities remove_entities >}} as foll
 
 ```mojo {doctest="guide_add_remove_entities" global=true}
     # Remove all entities that have a Position component
-    world.storage.remove_entities[Filter().include[Position]()]()
+    world.storage.remove_entities[Components.read_write[Position]()]()
 ```
 
 More on queries can be found in the chapter [Queries and iteration](../queries_iteration).

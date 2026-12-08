@@ -8,4 +8,4 @@ from utils.threaded_eligibility_fixtures import Nontrivial
 
 def main():
     """Instantiates the contract under test."""
-    _validate_resource_spec[Resources().read[Nontrivial](), True]()
+    _validate_resource_spec[Resources.read[Nontrivial](), True]()

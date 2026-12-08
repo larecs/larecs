@@ -6,7 +6,7 @@ from larecs.entity import EntityAccessor
 
 @fieldwise_init
 struct Policy(SpatialClassifier):
-    comptime Accessor = EntityAccessor[Filter().include[Int]()]
+    comptime Accessor = EntityAccessor[Filter().read_write[Int]()]
 
     def classify(self, entity: Self.Accessor) raises -> UInt64:
         """Supplies a constant key for compile-time registration checks.
@@ -31,4 +31,4 @@ def main() raises:
         Error: If world setup or registration fails at runtime.
     """
     var world = World[Int]()
-    world.register_spatial_classifier[Filter().include[Int]()](Policy())
+    world.register_spatial_classifier[Filter().read_write[Int]()](Policy())

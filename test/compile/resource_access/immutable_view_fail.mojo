@@ -6,7 +6,7 @@ from utils.resource_access_fixtures import Samples
 
 def bad(
     context: KernelContext[
-        Filter().include[Int32](), Resources().read[Samples]()
+        Filter().read_write[Int32](), Resources.read[Samples]()
     ]
 ):
     context.resources.get[Samples]()._pointer[] = 9

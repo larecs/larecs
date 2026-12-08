@@ -10,7 +10,7 @@ def main() raises:
     var resources = ResourceStorage()
     resources.add(Plain(1))
     var binding = _ResourceInvocation[
-        Resources().read[Plain](), origin_of(resources)
+        Resources.read[Plain](), origin_of(resources)
     ](resources)
     var moved = resources^
     binding.release()

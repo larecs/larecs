@@ -15,7 +15,7 @@ from utils.threaded_eligibility_fixtures import Nontrivial
 
 def kernel(
     rows: KernelContext[
-        Filter().include[Int32](), Resources().read[Nontrivial](), Captures()
+        Filter().read_write[Int32](), Resources.read[Nontrivial](), Captures()
     ]
 ):
     pass

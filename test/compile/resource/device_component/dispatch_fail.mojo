@@ -16,6 +16,6 @@ def main() raises:
     """
     check_device_eligibility[
         ComponentWithDestructor,
-        Filter().include[ComponentWithDestructor](),
-        Resources[](),
+        Filter().read_write[ComponentWithDestructor](),
+        Resources(),
     ](ComponentWithDestructor(0))

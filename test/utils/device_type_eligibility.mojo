@@ -7,7 +7,7 @@ from larecs import (
     ExecutionBackend,
     Filter,
     KernelContext,
-    Resources,
+    ResourceSpec,
     SystemContext,
     World,
 )
@@ -36,7 +36,7 @@ struct ComponentWithDestructor(Copyable):
 def check_device_eligibility[
     Value: ComponentType,
     row_filter: Filter,
-    resources: Resources,
+    resources: ResourceSpec,
     resource: Bool = False,
     selection: Bool = False,
 ](sample: Value) raises:

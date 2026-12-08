@@ -11,11 +11,11 @@ def bad(
     ImmOrigin(origin_of(storage._archetypes)),
     origin_of(storage._locks),
     Int,
-    row_filter=Filter().include[Int](),
+    row_filter=Filter().read_write[Int](),
 ]:
     """Returns the range used to check its origin."""
     var local = HostStorage[Int]()
-    return storage.query[Filter().include[Int]()]()
+    return storage.query[Filter().read_write[Int]()]()
 
 
 def main() raises:

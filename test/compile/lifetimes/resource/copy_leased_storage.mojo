@@ -14,7 +14,7 @@ def main() raises:
         unsafe_from_address=Int(Pointer(to=resources))
     )
     var binding = _ResourceInvocation[
-        Resources().read[Plain](), origin_of(resources)
+        Resources.read[Plain](), origin_of(resources)
     ](resources)
     var copied = escaped[].copy()
     binding.release()

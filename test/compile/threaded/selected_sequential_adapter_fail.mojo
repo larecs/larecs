@@ -15,7 +15,7 @@ from utils.threaded_eligibility_fixtures import Counter
 
 def kernel(
     rows: KernelContext[
-        Filter().include[Int32](), Resources().write[Counter](), Captures()
+        Filter().read_write[Int32](), Resources.write[Counter](), Captures()
     ]
 ):
     pass

@@ -508,7 +508,7 @@ struct HostCounterAdapter(ResourceAdapter):
 
 def count_rows(
     rows: KernelContext[
-        Filter().read[Int32](), Resources().read_write[HostCounter]()
+        Filter().read[Int32](), Resources.read_write[HostCounter]()
     ]
 ):
     """Counts rows sequentially.
@@ -608,15 +608,15 @@ def test_closure_finalizers_run_after_error() raises:
     var calls = 0
 
     def write(
-        rows: KernelContext[Filter().read[Int32](), pair_spec]
+        pair_rows: KernelContext[Filter().read[Int32](), pair_spec]
     ) {mut calls}:
         """Writes both grids and records invocation count.
 
         Args:
-            rows: Matching inputs and both mutable resource views.
+            pair_rows: Matching inputs and both mutable resource views.
         """
         calls += 1
-        write_pair(rows)
+        write_pair(pair_rows)
 
     with assert_raises(contains="Scatter capacity exceeded: 31 dropped"):
         context.run(write)

@@ -1,8 +1,8 @@
 # COMPILE-PASS
 
-from larecs.component import Components
+from larecs.component import ComponentTypes
 
 
 def main():
     """Binds the type without constructing a value."""
-    var value: Components[Int, Int]
+    var value: ComponentTypes[Int, Int]

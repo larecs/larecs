@@ -38,7 +38,7 @@ from larecs import (
     System,
     SystemContext,
     KernelContext,
-    Filter,
+    Components,
     Resources,
     ResourceType,
 )
@@ -49,11 +49,11 @@ struct Time(ResourceType, TrivialRegisterPassable):
 
 # This kernel writes Position and reads Velocity for every matching entity.
 # Move.update invokes it through the system's SystemContext below.
-comptime move_resources = Resources[Time]()
+comptime move_resources = Resources.read_write[Time]()
 
 def move_entities(
     context: KernelContext[
-        Filter().include[Position].read[Velocity](), move_resources
+        Components.read_write[Position].read[Velocity](), move_resources
     ]
 ):
     ref time = context.resources.get[Time]()
@@ -81,6 +81,11 @@ struct Move(System):
         # We do not need to do anything here
         pass
 ```
+
+`entity.get[T]()` returns a mutable reference for components declared with
+`read_write` or `write`, and an immutable one for `read`. All references from
+one kernel context share an origin, so passing two of them mutably into the
+same call, even for different components, is a compile error.
 
 > [!Note]
 > `SystemContext[...]` uses `...` to let the compiler infer the context's
@@ -145,13 +150,13 @@ struct Logger[interval: Int](System):
         self._logging_step = 0
 
     def _print_positions(self, mut context: SystemContext[...]) raises:
-        for entity in context.world[].storage.query[Filter().include[Position, Velocity]()]():
+        for entity in context.world[].storage.query[Components.read_write[Position, Velocity]()]():
             ref pos = entity.get[Position]()
             print("(", pos.x, ",", pos.y, ")")
 
     # This is executed once at the beginning
     def initialize(mut self, mut context: SystemContext[...]) raises:
-        print("Starting with", len(context.world[].storage.query[Filter().include[Position, Velocity]()]()),
+        print("Starting with", len(context.world[].storage.query[Components.read_write[Position, Velocity]()]()),
               "moving entities.")
 
     # This is executed in each step
@@ -198,7 +203,7 @@ def main() raises:
 Systems may access the world's resource storage directly through
 `context.world[].resources`, for example when adding a resource during
 `initialize`. The example above adds `Time` before `Move` runs and declares it
-in the kernel's `Resources[Time]()` list. See
+in the kernel's `Resources.read_write[Time]()` list. See
 [Resources](../resources#using-resources-in-kernels) for the complete kernel
 API, missing-resource behavior, mutation semantics, and runnable examples.
 
@@ -212,10 +217,10 @@ threaded backend on each kernel call.
 
 ```mojo {doctest="guide_threaded_execution" global=true}
 from larecs import ExecutionBackend
-from larecs import World, SystemContext, KernelContext, Filter, ThreadedExecutionConfig
+from larecs import World, SystemContext, KernelContext, Components, ThreadedExecutionConfig
 
 
-def increment_threaded(rows: KernelContext[Filter().include[Int32]()]):
+def increment_threaded(rows: KernelContext[Components.read_write[Int32]()]):
     """Increments each row in one prepared range.
 
     Args:
@@ -277,7 +282,7 @@ or worker settings change; cross-chunk dependencies require a later run.
 report the configured worker-task budget.
 
 The initial engine accepts nonraising thin kernels, pointer-free plain-value
-accessed components, and explicit `Resources().read[T]()` resources.
+accessed components, and explicit `Resources.read[T]()` resources.
 Reflection cannot inspect `StaticTuple` or `InlineArray` storage, so a type
 holding such a field of scalars must conform to `PlainValue` to declare that it
 holds no pointers; Larecs trusts the declaration. Ordinary
@@ -286,9 +291,8 @@ views, bound once on the caller and shared until join. Adapted resources may be
 declared `write` or `read_write` when their adapter declares
 `supports_concurrent_mutation`; see
 [mutable adapted resources](../resources#mutable-adapted-resources-experimental).
-Unaccessed owning components do not prevent threading. Other mutable resources
-(including the legacy `Resources[T]()` default), explicit captures,
-and lexical closures are rejected even on whole-range fallback.
+Unaccessed owning components do not prevent threading. Other mutable resources,
+explicit captures, and lexical closures are rejected even on whole-range fallback.
 
 Every explicitly threaded call acquires an additional structural lock, including
 whole-range fallback and calls on an already locked selection. Exhausting the
@@ -317,8 +321,11 @@ Pass a closure as an argument to `context.run(kernel)` to borrow surrounding
 values on the host. Use `imm` for read-only captures and `mut` for values the
 kernel updates. Capturing kernels may also declare required resources.
 
+If Mojo 1.0 reports an invalid redefinition for two capturing kernels with
+different resource declarations, use distinct names for their context arguments.
+
 ```mojo {doctest="guide_cpu_captures" global=true}
-from larecs import World, SystemContext, KernelContext, Filter, Resources, ResourceType
+from larecs import World, SystemContext, KernelContext, Components, Resources, ResourceType
 from std.testing import assert_equal
 
 @fieldwise_init
@@ -333,7 +340,7 @@ def main() raises:
     var visits = 0
 
     def scale_rows(
-        rows: KernelContext[Filter().include[Int32](), Resources[Offset]()]
+        rows: KernelContext[Components.read_write[Int32](), Resources.read_write[Offset]()]
     ) {imm factor, mut visits}:
         """Updates matching rows and counts visits.
 
@@ -373,7 +380,7 @@ The slot index is compile-time; two slots may have the same value type.
 ```mojo {doctest="guide_gpu_captures" global=true}
 from larecs import (
     ExecutionBackend,
-    World, SystemContext, KernelContext, Filter,
+    World, SystemContext, KernelContext, Components,
     Captures, ReadCapture, MutCapture, read_capture, mut_capture,
 )
 from std.gpu import global_idx
@@ -384,7 +391,7 @@ from std.testing import assert_equal
 comptime locals_spec = Captures[ReadCapture[Int32], MutCapture[Int32]]()
 
 def scale(
-    context: KernelContext[Filter().include[Int32](), captures=locals_spec]
+    context: KernelContext[Components.read_write[Int32](), captures=locals_spec]
 ):
     """Scales components and reports the number of processed entities.
 

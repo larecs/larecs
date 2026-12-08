@@ -10,7 +10,7 @@ def main() raises:
     var context = SystemContext(world)
     var calls = 0
 
-    def kernel(rows: KernelContext[Filter().include[Int32]()]) {mut calls}:
+    def kernel(rows: KernelContext[Filter().read_write[Int32]()]) {mut calls}:
         calls += 1
 
     context.run[backend=ExecutionBackend.HOST_THREADED](kernel)

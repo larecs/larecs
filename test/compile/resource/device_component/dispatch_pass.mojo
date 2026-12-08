@@ -15,5 +15,5 @@ def main() raises:
         Error: If device setup or the checked operation fails.
     """
     check_device_eligibility[
-        ScalarComponent, Filter().include[ScalarComponent](), Resources[]()
+        ScalarComponent, Filter().read_write[ScalarComponent](), Resources()
     ](ScalarComponent(0))

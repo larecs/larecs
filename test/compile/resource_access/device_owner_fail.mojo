@@ -7,4 +7,4 @@ from utils.resource_access_fixtures import Owner
 
 def main():
     """Instantiates the contract under test."""
-    _validate_resource_spec[Resources().read[Owner](), True]()
+    _validate_resource_spec[Resources.read[Owner](), True]()

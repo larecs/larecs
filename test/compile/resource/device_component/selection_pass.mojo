@@ -16,7 +16,7 @@ def main() raises:
     """
     check_device_eligibility[
         ScalarComponent,
-        Filter().include[ScalarComponent](),
-        Resources[](),
+        Filter().read_write[ScalarComponent](),
+        Resources(),
         selection=True,
     ](ScalarComponent(0))

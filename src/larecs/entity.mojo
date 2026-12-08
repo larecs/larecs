@@ -6,6 +6,7 @@ components.
 """
 
 from std.bit import bit_reverse
+from std.builtin.variadics import TypeList
 from std.hashlib import Hasher
 
 from tracy import Zone
@@ -214,13 +215,48 @@ struct EntityRange(ImplicitlyCopyable, TrivialRegisterPassable):
     """Number of included rows."""
 
 
+comptime _match_type[
+    T: ComponentType, Prev: Bool, From: ComponentType
+] = True if Prev else (True if From == T else False)
+"""Reduces a component type list to whether it contains ``T``."""
+
+
 @fieldwise_init
-struct EntityAccessor[filter: Filter](Copyable):
-    """Non-owning mutable accessor for a single entity.
+struct EntityAccessor[
+    mut: Bool,
+    //,
+    filter: Filter,
+    origin: Origin[mut=mut] = ImmUntrackedOrigin,
+](Copyable):
+    """Non-owning accessor for a single entity.
+
+    All component references share `origin`, so the borrow checker rejects
+    passing two references obtained from the same accessor mutably into one
+    call, even for different components.
 
     Parameters:
+        mut: Whether `origin` is mutable. Only a mutable accessor writes
+            components.
         filter: The comptime [..filter.Filter] controlling which components are accessible via this accessor.
+        origin: The origin of the kernel context the component references
+            borrow from. The default is immutable and untracked, as used for
+            spatial classifier callbacks.
     """
+
+    # Mojo checks a reference's mutability while parsing the call, before
+    # `Filter.writes` can be evaluated. This reduction folds with builtin
+    # operations only, so the parser sees the mutability.
+    comptime _writes[T: ComponentType] = TypeList[
+        Self.filter._written.ComponentTypes.values
+    ]().reduce[False, _match_type[T, _, _]] if Self.mut else False
+
+    comptime _ComponentOrigin[T: ComponentType] = type_of(
+        Pointer[NoneType, Self.origin](unsafe_from_address=1).unsafe_mut_cast[
+            Self._writes[T]
+        ]()
+    ).origin
+    """`origin`, immutable unless it is mutable and the filter declares `T`
+    writable."""
 
     var idx: Int
     """The index of the entity row in the component table."""
@@ -230,13 +266,11 @@ struct EntityAccessor[filter: Filter](Copyable):
     ]
     """The base pointers to the component columns in the component table."""
 
-    def get[
-        T: ComponentType
-    ](self) -> ref[UntrackedOrigin[mut=Self.filter.writes[T]]] T:
+    def get[T: ComponentType](self) -> ref[Self._ComponentOrigin[T]] T:
         """Loads an included component value for this entity.
 
         Returns a mutable reference when the kernel's filter marked ``T``
-        writable (via `Filter.include` or `Filter.write`), and an
+        writable (via `Filter.read_write` or `Filter.write`), and an
         immutable reference when the filter marked ``T`` read-only (via
         `Filter.read`). This is enforced by the compiler, not just
         documented: the returned reference's own type differs between the
@@ -251,7 +285,7 @@ struct EntityAccessor[filter: Filter](Copyable):
 
         Constraints:
             ``T`` must be included by the kernel's filter and marked
-            readable (via `Filter.read` or `Filter.include`). A
+            readable (via `Filter.read` or `Filter.read_write`). A
             write-only component's previous value is never uploaded to
             the kernel, so reading it would read uninitialized or stale
             device memory; use `set` to write it instead.
@@ -264,11 +298,15 @@ struct EntityAccessor[filter: Filter](Copyable):
             "Component type is declared write-only by the kernel filter"
             " (via Filter.write) -- its previous value is never uploaded"
             " to the kernel. Use set[T]() to write it, or Filter.read /"
-            " Filter.include to make it readable."
+            " Filter.read_write to make it readable."
         )
-        return self._component_table_base[comp_idx].unsafe_bitcast[T]()[
-            unsafe_offset=self.idx
-        ]
+        return (
+            self._component_table_base[comp_idx]
+            .unsafe_bitcast[T]()
+            .unsafe_offset(self.idx)
+            .unsafe_mut_cast[Self._writes[T]]()
+            .unsafe_origin_cast[Self._ComponentOrigin[T]]()[]
+        )
 
     def set[T: ComponentType](self, var component: T):
         """Stores a component value for this entity in device storage.
@@ -281,8 +319,12 @@ struct EntityAccessor[filter: Filter](Copyable):
 
         Constraints:
             ``T`` must be included by the kernel's filter and marked
-            writable (via `Filter.write` or `Filter.include`).
+            writable (via `Filter.write` or `Filter.read_write`), and the
+            accessor's origin must be mutable.
         """
+        comptime assert (
+            Self.mut
+        ), "This accessor borrows its components immutably"
         comptime comp_idx = Self.filter.includes[T]()
         comptime assert (
             comp_idx != -1
@@ -290,7 +332,7 @@ struct EntityAccessor[filter: Filter](Copyable):
         comptime assert Self.filter.writes[T], (
             "Component type is declared read-only by the kernel filter"
             " (via Filter.read) -- it cannot be written. Use Filter.write"
-            " or Filter.include to make it writable."
+            " or Filter.read_write to make it writable."
         )
         self._component_table_base[comp_idx].unsafe_bitcast[T]()[
             unsafe_offset=self.idx

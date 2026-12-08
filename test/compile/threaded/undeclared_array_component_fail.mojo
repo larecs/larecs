@@ -14,7 +14,9 @@ from utils.threaded_eligibility_fixtures import Undeclared
 
 
 def kernel(
-    rows: KernelContext[Filter().include[Undeclared](), Resources(), Captures()]
+    rows: KernelContext[
+        Filter().read_write[Undeclared](), Resources(), Captures()
+    ]
 ):
     pass
 

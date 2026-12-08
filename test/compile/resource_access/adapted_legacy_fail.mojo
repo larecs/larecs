@@ -5,7 +5,9 @@ from utils.resource_access_fixtures import Samples
 
 
 def bad(
-    context: KernelContext[Filter().include[Int32](), Resources[Samples]()]
+    context: KernelContext[
+        Filter().read_write[Int32](), Resources.read_write[Samples]()
+    ]
 ):
     """Declares mutable access to the read-only adapter."""
     pass

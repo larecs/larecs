@@ -15,8 +15,8 @@ from larecs import (
 
 def kernel(
     rows: KernelContext[
-        Filter().include[Int32](),
-        Resources().write[BufferResource[DType.int32]](),
+        Filter().read_write[Int32](),
+        Resources.write[BufferResource[DType.int32]](),
         Captures(),
     ]
 ):

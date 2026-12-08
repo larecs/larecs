@@ -4,7 +4,7 @@
 from larecs import ExecutionBackend, World, SystemContext, KernelContext, Filter
 
 
-def kernel(rows: KernelContext[Filter().include[Int32]()]):
+def kernel(rows: KernelContext[Filter().read_write[Int32]()]):
     pass
 
 

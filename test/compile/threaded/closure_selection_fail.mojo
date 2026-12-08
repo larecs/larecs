@@ -10,7 +10,7 @@ def main() raises:
     var context = SystemContext(world)
     var calls = 0
 
-    def kernel(rows: KernelContext[Filter().include[Int32]()]) {mut calls}:
+    def kernel(rows: KernelContext[Filter().read_write[Int32]()]) {mut calls}:
         calls += 1
 
     var selection = context._empty_selection()

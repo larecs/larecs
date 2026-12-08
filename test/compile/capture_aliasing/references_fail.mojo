@@ -25,7 +25,7 @@ def update(mut first: Int32, mut second: Int32):
 
 def aliasing_kernel(
     context: KernelContext[
-        Filter().include[Int32](), captures=Captures[MutCapture[Int32]]()
+        Filter().read_write[Int32](), captures=Captures[MutCapture[Int32]]()
     ]
 ):
     """Creates two references to one capture and borrows them together.

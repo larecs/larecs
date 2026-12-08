@@ -321,12 +321,12 @@ struct ComponentError(Equatable, ImplicitlyCopyable, Writable):
                 (
                     "Filter matches entities that do not have all the"
                     " components to remove. Use"
-                    " `Filter().include[Component, ...]()` to include those"
+                    " `Filter().read_write[Component, ...]()` to include those"
                     " components:"
                 ),
                 (
                     "Filter matches entities that already have some of the"
-                    " components to add. Use `Filter().include[...]()"
+                    " components to add. Use `Filter().read_write[...]()"
                     ".exclude[Component, ...]()` to exclude those"
                     " components:"
                 ),

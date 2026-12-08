@@ -81,8 +81,6 @@ Use the `pr-description` skill to write or revise a description; `.github/pull_r
 - GPU test files must use `# SKIP_DEBUG`; read the
   [Metal compiler workaround](docs/development.md#metal-debug-info)
   when adding GPU tests or diagnosing Metal compilation failures.
-- For macOS linking errors mentioning `arm64e.x1` or `libSystem.tbd`, read the
-  [SDK workaround](docs/development.md#macos-sdk-linking).
 
 ## Common commands
 
