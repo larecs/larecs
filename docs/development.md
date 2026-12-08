@@ -114,22 +114,3 @@ compiling GPU kernels with `-g`.
 Host tests start with `# MOJO_BUILD_ARGS: -g1` instead. Line tables keep file
 and line numbers in AddressSanitizer reports and compile in less than half the
 time of full debug info. Start new host test files with the same header.
-
-<a id="macos-sdk-linking"></a>
-
-### macOS 27 SDK breaks linking (`libSystem.tbd ... unknown architecture`)
-
-The macOS 27 SDK's `.tbd` stubs list the new `arm64e.x1` architecture, which
-the conda-forge `ld64` used by `mojo build` cannot parse:
-
-```
-ld: warning: ignoring file .../MacOSX.sdk/usr/lib/libSystem.tbd, malformed file
-.../libSystem.tbd:4:20: error: unknown architecture
-Undefined symbols for architecture arm64: "_write", "_strlen", ...
-```
-
-**Fix**: `scripts/activate_macos_sdk.sh` runs as a pixi activation script on
-osx-arm64. If the default SDK is affected and `SDKROOT` is unset, it exports
-`SDKROOT` pointing at the newest installed SDK without `arm64e.x1` (e.g.
-`MacOSX26.sdk`). This needs an older SDK to be installed; it can be removed
-once conda-forge ships an `ld64` that understands the new stubs.
