@@ -9,13 +9,13 @@ Mojo supports vectorized operations with `SIMD`, but Larecs🌲 does not
 currently expose an explicit SIMD-batch interface for component iteration.
 Component-processing code should use the [systems and kernels
 API](../systems_scheduler): the scheduler runs a system, and the system calls
-{{< api SystemContext.run >}} with a kernel that receives a
+{{< api WorldAccessor.run >}} with a kernel that receives a
 {{< api KernelContext >}}. The system owns the application logic and lifecycle;
 the kernel describes the filtered component work that can execute on the host
 or device.
 
 ```mojo {doctest="guide_vectorization" global=true}
-from larecs import ExecutionBackend, Scheduler, System, SystemContext, KernelContext, Components
+from larecs import ExecutionBackend, Scheduler, System, WorldAccessor, KernelContext, Components
 
 @fieldwise_init
 struct Position(Copyable):
@@ -38,7 +38,7 @@ def move_entities(context: KernelContext[move_filter]):
 
 @fieldwise_init
 struct Move(System):
-    def update(mut self, mut context: SystemContext[...]) raises:
+    def update(mut self, mut context: WorldAccessor[...]) raises:
         context.run[move_entities]()
 ```
 

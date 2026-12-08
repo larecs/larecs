@@ -5,7 +5,6 @@
 from std.testing import *
 from larecs import (
     World,
-    SystemContext,
     Components,
     Resources,
     KernelContext,
@@ -50,11 +49,10 @@ def test_host_view_and_closure_lifetime() raises:
             entity.get[Int32]() += samples[1]
         calls += 1
 
-    var context = SystemContext(world)
-    context.run(kernel)
+    world.run(kernel)
     assert_equal(calls, 2)
     world.resources.get[Samples]() = Samples([Int32(3), Int32(4)])
-    context.run(kernel)
+    world.run(kernel)
     for entity in world.storage.query[Components.read_write[Int32]()]():
         assert_equal(entity.get[Int32](), 13)
     assert_equal(world.resources.get[Samples]().samples[1], 4)
@@ -87,8 +85,7 @@ def test_tagged_buffers_with_the_same_dtype() raises:
         for entity in context:
             entity.get[Int32]() = left[0] - right[0]
 
-    var context = SystemContext(world)
-    context.run[kernel]()
+    world.run[kernel]()
     for entity in world.storage.query[Components.read_write[Int32]()]():
         assert_equal(entity.get[Int32](), 5)
 
@@ -115,8 +112,7 @@ def test_host_write_only_set() raises:
         """
         context.resources.set[Plain](Plain(9))
 
-    var context = SystemContext(world)
-    context.run[kernel]()
+    world.run[kernel]()
     assert_equal(world.resources.get[Plain]().value, 9)
 
 

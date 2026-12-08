@@ -9,7 +9,6 @@ from larecs import (
     Entity,
     Filter,
     SpatialClassifier,
-    SystemContext,
     KernelContext,
     Resources,
     ResourceType,
@@ -213,9 +212,8 @@ def sample(
             keep(query_sum)
         elif mode == 2:
             world.resources.get[ScanSum]().value = 0
-            var context = SystemContext(world)
-            context.run[scan]()
-            keep(context.resources().get[ScanSum]().value)
+            world.run[scan]()
+            keep(world.resources.get[ScanSum]().value)
         elif mode == 3:
             keep(cell_workload(world, rows // group, stride))
         else:

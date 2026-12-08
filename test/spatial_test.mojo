@@ -16,7 +16,6 @@ from larecs import (
     SpatialClassifier,
     grid_cell,
     morton_key_3d,
-    SystemContext,
     KernelContext,
 )
 from larecs.entity import Entity, EntityAccessor
@@ -125,12 +124,11 @@ def test_spatial_registration_lock_and_duplicate() raises:
     world.register_spatial_classifier[spatial_filter](GridPolicy(1))
     with assert_raises(contains="already registered"):
         world.register_spatial_classifier[spatial_filter](GridPolicy(2))
-    var context = SystemContext(world)
-    var selection = context.add_entities(Position(0), count=1)
+    var selection = world.add_entities(Position(0), count=1)
     with assert_raises():
-        context.maintain_spatial()
+        world.maintain_spatial()
     selection^.release()
-    context.maintain_spatial()
+    world.maintain_spatial()
 
 
 def test_grid_bounds_floor_and_morton_identity() raises:
@@ -235,11 +233,10 @@ def test_dirty_classification_and_no_implicit_maintenance() raises:
     var index = world.storage._entity_locations[a.get_id()].archetype_index
     assert_equal(world.storage._archetypes[index].get_entity(0), b)
     world.storage.get[Position](a).x = 5
-    var context = SystemContext(world)
-    context.run[reverse_positions]()
+    world.run[reverse_positions]()
     assert_equal(calls, 2)
     assert_equal(world.storage._archetypes[index].get_entity(0), b)
-    context.maintain_spatial()
+    world.maintain_spatial()
     assert_equal(calls, 4)
     assert_equal(world.storage._archetypes[index].get_entity(0), a)
 
@@ -494,13 +491,12 @@ def test_structural_eligibility_recycling_and_selected_creation() raises:
     world.storage.add(b, Excluded())
     world.maintain_spatial()
     assert_equal(calls, 4)
-    var context = SystemContext(world)
-    var selected = context.add_entities(Position(5), count=2)
+    var selected = world.add_entities(Position(5), count=2)
     selected.run[reverse_positions]()
     selected^.release()
-    context.maintain_spatial()
+    world.maintain_spatial()
     assert_equal(calls, 7)
-    context.maintain_spatial()
+    world.maintain_spatial()
     assert_equal(calls, 7)
 
 
@@ -620,18 +616,17 @@ def test_readonly_kernels_and_exact_selected_writes() raises:
         )
     )
     world.maintain_spatial()
-    var context = SystemContext(world)
 
     var observed = 0
-    context.run[read_positions]()
-    context.maintain_spatial()
+    world.run[read_positions]()
+    world.maintain_spatial()
     assert_equal(calls, 2)
-    var selected = context._select[Filter().read_write[Payload]()]()
+    var selected = world._select[Filter().read_write[Payload]()]()
     selected.run[reverse_positions]()
     selected^.release()
-    context.maintain_spatial()
+    world.maintain_spatial()
     assert_equal(calls, 3)
-    var selected_again = context._select[Filter().read_write[Payload]()]()
+    var selected_again = world._select[Filter().read_write[Payload]()]()
 
     def lexical_write(
         kernel: KernelContext[Filter().read_write[Position]().read[Payload]()],
@@ -647,7 +642,7 @@ def test_readonly_kernels_and_exact_selected_writes() raises:
 
     selected_again.run(lexical_write)
     selected_again^.release()
-    context.maintain_spatial()
+    world.maintain_spatial()
     assert_equal(calls, 4)
 
 
@@ -683,18 +678,16 @@ def test_bulk_selected_replacement_and_apply_invalidation() raises:
     world.storage.replace[Position]().by(Position(3), entity=a)
     world.maintain_spatial()
     assert_equal(calls, 8)
-    var context = SystemContext(world)
-    var selected = context._select[Filter().read_write[Payload]()]()
+    var selected = world._select[Filter().read_write[Payload]()]()
     selected.add(Excluded())
     selected^.release()
-    context.maintain_spatial()
+    world.maintain_spatial()
     assert_equal(calls, 9)
-    var selected_excluded = context._select[Filter().read_write[Excluded]()]()
+    var selected_excluded = world._select[Filter().read_write[Excluded]()]()
     selected_excluded.remove[Excluded]()
     selected_excluded^.release()
-    context.maintain_spatial()
+    world.maintain_spatial()
     assert_equal(calls, 12)
-    _ = context^
 
     def update_row(accessor: MutArchetypeRowAccessor) raises:
         """Mutates a component through the low-level apply accessor.
@@ -710,17 +703,14 @@ def test_bulk_selected_replacement_and_apply_invalidation() raises:
     world.storage.apply[filter=Filter().read_write[Position]()](update_row)
     world.maintain_spatial()
     assert_equal(calls, 15)
-    var deletion_context = SystemContext(world)
-    var selected_for_deletion = deletion_context._select[
-        Filter().read[Payload]()
-    ]()
+    var selected_for_deletion = world._select[Filter().read[Payload]()]()
     selected_for_deletion.remove_entities()
     selected_for_deletion^.release()
-    deletion_context.maintain_spatial()
+    world.maintain_spatial()
     assert_equal(calls, 16)
-    deletion_context.remove_entities[Filter().read[Position]()]()
-    deletion_context.maintain_spatial()
-    deletion_context.maintain_spatial()
+    world.remove_entities[Filter().read[Position]()]()
+    world.maintain_spatial()
+    world.maintain_spatial()
     assert_equal(calls, 16)
     assert_equal(len(world), 0)
 

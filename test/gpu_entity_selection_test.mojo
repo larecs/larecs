@@ -20,7 +20,6 @@ from larecs import (
     ReadCapture,
     Resources,
     ResourceType,
-    SystemContext,
     World,
     mut_capture,
     read_capture,
@@ -94,14 +93,13 @@ def test_gpu_selection_packs_nonzero_ranges_and_reuses_storage() raises:
     comptime if has_accelerator():
         var world = World[Position, Tag]()
         var untouched = world.storage.add_entity(Position(100.0))
-        var context = SystemContext(world)
 
-        var first = context.add_entities(Position(1.0), count=4)
+        var first = world.add_entities(Position(1.0), count=4)
         first.run[add_one, backend=ExecutionBackend.DEVICE]()
         first.run[add_one, backend=ExecutionBackend.DEVICE]()
         first^.release()
 
-        var second = context.add_entities(Position(10.0), Tag(1), count=2)
+        var second = world.add_entities(Position(10.0), Tag(1), count=2)
         second.run[add_one, backend=ExecutionBackend.DEVICE]()
         second^.release()
 
@@ -127,8 +125,7 @@ def test_gpu_selection_preserves_resources_captures_and_write_only() raises:
     comptime if has_accelerator():
         var world = World[Position, Tag]()
         world.resources.add(VisitTotal(0))
-        var context = SystemContext(world)
-        var selection = context.add_entities(Position(2.0), Tag(0), count=3)
+        var selection = world.add_entities(Position(2.0), Tag(0), count=3)
         var amount: Float32 = 4.0
         var processed: Int32 = 0
         selection.run[update_with_bindings, backend=ExecutionBackend.DEVICE](
@@ -156,8 +153,7 @@ def test_gpu_selection_packs_disjoint_ranges_across_archetypes() raises:
             plain.append(world.storage.add_entity(Position(Float32(i))))
         var tagged = world.storage.add_entity(Position(20.0), Tag(1))
 
-        var context = SystemContext(world)
-        var selection = context._empty_selection()
+        var selection = world._empty_batch()
         selection._ranges.append(EntityRange(1, 1, 1))
         selection._ranges.append(EntityRange(1, 3, 1))
         selection._ranges.append(EntityRange(2, 0, 1))

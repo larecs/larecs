@@ -35,7 +35,6 @@ from larecs import (
     Entity,
     Filter,
     KernelContext,
-    SystemContext,
     World,
 )
 
@@ -68,8 +67,6 @@ comptime ENTITY_COUNT = 250_000
 comptime WorldType = World[Position, Velocity]
 """The world type used by these benchmarks."""
 
-comptime ContextType = SystemContext[MutUntrackedOrigin, Position, Velocity]
-"""The system context type used by these benchmarks."""
 
 comptime TIME_STEP: Float32 = 0.001
 """Integration step size."""
@@ -172,20 +169,19 @@ def _populate(mut world: WorldType) raises -> Entity:
     Returns:
         The first entity added, so a caller can observe the kernel's output.
     """
-    var context = SystemContext(world)
-    var selected = context.add_entities(
+    var selected = world.add_entities(
         Position(1.0, 0.0), Velocity(0.0, 1.0), count=ENTITY_COUNT
     )
 
     def initialize(
-        rows: KernelContext[Filter().read_write[Position, Velocity]()]
+        orbital_rows: KernelContext[Filter().read_write[Position, Velocity]()]
     ):
         """Initializes selected orbital rows with distinct radii.
 
         Args:
-            rows: Newly created position and velocity rows.
+            orbital_rows: Newly created position and velocity rows.
         """
-        for entity in rows:
+        for entity in orbital_rows:
             var radius = 1.0 + Float32(entity.idx) * 1e-6
             entity.get[Position]().x = radius
             entity.get[Velocity]().dy = rsqrt(radius)
@@ -206,10 +202,7 @@ def _run_once[steps: Int, on_device: Bool](mut world: WorldType) raises:
     Args:
         world: The world whose entities are integrated.
     """
-    var context = ContextType(
-        Pointer(to=world).unsafe_origin_cast[MutUntrackedOrigin]()[]
-    )
-    context.run[
+    world.run[
         integrate_orbit[steps],
         backend=(
             ExecutionBackend.DEVICE if on_device else ExecutionBackend.HOST

@@ -12,7 +12,7 @@ behavior and requirements.
 
 ### Finish entity selection internals
 
-Preserve in-place `EntitySelection.add`, `remove`, and `replace`, context-manager
+Preserve in-place `EntityBatch.add`, `remove`, and `replace`, context-manager
 lock ownership, ordinary queries, and low-level `HostStorage` operations.
 [Decision 0001](design/decisions/0001-locked-entity-selections.md) is the
 behavioral contract.
@@ -122,9 +122,9 @@ leave gaps beyond the heap-backed resource work above.
 
 ### Expose world kernel execution and entity batches
 
-- [ ] Implement [decision 0027](design/decisions/0027-world-owned-execution-and-batches.md)
+- [x] Implement [decision 0027](design/decisions/0027-world-owned-execution-and-batches.md)
   and migrate callers to `World.run`, `WorldAccessor`, and `EntityBatch`.
-- [ ] Verify backend parity, configuration inheritance and overrides, exact
+- [x] Verify backend parity, configuration inheritance and overrides, exact
   batch membership, and structural lock behavior.
 
 ### Kernel memory synchronization

@@ -11,7 +11,6 @@ from larecs import (
     EntityRange,
     Filter,
     KernelContext,
-    SystemContext,
     World,
 )
 
@@ -70,12 +69,11 @@ def _bench_full_world(mut bencher: Bencher):
     try:
         var world = World[Value, SelectedTag]()
         _populate(world)
-        var context = SystemContext(world)
 
-        def run_once() {mut context}:
+        def run_once() {mut world}:
             """Runs one full-world CPU pass."""
             try:
-                context.run[increment]()
+                world.run[increment]()
             except e:
                 print(e)
                 abort("Entity selection benchmark workload failed")
@@ -121,7 +119,6 @@ def _bench_many_archetypes[closure: Bool](mut bencher: Bencher):
                 pass
         for _ in world.storage.add_entities(Value(0.0), count=512):
             pass
-        var context = SystemContext(world)
         var calls = 0
 
         def lexical_kernel(
@@ -135,14 +132,14 @@ def _bench_many_archetypes[closure: Bool](mut bencher: Bencher):
             calls += 1
             increment(rows)
 
-        def run_once() {mut context, imm lexical_kernel}:
+        def run_once() {mut world, imm lexical_kernel}:
             """Runs one filtered host invocation, aborting on unexpected failure.
             """
             try:
                 comptime if closure:
-                    context.run(lexical_kernel)
+                    world.run(lexical_kernel)
                 else:
-                    context.run[increment]()
+                    world.run[increment]()
             except e:
                 print(e)
                 abort("Multi-archetype host benchmark workload failed")
@@ -181,8 +178,7 @@ def _bench_contiguous_selection[on_device: Bool](mut bencher: Bencher):
     try:
         var world = World[Value, SelectedTag]()
         _populate(world)
-        var context = SystemContext(world)
-        var selection = context.add_entities(Value(1.0), count=SELECTION_SIZE)
+        var selection = world.add_entities(Value(1.0), count=SELECTION_SIZE)
 
         def run_once() {mut selection}:
             """Runs one pass over the contiguous selection."""
@@ -213,8 +209,7 @@ def _bench_disjoint_selection(mut bencher: Bencher):
     try:
         var world = World[Value, SelectedTag]()
         _populate(world)
-        var context = SystemContext(world)
-        var selection = context._empty_selection()
+        var selection = world._empty_batch()
         for i in range(SELECTION_SIZE):
             selection._ranges.append(EntityRange(1, i * 2, 1))
 
@@ -243,8 +238,7 @@ def _bench_selected_mutation_chain(mut bencher: Bencher):
     try:
         var world = World[Value, SelectedTag]()
         _populate(world)
-        var context = SystemContext(world)
-        var selection = context.add_entities(Value(1.0), count=SELECTION_SIZE)
+        var selection = world.add_entities(Value(1.0), count=SELECTION_SIZE)
 
         def run_once() {mut selection}:
             """Adds and removes the tag on the small selection once."""
@@ -271,8 +265,7 @@ def _bench_large_disjoint_mutation(mut bencher: Bencher):
     try:
         var world = World[Value, SelectedTag]()
         _populate(world)
-        var context = SystemContext(world)
-        var selection = context._empty_selection()
+        var selection = world._empty_batch()
         for i in range(512):
             selection._ranges.append(EntityRange(1, (511 - i) * 2, 1))
 
@@ -304,8 +297,7 @@ def _bench_selection_deletion[disjoint: Bool](mut bencher: Bencher):
     try:
         var world = World[Value, SelectedTag]()
         _populate(world)
-        var context = SystemContext(world)
-        var selected = context._empty_selection()
+        var selected = world._empty_batch()
         var deleted = List[Entity](capacity=SELECTION_SIZE)
         ref archetype = world.storage._archetypes[1]
         var survivor = archetype.get_entity(WORLD_SIZE - 1)

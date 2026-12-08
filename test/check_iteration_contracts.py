@@ -4,7 +4,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-PRELUDE = """from larecs import World, SystemContext, Filter, EntitySelection
+PRELUDE = """from larecs import World, Filter, EntityBatch
 from larecs.host_storage import HostStorage
 from larecs.iteration import LockedEntityRange
 """
@@ -34,8 +34,7 @@ CASES = {
     ),
     "selection_noncopyable": (
         "def main() raises:\n    var world = World[Int]()\n"
-        "    var context = SystemContext(world)\n"
-        "    var selected = context.add_entities(1, count=2)\n"
+        "    var selected = world.add_entities(1, count=2)\n"
         "    var copied = selected.copy()\n    copied^.release()\n",
         "copy",
         "var copied = selected^",
@@ -51,13 +50,12 @@ CASES = {
         "return storage.query[Filter().read_write[Int]()]()",
     ),
     "scoped_selection_origin": (
-        "def bad(mut world: World[Int]) raises -> EntitySelection[origin_of(world), Int]:\n"
-        "    var context = SystemContext(world)\n"
-        "    with context.add_entities(1, count=2) as selected:\n        return selected^\n\n"
+        "def bad(mut world: World[Int]) raises -> EntityBatch[origin_of(world), Int]:\n"
+        "    with world.add_entities(1, count=2) as selected:\n        return selected^\n\n"
         "def main() raises:\n    var world = World[Int]()\n"
         "    var selected = bad(world)\n    selected^.release()\n",
         "origin",
-        "    return context.add_entities(1, count=2)",
+        "    return world.add_entities(1, count=2)",
     ),
     "range_storage_origin": (
         "def bad(mut storage: HostStorage[Int]) raises -> "
@@ -108,7 +106,7 @@ def main():
             elif name.startswith("kernel_"):
                 control = KERNEL.replace("BODY", replacement)
             elif name == "scoped_selection_origin":
-                control = program.replace("    with context.add_entities(1, count=2) as selected:\n        return selected^", replacement)
+                control = program.replace("    with world.add_entities(1, count=2) as selected:\n        return selected^", replacement)
             else:
                 control = program.replace("return local.add_entities(1, count=2)", replacement)
             for allowed, source in ((False, program), (True, control)):

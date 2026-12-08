@@ -5,7 +5,7 @@ import subprocess
 import tempfile
 
 PRELUDE = """from std.utils import StaticTuple
-from larecs import ExecutionBackend, World, SystemContext, KernelContext, Filter, Resources, Captures, ReadCapture, read_capture, mut_capture, ThreadedExecutionConfig, BufferResource, DevicePassableResource, ResourceAdapter, ResourceAccess, ResourceDeviceCache, ResourceType, PlainValue
+from larecs import ExecutionBackend, World, KernelContext, Filter, Resources, Captures, ReadCapture, read_capture, mut_capture, ThreadedExecutionConfig, BufferResource, DevicePassableResource, ResourceAdapter, ResourceAccess, ResourceDeviceCache, ResourceType, PlainValue
 from larecs.resource import _validate_resource_spec
 
 @fieldwise_init
@@ -78,14 +78,14 @@ def thin_program(component="Int32", resources="Resources()", captures="Captures(
     Returns:
         Source text for the complete program.
     """
-    target = "selection" if selected else "context"
-    extra = "    var selection = context._empty_selection()\n" if selected else ""
+    target = "selection" if selected else "world"
+    extra = "    var selection = world._empty_batch()\n" if selected else ""
     if binding is None:
         binding = "read_capture(value)" if captures != "Captures()" else ""
     return (
         f"def kernel(rows: KernelContext[Filter().read_write[{component}](), {resources}, {captures}]):\n    pass\n"
         f"def main() raises:\n    var world = World[{component}]()\n"
-        "    var context = SystemContext(world)\n    var value = Int32(1)\n"
+        "    var value = Int32(1)\n"
         + extra + f"    {target}.run[kernel, {options}]({binding})\n"
     )
 
@@ -122,24 +122,25 @@ for selected in (False, True):
             thin_program(selected=selected, binding=f"{access}_capture(value)"),
             "Threaded execution does not support captures",
         )
-    target = "selection" if selected else "context"
-    extra = "    var selection = context._empty_selection()\n" if selected else ""
+    target = "selection" if selected else "world"
+    extra = "    var selection = world._empty_batch()\n" if selected else ""
     CASES[f"closure_{selected}"] = (
-        "def main() raises:\n    var world = World[Int32]()\n    var context = SystemContext(world)\n"
+        "def main() raises:\n    var world = World[Int32]()\n"
         "    var calls = 0\n    def kernel(rows: KernelContext[Filter().read_write[Int32]()]) {mut calls}:\n        calls += 1\n"
         + extra + f"    {target}.run[backend=ExecutionBackend.HOST_THREADED](kernel)\n",
         "Value-taking kernel callables require ExecutionBackend.HOST",
     )
 
-# A live tracked context must prevent moving its owner before its last use.
+# A live batch borrows its owner through its last use.
 CASES["move_borrowed_world"] = (
     "def kernel(rows: KernelContext[Filter().read_write[Int32]()]):\n    pass\n"
-    "def main() raises:\n    var world = World[Int32]()\n    var context = SystemContext(world)\n"
-    "    var moved = world^\n    context.run[kernel, backend=ExecutionBackend.HOST_THREADED]()\n",
+    "def main() raises:\n    var world = World[Int32]()\n"
+    "    var batch = world.add_entities(Int32(1), count=1)\n"
+    "    var moved = world^\n    batch.run[kernel, backend=ExecutionBackend.HOST_THREADED]()\n",
     "use of uninitialized value 'world'",
 )
 
-RUNTIME_PRELUDE = """from larecs import ExecutionBackend, World, SystemContext, KernelContext, Filter, Resources, ThreadedExecutionConfig, DevicePassableResource, ResourceAdapter, ResourceDeviceCache
+RUNTIME_PRELUDE = """from larecs import ExecutionBackend, World, KernelContext, Filter, Resources, ThreadedExecutionConfig, DevicePassableResource, ResourceAdapter, ResourceDeviceCache
 from std.testing import assert_equal, assert_false
 comptime W = World[Int32]
 
@@ -178,7 +179,7 @@ def main() raises:
     var entity = world.storage.add_entity(Int32(1))
     _ = world.storage.add_entities(Int32(1), count=63)
     world.resources.add(Probe(Pointer[W, MutUntrackedOrigin](unsafe_from_address=Int(Pointer(to=world)))))
-    var context = SystemContext(world, execution_config=ThreadedExecutionConfig(workers=4, min_parallel_rows=0))
+    var config = ThreadedExecutionConfig(workers=4, min_parallel_rows=0)
 {invoke}
 """
 
@@ -226,14 +227,14 @@ def main():
                 raise RuntimeError(f"{name}: expected {diagnostic!r}\n{result.stdout}{result.stderr}")
             print(f"PASS: threaded contract {name}", flush=True)
         runtime = dict(RUNTIME_CASES)
-        runtime["nested"] = ("        var nested = SystemContext(source.world[])\n        nested.run[plain]()", None)
+        runtime["nested"] = ("        source.world[].run[plain]()", None)
         runtime["structural"] = ("        _ = source.world[].storage.add_entity(Int32(99))", None)
         runtime["active_until_join"] = ("        pass", None)
         for name, (action, diagnostic) in runtime.items():
-            invoke = "    context.run[kernel, backend=ExecutionBackend.HOST_THREADED]()\n"
+            invoke = "    world.run[kernel, backend=ExecutionBackend.HOST_THREADED](execution_config=config)\n"
             if name in ("nested", "structural"):
                 invoke = (
-                    "    var rejected = False\n    try:\n        context.run[kernel, backend=ExecutionBackend.HOST_THREADED]()\n"
+                    "    var rejected = False\n    try:\n        world.run[kernel, backend=ExecutionBackend.HOST_THREADED](execution_config=config)\n"
                     "    except:\n        rejected = True\n    assert_equal(rejected, True)\n"
                     "    assert_false(world._execution_active)\n    assert_false(world.storage.is_locked())\n"
                     "    assert_equal(world.storage.get[Int32](entity), 1)\n"

@@ -19,7 +19,6 @@ from larecs import (
     ReadCapture,
     ResourceType,
     Resources,
-    SystemContext,
     World,
     mut_capture,
     read_capture,
@@ -94,9 +93,8 @@ def _check_ranges[selected: Bool, closure: Bool]() raises:
         lexical_calls += 1
         update_rows(rows)
 
-    var context = SystemContext(world)
     comptime if selected:
-        var selection = context._empty_selection()
+        var selection = world._empty_batch()
         var plain_index = world.storage._entity_locations[
             entities[0].get_id()
         ].archetype_index
@@ -122,11 +120,11 @@ def _check_ranges[selected: Bool, closure: Bool]() raises:
     else:
         for _ in range(2):
             comptime if closure:
-                context.run(
+                world.run(
                     update_closure, read_capture(increment), mut_capture(total)
                 )
             else:
-                context.run[update_rows](
+                world.run[update_rows](
                     read_capture(increment), mut_capture(total)
                 )
 
@@ -198,9 +196,8 @@ def _check_empty[closure: Bool, selected: Bool]() raises:
 
     var increment = Int32(2)
     var total = Int32(17)
-    var context = SystemContext(world)
     comptime if selected:
-        var selection = context._empty_selection()
+        var selection = world._empty_batch()
         with assert_raises():
             comptime if closure:
                 selection.run(
@@ -224,22 +221,18 @@ def _check_empty[closure: Bool, selected: Bool]() raises:
     else:
         with assert_raises():
             comptime if closure:
-                context.run(
+                world.run(
                     empty_kernel, read_capture(increment), mut_capture(total)
                 )
             else:
-                context.run[update_rows](
+                world.run[update_rows](
                     read_capture(increment), mut_capture(total)
                 )
-        context.resources().add(History(List[Int](), List[Int32]()))
+        world.resources.add(History(List[Int](), List[Int32]()))
         comptime if closure:
-            context.run(
-                empty_kernel, read_capture(increment), mut_capture(total)
-            )
+            world.run(empty_kernel, read_capture(increment), mut_capture(total))
         else:
-            context.run[update_rows](
-                read_capture(increment), mut_capture(total)
-            )
+            world.run[update_rows](read_capture(increment), mut_capture(total))
     assert_equal(calls, 0)
     assert_equal(total, 17)
     assert_false(world.storage.is_locked())
@@ -303,9 +296,8 @@ def _check_filtered[selected: Bool]() raises:
             rows.capture.get[1]() += row.get[Int32]()
             visits += 1
 
-    var context = SystemContext(world)
     comptime if selected:
-        var selection = context._select[Filter()]()
+        var selection = world._select[Filter()]()
         selection.run[excluded_rows](
             read_capture(increment), mut_capture(total)
         )
@@ -315,8 +307,8 @@ def _check_filtered[selected: Bool]() raises:
         assert_equal(len(selection), 3)
         selection^.release()
     else:
-        context.run[excluded_rows](read_capture(increment), mut_capture(total))
-        context.run(exclusive_rows, read_capture(increment), mut_capture(total))
+        world.run[excluded_rows](read_capture(increment), mut_capture(total))
+        world.run(exclusive_rows, read_capture(increment), mut_capture(total))
     assert_equal(world.storage.get[Int32](plain), 5)
     assert_equal(world.storage.get[Int32](tagged), 10)
     assert_equal(total, 8)
@@ -409,11 +401,10 @@ def _check_archetype_growth[closure: Bool]() raises:
         lexical_calls += 1
         grow_archetypes(rows)
 
-    var context = SystemContext(world)
     comptime if closure:
-        context.run(grow_closure)
+        world.run(grow_closure)
     else:
-        context.run[grow_archetypes]()
+        world.run[grow_archetypes]()
     assert_false(world.resources.get[GrowthState]().failed)
     assert_equal(world.resources.get[GrowthState]().calls, 2)
     assert_equal(world.storage.get[Int32](first), 2)

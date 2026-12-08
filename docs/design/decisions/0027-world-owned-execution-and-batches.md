@@ -2,7 +2,7 @@
 id: "0027"
 title: "World-owned execution and entity batches"
 status: accepted
-status_notes: Implementation pending.
+status_notes: Implemented.
 ---
 
 # Decision 0027: World-owned execution and entity batches
@@ -74,6 +74,10 @@ and exact-membership guarantees from
 ## Evidence
 
 The [requirements](../requirements.md) and [implementation plan](../../roadmap.md)
-track adoption. Verify direct and scheduled calls across existing backends,
-configuration inheritance and overrides, exact batch membership, and lock
-release on success and failure.
+track adoption. The [capture tests](../../../test/capture_test.mojo) exercise
+direct and scheduled host and device bindings. The
+[threaded execution tests](../../../test/threaded_execution_test.mojo) cover
+configuration inheritance and overrides. The
+[batch tests](../../../test/entity_selection_test.mojo) and
+[partition tests](../../../test/partitioned_spatial_test.mojo) cover exact
+membership and structural lock release.

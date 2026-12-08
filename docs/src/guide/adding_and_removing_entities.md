@@ -4,13 +4,13 @@ title = "Adding and removing entities"
 weight = 20
 +++
 
-Inside a system, use {{< api SystemContext.add_entity add_entity >}} and
-{{< api SystemContext.remove_entity remove_entity >}} to create and delete
-individual entities. Outside a system, the same methods are available on
-`world.storage`. Both require an unlocked world.
+Use {{< api World.add_entity >}} to create an entity and get its handle. Pass
+that handle to {{< api World.remove_entity >}} to delete it. Both calls require an
+unlocked world. In a system, call the same methods on the scheduler-provided
+{{< api WorldAccessor >}}.
 
 ```mojo {doctest="guide_add_remove_entities" global=true hide=true}
-from larecs import World, Components, SystemContext, KernelContext
+from larecs import World, Components, KernelContext
 
 @fieldwise_init
 struct Position(Copyable, Movable):
@@ -34,25 +34,24 @@ def main() raises:
 ```
 
 ```mojo {doctest="guide_add_remove_entities" global=true}
-    var context = SystemContext(world)
-    var entity = context.add_entity()
-    context.remove_entity(entity)
+    var entity = world.add_entity()
+    world.remove_entity(entity)
 ```
 
 Pass initial component values to create a populated entity:
 
 ```mojo {doctest="guide_add_remove_entities" global=true}
-    _ = context.add_entity(Position(0, 0), Velocity(1, 0))
+    _ = world.add_entity(Position(0, 0), Velocity(1, 0))
 ```
 
 ## Batch addition
 
-Systems create batches through {{< api SystemContext.add_entities add_entities >}}.
-The result is a movable, noncopyable {{< api EntitySelection >}} containing
+Create multiple entities with {{< api World.add_entities >}}.
+The result is a movable, noncopyable {{< api EntityBatch >}} containing
 exactly the new rows and owning the world's structural-change lock:
 
 ```mojo {doctest="guide_add_remove_entities" global=true}
-    var created = context.add_entities(
+    var created = world.add_entities(
         Position(0, 0), Velocity(1, 0), count=10
     )
     created.run[place_batch]()
@@ -63,24 +62,24 @@ Use a `with` block to release the lock automatically, including when an error
 or early return exits the block:
 
 ```mojo {doctest="guide_add_remove_entities" global=true}
-    with context.add_entities(Position(0, 0), count=10) as selected:
+    with world.add_entities(Position(0, 0), count=10) as selected:
         selected.add(Velocity(1, 0))
         selected.run[place_batch]()
         selected.run[place_batch]()
     # The structural lock is released here.
 ```
 
-For an existing selection, write `with selection^ as selected:` to transfer
-ownership into the manager. The bound selection cannot escape the block's
-manager. The manager retains the lock until exit, even if the bound selection
+For an existing batch, write `with batch^ as selected:` to transfer
+ownership into the manager. The bound batch cannot escape the block's
+manager. The manager retains the lock until exit, even if the bound batch
 is consumed or explicitly released inside the block.
 
 > [!Note]
-> A selection can run kernels repeatedly. Component-changing methods update
+> A batch can run kernels repeatedly. Component-changing methods update
 > its membership in place and retain the same lock; they return nothing.
-> Call `selection^.release()` when finished, or let it be destroyed. While it
+> Call `batch^.release()` when finished, or let it be destroyed. While it
 > lives, unrelated creation, deletion, and archetype changes are rejected.
-> An empty selection is still locked and follows the same rule.
+> An empty batch is still locked and follows the same rule.
 
 The lower-level `HostStorage.add_entities` remains available for setup code,
 and returns `iteration.LockedEntityRange` (also named by the
@@ -89,37 +88,33 @@ records exact bounded batch rows, and supports `len`, `Bool`, iteration, and
 mutable `unsafe_get` access. Copies share membership metadata but retain
 independent cursor positions and structural locks; moves transfer the existing
 lock. Exhaustion, including an empty result, retains the lock until destruction.
-Use `SystemContext.add_entities` and a selection kernel for system logic; a
-storage range has no `.run`, `.add`, `.remove`, or `.release` method.
 
 The beta concrete return type `LockedWorldEntityIterator` was renamed to
 `LockedEntityRange`; explicit `HostStorage.Iterator` specializations use
 `has_ranges=True` instead of `has_start_indices=True`. Inferred storage loops
-need no change. See [decision 0022](../../design/decisions/0024-locked-storage-ranges.md).
+need no change. See [decision 0024](../../design/decisions/0024-locked-storage-ranges.md).
 
 ## Batch removal
 
-Use {{< api EntitySelection.remove_entities remove_entities >}} to delete the
-exact batch held by a selection. The selection must hold the world's only
-structural lock. A successful call empties the selection and retains the lock
+Use {{< api EntityBatch.remove_entities remove_entities >}} to delete the
+batch's exact members. The batch must hold the world's only structural lock.
+A successful call empties the batch and retains the lock
 until release or scope exit.
 
 ```mojo {doctest="guide_add_remove_entities" global=true}
-    with context.add_entities(Position(0, 0), count=2) as temporary:
+    with world.add_entities(Position(0, 0), count=2) as temporary:
         temporary.remove_entities()
 ```
 
-Use {{< api SystemContext.remove_entities remove_entities >}} to delete all
-entities matching a component filter. Release active queries and selections
+Use {{< api World.remove_entities >}} to delete all
+entities matching a component filter. Release active queries and batches
 before the call. For example, delete all entities with `Position`:
 
 ```mojo {doctest="guide_add_remove_entities" global=true}
-    context.remove_entities[Components.read[Position]()]()
+    world.remove_entities[Components.read[Position]()]()
 ```
 
-Outside a system, use {{< api HostStorage.remove_entities world.storage.remove_entities >}}
-with the same filter. See [Queries and iteration](../queries_iteration) for
-filter syntax.
+See [Queries and iteration](../queries_iteration) for filter syntax.
 
 > [!Tip]
 > Adding and removing many components in one go is significantly

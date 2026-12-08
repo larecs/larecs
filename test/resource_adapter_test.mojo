@@ -6,7 +6,6 @@ from std.sys import has_accelerator
 from larecs import (
     ExecutionBackend,
     World,
-    SystemContext,
     KernelContext,
     Filter,
     Resources,
@@ -56,13 +55,12 @@ def test_portable_buffer_host_device_host() raises:
     var world = World[Int32]()
     world.resources.add(Samples([Int32(7), Int32(8)]))
     _ = world.storage.add_entities(Int32(1), count=5)
-    var context = SystemContext(world)
-    context.run[sample_kernel]()
+    world.run[sample_kernel]()
     comptime if has_accelerator():
-        context.run[sample_kernel, backend=ExecutionBackend.DEVICE]()
+        world.run[sample_kernel, backend=ExecutionBackend.DEVICE]()
     else:
-        context.run[sample_kernel]()
-    context.run[sample_kernel]()
+        world.run[sample_kernel]()
+    world.run[sample_kernel]()
     assert_equal(world.resources.get[Samples]().samples[0], 7)
     for entity in world.storage.query[Filter().read_write[Int32]()]():
         assert_equal(entity.get[Int32](), 28)
@@ -289,9 +287,8 @@ def _run_grid[device: Bool](mut world: World[Int32]) raises:
     Raises:
         Error: If execution fails.
     """
-    var context = SystemContext(world)
     comptime backend = ExecutionBackend.DEVICE if device else ExecutionBackend.HOST
-    context.run[grid_kernel, backend=backend]()
+    world.run[grid_kernel, backend=backend]()
 
 
 def _check_grid_updates[device: Bool]() raises:
@@ -378,12 +375,11 @@ def test_validation_and_leases() raises:
     world.resources.add(
         Grid([Int32(1)], 2, 2, 0), OtherGrid(Grid(List[Int32](), 0, 0, 0))
     )
-    var context = SystemContext(world)
     with assert_raises():
-        context.run[grid_kernel]()
+        world.run[grid_kernel]()
     comptime if has_accelerator():
         with assert_raises():
-            context.run[grid_kernel, backend=ExecutionBackend.DEVICE]()
+            world.run[grid_kernel, backend=ExecutionBackend.DEVICE]()
     assert_equal(len(world.resources._device_cache), 0)
     world.resources.set(Grid([Int32(1)], 1, 1, 0))
     var escaped = Pointer[ResourceStorage, MutUntrackedOrigin](
@@ -404,7 +400,7 @@ def test_validation_and_leases() raises:
     binding.release()
     assert_equal(world.resources.get[Grid]().samples[0], 1)
     comptime if has_accelerator():
-        context.run[grid_kernel, backend=ExecutionBackend.DEVICE]()
+        world.run[grid_kernel, backend=ExecutionBackend.DEVICE]()
     assert_equal(len(world.resources._device_cache), 0)
 
 
@@ -502,8 +498,7 @@ def test_selected_portable_views() raises:
     var world = World[Int32]()
     world.resources.add(Samples([Int32(7), Int32(8)]))
     _ = world.storage.add_entities(Int32(1), count=6)
-    var context = SystemContext(world)
-    var selection = context._empty_selection()
+    var selection = world._empty_batch()
     selection._ranges.append(EntityRange(1, 1, 1))
     selection._ranges.append(EntityRange(1, 4, 1))
     comptime if has_accelerator():
@@ -540,7 +535,6 @@ def test_unknown_completion_poisoning() raises:
     """
     comptime if has_accelerator():
         var world = World[Int32]()
-        var context = SystemContext(world)
         var device_context = world._device_storage[]._device_context
         try:
             _drain_failed_device[_failed_completion](
@@ -563,17 +557,17 @@ def test_unknown_completion_poisoning() raises:
             pass
 
         with assert_raises():
-            context.run[empty]()
+            world.run[empty]()
         with assert_raises():
-            context.run[empty, backend=ExecutionBackend.DEVICE]()
+            world.run[empty, backend=ExecutionBackend.DEVICE]()
         # Replacing a public container cannot repair an unknown device queue.
         world.resources = ResourceStorage()
         assert_false(world.resources._poisoned)
         with assert_raises():
-            context.run[empty]()
+            world.run[empty]()
         with assert_raises():
-            context.run[empty, backend=ExecutionBackend.DEVICE]()
-        var selection = context._empty_selection()
+            world.run[empty, backend=ExecutionBackend.DEVICE]()
+        var selection = world._empty_batch()
         with assert_raises():
             selection.run[empty]()
         selection^.release()
@@ -659,13 +653,12 @@ def test_floating_point_samples() raises:
     var world = World[Float32]()
     world.resources.add(FloatSamples([Float32(1.5), Float32(2.25)]))
     _ = world.storage.add_entities(Float32(0), count=37)
-    var context = SystemContext(world)
-    context.run[float_sample_kernel]()
+    world.run[float_sample_kernel]()
     comptime if has_accelerator():
-        context.run[float_sample_kernel, backend=ExecutionBackend.DEVICE]()
+        world.run[float_sample_kernel, backend=ExecutionBackend.DEVICE]()
     else:
-        context.run[float_sample_kernel]()
-    context.run[float_sample_kernel]()
+        world.run[float_sample_kernel]()
+    world.run[float_sample_kernel]()
     for entity in world.storage.query[Filter().read_write[Float32]()]():
         assert_equal(entity.get[Float32](), 4.5)
     assert_equal(world.resources.get[FloatSamples]().samples[0], 1.5)

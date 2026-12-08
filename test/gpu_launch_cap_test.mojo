@@ -11,7 +11,6 @@ from larecs import (
     Entity,
     Filter,
     KernelContext,
-    SystemContext,
     World,
 )
 from larecs.gpu_launch import BLOCK_SIZE
@@ -81,7 +80,7 @@ def _assert_each_row_incremented_once(
 
 
 def test_capped_system_run_covers_every_row() raises:
-    """A capped `SystemContext.run` launch processes every row exactly once.
+    """A capped `WorldAccessor.run` launch processes every row exactly once.
 
     Raises:
         Error: If device execution or an assertion fails.
@@ -89,8 +88,7 @@ def test_capped_system_run_covers_every_row() raises:
     comptime if has_accelerator():
         var entities = List[Entity]()
         var world = _capped_world(entities)
-        var context = SystemContext(world)
-        context.run[add_one, backend=ExecutionBackend.DEVICE]()
+        world.run[add_one, backend=ExecutionBackend.DEVICE]()
         _assert_each_row_incremented_once(world, entities)
 
 
@@ -103,8 +101,7 @@ def test_capped_selection_run_covers_every_row() raises:
     comptime if has_accelerator():
         var entities = List[Entity]()
         var world = _capped_world(entities)
-        var context = SystemContext(world)
-        var selection = context.add_entities(Position(-10.0), count=ROW_COUNT)
+        var selection = world.add_entities(Position(-10.0), count=ROW_COUNT)
         selection.run[add_one, backend=ExecutionBackend.DEVICE]()
         selection^.release()
 

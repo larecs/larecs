@@ -11,7 +11,7 @@ existing components.
 This chapter uses the `World` API directly to demonstrate each operation. In
 application logic, [systems](../systems_scheduler) are the principal place for
 these state changes. A system can access an individual entity through its
-`SystemContext`, while updates over all entities matching a filter belong in
+`WorldAccessor`, while updates over all entities matching a filter belong in
 a [kernel](../queries_iteration#processing-components-with-kernels).
 
 ## Accessing and changing individual components
@@ -21,7 +21,7 @@ accessed and changed via the {{< api HostStorage.get get >}}
 method of {{< api World World.storage >}}.
 
 ```mojo {doctest="guide_change_entities" global=true hide=true}
-from larecs import World, Entity, Components, ComponentTypes, SystemContext
+from larecs import World, Entity, Components, ComponentTypes
 from std.testing import *
 
 @fieldwise_init
@@ -149,36 +149,34 @@ individual operations on each entity.
 > when working with large numbers of entities, as they minimize memory
 > reorganization and improve cache locality.
 
-Use {{< api SystemContext.add add >}}, {{< api SystemContext.remove remove >}},
-and {{< api SystemContext.replace replace >}} for filtered batch changes.
-Each returns a locked selection containing only rows actually modified:
+Use {{< api World.add >}}, {{< api World.remove >}}, and
+{{< api World.replace >}} to change components on all matching entities. Each
+returns a locked batch containing exactly the modified rows. These methods are
+also available on `WorldAccessor`.
 
 ```mojo {doctest="guide_change_entities" global=true}
-    var context = SystemContext(world)
-    var created = context.add_entities(Position(0, 0), count=10)
-    created.add[
+    _ = world.add_entities(Position(0, 0), count=10)
+    var changed = world.add[
         Velocity, filter=Components.read_write[Position].exclude[Velocity]()
     ](Velocity(1.0, 0.5))
 ```
 
-An omitted selection-operation filter means no restriction beyond the saved
-membership. A supplied filter is intersected with that membership; skipped
-rows are unchanged and leave the selection's updated membership. Kernel filter
-mismatches simply skip rows, but invalid component requests still raise.
+The returned batch supports further changes in place. A filter on a batch
+mutation narrows the batch to the modified rows. Without a filter, the mutation
+applies to the entire batch.
 
 ```mojo {doctest="guide_change_entities" global=true}
-    created.remove[Velocity]()
+    changed.remove[Velocity]()
 ```
 
-Selection replacement uses a compile-time `ComponentTypes` list for removed types;
-the replacement value types are inferred from the arguments. This direct form
-avoids an intermediate builder that would also need to own the lock.
+Pass the removed types as a compile-time `ComponentTypes` list. The replacement
+value types are inferred from the arguments.
 
 ```mojo {doctest="guide_change_entities" global=true}
-    created.replace[
+    changed.replace[
         remove=ComponentTypes[Position](),
     ](Velocity(2.0, 2.0))
-    created^.release()
+    changed^.release()
 ```
 
 > [!Important]

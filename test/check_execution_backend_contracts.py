@@ -8,19 +8,18 @@ import tempfile
 def main():
     """Compile public calls and require each unsupported form to fail clearly."""
     root = Path(__file__).resolve().parents[1]
-    prelude = """from larecs import ExecutionBackend, World, SystemContext, KernelContext, Filter
+    prelude = """from larecs import ExecutionBackend, World, KernelContext, Filter
 
 def kernel(rows: KernelContext[Filter().read_write[Int32]()]):
     pass
 
 def main() raises:
     var world = World[Int32]()
-    var context = SystemContext(world)
 """
     with tempfile.TemporaryDirectory() as directory:
         for selected in (False, True):
-            target = "selection" if selected else "context"
-            setup = "    var selection = context._empty_selection()\n" if selected else ""
+            target = "selection" if selected else "world"
+            setup = "    var selection = world._empty_batch()\n" if selected else ""
             cases = {
                 "callable_device": (f"    {target}.run[backend=ExecutionBackend.DEVICE](kernel)\n", "Value-taking kernel callables require ExecutionBackend.HOST"),
                 "lexical_device": ("    var calls = 0\n    def closure(rows: KernelContext[Filter().read_write[Int32]()]) {mut calls}:\n        calls += 1\n" + f"    {target}.run[backend=ExecutionBackend.DEVICE](closure)\n", "Value-taking kernel callables require ExecutionBackend.HOST"),

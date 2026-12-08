@@ -14,7 +14,6 @@ from larecs import (
     Resources,
     Captures,
     KernelContext,
-    SystemContext,
 )
 from larecs.system import (
     _host_kernel_context,
@@ -108,8 +107,7 @@ def invoke[
         Error: If context or binding preparation fails.
     """
     comptime if not threaded:
-        var context = SystemContext(world)
-        context.run[update[rounds]]()
+        world.run[update[rounds]]()
     else:
         var structural_lock = LockGuard(Pointer(to=world.storage._locks))
         var binding = _bind_host_resources[Resources()](world.resources)

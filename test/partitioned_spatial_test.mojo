@@ -11,10 +11,12 @@ from std.testing import (
 )
 from larecs import (
     World,
+    WorldAccessor,
+    Scheduler,
+    System,
     Entity,
     Filter,
     SpatialClassifier,
-    SystemContext,
     KernelContext,
     ComponentTypes,
 )
@@ -58,6 +60,49 @@ struct Policy(SpatialClassifier):
         if key < 0:
             raise Error("negative cluster")
         return UInt64(key)
+
+
+struct EditCluster(System):
+    """Exercises locked cluster and filtered batch operations from a system."""
+
+    def __init__(out self):
+        """Creates the stateless batch system."""
+        pass
+
+    def update(mut self, mut context: WorldAccessor[...]) raises:
+        """Checks exact counts and structural lock release between operations.
+        """
+        context.maintain_spatial()
+        comptime tagged = Filter().read[Tag]()
+        with context.select_cluster[tagged](UInt64(1)) as batch:
+            assert_equal(len(batch), 1)
+            with assert_raises():
+                context.remove_entities[tagged]()
+
+        comptime untagged = Filter().read[Int]().exclude[Tag]()
+        with context.add[Tag, filter=untagged](Tag(8)) as batch:
+            assert_equal(len(batch), 2)
+        with context.replace[ComponentTypes[Tag](), tagged](Tag(9)) as batch:
+            assert_equal(len(batch), 3)
+        with context.remove[Tag, filter=tagged]() as batch:
+            assert_equal(len(batch), 3)
+
+
+def test_scheduled_cluster_and_filtered_batches() raises:
+    """Checks that scheduled batch operations delegate to the owned world."""
+    var world = World[Int, Tag]()
+    _ = world.add_entity(1, Tag(7))
+    _ = world.add_entity(1)
+    _ = world.add_entity(2)
+    world.register_spatial_classifier[Filter().read[Int]()](
+        Policy(), partitioned=True
+    )
+    var scheduler = Scheduler[Int, Tag](world^)
+    scheduler.add_system(EditCluster())
+    scheduler.update()
+    assert_equal(len(scheduler.world), 3)
+    assert_equal(len(scheduler.world.query[Filter().read[Tag]()]()), 0)
+    assert_false(scheduler.world.storage.is_locked())
 
 
 comptime TestWorld = World[Int, Heap, Tag]
@@ -176,12 +221,11 @@ def test_cluster_selection_exact_chains_locks_and_existing_destination() raises:
         Error: If selection semantics or locks fail.
     """
     var world = prepare()
-    var context = SystemContext(world)
-    var selected = context.select_cluster(UInt64(1))
+    var selected = world.select_cluster(UInt64(1))
     assert_equal(len(selected), 22)
     with assert_raises():
-        context.maintain_spatial()
-    var query = context.query[Filter().read[Int]()]()
+        world.maintain_spatial()
+    var query = world.query[Filter().read[Int]()]()
     with assert_raises():
         selected.remove[Tag, filter=Filter().read_write[Tag]()]()
     _ = query^
@@ -191,15 +235,15 @@ def test_cluster_selection_exact_chains_locks_and_existing_destination() raises:
     selected.replace[remove=ComponentTypes[Tag]()](Tag(20))
     selected.run[bump]()
     selected^.release()
-    for row in context.query[Filter().read[Int, Tag]()]():
+    for row in world.query[Filter().read[Int, Tag]()]():
         var id = Int(row.get_entity().get_id())
         var expected = 21 if id % 2 == 1 and (id - 1) % 3 == 1 else 1
         assert_equal(row.get[Tag]().value, expected)
     with assert_raises(contains="clean"):
-        var pending = context.select_cluster(UInt64(1))
-    context.maintain_spatial()
+        var pending = world.select_cluster(UInt64(1))
+    world.maintain_spatial()
     validate(world)
-    var empty = context.select_cluster(UInt64(999))
+    var empty = world.select_cluster(UInt64(999))
     assert_equal(len(empty), 0)
     empty^.release()
 
@@ -211,13 +255,12 @@ def test_cluster_selection_deletes_across_archetypes() raises:
         Error: If deletion, maintenance, or an invariant fails.
     """
     var world = prepare()
-    var context = SystemContext(world)
-    with context.select_cluster(UInt64(1)) as selected:
+    with world.select_cluster(UInt64(1)) as selected:
         assert_equal(len(selected), 22)
         selected.remove_entities()
         assert_equal(len(selected), 0)
 
-    context.maintain_spatial()
+    world.maintain_spatial()
     validate(world)
     assert_equal(len(world), 43)
     for i in range(65):
@@ -304,8 +347,7 @@ def test_registration_validation_and_unclassified_rows() raises:
         Bool(world.storage._archetypes[location.archetype_index]._partition_key)
     )
     assert_equal(world.storage.get[Heap](unrelated).values[0], 1)
-    var context = SystemContext(world)
-    var selection = context.select_cluster(UInt64(1))
+    var selection = world.select_cluster(UInt64(1))
     assert_equal(len(selection), 1)
     selection^.release()
 
@@ -381,8 +423,7 @@ def test_query_copy_cursors_and_cpu_closure_across_blocks() raises:
         for _ in rows:
             visits += 1
 
-    var context = SystemContext(world)
-    context.run(count)
+    world.run(count)
     assert_equal(visits, 65)
     assert_equal(len(world.storage._spatial_dirty), 0)
 
@@ -456,8 +497,7 @@ def test_single_cluster_growth_through_staging_movement_and_copy() raises:
         copied.storage.set(Entity(id), 0)
     copied.maintain_spatial()
     validate(copied)
-    var selection_context = SystemContext(copied)
-    var selected = selection_context.select_cluster(UInt64(0))
+    var selected = copied.select_cluster(UInt64(0))
     assert_equal(len(selected), 1200)
     selected^.release()
     validate(world)

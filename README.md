@@ -13,7 +13,7 @@ currently such an experimental API.
 - High performance due to archetypes and Mojo's compile-time programming
 - Compile-time checks thanks to usage of parameters
 - Native support for [resources](https://mlange-42.github.io/arche/guide/resources/) and scheduling
-- Systems can run their component-processing kernels on the host or (experimentally) on an accelerator device via `SystemContext.run(..., backend=ExecutionBackend.DEVICE)`
+- Systems can run their component-processing kernels on the host or (experimentally) on an accelerator device via `WorldAccessor.run(..., backend=ExecutionBackend.DEVICE)`
 - Tested and benchmarked
 - More features coming soon...
 
@@ -74,7 +74,7 @@ from larecs import (
     World,
     Scheduler,
     System,
-    SystemContext,
+    WorldAccessor,
     KernelContext,
     Components,
 )
@@ -113,7 +113,7 @@ def move(context: KernelContext[move_filter]):
 # Put state-changing application logic in a system
 @fieldwise_init
 struct Move(System):
-    def update(mut self, mut context: SystemContext[...]) raises:
+    def update(mut self, mut context: WorldAccessor[...]) raises:
         context.run[move]()
 
 

@@ -118,9 +118,9 @@ error message. Movement uses typed component lifecycle operations, including for
 heap-backed columns the classifier does not read. Fatal allocation or lifecycle
 failures do not provide rollback.
 
-Maintenance requires an unlocked world. Release live queries and selections
+Maintenance requires an unlocked world. Release live queries and batches
 first, and do not keep component references across the call. In a system, use
-`context.maintain_spatial()` after releasing its selections. Writes,
+`context.maintain_spatial()` after releasing its batches. Writes,
 entity changes, kernel completion, and system completion never invoke maintenance
 automatically. Device copy-back updates current host values; the next explicit pass
 classifies invalidated identities from those values, and subsequent host/device kernels see the new row order.
@@ -139,7 +139,7 @@ Choose partitions at registration when your workload benefits from moving rows
 between persistent clusters rather than reordering entire archetypes:
 
 ```mojo {doctest="partitions" global=true}
-from larecs import World, Components, SpatialClassifier, SystemContext
+from larecs import World, Components, SpatialClassifier
 from larecs.entity import EntityAccessor
 from std.testing import assert_equal
 
@@ -176,8 +176,7 @@ def main() raises:
         Cells(), partitioned=True
     )
     world.maintain_spatial()
-    var context = SystemContext(world)
-    var selected = context.select_cluster[Components.read[Int]()](UInt64(7))
+    var selected = world.select_cluster[Components.read[Int]()](UInt64(7))
     assert_equal(len(selected), 1)
     selected^.release()
 ```
@@ -198,13 +197,13 @@ Queries and ordinary host/device execution traverse every matching physical stor
 including staged rows. Device calls pack those ranges and scatter writable spans
 back under the existing transfer and synchronization rules.
 
-`context.select_cluster[filter](key)` snapshots **exact maintained cluster
+`world.select_cluster[filter](key)` and the corresponding accessor method capture **exact maintained cluster
 membership**, intersected with the component filter across logical archetypes
 and their cluster stores. Pending maintenance is an error: finish maintenance
 before capturing membership. The result has the same lock, in-place mutation, scoped lifetime,
-and reusable kernel calls as other selections. Writes during its lifetime do
-not change its membership. Release it before maintenance. Empty cluster results
-still own a lock. This is a key lookup, not a distance or neighbor query.
+and reusable kernel calls as other batches. It retains its membership after
+component writes and holds its lock even when empty. Release it before
+maintenance.
 
 Partition mode is opt-in and row reordering remains the default. Measure the
 [paired partition benchmark](benchmarks.md#partitioned-storage-comparison)

@@ -4,7 +4,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-PRELUDE = """from larecs import World, SystemContext, KernelContext, Filter, Resources, ResourceType, BufferResource, DevicePassableResource, ResourceAdapter, ResourceDeviceCache, ResourceAccess, ExecutionBackend
+PRELUDE = """from larecs import World, KernelContext, Filter, Resources, ResourceType, BufferResource, DevicePassableResource, ResourceAdapter, ResourceDeviceCache, ResourceAccess, ExecutionBackend
 from larecs.resource import ResourceStorage, _validate_resource_spec, _ResourceInvocation
 
 @fieldwise_init
@@ -87,13 +87,13 @@ CASES = {
     "write_only_get": (
         "def bad(context: KernelContext[Filter().read_write[Int32](), Resources.write[Plain]()]):\n"
         "    _ = context.resources.get[Plain]()\n\ndef main() raises:\n"
-        "    var world = World[Int32]()\n    var context = SystemContext(world)\n    context.run[bad]()\n",
+        "    var world = World[Int32]()\n    world.run[bad]()\n",
         "Write-only resources provide set, not get",
     ),
     "read_only_set": (
         "def bad(context: KernelContext[Filter().read_write[Int32](), Resources.read[Plain]()]):\n"
         "    context.resources.set[Plain](Plain(9))\n\ndef main() raises:\n"
-        "    var world = World[Int32]()\n    var context = SystemContext(world)\n    context.run[bad]()\n",
+        "    var world = World[Int32]()\n    world.run[bad]()\n",
         "Read resources cannot be set",
     ),
     "adapted_legacy": (
@@ -107,7 +107,7 @@ CASES = {
     "adapted_read_write_kernel": (
         "def bad(context: KernelContext[Filter().read_write[Int32](), Resources.read_write[Samples]()]):\n"
         "    _ = context.resources.get[Samples]()\n\ndef main() raises:\n"
-        "    var world = World[Int32]()\n    var context = SystemContext(world)\n    context.run[bad]()\n",
+        "    var world = World[Int32]()\n    world.run[bad]()\n",
         "DevicePassableResource mutable access requires Adapter.supports_mutation",
     ),
     "sequential_adapter_device": (
@@ -117,13 +117,13 @@ CASES = {
     "sequential_adapter_device_run": (
         "def bad(context: KernelContext[Filter().read_write[Int32](), Resources.write[Counter]()]):\n"
         "    pass\n\ndef main() raises:\n"
-        "    var world = World[Int32]()\n    var context = SystemContext(world)\n    context.run[bad, backend=ExecutionBackend.DEVICE]()\n",
+        "    var world = World[Int32]()\n    world.run[bad, backend=ExecutionBackend.DEVICE]()\n",
         "Device or threaded mutable adapted access requires Adapter.supports_concurrent_mutation",
     ),
     "adapted_set": (
         "def bad(context: KernelContext[Filter().read_write[Int32](), Resources.read_write[Counter]()]):\n"
         "    context.resources.set[Counter](Counter(1))\n\ndef main() raises:\n"
-        "    var world = World[Int32]()\n    var context = SystemContext(world)\n    context.run[bad]()\n",
+        "    var world = World[Int32]()\n    world.run[bad]()\n",
         "DevicePassableResource kernels write through views, not set",
     ),
     "immutable_mutable_descriptor": (
@@ -150,7 +150,7 @@ CASES = {
     "view_type_lookup": (
         "def bad(context: KernelContext[Filter().read_write[Int32](), Resources.read[Samples]()]):\n"
         "    _ = context.resources.get[Samples.KernelView]()\n\ndef main() raises:\n"
-        "    var world = World[Int32]()\n    var context = SystemContext(world)\n    context.run[bad]()\n",
+        "    var world = World[Int32]()\n    world.run[bad]()\n",
         "T must be part of the kernel's required_resources",
     ),
 }

@@ -32,7 +32,7 @@ from std.benchmark import keep
 from std.sys import has_accelerator
 from std.time import perf_counter_ns
 from std.testing import assert_equal
-from larecs import ExecutionBackend, World, Filter, KernelContext, SystemContext
+from larecs import ExecutionBackend, World, Filter, KernelContext
 from larecs.bitmask import BitMask
 
 
@@ -113,11 +113,10 @@ def measure[mode: Int](mut world: ManyWorld) raises:
             if batch > 0:
                 print(mode, Float64(elapsed) / Float64(iterations))
     else:
-        var context = SystemContext(world)
         for batch in range(8):
             var start = perf_counter_ns()
             for _ in range(iterations):
-                context.run[
+                world.run[
                     increment,
                     backend=(
                         ExecutionBackend.DEVICE if mode

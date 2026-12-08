@@ -28,7 +28,6 @@ from larecs import (
     ExecutionBackend,
     World,
     Entity,
-    SystemContext,
     KernelContext,
     Components,
     Resources,
@@ -188,8 +187,7 @@ A kernel declares the resource types it may access with a compile-time
             pos.x += vel.dx * time.time
             pos.y += vel.dy * time.time
 
-    var context = SystemContext(world)
-    context.run[move_with_time]()
+    world.run[move_with_time]()
 
     # `Time.time` is 2.0, so the velocity moved the entity by (4.0, 2.0)
     ref position = world.storage.get[Position](mover)
@@ -201,11 +199,10 @@ Here, `Resources.read_write[Time]()` makes `Time` available to `move_with_time`.
 `get[Time]()` returns a mutable reference, so a kernel may also update the
 resource. Such changes remain in the world's resource storage after the
 kernel finishes. Every declared resource must already have been added to the
-world; otherwise `SystemContext.run` raises an error.
+world. A missing resource causes `World.run` to raise.
 
-The direct `SystemContext` construction keeps this example focused on the
-resource API. In application logic, call `run` from a system lifecycle method,
-as shown in [Systems and the scheduler](../systems_scheduler).
+Inside a system, call `WorldAccessor.run` from a lifecycle method.
+See [Systems and the scheduler](../systems_scheduler).
 
 A resource is one shared mutable value for every entity processed by the
 kernel. Concurrent reads need no special handling. Writes from GPU threads must
@@ -217,13 +214,13 @@ loop: the host calls the kernel once per matching archetype, while the device
 processes all matching rows in one launch.
 
 Host kernels may also capture surrounding values and access resources through
-`context.run(kernel)`. See [Capturing host kernels](../systems_scheduler#capturing-host-kernels)
-for an example. Device entry points use the non-capturing `context.run[kernel]()` form.
+`world.run(kernel)`. See [Capturing host kernels](../systems_scheduler#capturing-host-kernels)
+for an example. Device entry points use the non-capturing `world.run[kernel]()` form.
 
 Import `ExecutionBackend` from `larecs` and replace the host `run` call with:
 
 ```mojo
-    context.run[move_with_time, backend=ExecutionBackend.DEVICE]()
+    world.run[move_with_time, backend=ExecutionBackend.DEVICE]()
 ```
 
 Host execution is the default. DEVICE requires a working accelerator and raises
@@ -261,7 +258,7 @@ the original source type and receives its read-only `ReadBuffer` view on both
 backends:
 
 ```mojo
-from larecs import ExecutionBackend, BufferResource, Components, KernelContext, Resources, SystemContext, World
+from larecs import ExecutionBackend, BufferResource, Components, KernelContext, Resources, World
 
 comptime Samples = BufferResource[DType.int32]
 comptime required = Resources.read[Samples]()
@@ -275,11 +272,10 @@ def main() raises:
     var world = World[Int32]()
     world.resources.add(Samples([Int32(7), Int32(8)]))
     _ = world.storage.add_entities(Int32(1), count=37)
-    var context = SystemContext(world)
-    context.run[add_sample]()
-    context.run[add_sample, backend=ExecutionBackend.DEVICE]()
+    world.run[add_sample]()
+    world.run[add_sample, backend=ExecutionBackend.DEVICE]()
     world.resources.get[Samples]().samples[0] = 9
-    context.run[add_sample]()
+    world.run[add_sample]()
 ```
 
 Device execution requires a working accelerator. Samples are uploaded every
@@ -326,7 +322,6 @@ from larecs import (
     Components,
     KernelContext,
     Resources,
-    SystemContext,
     World,
 )
 
@@ -470,18 +465,17 @@ def main() raises:
     var world = World[Int32]()
     world.resources.add(Grid([Int32(1), Int32(2), Int32(3), Int32(9)], 2, 2))
     var entity = world.storage.add_entity(Int32(1))
-    var context = SystemContext(world)
 
-    context.run[add_grid_sample]()
+    world.run[add_grid_sample]()
     assert_equal(world.storage.get[Int32](entity), 10)
 
     # World-side access returns the owning Grid, so samples can be edited.
     world.resources.get[Grid]().values[3] = 5
-    context.run[add_grid_sample]()
+    world.run[add_grid_sample]()
     assert_equal(world.storage.get[Int32](entity), 15)
 
     comptime if has_accelerator():
-        context.run[add_grid_sample, backend=ExecutionBackend.DEVICE]()
+        world.run[add_grid_sample, backend=ExecutionBackend.DEVICE]()
         assert_equal(world.storage.get[Int32](entity), 20)
         assert_equal(world.resources.get[Grid]().values[3], 5)
 

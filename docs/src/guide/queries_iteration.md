@@ -22,7 +22,7 @@ that specifies which components entities must have or lack. Start with
 examples query entities with a `Position` component.
 
 ```mojo {doctest="guide_queries_iteration" global=true hide=true}
-from larecs import World, Components, SystemContext, KernelContext
+from larecs import World, Components, KernelContext
 
 @fieldwise_init
 struct Position(Copyable, Movable):
@@ -57,7 +57,7 @@ def main() raises:
     _ = world.storage.add_entity(Position(1, 0), Velocity(1, 0))
 
     # Query all entities that have a position.
-    var query = world.storage.query[Components.read_write[Position]()]()
+    var query = world.query[Components.read_write[Position]()]()
 
     # Of the entities we have just added,
     # two have a position component
@@ -87,7 +87,7 @@ but not a `Velocity` component, we can do this
 using {{< api Filter.exclude exclude >}}:
 
 ```mojo {doctest="guide_queries_iteration" global=true}
-    var excluding_query = world.storage.query[
+    var excluding_query = world.query[
         Components.read_write[Position].exclude[Velocity]()
     ]()
     print(len(excluding_query)) # "1"
@@ -101,7 +101,7 @@ over all entities that have only a `Position` component,
 we can do this as follows:
 
 ```mojo {doctest="guide_queries_iteration" global=true}
-    var exclusive_query = world.storage.query[
+    var exclusive_query = world.query[
         Components.read_write[Position].exclusive()
     ]()
     print(len(exclusive_query)) # "1"
@@ -138,7 +138,7 @@ you only conditionally access after checking
 checks at runtime and raises if the component is missing.
 
 ```mojo {doctest="guide_queries_iteration" global=true}
-    for entity in world.storage.query[Components.read_write[Position]()]():
+    for entity in world.query[Components.read_write[Position]()]():
         ref pos = entity.get[Position]()
         print(
             "Entity at position: ("
@@ -166,27 +166,24 @@ checks at runtime and raises if the component is missing.
 ## Processing components with kernels
 
 A kernel is a component-processing function passed to
-{{< api SystemContext.run >}} or {{< api EntitySelection.run >}}. It receives a {{< api KernelContext >}} and
+{{< api World.run >}}, {{< api WorldAccessor.run >}}, or
+{{< api EntityBatch.run >}}. It receives a {{< api KernelContext >}} and
 iterates over the entities matching its filter. The filter declares which
 components the kernel can write and which it can only read. The same kernel
 can run on the host or, for supported component types, an accelerator device.
 
 The `move_entities` kernel declared above writes `Position` and only reads
-`Velocity`. The following direct construction demonstrates how the context
-invokes it:
+`Velocity`. Run it directly on the world:
 
 ```mojo {doctest="guide_queries_iteration" global=true}
-    var context = SystemContext(world)
-    context.run[move_entities]()
+    world.run[move_entities]()
 ```
 
-Calling the same kernel through a selection intersects the kernel filter with
-the selection's saved ranges. The selection remains reusable; execution does
-not change its membership. Host row indices are local to each selected range,
-while device rows index the packed launch, so neither is a stable entity or
-selection-wide index.
+Running the kernel on a batch intersects its filter with the batch's saved
+ranges and preserves the batch's membership. Host row indices are local to each
+range and device row indices are local to the packed launch.
 
-In an application, the scheduler supplies this context to each system's
+In an application, the scheduler supplies a world accessor to each system's
 lifecycle methods, and the system calls `run` from there. The system is the
 scheduled unit of application logic; the kernel is the function it delegates
 filtered component processing to. See
@@ -201,6 +198,6 @@ cursors apply across block boundaries too.
 Queries return `iteration.LockedEntityRange` through `HostStorage.Iterator`.
 They share immutable store indices across copies; each copy owns its traversal
 position and a separate structural lock. Query access stays read-only. For
-execution on changed rows, use `SystemContext` batch operations and
-`EntitySelection.run`; low-level storage ranges are described in
+execution on changed rows, use `World` or `WorldAccessor` batch operations and
+`EntityBatch.run`; low-level storage ranges are described in
 [batch creation](../adding_and_removing_entities).

@@ -32,7 +32,7 @@ struct ExecutionBackend(Equatable, TrivialRegisterPassable):
         return self._value == other._value
 
 
-struct ThreadedExecutionConfig(Copyable, Movable):
+struct ThreadedExecutionConfig(ImplicitlyCopyable, Movable):
     """Immutable scheduling settings; configuration alone does not enable threading.
 
     MAX owns the shared CPU runtime. Workers bound submitted tasks, not reserved

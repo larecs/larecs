@@ -20,7 +20,6 @@ from larecs import (
     MutCapture,
     ResourceType,
     Resources,
-    SystemContext,
     World,
     mut_capture,
 )
@@ -123,8 +122,7 @@ def test_selection_move_release_and_empty_lifecycle() raises:
         Error: If acquiring the test guard or an assertion fails.
     """
     var world = World[Int]()
-    var context = SystemContext(world)
-    var selection = context._empty_selection()
+    var selection = world._empty_batch()
     assert_true(selection._is_world_locked())
     assert_equal(len(selection), 0)
 
@@ -142,8 +140,7 @@ def test_selection_destruction_releases_once() raises:
     """
     var world = World[Int]()
     var ranges: List[EntityRange] = [EntityRange(0, 2, 3)]
-    var context = SystemContext(world)
-    var selection = context._empty_selection()
+    var selection = world._empty_batch()
     selection._ranges = ranges^
     assert_equal(len(selection), 3)
     assert_true(selection._is_world_locked())
@@ -158,8 +155,7 @@ def test_failed_selection_mutations_preserve_membership_and_lock() raises:
         Error: If setup or an assertion fails.
     """
     var world = World[Counter, Tag]()
-    var context = SystemContext(world)
-    var selection = context.add_entities(Counter(1), count=2)
+    var selection = world.add_entities(Counter(1), count=2)
     var raised = False
     try:
         selection.add(Counter(2))
@@ -202,8 +198,7 @@ def test_create_add_replace_remove_chain() raises:
         Error: If an operation or assertion fails.
     """
     var world = World[Counter, Tag]()
-    var context = SystemContext(world)
-    var selection = context.add_entities(Counter(1), count=4)
+    var selection = world.add_entities(Counter(1), count=4)
     assert_equal(len(selection), 4)
     selection.add(Tag(7))
     assert_equal(len(selection), 4)
@@ -231,8 +226,7 @@ def test_context_filtered_add_returns_only_modified_rows() raises:
     _ = world.storage.add_entity(Counter(1))
     _ = world.storage.add_entity(Counter(2))
     _ = world.storage.add_entity(Counter(100), Tag(3))
-    var context = SystemContext(world)
-    var selection = context.add[
+    var selection = world.add[
         Tag, filter=Filter().read_write[Counter]().exclude[Tag]()
     ](Tag(8))
     assert_equal(len(selection), 2)
@@ -280,8 +274,7 @@ def test_selected_cpu_execution_is_bounded_reusable_and_filtered() raises:
     var world = World[Counter, Tag]()
     world.resources.add(Visits(0))
     var untouched = world.storage.add_entity(Counter(50))
-    var context = SystemContext(world)
-    var selection = context.add_entities(Counter(1), count=3)
+    var selection = world.add_entities(Counter(1), count=3)
     selection.run[increment_selected]()
     selection.run[increment_selected]()
     var bound_visits = 0
@@ -330,8 +323,7 @@ def test_disjoint_partial_ranges_preserve_unselected_rows_and_locations() raises
     for i in range(6):
         entities.append(world.storage.add_entity(Counter(i)))
 
-    var context = SystemContext(world)
-    var selection = context._empty_selection()
+    var selection = world._empty_batch()
     selection._ranges.append(EntityRange(1, 4, 1))
     selection._ranges.append(EntityRange(1, 1, 1))
     selection.add(Tag(5))
@@ -357,15 +349,14 @@ def test_selection_deletes_exact_rows_and_retains_lock() raises:
     for i in range(6):
         entities.append(world.storage.add_entity(Counter(i), HeapValues([i])))
 
-    var context = SystemContext(world)
-    var selected = context._empty_selection()
+    var selected = world._empty_batch()
     var store = world.storage._entity_locations[
         entities[0].get_id()
     ].archetype_index
     selected._ranges.append(EntityRange(store, 4, 1))
     selected._ranges.append(EntityRange(store, 1, 2))
 
-    var other = context._empty_selection()
+    var other = world._empty_batch()
     with assert_raises():
         selected.remove_entities()
     assert_equal(len(selected), 3)
@@ -401,27 +392,26 @@ def test_context_creates_and_deletes_single_entities() raises:
         Error: If setup, mutation, or an assertion fails.
     """
     var world = World[Counter, HeapValues]()
-    var context = SystemContext(world)
-    var empty = context.add_entity()
-    var populated = context.add_entity(Counter(3), HeapValues([7]))
+    var empty = world.add_entity()
+    var populated = world.add_entity(Counter(3), HeapValues([7]))
     assert_equal(world.storage.get[Counter](populated).value, 3)
     assert_equal(world.storage.get[HeapValues](populated).values[0], 7)
 
-    with context.add_entities(count=0):
+    with world.add_entities(count=0):
         with assert_raises():
-            _ = context.add_entity(Counter(4))
+            _ = world.add_entity(Counter(4))
         with assert_raises():
-            context.remove_entity(populated)
+            world.remove_entity(populated)
     assert_equal(len(world), 2)
     assert_true(world.storage.is_alive(populated))
 
-    context.remove_entity(populated)
-    var recycled = context.add_entity()
+    world.remove_entity(populated)
+    var recycled = world.add_entity()
     assert_equal(recycled.get_id(), populated.get_id())
     with assert_raises():
-        context.remove_entity(populated)
+        world.remove_entity(populated)
     assert_true(world.storage.is_alive(recycled))
-    context.remove_entity(empty)
+    world.remove_entity(empty)
     assert_equal(len(world), 1)
 
 
@@ -434,14 +424,13 @@ def test_context_deletes_filtered_entities() raises:
     var world = World[Counter, Tag]()
     var deleted = world.storage.add_entity(Counter(0))
     var kept = world.storage.add_entity(Counter(1), Tag(1))
-    var context = SystemContext(world)
     comptime filter = Filter().read[Counter]().exclude[Tag]()
-    with context.add_entities(Counter(2), count=2) as selected:
+    with world.add_entities(Counter(2), count=2) as selected:
         with assert_raises():
-            context.remove_entities[filter]()
+            world.remove_entities[filter]()
         selected.remove_entities()
         assert_equal(len(selected), 0)
-    context.remove_entities[filter]()
+    world.remove_entities[filter]()
     assert_false(world.storage.is_alive(deleted))
     assert_true(world.storage.is_alive(kept))
     assert_equal(len(world), 1)
@@ -458,8 +447,7 @@ def test_overlapping_selection_ranges_fail_before_mutation() raises:
     for i in range(6):
         entities.append(world.storage.add_entity(Counter(i)))
 
-    var context = SystemContext(world)
-    var selection = context._empty_selection()
+    var selection = world._empty_batch()
     selection._ranges.append(EntityRange(1, 2, 2))
     selection._ranges.append(EntityRange(1, 1, 2))
     with assert_raises():
@@ -485,8 +473,7 @@ def test_selected_mutation_preserves_heap_owned_components() raises:
     var second = world.storage.add_entity(HeapValues([3, 4]))
     var third = world.storage.add_entity(HeapValues([5, 6]))
 
-    var context = SystemContext(world)
-    var selection = context._empty_selection()
+    var selection = world._empty_batch()
     selection._ranges.append(EntityRange(1, 1, 1))
     selection.add(Tag(9))
     selection^.release()
@@ -508,8 +495,7 @@ def test_context_replace_across_archetypes_and_empty_results() raises:
     var world = World[Counter, Tag]()
     var first = world.storage.add_entity(Counter(1))
     var second = world.storage.add_entity(Counter(2), Tag(2))
-    var context = SystemContext(world)
-    var replaced = context.replace[
+    var replaced = world.replace[
         remove=ComponentTypes[Counter](),
         filter=Filter().read_write[Counter](),
     ](Counter(7))
@@ -530,8 +516,7 @@ def test_selection_context_manager() raises:
     """
     var world = World[Counter, Tag]()
     world.resources.add(Visits(0))
-    var context = SystemContext(world)
-    with context.add_entities(Counter(1), count=3) as selection:
+    with world.add_entities(Counter(1), count=3) as selection:
         assert_true(selection._authorizes_structural_change())
         selection.run[increment_selected]()
         selection.add(Tag(7))
@@ -548,8 +533,7 @@ def test_selection_runs_after_mutations_without_resources() raises:
         Error: If a mutation, kernel run, or assertion fails.
     """
     var world = World[Counter, Tag]()
-    var context = SystemContext(world)
-    var selection = context.add_entities(Counter(1), count=2)
+    var selection = world.add_entities(Counter(1), count=2)
     selection.add(Tag(7))
     selection.run[increment_selected_without_resources]()
     selection.remove[Tag]()
@@ -572,8 +556,7 @@ def test_scoped_selection_runs_after_adding_component() raises:
         Error: If a mutation, kernel run, or assertion fails.
     """
     var world = World[Counter, Tag]()
-    var context = SystemContext(world)
-    with context.add_entities(Counter(1), count=2) as selection:
+    with world.add_entities(Counter(1), count=2) as selection:
         selection.add(Tag(7))
         selection.run[increment_selected_without_resources]()
         selection.run[increment_selected_without_resources]()
@@ -593,10 +576,9 @@ def test_scoped_selection_propagates_kernel_error_after_add() raises:
         Error: If setup or an assertion fails.
     """
     var world = World[Counter, Tag]()
-    var context = SystemContext(world)
     var caught = False
     try:
-        with context.add_entities(Counter(1), count=2) as selection:
+        with world.add_entities(Counter(1), count=2) as selection:
             selection.add(Tag(7))
             selection.run[increment_selected]()
     except:
@@ -612,8 +594,7 @@ def test_selection_context_manager_error() raises:
         Error: If setup or an assertion fails.
     """
     var world = World[Counter]()
-    var context = SystemContext(world)
-    var pending = context.add_entities(Counter(1), count=2)
+    var pending = world.add_entities(Counter(1), count=2)
     with assert_raises(contains="selection scope failure"):
         with pending^ as selection:
             assert_equal(len(selection), 2)
@@ -629,10 +610,9 @@ def test_selection_context_manager_failed_mutation() raises:
         Error: If setup or an assertion fails.
     """
     var world = World[Counter]()
-    var context = SystemContext(world)
     var caught = False
     try:
-        with context.add_entities(Counter(1), count=2) as selection:
+        with world.add_entities(Counter(1), count=2) as selection:
             selection.add(Counter(2))
     except:
         caught = True
@@ -649,10 +629,9 @@ def test_context_mutation_failure_releases_temporary_selection() raises:
     """
     var world = World[Counter]()
     _ = world.storage.add_entity(Counter(1))
-    var context = SystemContext(world)
     var caught = False
     try:
-        _ = context.add[Counter, filter=Filter().read_write[Counter]()](
+        _ = world.add[Counter, filter=Filter().read_write[Counter]()](
             Counter(2)
         )
     except:
@@ -674,8 +653,7 @@ def _return_from_selection_scope(mut world: World[Counter]) raises -> Int:
     Returns:
         The empty selection's length.
     """
-    var context = SystemContext(world)
-    var pending = context.add_entities(Counter(1), count=0)
+    var pending = world.add_entities(Counter(1), count=0)
     with pending^ as selection:
         return len(selection)
 
@@ -699,12 +677,11 @@ def test_selection_context_manager_without_binding_and_break() raises:
         Error: If selection creation or an assertion fails.
     """
     var world = World[Counter]()
-    var context = SystemContext(world)
-    with context.add_entities(Counter(0), count=0):
+    with world.add_entities(Counter(0), count=0):
         pass
     assert_false(world.storage.is_locked())
     for _ in range(2):
-        with context.add_entities(Counter(1), count=1) as selection:
+        with world.add_entities(Counter(1), count=1) as selection:
             assert_true(selection._authorizes_structural_change())
             break
     assert_false(world.storage.is_locked())
@@ -718,8 +695,7 @@ def test_selection_context_manager_retains_guard_after_release() raises:
         Error: If selection creation or an assertion fails.
     """
     var world = World[Counter]()
-    var context = SystemContext(world)
-    with context.add_entities(Counter(1), count=1) as selection:
+    with world.add_entities(Counter(1), count=1) as selection:
         # Inspect the internal guard after consuming the borrowed view. This
         # unsafe pointer is used only inside its owner's lexical scope.
         var world_pointer = selection._world.as_unsafe_any_origin()

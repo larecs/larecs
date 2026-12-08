@@ -22,7 +22,6 @@ from larecs import (
     ResourceAdapter,
     ResourceDeviceCache,
     Resources,
-    SystemContext,
     ThreadedExecutionConfig,
     World,
 )
@@ -323,19 +322,16 @@ def main() raises:
     world.resources.add(Grid(cells=4, capacity=250))
     for i in range(1004):
         _ = world.storage.add_entity(Cell(Int32(i % 4)), Int32(i))
-    var context = SystemContext(
-        world,
-        execution_config=ThreadedExecutionConfig(
-            workers=4, min_parallel_rows=0
-        ),
-    )
+    var config = ThreadedExecutionConfig(workers=4, min_parallel_rows=0)
 
-    context.run[fill_grid]()
+    world.run[fill_grid]()
     check(world.resources.read[Grid]())
-    context.run[fill_grid, backend=ExecutionBackend.HOST_THREADED]()
+    world.run[fill_grid, backend=ExecutionBackend.HOST_THREADED](
+        execution_config=config
+    )
     check(world.resources.read[Grid]())
     comptime if has_accelerator():
-        context.run[fill_grid, backend=ExecutionBackend.DEVICE]()
+        world.run[fill_grid, backend=ExecutionBackend.DEVICE]()
         check(world.resources.read[Grid]())
         print("Filled the grid on host, threaded host, and device.")
     else:

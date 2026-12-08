@@ -69,7 +69,7 @@ add or update representative benchmarks using these criteria:
 ## Threaded host execution
 
 `benchmark/threaded_execution.mojo` measures the implemented public
-`SystemContext.run[kernel, backend=ExecutionBackend.HOST_THREADED]()` against unchanged sequential calls.
+`World.run[kernel, backend=ExecutionBackend.HOST_THREADED]()` against unchanged sequential calls.
 Both worlds have identical initial rows, arithmetic, and layout. The driver
 covers 1/2/4 worker tasks, one/four stores, balanced and seven-to-one skewed
 stores, 1,024–1,048,576 total rows, and increments or 32 dependent arithmetic

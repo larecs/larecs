@@ -5,7 +5,7 @@
 from std.testing import *
 
 from larecs.host_storage import HostStorage
-from larecs import World, SystemContext, ComponentTypes
+from larecs import World, ComponentTypes
 from larecs.entity import Entity
 from larecs.filter import Filter
 from larecs.error import ComponentError
@@ -205,8 +205,7 @@ def test_selection_replacement_uses_migration_lifecycle() raises:
     var old = LifecycleCounters()
     var replacement = LifecycleCounters()
     var world = World[TrackedComponent, Int]()
-    var context = SystemContext(world)
-    var selection = context.add_entities(old.component(), count=2)
+    var selection = world.add_entities(old.component(), count=2)
     var baseline = old.del_counter()
     selection.replace[remove=ComponentTypes[TrackedComponent]()](
         replacement.component(), Int(7)
@@ -216,7 +215,6 @@ def test_selection_replacement_uses_migration_lifecycle() raises:
     selection^.release()
     for row in world.storage.query[Filter().read_write[Int]()]():
         assert_equal(row.get[Int](), 7)
-    _ = context^
     _ = world^
     assert_equal(old.del_counter(), old.copy_counter() + 1)
     assert_equal(replacement.del_counter(), replacement.copy_counter() + 1)

@@ -6,32 +6,66 @@ Provides `World`, which owns a [..host_storage.HostStorage], a
 
 from std.sys import has_accelerator
 from std.os import abort
+from std.reflection import reflect_fn
 
 from tracy import Zone
 
-from max.gpu.host import DeviceContext
+from max.gpu.host import DeviceContext, DevicePointer
 
 from .component import (
     ComponentType,
+    ComponentTypes,
+    constrain_components_unique,
+    constrain_device_safe_components,
 )
 from .debug_utils import debug_warn
 from .host_storage import HostStorage
 from .device_storage import DeviceComponentStorage
-from .resource import ResourceStorage
-from .resource_adapter import _TransferStats
+from .resource import (
+    ResourceSpec,
+    ResourceStorage,
+    _ResourceInvocation,
+    _drain_failed_device,
+    _validate_resource_spec,
+)
+from .resource_adapter import (
+    _TransferFrame,
+    _TransferStats,
+)
 from .filter import Filter, BitMaskFilter
 from .spatial import SpatialClassifier, _maintain_spatial
 from .unsafe_box import UnsafeBox
-from .error import LarecsError
-from .entity import EntityAccessor
+from .error import LarecsError, WorldError
+from .entity import Entity, EntityAccessor, EntityRange
+
+from .execution import ExecutionBackend, ThreadedExecutionConfig
+from .capture import (
+    CaptureBindingType,
+    Captures,
+    DeviceCaptureStorage,
+    _bind_captures,
+)
+from .gpu_launch import BLOCK_SIZE, gpu_grid_dim
+from .system import (
+    EntityBatch,
+    HostKernelContext,
+    KernelContext,
+    ResourceAccessor,
+    _bind_host_resources,
+    _commit_device_columns,
+    _host_kernel_context,
+    _run_threaded,
+    _stage_device_columns,
+    _validate_backend,
+)
 
 
 struct World[*component_types: ComponentType](Copyable, Sized):
     """
     World is the central type holding entity and component data, as well as resources.
 
-    The World provides all the basic ECS functionality of Larecs through it's member [..host_storage.HostStorage storage].
-    These include functions like [..host_storage.HostStorage.query], [..host_storage.HostStorage.add_entity], [..host_storage.HostStorage.add], [..host_storage.HostStorage.remove], [..host_storage.HostStorage.get] or [..host_storage.HostStorage.remove_entity].
+    Use the world to run kernels, query entities, and mutate entity batches.
+    The storage field exposes low-level component access and row iterators.
 
     Parameters:
         component_types: A variadic list with all possible component types for this world.
@@ -356,3 +390,710 @@ struct World[*component_types: ComponentType](Copyable, Sized):
             self._spatial_maintenance.value()(
                 self.storage, self._spatial_classifier.value()
             )
+
+    @always_inline
+    def query[
+        filter: Filter
+    ](
+        mut self,
+        out iterator: Self.HostStorage.Iterator[
+            ImmOrigin(origin_of(self.storage._archetypes)),
+            origin_of(self.storage._locks),
+            row_filter=filter,
+        ],
+    ) raises LarecsError:
+        """Queries matching entities with read-only component access.
+
+        Parameters:
+            filter: Component filter selecting the entities to query.
+
+        Raises:
+            LarecsError: If no structural lock is available.
+
+        Returns:
+            A query that retains its structural lock until destruction.
+        """
+        iterator = self.storage.query[filter]()
+
+    @doc_hidden
+    def _empty_batch[
+        world_origin: MutOrigin, //
+    ](
+        ref[world_origin] self,
+        out batch: EntityBatch[world_origin, *Self.component_types],
+    ) raises LarecsError:
+        """Acquires one structural lock for an empty batch.
+
+        Raises:
+            LarecsError: If no structural lock is available.
+
+        Returns:
+            An empty batch borrowing this world.
+        """
+        batch = EntityBatch[world_origin, *Self.component_types](
+            Pointer(to=self), List[EntityRange](), ThreadedExecutionConfig()
+        )
+
+    def _select[
+        world_origin: MutOrigin, //, filter: Filter
+    ](
+        ref[world_origin] self,
+        out batch: EntityBatch[world_origin, *Self.component_types],
+    ) raises LarecsError:
+        """Locks and snapshots bounded ranges matching ``filter``.
+
+        Parameters:
+            filter: Compile-time filter selecting whole source archetypes.
+
+        Raises:
+            LarecsError: If the world is already locked or no lock is available.
+
+        Returns:
+            A locked batch of the currently matching rows.
+        """
+        self.storage._assert_unlocked()
+        batch = self._empty_batch()
+        var bitmask_filter = self.storage.filter[filter]()
+        for archetype_index in range(len(batch._world[].storage._archetypes)):
+            ref archetype = batch._world[].storage._archetypes.unsafe_get(
+                archetype_index
+            )
+            if archetype and bitmask_filter.matches(archetype.get_mask()):
+                batch._ranges.append(
+                    EntityRange(archetype_index, 0, len(archetype))
+                )
+
+    def select_cluster[
+        world_origin: MutOrigin, //, filter: Filter = Filter()
+    ](
+        ref[world_origin] self,
+        key: UInt64,
+        out batch: EntityBatch[world_origin, *Self.component_types],
+    ) raises LarecsError:
+        """Lock exactly the maintained cluster rows matching a component filter.
+
+        Maintenance must be clean when membership is captured. Later writes
+        do not change this batch's membership; release it before maintenance.
+        Multiple logical archetypes and dense-cluster blocks may contribute.
+
+        Parameters:
+            filter: Component filter intersected with the cluster membership.
+
+        Args:
+            key: Exact registered classifier key.
+
+        Raises:
+            LarecsError: If partition storage is disabled, maintenance is pending,
+                storage is locked, or no structural lock is available.
+
+        Returns:
+            A locked batch, empty when the maintained cluster has no matches.
+        """
+        self.storage._assert_unlocked()
+        if not self.storage._spatial_partitioned:
+            raise Error(
+                "Cluster selection requires partitioned spatial storage"
+            )
+        if self.storage._spatial_full or len(self.storage._spatial_dirty) > 0:
+            raise Error("Cluster selection requires clean spatial maintenance")
+        batch = self._empty_batch()
+        var bitmask_filter = self.storage.filter[filter]()
+        for index in range(len(batch._world[].storage._archetypes)):
+            ref block = batch._world[].storage._archetypes[index]
+            if block._partition_key and len(block) > 0:
+                if (
+                    block._partition_key.value() == key
+                    and bitmask_filter.matches(block.get_mask())
+                ):
+                    batch._ranges.append(EntityRange(index, 0, len(block)))
+
+    def add_entity[
+        *Ts: ComponentType
+    ](mut self, var *components: *Ts) raises LarecsError -> Entity:
+        """Creates one entity with the supplied components.
+
+        Parameters:
+            Ts: Distinct component types declared by the world.
+
+        Args:
+            components: Initial component values moved into the new entity.
+
+        Raises:
+            LarecsError: If the world is structurally locked.
+
+        Returns:
+            The handle for the newly created entity.
+        """
+        return self.storage.add_entity(*components^)
+
+    def add_entities[
+        world_origin: MutOrigin, //, *Ts: ComponentType
+    ](
+        ref[world_origin] self,
+        *components: *Ts,
+        count: Int,
+        out batch: EntityBatch[world_origin, *Self.component_types],
+    ) raises LarecsError:
+        """Creates a batch and returns exactly its rows as a locked batch.
+
+        Parameters:
+            Ts: Component types assigned to every new entity.
+
+        Args:
+            components: Initial component values copied into every new row.
+            count: Number of entities to create.
+
+        Raises:
+            LarecsError: If ``count`` is negative, the world is locked, or no
+                structural lock is available.
+
+        Returns:
+            A locked batch containing only the newly created rows.
+        """
+        comptime assert constrain_components_unique[
+            *Ts
+        ](), "Duplicate component types in add_entities are not allowed."
+        if count < 0:
+            raise LarecsError(WorldError.negative_count)
+        self.storage._assert_unlocked()
+        batch = self._empty_batch()
+        if count == 0:
+            return
+
+        comptime component_count = len(Ts)
+        var archetype_index: Int
+        comptime if component_count:
+            archetype_index = batch._world[].storage._get_archetype_index(
+                batch._world[].storage.component_manager.get_id_arr[*Ts]()
+            )
+        else:
+            archetype_index = 0
+        var first_row = batch._world[].storage._create_entities(
+            archetype_index, count
+        )
+        ref archetype = batch._world[].storage._archetypes.unsafe_get(
+            archetype_index
+        )
+        comptime for i in range(component_count):
+            comptime T = Ts[i]
+            archetype.init_component_range[T](first_row, count, components[i])
+        batch._ranges.append(EntityRange(archetype_index, first_row, count))
+
+    def remove_entity(mut self, entity: Entity) raises LarecsError:
+        """Deletes one entity and makes its ID eligible for recycling.
+
+        Args:
+            entity: Handle for the live entity to delete.
+
+        Raises:
+            LarecsError: If the world is structurally locked or the handle
+                does not identify a live entity.
+        """
+        self.storage.remove_entity(entity)
+
+    def remove_entities[filter: Filter](mut self) raises LarecsError:
+        """Deletes every entity matching a component filter.
+
+        Parameters:
+            filter: Component filter selecting the entities to delete.
+
+        Raises:
+            LarecsError: If the world is structurally locked.
+        """
+        self.storage.remove_entities[filter]()
+
+    def add[
+        world_origin: MutOrigin, //, *Ts: ComponentType, filter: Filter
+    ](
+        ref[world_origin] self,
+        *components: *Ts,
+        out batch: EntityBatch[world_origin, *Self.component_types],
+    ) raises LarecsError:
+        """Adds components to all rows matching ``filter``.
+
+        Parameters:
+            Ts: Component types to add.
+            filter: Compile-time operation filter.
+
+        Args:
+            components: Values copied into every modified row.
+
+        Raises:
+            LarecsError: If the world is locked or the request is invalid.
+
+        Returns:
+            A locked batch containing exactly the modified rows.
+        """
+        var candidates = self._select[filter]()
+        candidates.add(*components)
+        batch = candidates^
+
+    def remove[
+        world_origin: MutOrigin, //, *Ts: ComponentType, filter: Filter
+    ](
+        ref[world_origin] self,
+        out batch: EntityBatch[world_origin, *Self.component_types],
+    ) raises LarecsError:
+        """Removes components from all rows matching ``filter``.
+
+        Parameters:
+            Ts: Component types to remove.
+            filter: Compile-time operation filter.
+
+        Raises:
+            LarecsError: If the world is locked or the request is invalid.
+
+        Returns:
+            A locked batch containing exactly the modified rows.
+        """
+        var candidates = self._select[filter]()
+        candidates.remove[*Ts]()
+        batch = candidates^
+
+    def replace[
+        world_origin: MutOrigin,
+        //,
+        remove: ComponentTypes,
+        filter: Filter,
+        *AddTs: ComponentType,
+    ](
+        ref[world_origin] self,
+        *components: *AddTs,
+        out batch: EntityBatch[world_origin, *Self.component_types],
+    ) raises LarecsError:
+        """Replaces components on all rows matching ``filter``.
+
+        Parameters:
+            remove: Component types to remove.
+            filter: Compile-time operation filter.
+            AddTs: Inferred replacement component types.
+
+        Args:
+            components: Values copied into every modified row.
+
+        Raises:
+            LarecsError: If the world is locked or the request is invalid.
+
+        Returns:
+            A locked batch containing exactly the modified rows.
+        """
+        var candidates = self._select[filter]()
+        candidates.replace[remove=remove](*components)
+        batch = candidates^
+
+    def run[
+        filter: Filter,
+        required_resources: ResourceSpec = ResourceSpec[](),
+        captures: Captures = Captures[](),
+        //,
+        KernelFunc: def(
+            KernelContext[filter, required_resources, captures]
+        ) thin -> None,
+        *Bindings: CaptureBindingType,
+        backend: ExecutionBackend = ExecutionBackend.HOST,
+    ](
+        mut self,
+        *bindings: *Bindings,
+        execution_config: ThreadedExecutionConfig = ThreadedExecutionConfig(),
+    ) raises:
+        """Runs a kernel over component rows matching ``filter``.
+
+        On the GPU, zero matching rows are a no-op: no columns or resource
+        buffers are prepared, no transfers are queued, and no kernel is
+        launched. The world's device storage and all required resources are
+        still validated, in that order. Selecting DEVICE without accelerator
+        support raises an error, including for empty matches.
+
+        Parameters:
+            filter: Compile-time component inclusion and exclusion constraints.
+            required_resources: Compile-time resources the kernel may access.
+            captures: Ordered read-only and mutable host-local capture slots.
+            KernelFunc: The kernel specialized for ``filter`` and
+                ``required_resources``.
+            Bindings: The inferred types of the supplied capture bindings.
+            backend: HOST (default), HOST_THREADED, or DEVICE; no device fallback.
+
+        Args:
+            bindings: Explicit read-only and mutable bindings in declared slot order.
+            execution_config: Settings for this threaded invocation.
+
+        Raises:
+            Error: If the world is unusable or already executing; bindings or
+                required resources are invalid; structural lock slots are
+                exhausted; threaded row totals, job counts, or context sizes
+                overflow; context preparation fails; or the device execution
+                path fails to allocate or synchronize.
+        """
+        with Zone(
+            function_name=String(
+                t"World.run[filter: Filter, required_resources:"
+                t" ResourceSpec, //, KernelFunc:"
+                t" {reflect_fn[KernelFunc].display_name()} , *, backend:"
+                t" ExecutionBackend]()"
+            )
+        ):
+            _validate_backend[backend]()
+            comptime if backend == ExecutionBackend.HOST_THREADED:
+                comptime assert (
+                    len(Bindings) == 0
+                ), "Threaded execution does not support captures"
+                _run_threaded[
+                    filter, required_resources, captures, KernelFunc, False
+                ](self, List[EntityRange](), execution_config)
+                return
+            self._check_execution()
+            _validate_resource_spec[
+                required_resources, backend == ExecutionBackend.DEVICE
+            ]()
+            var host_captures = _bind_captures[captures](*bindings)
+            comptime if backend != ExecutionBackend.DEVICE:
+                var resource_binding = _bind_host_resources[required_resources](
+                    self.resources
+                )
+                var resource_accessor = ResourceAccessor[required_resources](
+                    resource_binding.pointers.copy()
+                )
+                comptime bitmask_filter = filter.get_bitmask_filter[
+                    *Self.component_types
+                ]()
+                # Fix the invocation boundary and reacquire each archetype by
+                # index instead of retaining the list buffer across callbacks.
+                var archetype_count = len(self.storage._archetypes)
+                for index in range(archetype_count):
+                    if (
+                        self.storage._spatial_enabled
+                        and bitmask_filter.matches(
+                            self.storage._archetypes[index].get_mask()
+                        )
+                    ):
+                        self.storage._mark_spatial_range[filter](
+                            index,
+                            0,
+                            len(self.storage._archetypes[index]),
+                        )
+                    ref archetype = self.storage._archetypes.unsafe_get(index)
+                    if len(archetype) == 0 or not bitmask_filter.matches(
+                        archetype.get_mask()
+                    ):
+                        continue
+                    KernelFunc(
+                        _host_kernel_context[
+                            filter, required_resources, captures
+                        ](
+                            archetype,
+                            0,
+                            len(archetype),
+                            resource_accessor,
+                            host_captures,
+                        )
+                    )
+                resource_binding.finalize()
+                resource_binding.release()
+            elif has_accelerator():
+                var length = 0
+                comptime include_mask = filter.get_include_mask[
+                    *Self.component_types
+                ]()
+                comptime exclude_mask = filter.get_exclude_mask[
+                    *Self.component_types
+                ]()
+                var matching_archetypes = self.storage._get_archetype_iterator(
+                    include_mask,
+                    exclude_mask,
+                )
+                for ref archetype in matching_archetypes.copy():
+                    length += len(archetype)
+
+                # Raw column transfers bypass component copy constructors and
+                # destructors.
+                comptime assert constrain_device_safe_components[
+                    *filter._include.ComponentTypes
+                ](), (
+                    "World.run(..., backend=ExecutionBackend.DEVICE)"
+                    " requires every accessed component type to be trivially"
+                    " copyable and trivially deletable for raw byte transfer."
+                )
+
+                if not self._device_storage:
+                    raise Error(
+                        "World.run(...,"
+                        " backend=ExecutionBackend.DEVICE) requires a working"
+                        " device context, but this world's device storage never"
+                        " initialized -- either no accelerator is available, or"
+                        " `DeviceContext()` construction failed when the world"
+                        " was created. Run with backend=ExecutionBackend.HOST"
+                        " to execute on the host instead."
+                    )
+
+                # No component columns exist for an unmatched filter. Validate
+                # resources without allocating or launching any device work.
+                var resource_binding = _ResourceInvocation[
+                    required_resources, origin_of(self.resources)
+                ](self.resources)
+                resource_binding.validate_device(
+                    self._device_storage[]._device_context
+                )
+                if length == 0:
+                    resource_binding.complete_without_launch()
+                    resource_binding.release()
+                    self._last_device_upload = _TransferStats()
+                    return
+
+                # Reuse the world's device storage across calls instead of
+                # discarding it: `DeviceComponentStorage.copy_from_host`
+                # already grows each column lazily as needed, so replacing
+                # the whole storage here on every call threw away every
+                # column already resident on the device (forcing a full
+                # reallocation and re-upload every time) for no benefit.
+                # This also makes `device_storage` a genuine reference for
+                # the rest of this branch, rather than one that is
+                # immediately invalidated by the reassignment that used to
+                # follow it.
+                ref device_storage = self._device_storage[]
+
+                var frame = _TransferFrame(device_storage._device_context)
+                var device_captures = DeviceCaptureStorage[captures]()
+                try:
+                    device_captures.prepare(
+                        device_storage._device_context, host_captures, frame
+                    )
+                    var capture_pointers = HostKernelContext[
+                        filter, required_resources, captures
+                    ].CaptureBuffers(uninitialized=True)
+                    comptime for i in range(len(captures)):
+                        capture_pointers[i] = rebind[
+                            DevicePointer[
+                                mut=True, DType.uint8, MutUntrackedOrigin
+                            ]
+                        ](
+                            device_captures._buffers[i]
+                            .unsafe_value()
+                            .device_ptr()
+                        )
+                    var resource_pointers = resource_binding.bind_device(
+                        device_storage._device_context, frame
+                    )
+                    var matched_ranges = List[EntityRange](
+                        capacity=len(matching_archetypes._archetype_indices[])
+                    )
+                    for index in matching_archetypes._archetype_indices[]:
+                        matched_ranges.append(
+                            EntityRange(
+                                index,
+                                0,
+                                len(self.storage._archetypes.unsafe_get(index)),
+                            )
+                        )
+                    var column_records = _stage_device_columns[filter](
+                        self, matched_ranges, length, frame
+                    )
+                    var kernel_columns = HostKernelContext[
+                        filter, required_resources, captures
+                    ].Columns(uninitialized=True)
+                    comptime for i in range(len(filter)):
+                        comptime T = filter._include.ComponentTypes[i]
+                        kernel_columns[i] = device_storage.get_device_ptr[T]()
+                    var grid_dim = gpu_grid_dim(
+                        length, device_storage._max_grid_dim
+                    )
+                    if length > 0:
+                        var kernel_context = HostKernelContext[
+                            filter, required_resources, captures
+                        ](
+                            kernel_columns^,
+                            resource_pointers^,
+                            capture_pointers=capture_pointers^,
+                            length=Int32(length),
+                            thread_count=Int32(grid_dim * BLOCK_SIZE),
+                        )
+                        device_storage._device_context.enqueue_function[
+                            KernelFunc
+                        ](
+                            kernel_context,
+                            grid_dim=grid_dim,
+                            block_dim=BLOCK_SIZE,
+                        )
+                        comptime for i in range(len(filter)):
+                            comptime T = filter._include.ComponentTypes[i]
+                            comptime if filter.writes[T]:
+                                var offset = 0
+                                for ref archetype in matching_archetypes.copy():
+                                    if (
+                                        self.storage._spatial_enabled
+                                        and not self.storage._spatial_full
+                                        and self.storage._spatial_inputs.get(
+                                            Self.HostStorage.component_manager.get_id[
+                                                T
+                                            ]()
+                                        )
+                                    ):
+                                        for row in range(len(archetype)):
+                                            self.storage._enqueue_spatial_dirty(
+                                                archetype.get_entity(row)
+                                            )
+                                    device_storage.stage_to_host[T](
+                                        frame,
+                                        archetype._storage.get_component_ptr[
+                                            T
+                                        ](),
+                                        offset=offset,
+                                        length=len(archetype),
+                                    )
+                                    offset += len(archetype)
+                            # `T` is read-only for this kernel: nothing on the
+                            # device could have changed it, so there is
+                            # nothing to download.
+                        # Stage resource outputs on the same invocation queue.
+                        resource_binding.download(frame)
+                    device_captures.copy_back(host_captures, frame)
+                    device_storage.synchronize()
+                    frame.publish()
+                    resource_binding.commit_device()
+                    _commit_device_columns[filter](self, column_records^)
+                    # Outputs are published; adapter failures keep them.
+                    resource_binding.finalize()
+                except error:
+                    _drain_failed_device(
+                        self.resources,
+                        device_storage._device_context,
+                        error^,
+                        self._execution_unusable,
+                    )
+                finally:
+                    resource_binding.release()
+                    self._last_device_upload = frame.uploaded.copy()
+
+    def run[
+        filter: Filter,
+        required_resources: ResourceSpec = ResourceSpec[](),
+        captures: Captures = Captures[](),
+        //,
+        KernelFunc: def(
+            KernelContext[filter, required_resources, captures]
+        ) -> None,
+        *Bindings: CaptureBindingType,
+        backend: ExecutionBackend = ExecutionBackend.HOST,
+    ](mut self, kernel_func: KernelFunc, *bindings: *Bindings) raises:
+        """Runs a kernel closure over component rows matching ``filter``.
+
+        Parameters:
+            filter: Compile-time component inclusion and exclusion constraints.
+            required_resources: Compile-time resources the kernel may access.
+            captures: Ordered read-only and mutable host-local capture slots.
+            KernelFunc: The kernel specialized for ``filter`` and
+                ``required_resources``.
+            Bindings: The inferred types of the supplied capture bindings.
+            backend: Must be HOST; value-taking device callables are unsupported.
+
+        Args:
+            kernel_func: The kernel closure to run once per matching
+                archetype. Its context iterates over that archetype's matching
+                rows.
+            bindings: Explicit read-only and mutable bindings in declared slot order.
+
+        Note:
+            Captures may borrow host-local values with ``imm`` or ``mut``.
+            Resource access uses the same API as the non-capturing overload.
+            This overload executes synchronously on the host only.
+
+        Raises:
+            Error: If a required resource is missing.
+        """
+        # Mojo 1.0 cannot forward a generic typed closure between overloads.
+        # The world supplies this exact context type by reference for each call.
+        comptime Context = KernelContext[filter, required_resources, captures]
+        var kernel = Pointer(to=kernel_func)
+
+        @always_inline
+        def invoke[
+            origin: MutOrigin, //
+        ](erased_rows: Pointer[NoneType, origin]) {var kernel}:
+            kernel[](erased_rows.unsafe_bitcast[Context]()[])
+
+        self.run[filter, required_resources, captures, backend=backend](
+            *bindings, _invoke=invoke
+        )
+
+    @doc_hidden
+    def run[
+        filter: Filter,
+        required_resources: ResourceSpec,
+        captures: Captures,
+        *Bindings: CaptureBindingType,
+        backend: ExecutionBackend,
+        Invoke: def[origin: MutOrigin, //](Pointer[NoneType, origin]) -> None,
+    ](mut self, *bindings: *Bindings, _invoke: Invoke) raises:
+        """Runs a host closure through an adapter supplied by either entry point.
+
+        The adapter receives an origin-tracked pointer to a temporary
+        `KernelContext[filter, required_resources, captures]` with its type
+        erased. The context lives until the synchronous adapter returns.
+
+        Parameters:
+            filter: Compile-time component filter.
+            required_resources: Resources available to the kernel.
+            captures: Explicit capture slots available to the kernel.
+            Bindings: Types of the supplied capture bindings.
+            backend: Must be HOST.
+            Invoke: The synchronous call adapter type.
+
+        Args:
+            bindings: Bindings in capture declaration order.
+            _invoke: Adapter borrowing the host kernel for this invocation.
+
+        Raises:
+            Error: If the world cannot execute or binding and finalization fail.
+        """
+        with Zone(
+            function_name=(
+                "World.run[filter: Filter, required_resources:"
+                " ResourceSpec, //, KernelFunc: def(KernelContext[filter,"
+                " required_resources]) -> None, *, backend:"
+                " ExecutionBackend](kernel_func: KernelFunc)"
+            )
+        ):
+            comptime assert (
+                backend == ExecutionBackend.HOST
+            ), "Value-taking kernel callables require ExecutionBackend.HOST"
+            _validate_backend[backend]()
+            self._check_execution()
+            _validate_resource_spec[
+                required_resources, backend == ExecutionBackend.DEVICE
+            ]()
+            var host_captures = _bind_captures[captures](*bindings)
+            var resource_binding = _bind_host_resources[required_resources](
+                self.resources
+            )
+            var resource_accessor = ResourceAccessor[required_resources](
+                resource_binding.pointers.copy()
+            )
+            comptime bitmask_filter = filter.get_bitmask_filter[
+                *Self.component_types
+            ]()
+            # Fix the invocation boundary and reacquire each archetype by
+            # index instead of retaining the list buffer across callbacks.
+            var archetype_count = len(self.storage._archetypes)
+            for index in range(archetype_count):
+                if self.storage._spatial_enabled and bitmask_filter.matches(
+                    self.storage._archetypes[index].get_mask()
+                ):
+                    self.storage._mark_spatial_range[filter](
+                        index, 0, len(self.storage._archetypes[index])
+                    )
+                ref archetype = self.storage._archetypes.unsafe_get(index)
+                if len(archetype) == 0 or not bitmask_filter.matches(
+                    archetype.get_mask()
+                ):
+                    continue
+                var rows = _host_kernel_context[
+                    filter, required_resources, captures
+                ](
+                    archetype,
+                    0,
+                    len(archetype),
+                    resource_accessor,
+                    host_captures,
+                )
+                _invoke(Pointer(to=rows).unsafe_bitcast[NoneType]())
+            resource_binding.finalize()
+            resource_binding.release()

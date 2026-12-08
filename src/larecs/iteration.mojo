@@ -419,7 +419,7 @@ struct LockedEntityRange[
 
     Returned by queries and low-level batch mutations. Query access is
     read-only; mutation results permit mutable setup access. System logic uses
-    [..system.EntitySelection.run] instead. Explicit range metadata and query
+    [..system.EntityBatch.run] instead. Explicit range metadata and query
     archetype indices are immutable and shared across cursor copies.
 
     Acquires the lock before initializing traversal and releases it on

@@ -470,7 +470,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         traversal position and acquires a distinct lock that is released
         independently. Copying aborts if no lock is available. Component
         values are read-only through this iterator; mutate components from
-        inside a system instead, via [..system.SystemContext.run].
+        inside a system instead, via [..system.WorldAccessor.run].
 
         The yielded [..archetype.ArchetypeRowAccessor]'s `get[T]()` is
         checked at compile time against `filter`: `T` must be included by

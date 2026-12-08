@@ -11,7 +11,6 @@ from larecs import (
     World,
     Filter,
     KernelContext,
-    SystemContext,
     ThreadedExecutionConfig,
 )
 
@@ -101,13 +100,12 @@ def invoke[
     Raises:
         Error: If invocation preparation fails.
     """
-    var context = SystemContext(world, execution_config=execution_config)
-    context.run[
+    world.run[
         update[rounds],
         backend=(
             ExecutionBackend.HOST_THREADED if threaded else ExecutionBackend.HOST
         ),
-    ]()
+    ](execution_config=execution_config)
 
 
 def batch[

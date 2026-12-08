@@ -11,7 +11,6 @@ from larecs import (
     Entity,
     Filter,
     SpatialClassifier,
-    SystemContext,
     KernelContext,
 )
 from larecs.entity import EntityAccessor
@@ -136,8 +135,7 @@ def _run(mut world: TestWorld) raises -> Int:
     Returns:
         Bytes uploaded by the invocation.
     """
-    var context = SystemContext(world)
-    context.run[accumulate, backend=ExecutionBackend.DEVICE]()
+    world.run[accumulate, backend=ExecutionBackend.DEVICE]()
     return world._last_device_upload.bytes
 
 
@@ -167,14 +165,13 @@ def test_column_revisions_advance_on_mutating_access() raises:
     assert_equal(_revision[Int32](world), ints)
     floats = _revision[Float32](world)
 
-    var context = SystemContext(world)
-    context.run[read_floats]()
+    world.run[read_floats]()
     assert_equal(_revision[Float32](world), floats)
-    context.run[write_floats]()
+    world.run[write_floats]()
     assert_true(_revision[Float32](world) > floats)
     assert_equal(_revision[Int32](world), ints)
     floats = _revision[Float32](world)
-    context.run[write_floats, backend=ExecutionBackend.HOST_THREADED]()
+    world.run[write_floats, backend=ExecutionBackend.HOST_THREADED]()
     assert_true(_revision[Float32](world) > floats)
     floats = _revision[Float32](world)
 
@@ -348,12 +345,10 @@ def _mutate[path: Int](mut world: TestWorld) raises -> Int32:
             world.storage.get[Int32](Entity(i)) = 10
         return 11
     elif path == 3:
-        var context = SystemContext(world)
-        context.run[write_floats]()
+        world.run[write_floats]()
         return 5
     elif path == 4:
-        var context = SystemContext(world)
-        context.run[write_floats, backend=ExecutionBackend.HOST_THREADED]()
+        world.run[write_floats, backend=ExecutionBackend.HOST_THREADED]()
         return 5
     elif path == 5:
         # Swap-removal moves the last row into the first row's position.
@@ -410,10 +405,9 @@ def test_alternating_filters_evict_segments() raises:
         var world = _world()
         _ = world.storage.add_entity(Float32(2))
         world.reuse_device_copies(True)
-        var context = SystemContext(world)
         for i in range(3):
             # Both filters pack their first store at offset 0.
-            context.run[read_float_only_rows, backend=ExecutionBackend.DEVICE]()
+            world.run[read_float_only_rows, backend=ExecutionBackend.DEVICE]()
             assert_equal(world._last_device_upload.bytes, size_of[Float32]())
             assert_true(_run(world) >= rows * size_of[Float32]())
             _check_ints(world, Int32(i + 1))
@@ -454,8 +448,7 @@ def _run_selected(mut world: TestWorld, store: Int) raises -> Int:
     Returns:
         Bytes uploaded by the invocation.
     """
-    var context = SystemContext(world)
-    var selection = context._empty_selection()
+    var selection = world._empty_batch()
     selection._ranges.append(EntityRange(store, 0, 2))
     selection._ranges.append(EntityRange(store, 4, 1))
     selection.run[accumulate, backend=ExecutionBackend.DEVICE]()

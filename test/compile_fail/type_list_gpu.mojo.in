@@ -6,7 +6,7 @@ from std.sys import has_accelerator
 
 from larecs.component import constrain_device_safe_components
 from larecs.resource import constrain_device_safe_resources
-from larecs import ExecutionBackend, World, SystemContext, KernelContext, Filter, Resources
+from larecs import ExecutionBackend, World, KernelContext, Filter, Resources
 
 
 @fieldwise_init
@@ -46,12 +46,11 @@ def main() raises:
     comptime assert not is_trivially_deletable[ComponentWithDestructor]()
     comptime if has_accelerator():
         var world = World[Int32, Value]()
-        var context = SystemContext(world)
         comptime if @SELECTION@:
-            var selection = context.add_entities(Value(0), count=1)
+            var selection = world.add_entities(Value(0), count=1)
             selection.run[kernel, backend=ExecutionBackend.DEVICE]()
         else:
-            context.run[kernel, backend=ExecutionBackend.DEVICE]()
+            world.run[kernel, backend=ExecutionBackend.DEVICE]()
     else:
         # CPU-only CI still checks the same constraint without GPU codegen.
         comptime assert @CHECK@, "@DIAGNOSTIC@"

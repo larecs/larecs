@@ -12,7 +12,6 @@ from larecs import (
     ExecutionBackend,
     Entity,
     World,
-    SystemContext,
     KernelContext,
     Filter,
 )
@@ -42,7 +41,7 @@ def bump(context: KernelContext[Filter().read_write[Position, Velocity]()]):
 def test_gpu_run_covers_every_matching_archetype() raises:
     """A filter running on the device updates every matching archetype.
 
-    Before this test existed, `SystemContext.run`'s device upload path copied
+    Before this test existed, `WorldAccessor.run`'s device upload path copied
     every matching archetype's column to device offset zero (rather than the
     running offset the download path already used), so the second matching
     archetype silently overwrote the first and any archetype after the first
@@ -68,8 +67,7 @@ def test_gpu_run_covers_every_matching_archetype() raises:
     # must be left untouched.
     var e = world.storage.add_entity(Position(1000.0), Tag(1))
 
-    var context = SystemContext(world)
-    context.run[bump, backend=ExecutionBackend.DEVICE]()
+    world.run[bump, backend=ExecutionBackend.DEVICE]()
 
     assert_equal(world.storage.get[Position](a).x, 1.0)
     assert_equal(world.storage.get[Position](b).x, 11.0)
@@ -85,7 +83,7 @@ def test_gpu_run_raises_a_clear_error_without_device_storage() raises:
     `World.__init__` already falls back to an empty `_device_storage` when
     `DeviceContext()` fails (e.g. no accelerator, or a driver-level
     failure despite `has_accelerator()` being true at compile time). Before
-    this fix, `SystemContext.run(..., backend=ExecutionBackend.DEVICE)` unwrapped that
+    this fix, `WorldAccessor.run(..., backend=ExecutionBackend.DEVICE)` unwrapped that
     `Optional` directly with `[]`, which raises `EmptyOptionalError`, an
     error type that names neither the world, the requested run, nor what
     to do about it. This test forces that fallback path directly (rather
@@ -101,11 +99,9 @@ def test_gpu_run_raises_a_clear_error_without_device_storage() raises:
     _ = world.storage.add_entity(Position(0.0), Velocity(1.0))
     world._device_storage = None
 
-    var context = SystemContext(world)
-
     var raised = False
     try:
-        context.run[bump, backend=ExecutionBackend.DEVICE]()
+        world.run[bump, backend=ExecutionBackend.DEVICE]()
     except e:
         raised = True
         assert_true("device" in String(e))
@@ -131,8 +127,7 @@ def test_gpu_growing_and_repeated_multi_archetype_calls() raises:
                     Position(Float32(i)), Velocity(1), Tag(Int32(i))
                 )
             )
-            var context = SystemContext(world)
-            context.run[bump, backend=ExecutionBackend.DEVICE]()
+            world.run[bump, backend=ExecutionBackend.DEVICE]()
             for j in range(i + 1):
                 assert_equal(
                     world.storage.get[Position](entities[2 * j]).x,
@@ -143,8 +138,7 @@ def test_gpu_growing_and_repeated_multi_archetype_calls() raises:
                     Float32(i + 1),
                 )
         var pointer = world._device_storage[].get_device_ptr[Position]()
-        var context = SystemContext(world)
-        context.run[bump, backend=ExecutionBackend.DEVICE]()
+        world.run[bump, backend=ExecutionBackend.DEVICE]()
         assert_equal(
             world._device_storage[].get_device_ptr[Position](), pointer
         )

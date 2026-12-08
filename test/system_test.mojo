@@ -3,7 +3,6 @@
 from larecs import (
     World,
     Entity,
-    SystemContext,
     KernelContext,
     Filter,
     Resources,
@@ -49,7 +48,7 @@ def test_system_context_run_thin_overload_visits_each_archetype_once() raises:
     """A filter matching multiple archetypes must visit each row exactly once.
 
     `Filter().read_write[Counter]()` matches two differently-composed
-    archetypes here. Before this fix, `SystemContext.run`'s host path gave
+    archetypes here. Before this fix, `WorldAccessor.run`'s host path gave
     every per-archetype `KernelContext` the *summed* row count across every
     matching archetype (instead of that archetype's own row count), so a
     kernel run against N matching archetypes visited N times too many rows
@@ -72,8 +71,7 @@ def test_system_context_run_thin_overload_visits_each_archetype_once() raises:
     for _ in range(2):
         _ = world.storage.add_entity(Counter(0), Tag(0))
 
-    var context = SystemContext(world)
-    context.run[count_visits]()
+    world.run[count_visits]()
 
     assert_equal(world.resources.get[VisitCount]().value, 5)
 
@@ -82,7 +80,7 @@ def test_system_context_run_capturing_overload_visits_each_archetype_once() rais
     """The capturing-closure `run` overload has the same per-archetype bug.
 
     Mirrors `test_system_context_run_thin_overload_visits_each_archetype_once`
-    for `SystemContext.run(kernel_func)`, which builds its own
+    for `WorldAccessor.run(kernel_func)`, which builds its own
     `KernelContext` independently of the non-capturing overload and had the
     same over-iteration bug.
     """
@@ -102,8 +100,7 @@ def test_system_context_run_capturing_overload_visits_each_archetype_once() rais
             visits += 1
             _ = entity.get[Counter]()
 
-    var context = SystemContext(world)
-    context.run(count_visits_capturing)
+    world.run(count_visits_capturing)
 
     assert_equal(visits, 5)
 
@@ -120,10 +117,10 @@ def overwrite_flexible_component_0_x(
 
 
 def test_kernel_mutates_matching_entities_in_order() raises:
-    """A kernel run through `SystemContext` mutates each entity it visits.
+    """A kernel run through `WorldAccessor` mutates each entity it visits.
 
     `HostStorage.query` is read-only, so component mutation now only
-    happens inside a kernel run through `SystemContext.run`; this covers
+    happens inside a kernel run through `WorldAccessor.run`; this covers
     the mutation coverage (`.set()`, per-entity correctness across
     iteration) that used to live on `HostStorage.query` results directly.
     """
@@ -140,8 +137,7 @@ def test_kernel_mutates_matching_entities_in_order() raises:
             )
         )
 
-    var context = SystemContext(world)
-    context.run[overwrite_flexible_component_0_x]()
+    world.run[overwrite_flexible_component_0_x]()
 
     for i in range(n):
         var value = world.storage.get[FlexibleComponent[0]](entities[i])
@@ -183,9 +179,8 @@ def test_cpu_closure_captures_and_heap_resources() raises:
             count.value += 1
             visits += 1
 
-    var context = SystemContext(world)
     for _ in range(100):
-        context.run(update)
+        world.run(update)
 
     assert_equal(visits, 200)
     assert_equal(world.resources.get[VisitCount]().value, 200)
@@ -222,9 +217,8 @@ def test_cpu_closure_missing_resource_raises() raises:
         """
         called = True
 
-    var context = SystemContext(world)
     with assert_raises():
-        context.run(missing_resource_kernel)
+        world.run(missing_resource_kernel)
     assert_false(called)
 
 
@@ -254,8 +248,7 @@ def test_cpu_closure_with_explicit_capture_bindings() raises:
             rows.capture.get[1]() += row.get[Int32]()
             visits += 1
 
-    var context = SystemContext(world)
-    context.run(bound_kernel, read_capture(factor), mut_capture(output))
+    world.run(bound_kernel, read_capture(factor), mut_capture(output))
     assert_equal(visits, 1)
     assert_equal(factor, 3)
     assert_equal(output, 6)
@@ -332,13 +325,12 @@ def check_cpu_dispatch[groups: Int, use_closure: Bool]() raises:
         for entity in view:
             entity.set(Int32(entity.get[Counter]().v * factor))
 
-    var context = SystemContext(world)
     # Repeated calls exercise resource pointer validity across helper returns.
     for _ in range(20):
         comptime if use_closure:
-            context.run(captured)
+            world.run(captured)
         else:
-            context.run[audit_dispatch]()
+            world.run[audit_dispatch]()
 
     comptime if not use_closure:
         calls = world.resources.get[DispatchAudit]().calls
@@ -371,9 +363,8 @@ def test_cpu_empty_query_still_requires_static_resources() raises:
         Error: If the missing resource is accepted.
     """
     var world = World[Counter, Int32, Tag, Float32]()
-    var context = SystemContext(world)
     with assert_raises():
-        context.run[audit_dispatch]()
+        world.run[audit_dispatch]()
 
 
 comptime functions = __functions_in_module()
