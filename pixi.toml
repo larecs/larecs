@@ -59,9 +59,6 @@ mogo-tester = ">=3.1.1,<4"
 CC = "clang"
 CXX = "clang++"
 
-[target.osx-arm64.activation]
-scripts = ["scripts/activate_macos_sdk.sh"]
-
 [target.linux-64.dependencies]
 sysroot_linux-64 = ">=2.34,<3"
 
