@@ -43,6 +43,7 @@ jobs:
               - pixi.lock
               - scripts/check_spatial_performance.py
               - scripts/annotate_known_compile_failures.py
+              - scripts/publish_test_status.py
               - .github/workflows/main.yml
             build:
               - *tests
@@ -167,3 +168,24 @@ jobs:
             > /tmp/larecs_pkg_smoke_test/smoke.mojo
           cd "${GITHUB_WORKSPACE}"
           pixi run mojo run -I /tmp/larecs_pkg_smoke_test /tmp/larecs_pkg_smoke_test/smoke.mojo
+
+  test_status:
+    name: Update PR test status
+    needs: [changes, build_and_test]
+    if: >-
+      ${{ !cancelled() && github.event_name == 'pull_request'
+      && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      checks: read
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Update test status comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/publish_test_status.py
