@@ -42,6 +42,7 @@ jobs:
               - pixi.toml
               - pixi.lock
               - scripts/check_spatial_performance.py
+              - scripts/annotate_known_compile_failures.py
               - .github/workflows/main.yml
             build:
               - *tests
@@ -119,7 +120,12 @@ jobs:
       - name: Run compile tests
         if: needs.changes.outputs.tests == 'true'
         run: |
-          pixi run compile-tests
+          log=$(mktemp)
+          trap 'rm -f "$log"' EXIT
+          status=0
+          pixi run --locked compile-tests 2>&1 | tee "$log" || status=$?
+          python3 scripts/annotate_known_compile_failures.py "$log"
+          exit "$status"
 
       # BUG: Skip benchmarks as they need to much time to compile!
       # - name: Run benchmarks
