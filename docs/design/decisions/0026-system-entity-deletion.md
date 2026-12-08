@@ -1,7 +1,7 @@
 ---
 id: "0026"
 title: "Entity deletion and spatial maintenance through system APIs"
-status: accepted
+status: superseded by 0027
 ---
 
 # Decision 0026: Entity deletion and spatial maintenance through system APIs

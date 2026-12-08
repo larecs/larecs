@@ -120,6 +120,13 @@ leave gaps beyond the heap-backed resource work above.
 
 ## Unscheduled — no release target
 
+### Expose world kernel execution and entity batches
+
+- [ ] Implement [decision 0027](design/decisions/0027-world-owned-execution-and-batches.md)
+  and migrate callers to `World.run`, `WorldAccessor`, and `EntityBatch`.
+- [ ] Verify backend parity, configuration inheritance and overrides, exact
+  batch membership, and structural lock behavior.
+
 ### Kernel memory synchronization
 
 [Decision 0016](design/decisions/0016-kernel-memory-synchronization.md)

@@ -36,7 +36,8 @@ decision record before changing an established behavior:
 | [0023](decisions/0023-explicit-execution-backend.md) | Accepted | Compile-time explicit host/device targets without automatic fallback |
 | [0024](decisions/0024-locked-storage-ranges.md) | Accepted | Locked storage ranges, bounded batch membership, and independent shared-metadata cursors |
 | [0025](decisions/0025-strict-kernel-component-borrows.md) | Accepted | One shared, tracked origin for all component references from a kernel context |
-| [0026](decisions/0026-system-entity-deletion.md) | Accepted | Entity deletion and spatial maintenance through system APIs |
+| [0026](decisions/0026-system-entity-deletion.md) | Superseded by 0027 | Entity deletion and spatial maintenance through system APIs |
+| [0027](decisions/0027-world-owned-execution-and-batches.md) | Accepted, implementation pending | World-owned execution and entity batches |
 
 ## Research evidence
 
