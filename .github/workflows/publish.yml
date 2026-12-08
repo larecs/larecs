@@ -172,7 +172,7 @@ jobs:
       pull-requests: write
     concurrency:
       group: gh-pages
-      cancel-in-progress: false
+      queue: max
     steps:
       - name: Checkout Larecs
         uses: actions/checkout@v6
@@ -181,7 +181,17 @@ jobs:
         with:
           name: public
           path: public
+      # A PR can close during its build and have its preview removed first.
+      - name: Check that the PR is still open
+        id: pull-request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.number }}
+        run: |
+          state="$(gh pr view "${PR_NUMBER}" --repo "${GITHUB_REPOSITORY}" --json state --jq .state)"
+          echo "state=${state}" >> "$GITHUB_OUTPUT"
       - name: Deploy preview
+        if: ${{ steps.pull-request.outputs.state == 'OPEN' }}
         uses: rossjrw/pr-preview-action@v1.8.1
         with:
           source-dir: public
@@ -202,7 +212,8 @@ jobs:
       pull-requests: write
     concurrency:
       group: gh-pages
-      cancel-in-progress: false
+      # A queued removal must survive other PRs' preview deployments.
+      queue: max
     steps:
       - name: Checkout Larecs
         uses: actions/checkout@v6
