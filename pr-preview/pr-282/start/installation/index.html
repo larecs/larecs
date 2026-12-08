@@ -67,8 +67,7 @@ the version resolved in your project’s <code dir="auto">pixi.lock</code>.</p>
 compatible Mojo, MAX, and tracing dependencies. Keep <code dir="auto">pixi.lock</code> to reproduce
 the environment. Mojo finds the installed package without a source include path.</p>
 <p>To follow the tutorials on these development pages, use the matching source
-checkout below. On macOS, also apply the SDK activation setup below if your
-linker rejects the system SDK.</p>
+checkout below.</p>
 <p><a id="install-the-locked-environment"></a></p>
 <div class="sl-heading-wrapper level-h2"><h2 id="run-the-development-tutorials">Run the development tutorials</h2><a class="sl-anchor-link" href="#run-the-development-tutorials"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Run the development tutorials”</span></a></div>
 <p>Install <a href="https://pixi.sh/latest/installation/">Pixi</a>, then run:</p>
@@ -89,10 +88,6 @@ replace it with your own program. Your project resolves its own environment,
 so keep its version ranges in line with Larecs’s <code dir="auto">pixi.toml</code> when you update
 the clone. For completion and diagnostics in your editor, add <code dir="auto">../larecs/src</code>
 to the Mojo language server’s include directories.</p>
-<p>On macOS, the repository’s environment runs a script on activation that selects
-a macOS SDK the linker accepts; your project does not inherit it. Add it to
-your project’s <code dir="auto">pixi.toml</code>:</p>
-<div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="toml"><code><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">[target.osx-arm64.activation]</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C5E478;--1:#3B61B0">scripts</span><span style="--0:#D6DEEB;--1:#403F53"> = [</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">../larecs/scripts/activate_macos_sdk.sh</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">]</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="[target.osx-arm64.activation]scripts = [&quot;../larecs/scripts/activate_macos_sdk.sh&quot;]"><div></div></button></div></figure></div>
 <p><a id="use-a-precompiled-package"></a></p>
 <div class="sl-heading-wrapper level-h2"><h2 id="build-a-package-from-source">Build a package from source</h2><a class="sl-anchor-link" href="#build-a-package-from-source"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Build a package from source”</span></a></div>
 <p>Build the package with the toolchain your application uses. From the repository
@@ -118,10 +113,6 @@ Larecs revision.</p>
 <tr>
 <td>Compiler errors after a toolchain upgrade</td>
 <td>Restore the locked environment with <code dir="auto">pixi install --locked</code> and rebuild the package.</td>
-</tr>
-<tr>
-<td>macOS linker error mentioning <code dir="auto">arm64e.x1</code> or <code dir="auto">libSystem.tbd</code></td>
-<td>Install an older macOS SDK. With <code dir="auto">SDKROOT</code> unset, the repository’s activation script selects a compatible one; your own project needs the <a href="#use-the-source-from-your-own-project">activation entry above</a>. See the <a href="https://github.com/larecs/larecs/blob/main/docs/development.md#macos-sdk-linking">SDK workaround</a>.</td>
 </tr>
 </tbody>
 </table>
