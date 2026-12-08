@@ -14,7 +14,7 @@ its storage and execution architecture has since diverged.
 ## Features
 
 - Archetype storage and compile-time access checks through Mojo parameters
-- Native support for [resources](https://larecs.github.io/larecs/dev/guide/shared_resources/) and scheduling
+- Native support for [resources](guide/shared_resources) and scheduling
 - Systems can run their component-processing kernels on the host or (experimentally) on an accelerator device via `SystemContext.run(..., backend=ExecutionBackend.DEVICE)`
 - Tested and benchmarked
 
