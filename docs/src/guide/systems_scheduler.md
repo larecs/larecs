@@ -377,10 +377,20 @@ alias while those rows are being processed.
 
 ## Passing host-local values to a device kernel
 
-Declare explicit capture slots with {{< api Captures >}}, using
-{{< api ReadCapture >}} for inputs and {{< api MutCapture >}} for values that
-must be copied back. Bind host locals with {{< api read_capture >}} and
-{{< api mut_capture >}} when calling `run`. Inside the kernel,
+> [!Warning]
+> Kernel captures are experimental. Import them from `larecs.experimental`,
+> which the stable API guarantee does not cover. Mutable captures can alias
+> until disjoint origins land
+> ([#333](https://github.com/larecs/larecs/issues/333)), and named capture
+> access ([#358](https://github.com/larecs/larecs/issues/358)) will change the
+> access API.
+
+Declare explicit capture slots with {{< api experimental/Captures Captures >}}, using
+{{< api experimental/ReadCapture ReadCapture >}} for inputs and
+{{< api experimental/MutCapture MutCapture >}} for values that
+must be copied back. Bind host locals with
+{{< api experimental/read_capture read_capture >}} and
+{{< api experimental/mut_capture mut_capture >}} when calling `run`. Inside the kernel,
 `context.capture.get[index]()` returns a reference with the declared access.
 The slot index is compile-time; two slots may have the same value type.
 
@@ -392,8 +402,16 @@ The slot index is compile-time; two slots may have the same value type.
 ```mojo {doctest="guide_gpu_captures" global=true}
 from larecs import (
     ExecutionBackend,
-    World, KernelContext, Components,
-    Captures, ReadCapture, MutCapture, read_capture, mut_capture,
+    World,
+    KernelContext,
+    Components,
+)
+from larecs.experimental import (
+    Captures,
+    ReadCapture,
+    MutCapture,
+    read_capture,
+    mut_capture,
 )
 from std.gpu import global_idx
 from std.sys import has_accelerator
