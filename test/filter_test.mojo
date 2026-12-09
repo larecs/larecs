@@ -2,6 +2,7 @@
 
 from std.testing import *
 
+from larecs.bitmask import BitMask
 from larecs.test_utils import *
 from larecs import Filter
 
@@ -96,6 +97,27 @@ def test_repeated_exclude_runs_host_query() raises:
         count += 1
         assert_equal(row.get_entity(), entity)
     assert_equal(count, 1)
+
+
+def test_is_excluding_covers_exclusions_and_exclusivity() raises:
+    comptime Plain = Filter[].read[Position]
+
+    assert_false(Plain.is_excluding)
+    assert_true(Plain.exclude[Velocity].is_excluding)
+    assert_true(Plain.exclusive.is_excluding)
+
+
+def test_bitmask_filter_type_names_the_resolved_filter() raises:
+    comptime Excluding = Filter[].read[Position].exclude[Velocity]
+
+    var resolved: Excluding.BitMaskFilterType = Excluding().get_bitmask_filter[
+        Position, Velocity
+    ]()
+
+    var position_only = BitMask(0)
+    var both = BitMask(0, 1)
+    assert_true(resolved.matches(position_only))
+    assert_false(resolved.matches(both))
 
 
 def test_merged_filter_runs_host_query() raises:
