@@ -49,10 +49,34 @@ expression. That expression is not a public Mojo interface and must be checked
 when the compiler is upgraded; `test/capture_test.mojo` and
 `test/compile/capture_names` fail to compile if it stops working.
 
-Duplicate names are reported when a kernel using the declaration is run, not
-where the declaration is written. Using an undeclared name in a way that needs
-its type fails while parsing, with a diagnostic naming
+Two supported forms were tried for the comparison:
+
+- `StringLiteral[a]() == StringLiteral[b]()` stays unresolved while parsing,
+  even for equal strings.
+- Comparing two types parameterized by the names resolves only when they are
+  identical. Different names stay unresolved, so the lookup cannot skip a
+  declaration that does not match.
+
+A kernel generic over a capture name, such as `def kernel[n: StringLiteral]`,
+cannot write that capture: the name comparison stays unresolved, so writability
+is unknown and `context.capture.get[n]() += 1` fails as immutable. It can read
+the capture only through `rebind` to the declared type, because the value type
+is unresolved too.
+
+Duplicate names are reported where the declaration is used, not where it is
+written. Running the kernel fails with `Duplicate capture name 'name'`, and a
+kernel body that needs the type of a repeated name, such as a write, fails while
+parsing with a diagnostic naming `DuplicateCaptureName["name"]`. A kernel that
+is never run and never needs that type compiles. Using an undeclared name in a
+way that needs its type fails while parsing in the same way, naming
 `UndeclaredCaptureName["name"]`.
+
+A `where` clause on `KernelContext` would reject a duplicate at the kernel
+signature, but was not adopted. Mojo 1.0 accepts only a string literal as its
+message and prints the constraint unevaluated, so the diagnostic cannot name the
+capture, and the kernel body is then not checked. Every generic function that
+names `KernelContext` with generic captures would also have to repeat the
+clause.
 
 ## Evidence
 
