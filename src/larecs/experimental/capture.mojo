@@ -65,7 +65,8 @@ struct Captures[*Specs: CaptureSpec](Sized):
         Specs: ReadCapture or MutCapture declarations.
 
     Constraints:
-        Running a kernel requires every declared name to be unique.
+        Every declared name must be unique. A repeated name is reported when the
+        kernel runs or its body needs the type of that name.
     """
 
     def __len__(self) -> Int:
