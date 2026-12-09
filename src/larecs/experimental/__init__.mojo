@@ -16,6 +16,8 @@ experimental for two reasons:
   ([#358](https://github.com/larecs/larecs/issues/358)).
 
 Exports:
+ - capture.CaptureSpec
+ - capture.CaptureBindingType
  - capture.Captures
  - capture.ReadCapture
  - capture.MutCapture
@@ -24,6 +26,8 @@ Exports:
 """
 
 from .capture import (
+    CaptureSpec,
+    CaptureBindingType,
     Captures,
     ReadCapture,
     MutCapture,

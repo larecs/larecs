@@ -1,6 +1,9 @@
 # COMPILE-PASS
 
+from std.sys import size_of
 from larecs.experimental import (
+    CaptureBindingType,
+    CaptureSpec,
     Captures,
     ReadCapture,
     MutCapture,
@@ -9,11 +12,39 @@ from larecs.experimental import (
 )
 
 
+def value_size_of_spec[Spec: CaptureSpec]() -> Int:
+    """Reads a declaration's value type through the exported trait.
+
+    Parameters:
+        Spec: The capture declaration.
+
+    Returns:
+        The size of the declared value type.
+    """
+    return size_of[Spec.ValueType]()
+
+
+def value_size_of_binding[Binding: CaptureBindingType](binding: Binding) -> Int:
+    """Reads a binding's value type through the exported trait.
+
+    Parameters:
+        Binding: The capture binding type.
+
+    Args:
+        binding: The capture binding.
+
+    Returns:
+        The size of the bound value type.
+    """
+    return size_of[Binding.ValueType]()
+
+
 def main() raises:
     """Imports every capture name from the experimental module."""
     comptime captures = Captures[ReadCapture[Int32], MutCapture[Int32]]()
     var read = Int32(1)
     var written = Int32(2)
-    _ = read_capture(read)
-    _ = mut_capture(written)
+    _ = value_size_of_binding(read_capture(read))
+    _ = value_size_of_binding(mut_capture(written))
+    _ = value_size_of_spec[ReadCapture[Int32]]()
     _ = captures
