@@ -32,12 +32,18 @@ These two named values are the only modes.
 
 Reusable policies expose the mode as a struct parameter and default it to
 `ORDERING`. `World.register_row_layout[filter](policy)` reads the mode from the
-policy; the `partitioned` argument is removed. `maintain_row_layout`,
-`invalidate_row_layout`, and `mark_row_layout_dirty` replace the `spatial`
-names on `World`, `WorldAccessor`, and `HostStorage`, and the old names are
-removed without deprecated aliases. `select_cluster`, `grid_cell`, and
-`morton_key_3d` keep their names and behavior; the grid helpers remain in the
-`spatial` module and the policy lives in `row_layout`.
+policy; the `partitioned` argument is removed. The `spatial` maintenance names
+are replaced and removed without deprecated aliases:
+
+| Method                  | Available on                |
+| ----------------------- | --------------------------- |
+| `maintain_row_layout`   | `World`, `WorldAccessor`    |
+| `invalidate_row_layout` | `World`, `HostStorage`      |
+| `mark_row_layout_dirty` | `HostStorage`               |
+
+`select_cluster`, `grid_cell`, and `morton_key_3d` keep their names and
+behavior; the grid helpers remain in the `spatial` module and the policy lives
+in `row_layout`.
 
 Explicit maintenance, dirty tracking, conservative invalidation, locking,
 failure and retry behavior, and cluster selection requirements stay as
