@@ -19,7 +19,7 @@ single-row ranges, 0.00727 ms for the add/remove chain, and 0.379 ms for the dev
 selection. These are development measurements, not a cross-version historical
 baseline; use the benchmark on target hardware for regression decisions.
 
-The manual [host thread dispatch experiment](../../design/research/host-thread-execution.md#measured-sequential-versus-threaded-calls)
+The manual [host thread dispatch experiment](../../research/host-thread-execution.md#measured-sequential-versus-threaded-calls)
 compares complete sequential kernel calls with dynamically claimed whole-store
 and contiguous chunk jobs at 1/2/4 worker tasks, including small and large
 increment/compute workloads and single-store cases. Its driver, timing
@@ -614,7 +614,7 @@ manual cases do not enlarge the normal PR performance matrix.
 
 ## Storage range migration
 
-The [#170 comparison](../../design/research/entity-range-migration.md) uses the
+The [#170 comparison](../../research/entity-range-migration.md) uses the
 current selection and migration drivers against PR212, including the 100k-row
 ordinary host path and 65,536-row whole-archetype batches. Concurrent sibling
 builds overlapped every sample, so these results support no controlled

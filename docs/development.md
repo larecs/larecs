@@ -1,6 +1,6 @@
 # Development reference
 
-Read the [design index](design/README.md) before changing ECS semantics and the
+Read the [decision index](adr/README.md) before changing ECS semantics and the
 [benchmark guide](src/guide/benchmarks.md#benchmark-methodology) before changing
 performance-sensitive code or benchmark checks.
 

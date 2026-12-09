@@ -1,21 +1,31 @@
 <!--
-Problem or motivation in one or two sentences, then the change.
-Describe what callers observe: APIs, opt-in flags, rejected inputs, preserved invariants.
-Leave out validation, benchmark results, stack/base/branch details, review
-instructions, CI status, history, future work, and AI attribution.
-Rules: AGENTS.md, "Pull Request Descriptions".
+Write this body with the `pr` skill. Rules: AGENTS.md, "Pull Request Descriptions".
+Leave out benchmark results unless requested, stack/base/branch details, CI
+status, history, future work, and AI attribution.
 -->
 
-## Features
+## Summary
 
-<!-- List of bullet points with short descriptions of the features implemented in the PR. -->
+<!-- The smallest diagram, diff sketch, tree, or pseudocode that shows the change. -->
+
+## Evidence
+
+<!-- Before and after: the failing and passing test, output, or screenshot. -->
+
+## Merge Danger
+
+**Human attention: N/5** — <!-- reason; review target -->
+
+**Door:** <!-- one-way or two-way -->
+
+**Blast Radius:** <!-- one word, then optional ramifications -->
 
 ## API changes
 
-<!-- List of the user facing API that changed. Give a short reason per change. -->
+<!-- Delete unless user-facing API changed. List each change with a short reason. -->
 
 ## Breaking change
 
-<!-- Delete this section unless callers must change code. State the migration and link the design decision records. -->
+<!-- Delete unless callers must change code. State the migration and link the design decision records. -->
 
 Closes #

@@ -213,5 +213,5 @@ ordinary scans pay traversal/binding cost per cluster store. Active maintenance
 still copies identity-capacity keys and rebuilds a temporary cluster directory; cluster
 selection currently scans store metadata. Empty interior slots and directory
 capacity retain high-water metadata. Structural-heavy frames still perform full
-classification. See [decision 0014](../../design/decisions/0014-growable-cluster-stores.md)
+classification. See [decision 0014](../../adr/0014-growable-cluster-stores.md)
 for guarantees and limits.
