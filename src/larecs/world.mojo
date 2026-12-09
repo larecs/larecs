@@ -100,7 +100,7 @@ struct World[*component_types: ComponentType](Copyable, Sized):
     """Owned optional row layout policy; ordinary operations do not consult it."""
     var _row_layout_maintenance: Optional[
         def(
-            mut storage: Self.HostStorage, policy: UnsafeBox
+            mut storage: Self.HostStorage, policy_box: UnsafeBox
         ) thin raises LarecsError
     ]
     """Typed maintenance adapter paired with the policy box."""

@@ -142,7 +142,7 @@ def _sort_row_layout_rows(keys: List[UInt64], mut rows: List[Int]):
 
 def _maintain_row_layout[
     filter: Filter, C: RowLayoutPolicy, *Ts: ComponentType
-](mut storage: HostStorage[*Ts], policy: UnsafeBox) raises LarecsError:
+](mut storage: HostStorage[*Ts], policy_box: UnsafeBox) raises LarecsError:
     """Computes keys for deferred invalidations before applying typed permutations.
 
     Parameters:
@@ -152,7 +152,7 @@ def _maintain_row_layout[
 
     Args:
         storage: Unlocked world storage to maintain.
-        policy: Owned policy box paired with this function specialization.
+        policy_box: Owned policy box paired with this function specialization.
 
     Raises:
         LarecsError: If storage is locked or key computation fails. Policy
@@ -177,7 +177,7 @@ def _maintain_row_layout[
     pending.resize(len(storage._entity_locations), UInt64(0))
     var affected = Dict[Int, Bool]()
     comptime mask = filter.get_bitmask_filter[*Ts]()
-    ref policy = policy.unsafe_get[C]()
+    ref policy = policy_box.unsafe_get[C]()
     # Keep committed keys and invalidations intact until every callback succeeds.
     with storage._locked():
         for index in range(len(storage._archetypes)):
