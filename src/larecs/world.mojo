@@ -232,7 +232,7 @@ struct World[*component_types: ComponentType](Copyable, Sized):
           runs declaring ``write`` or ``read_write``, and device runs
           writing the resource.
         - Component columns, per type and store: ``storage.get``, ``set``,
-          ``apply``, kernel runs writing the type, and every structural
+          kernel runs writing the type, and every structural
           change, spatial reordering, or partition move of the store.
 
         With reuse enabled, a device run skips uploading a resource or a

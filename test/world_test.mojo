@@ -8,7 +8,6 @@ from larecs.error import ComponentError
 from larecs.entity import Entity
 from larecs.component import ComponentType
 from larecs.resource import ResourceType
-from larecs.archetype import MutArchetypeRowAccessor
 from larecs.filter import Filter
 
 from larecs.test_utils import *
@@ -707,7 +706,22 @@ def test_world_resource_access() raises:
     assert_equal(world.resources.get[Resource1]().value, 30)
 
 
-def test_world_apply() raises:
+def advance_positions(
+    context: KernelContext[Filter().read_write[Position]().read[Velocity]()],
+):
+    """Moves each position by its velocity.
+
+    Args:
+        context: Rows with a mutable position and a read-only velocity.
+    """
+    for entity in context:
+        ref vel = entity.get[Velocity]()
+        ref pos = entity.get[Position]()
+        pos.x += vel.dx
+        pos.y += vel.dy
+
+
+def test_world_run_updates_components() raises:
     var world = SmallWorld()
     var pos = Position(1.0, 2.0)
     var vel = Velocity(0.1, 0.2)
@@ -719,21 +733,14 @@ def test_world_apply() raises:
     for _ in range(100):
         _ = world.storage.add_entity(pos, vel)
 
-    def operation(accessor: MutArchetypeRowAccessor) raises:
-        ref pos2 = accessor.unsafe_get[Position]()
-        ref vel2 = accessor.unsafe_get[Velocity]()
-        pos2.x += vel2.dx
-        pos2.y += vel2.dy
+    world.run[advance_positions]()
 
-    world.storage.apply[
-        Filter().read_write[Position, Velocity](), unroll_factor=3
-    ](operation)
-
-    for entity in world.storage.query[
-        Filter().read_write[Position, Velocity]()
-    ]():
+    var count = 0
+    for entity in world.storage.query[Filter().read[Position, Velocity]()]():
         assert_equal(entity.get[Position]().x, new_pos.x)
         assert_equal(entity.get[Position]().y, new_pos.y)
+        count += 1
+    assert_equal(count, 100)
 
 
 def test_world_lock() raises:
@@ -745,49 +752,6 @@ def test_world_lock() raises:
         assert_true(world.storage.is_locked())
 
     assert_false(world.storage.is_locked())
-
-
-# def test_world_apply_SIMD() raises:
-#     world = SmallWorld()
-#     pos = Position(0.0, 2.0)
-#     vel = Velocity(0.1, 0.2)
-
-#     comparison = List[Position](capacity=100)
-
-#     for _ in range(100):
-#         pos.x += 1
-#         _ = world.storage.add_entity(pos, vel)
-#         new_pos = pos.copy()
-#         new_pos.x += vel.dx
-#         new_pos.y += vel.dy
-#         comparison.append(new_pos)
-
-#     def operation[simd_width: Int](accessor: MutableEntityAccessor) raises:
-#         ref pos2 = accessor.get[Position]()
-#         ref vel2 = accessor.get[Velocity]()
-
-#         comptime _load = load2[simd_width]
-#         comptime _store = store2[simd_width]
-
-#         x = _load(pos2.x)
-#         y = _load(pos2.y)
-
-#         x += _load(vel2.dx)
-#         y += _load(vel2.dy)
-
-#         _store(pos2.x, x)
-#         _store(pos2.y, y)
-
-#     world.storage.apply[simd_width=4, unroll_factor=3](
-#         world.storage.query[Position, Velocity](), operation
-#     )
-
-#     i = 0
-#     for entity in world.storage.query[Position, Velocity]():
-#         new_pos = comparison[i]
-#         assert_equal(entity.get[Position]().x, new_pos.x)
-#         assert_equal(entity.get[Position]().y, new_pos.y)
-#         i += 1
 
 
 def test_world_copy() raises:

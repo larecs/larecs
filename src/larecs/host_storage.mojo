@@ -7,7 +7,6 @@ an entity's components.
 
 from .archetype import (
     Archetype,
-    MutArchetypeRowAccessor,
     _retained_component_mask,
 )
 from .bitmask import BitMask
@@ -942,12 +941,12 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
 
         Example:
 
-        ```mojo {doctest="apply" global=true hide=true}
-        from larecs import World, MutArchetypeRowAccessor, Filter
+        ```mojo {doctest="remove_entities" global=true hide=true}
+        from larecs import World, Filter
         from testing import assert_equal, assert_false
         ```
 
-        ```mojo {doctest="apply"}
+        ```mojo {doctest="remove_entities"}
         world = World[Float32, Float64]()
         _ = world.storage.add_entity(Float32(0))
         _ = world.storage.add_entity(Float32(0), Float64(0))
@@ -2245,208 +2244,6 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         with Zone(function_name="HostStorage._assert_unlocked()"):
             if self.is_locked():
                 raise LarecsError(WorldError.world_is_locked)
-
-    @doc_hidden
-    @always_inline
-    def apply[
-        OperationType: def(accessor: MutArchetypeRowAccessor) raises -> None,
-        //,
-        *,
-        unroll_factor: Int = 1,
-    ](
-        mut self,
-        filter: BitMaskFilter[_],
-        operation: OperationType,
-    ) raises LarecsError:
-        """
-        Applies an operation to all entities with the given components.
-
-        Parameters:
-            OperationType: The type of the operation to apply.
-            unroll_factor: The unroll factor for the operation
-                (see [vectorize doc](https://docs.modular.com/mojo/stdlib/algorithm/functional/vectorize)).
-
-        Args:
-            filter: The filter to determine which entities to apply the operation to.
-            operation: The operation to apply.
-
-        Raises:
-            Error: If the world is locked.
-            Error: If the operation raises.
-        """
-
-        with Zone(
-            function_name=(
-                "HostStorage.apply[OperationType, *,"
-                " unroll_factor: Int](filter: BitMaskFilter, operation:"
-                " OperationType)"
-            )
-        ):
-            self._assert_unlocked()
-            self.invalidate_spatial()
-
-            with self._locked():
-                for ref archetype in Self.ArchetypeIterator(
-                    Pointer(to=self._archetypes),
-                    filter.copy(),
-                ):
-                    archetype._storage._touch_rows()
-                    for i in range(len(archetype)):
-                        try:
-                            ref entity = archetype.get_row_accessor(i)
-                            operation(entity)
-                        except:
-                            raise LarecsError(UnknownError())
-
-    @doc_hidden
-    @always_inline
-    def apply[
-        OperationType: def(accessor: MutArchetypeRowAccessor) raises -> None,
-        //,
-        filter: Filter,
-        *,
-        unroll_factor: Int = 1,
-    ](mut self, operation: OperationType) raises LarecsError:
-        """Applies an operation to entities matching a compile-time filter.
-
-        Parameters:
-            OperationType: The type of the operation to apply.
-            filter: The compile-time filter specifying which entities to
-                modify.
-            unroll_factor: The operation's unroll factor.
-
-        Args:
-            operation: The operation to apply to each matching entity.
-
-        Raises:
-            LarecsError: If the storage is locked or the operation raises.
-        """
-        with Zone(
-            function_name=(
-                "HostStorage.apply[OperationType, filter: Filter, *,"
-                " unroll_factor: Int](operation: OperationType)"
-            )
-        ):
-            self.apply[unroll_factor=unroll_factor](
-                Self.filter[filter](), operation
-            )
-
-    # BUG: Mojo cannot correctly infer the simd_width for `HostStorage.apply` therefore disable this for now.
-    #
-    # def apply[
-    #     OperationType: def[simd_width: Int](
-    #         accessor: MutArchetypeRowAccessor
-    #     ) raises -> None,
-    #     //,
-    #     has_exclude_mask: Bool = False,
-    #     *,
-    #     simd_width: Int = 1,
-    #     unroll_factor: Int = 1,
-    # ](
-    #     mut self,
-    #     query: QueryInfo[has_exclude_mask=has_exclude_mask],
-    #     operation: OperationType,
-    # ) raises LarecsError:
-    #     """
-    #     Applies an operation to all entities with the given components.
-
-    #     The operation is applied to chunks of `simd_width` entities,
-    #     unless not enough are available anymore. Then the chunk size
-    #     `simd_width` is reduced.
-
-    #     Processes full `simd_width` chunks directly, then handles any trailing
-    #     entities one at a time.
-
-    #     Caution! If `simd_width` is greater than 1, the operation **must**
-    #     apply to the `simd_width` elements after the element passed to
-    #     `operation`, assuming that each component is stored in contiguous
-    #     memory. This may require knowledge of the memory layout
-    #     of the components!
-
-    #     Parameters:
-    #         OperationType: The type of the operation to apply.
-    #         has_exclude_mask: Whether the query has a without mask.
-    #         simd_width: The SIMD width for the operation
-    #             (see [vectorize doc](https://docs.modular.com/mojo/stdlib/algorithm/backend/vectorize/vectorize)).
-    #         unroll_factor: The unroll factor for the operation
-    #             (see [vectorize doc](https://docs.modular.com/mojo/stdlib/algorithm/backend/vectorize/vectorize)).
-
-    #     Args:
-    #         query: The query to determine which entities to apply the operation to.
-    #         operation: The operation to apply.
-
-    #     Constraints:
-    #         The simd_width must be a power of 2.
-
-    #     Raises:
-    #         LarecsError: If the world is locked.
-
-    #     Example:
-    #     ```mojo {doctest="apply" global=true hide=true}
-    #     from larecs import World, MutArchetypeRowAccessor
-    #     ```
-
-    #     ```mojo {doctest="apply"}
-    #     from sys.info import simdwidthof
-
-    #     world = World[Float64]()
-    #     e = world.add_entity()
-
-    #     def operation[simd_width: Int](accessor: MutArchetypeRowAccessor) capturing:
-    #         # Define the operation to apply here.
-    #         # Note that due to the immature
-    #         # capturing system of Mojo, the world may be
-    #         # accessible by copy capturing here, even
-    #         # though it is not copyable.
-    #         # Do NOT change `world` from inside the operation,
-    #         # as it will not be reflected in the world
-    #         # or may cause a segmentation fault.
-
-    #         try:
-    #             # Get the component
-    #             ref component = accessor.get[Float64]()
-
-    #             # Get an unsafe pointer to the memory
-    #             # location of the component
-    #             ptr = Pointer(to=component)
-    #         except:
-    #             return
-
-    #         # Load a SIMD of size `simd_width`
-    #         # Note that a strided load is needed if the component as more than one field.
-    #         val = ptr.load[width=simd_width]()
-
-    #         # Do an operation on the SIMD
-    #         val += 1
-
-    #         # Store the SIMD at the same address
-    #         ptr.store(val)
-
-    #     world.storage.apply[operation, simd_width=simdwidthof[Float64]()](world.storage.query[Float64]())
-    #     ```
-
-    #     """
-    #     with TraceGuard(name="HostStorage.apply simd"):
-    #         self._assert_unlocked()
-
-    #         with self._locked():
-    #             for archetype in Self.ArchetypeIterator(
-    #                 Pointer(to=self._archetypes),
-    #                 query.copy(),
-    #             ):
-
-    #                 @always_inline
-    #                 def closure[width: Int](i: Int) {read}:
-    #                     accessor = archetype[].get_row_accessor(i)
-    #                     try:
-    #                         operation[width](accessor)
-    #                     except:
-    #                         # TODO: Silence all errors at the moment. In the future this should be handled more gracefully, e.g. by collecting errors and returning them after the loop.
-    #                         pass
-
-    #                 vectorize[simd_width, unroll_factor=unroll_factor](
-    #                     len(archetype[]), closure
-    #                 )
 
     def _get_archetype_iterator[
         has_exclude_mask: Bool = False
