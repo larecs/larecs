@@ -52,7 +52,7 @@ when the compiler is upgraded; `test/capture_test.mojo` and
 Duplicate names are reported when a kernel using the declaration is run, not
 where the declaration is written. Using an undeclared name in a way that needs
 its type fails while parsing, with a diagnostic naming
-`_UndeclaredCapture["name"]`.
+`UndeclaredCaptureName["name"]`.
 
 ## Evidence
 
