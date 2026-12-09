@@ -1,11 +1,11 @@
 ---
-id: "0028"
+id: "0032"
 title: "Component upsert on World"
 status: accepted
 status_notes: Implemented.
 ---
 
-# Decision 0028: Component upsert on World
+# Decision 0032: Component upsert on World
 
 ## Context
 
