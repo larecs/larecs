@@ -554,7 +554,7 @@ def _run_threaded[
         if rows.row_count > 0 and bitmask.matches(
             world.storage._archetypes[rows.archetype_index].get_mask()
         ):
-            world.storage._mark_spatial_range[filter](
+            world.storage._mark_row_layout_range[filter](
                 rows.archetype_index, rows.first_row, rows.row_count
             )
     if not parallel or workers <= 1:
@@ -1467,7 +1467,7 @@ struct WorldAccessor[
             filter: Component filter intersected with the cluster membership.
 
         Args:
-            key: Exact registered classifier key.
+            key: Exact registered row layout key.
 
         Raises:
             LarecsError: If partition storage is disabled, maintenance is pending,
@@ -1548,17 +1548,17 @@ struct WorldAccessor[
         """
         self._world[].remove_entities[filter]()
 
-    def maintain_spatial(mut self) raises LarecsError:
-        """Classifies and groups eligible rows using the world's spatial policy.
+    def maintain_row_layout(mut self) raises LarecsError:
+        """Computes keys and groups eligible rows using the world's row layout policy.
 
         Release queries and batches before calling. Component references
         must not survive maintenance. Without a registered policy, the call
         checks that the world is unlocked and returns.
 
         Raises:
-            LarecsError: If the world is locked or classification fails.
+            LarecsError: If the world is locked or key computation fails.
         """
-        self._world[].maintain_spatial()
+        self._world[].maintain_row_layout()
 
     def add[
         *Ts: ComponentType, filter: Filter

@@ -240,7 +240,7 @@ struct EntityAccessor[
         filter: The comptime [..filter.Filter] controlling which components are accessible via this accessor.
         origin: The origin of the kernel context the component references
             borrow from. The default is immutable and untracked, as used for
-            spatial classifier callbacks.
+            row layout policy callbacks.
     """
 
     # Mojo checks a reference's mutability while parsing the call, before

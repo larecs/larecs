@@ -135,7 +135,8 @@ Exports:
  - system.EntityBatch
  - system.KernelContext
  - types.ComponentId
- - spatial.SpatialClassifier
+ - row_layout.RowLayoutPolicy
+ - row_layout.RowLayoutMode
  - spatial.grid_cell
  - spatial.morton_key_3d
  - execution.ExecutionBackend
@@ -171,7 +172,8 @@ from .capture import (
     mut_capture,
 )
 
-from .spatial import SpatialClassifier, grid_cell, morton_key_3d
+from .row_layout import RowLayoutPolicy, RowLayoutMode
+from .spatial import grid_cell, morton_key_3d
 
 from .sync import (
     AtomicValue,
