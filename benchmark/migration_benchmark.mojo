@@ -9,7 +9,7 @@ from std.benchmark import keep
 from std.testing import assert_equal, assert_false
 from larecs.host_storage import HostStorage
 from larecs.entity import Entity
-from larecs.filter import Filter
+from larecs.filter import Components
 
 
 def benchmark_migration[batch: Bool](size: Int, repeats: Int) raises:
@@ -34,18 +34,18 @@ def benchmark_migration[batch: Bool](size: Int, repeats: Int) raises:
         var start = perf_counter_ns()
         comptime if batch:
             _ = storage.add[
-                Float64, filter=Filter().read_write[Int]().exclude[Float64]()
+                Float64, filter=Components.read_write[Int].exclude[Float64]()
             ](Float64(2))
             _ = storage.remove[
-                Float64, filter=Filter().read_write[Int, Float64]()
+                Float64, filter=Components.read_write[Int, Float64]()
             ]()
             _ = storage.replace[Int]().by[
-                filter=Filter().read_write[Int]().exclude[Bool]()
+                filter=Components.read_write[Int].exclude[Bool]()
             ](Int(3), Bool(True))
             _ = storage.replace[Int, Bool]().by[
-                filter=Filter().read_write[Int, Bool]()
+                filter=Components.read_write[Int, Bool]()
             ](Int(4))
-            _ = storage.replace[Int]().by[filter=Filter().read_write[Int]()](
+            _ = storage.replace[Int]().by[filter=Components.read_write[Int]()](
                 Int(5)
             )
         else:
@@ -58,7 +58,7 @@ def benchmark_migration[batch: Bool](size: Int, repeats: Int) raises:
         if cycle:
             elapsed += perf_counter_ns() - start
     var count = 0
-    for _ in storage.query[Filter().read_write[Int]()]():
+    for _ in storage.query[Components.read_write[Int]()]():
         count += 1
     assert_equal(count, size)
     var checksum = 0

@@ -1,5 +1,5 @@
 from std.benchmark import Bencher
-from larecs.filter import Filter
+from larecs.filter import Components
 from larecs.test_utils import *
 
 
@@ -44,7 +44,7 @@ def benchmark_replace_5_comp_1_000_batch_1_000(
                     FlexibleComponent[3],
                     FlexibleComponent[4],
                 ]().by[
-                    filter=Filter().read_write[
+                    filter=Components.read_write[
                         FlexibleComponent[0],
                         FlexibleComponent[1],
                         FlexibleComponent[2],
@@ -75,7 +75,7 @@ def benchmark_replace_5_comp_1_000_batch_1_000(
                     FlexibleComponent[8],
                     FlexibleComponent[9],
                 ]().by[
-                    filter=Filter().read_write[
+                    filter=Components.read_write[
                         FlexibleComponent[5],
                         FlexibleComponent[6],
                         FlexibleComponent[7],

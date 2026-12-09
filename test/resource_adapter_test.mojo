@@ -7,7 +7,7 @@ from larecs import (
     ExecutionBackend,
     World,
     KernelContext,
-    Filter,
+    Components,
     Resources,
     BufferResource,
     ReadBuffer,
@@ -31,7 +31,7 @@ comptime sample_spec = Resources.read[Samples]()
 
 
 def sample_kernel(
-    context: KernelContext[Filter().read_write[Int32](), sample_spec]
+    context: KernelContext[Components.read_write[Int32](), sample_spec]
 ):
     """Adds the first sample and logical length to every matching component.
 
@@ -62,7 +62,7 @@ def test_portable_buffer_host_device_host() raises:
         world.run[sample_kernel]()
     world.run[sample_kernel]()
     assert_equal(world.resources.get[Samples]().samples[0], 7)
-    for entity in world.storage.query[Filter().read_write[Int32]()]():
+    for entity in world.storage.query[Components.read_write[Int32]()]():
         assert_equal(entity.get[Int32](), 28)
 
 
@@ -244,7 +244,7 @@ struct OtherGridAdapter(ResourceAdapter):
 comptime grids = Resources.read[Grid, OtherGrid]()
 
 
-def grid_kernel(context: KernelContext[Filter().read_write[Int32](), grids]):
+def grid_kernel(context: KernelContext[Components.read_write[Int32](), grids]):
     """Uses current metadata and samples from two sources with the same view.
 
     Args:
@@ -271,7 +271,7 @@ def _check_rows(mut world: World[Int32], expected: Int32) raises:
     Raises:
         Error: If any row differs.
     """
-    for entity in world.storage.query[Filter().read_write[Int32]()]():
+    for entity in world.storage.query[Components.read_write[Int32]()]():
         assert_equal(entity.get[Int32](), expected)
 
 
@@ -507,7 +507,7 @@ def test_selected_portable_views() raises:
         selection.run[sample_kernel]()
     selection^.release()
     var index = 0
-    for entity in world.storage.query[Filter().read_write[Int32]()]():
+    for entity in world.storage.query[Components.read_write[Int32]()]():
         assert_equal(
             entity.get[Int32](), Int32(10 if index == 1 or index == 4 else 1)
         )
@@ -548,7 +548,7 @@ def test_unknown_completion_poisoning() raises:
             assert_true(String(error).find("Injected completion failure") >= 0)
         assert_true(world.resources._poisoned)
 
-        def empty(rows: KernelContext[Filter().read_write[Int32]()]):
+        def empty(rows: KernelContext[Components.read_write[Int32]()]):
             """Provides an empty kernel to probe poisoned-world execution.
 
             Args:
@@ -631,7 +631,7 @@ comptime FloatSamples = BufferResource[DType.float32]
 
 def float_sample_kernel(
     context: KernelContext[
-        Filter().read_write[Float32](), Resources.read[FloatSamples]()
+        Components.read_write[Float32](), Resources.read[FloatSamples]()
     ]
 ):
     """Reads contiguous floating-point scientific samples on either target.
@@ -659,7 +659,7 @@ def test_floating_point_samples() raises:
     else:
         world.run[float_sample_kernel]()
     world.run[float_sample_kernel]()
-    for entity in world.storage.query[Filter().read_write[Float32]()]():
+    for entity in world.storage.query[Components.read_write[Float32]()]():
         assert_equal(entity.get[Float32](), 4.5)
     assert_equal(world.resources.get[FloatSamples]().samples[0], 1.5)
 

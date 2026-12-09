@@ -30,7 +30,7 @@ from .iteration import (
     LockedEntityRange,
     _ArchetypeIterator,
 )
-from .filter import Filter, BitMaskFilter
+from .filter import Components, Filter, BitMaskFilter
 from .static_optional import StaticOptional
 from .types import ComponentId
 from ._utils import concatenate_arrays, assert_unreachable
@@ -748,7 +748,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         out iterator: Self.Iterator[
             origin_of(self._archetypes),
             origin_of(self._locks),
-            row_filter=Filter().read_write[*Ts](),
+            row_filter=Components.read_write[*Ts](),
             has_ranges=True,
         ],
     ) raises LarecsError:
@@ -1125,7 +1125,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         _ = world.storage.add_entity(Float64(0))
 
         # Remove all entities with a Float32 component.
-        world.storage.remove_entities[Filter().read_write[Float32]()]()
+        world.storage.remove_entities[Components.read_write[Float32]()]()
         ```
 
         Args:
@@ -1402,7 +1402,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         **Example:**
 
         ```mojo {doctest="add_query_comps" global=true}
-        from larecs import World, Filter
+        from larecs import World, Components
 
         @fieldwise_init
         struct Position(Copyable, Movable):
@@ -1419,7 +1419,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
 
         for entity in world.storage.add[
             Velocity,
-            filter=Filter().read_write[Position]().exclude[Velocity](),
+            filter=Components.read_write[Position].exclude[Velocity](),
         ](
             Velocity(0.5, -0.5),
         ):
@@ -1545,7 +1545,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         Example:
 
         ```mojo {doctest="remove_query_comps" global=true}
-        from larecs import World, Filter
+        from larecs import World, Components
 
         @fieldwise_init
         struct Position(Copyable, Movable):
@@ -1561,7 +1561,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         _ = world.storage.add_entities(Position(0, 0), Velocity(1, 0), count=100)
 
         for entity in world.storage.remove[
-            Velocity, filter=Filter().read_write[Position, Velocity]()
+            Velocity, filter=Components.read_write[Position, Velocity]()
         ]():
             position = entity.unsafe_get[Position]()
         ```

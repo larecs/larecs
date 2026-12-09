@@ -37,7 +37,7 @@ comptime captures = Captures[
 
 def scale_and_record(
     context: KernelContext[
-        Filter().read_write[Int32](),
+        Components.read_write[Int32](),
         Resources.read_write[CaptureBias](),
         captures=captures,
     ]
@@ -160,7 +160,7 @@ struct ScheduledClosureCapture(System):
 
         def scale(
             kernel: KernelContext[
-                Filter().read_write[Int32](),
+                Components.read_write[Int32](),
                 Resources.read[CaptureBias](),
                 captures=captures,
             ],
@@ -262,7 +262,7 @@ def check_repeated_and_empty_bindings[on_device: Bool]() raises:
     ](read_capture["factor"](factor), mut_capture["processed"](processed))
     assert_equal(processed, 83)
     var total: Int32 = 0
-    for entity in world.storage.query[Filter().read_write[Int32]()]():
+    for entity in world.storage.query[Components.read_write[Int32]()]():
         total += entity.get[Int32]()
     assert_equal(total, 15 * (37 * 38 // 2))
 

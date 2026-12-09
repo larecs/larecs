@@ -20,7 +20,7 @@ from larecs import (
     System,
     WorldAccessor,
     KernelContext,
-    Filter,
+    Components,
     Resources,
     ResourceType,
     Entity,
@@ -137,7 +137,7 @@ struct SamplesAdapter(ResourceAdapter):
         raise Error("host-only test adapter")
 
 
-comptime access = Filter().read_write[Observation]().exclude[Float32]()
+comptime access = Components.read_write[Observation].exclude[Float32]()
 comptime reads = Resources.read[Step, Samples]()
 
 
@@ -329,7 +329,7 @@ def test_preparation_failure_and_empty_validation() raises:
     assert_equal(world.storage.get[Observation](entity).value, 12)
 
 
-def empty_kernel(rows: KernelContext[Filter().read_write[Int32]()]):
+def empty_kernel(rows: KernelContext[Components.read_write[Int32]()]):
     """Fails if an empty match incorrectly invokes a kernel.
 
     Args:
@@ -494,7 +494,7 @@ def test_failed_context_preparation_preserves_spatial_state() raises:
     assert_false(world.storage.is_locked())
     assert_false(world._execution_active)
     var total = Int32(0)
-    for row in world.storage.query[Filter().read[Int32]()]():
+    for row in world.storage.query[Components.read[Int32]()]():
         total += row.get[Int32]()
     assert_equal(total, 3)
 
@@ -519,7 +519,7 @@ def test_public_batch_selections() raises:
         assert_equal(len(created), 67)
         created^.release()
         var modified = world.add[
-            Float32, filter=Filter().read[Int32]().exclude[Float32]()
+            Float32, filter=Components.read[Int32].exclude[Float32]()
         ](Float32(1))
         assert_equal(len(modified), 68)
         modified.run[increment, backend=ExecutionBackend.HOST_THREADED](
@@ -530,7 +530,7 @@ def test_public_batch_selections() raises:
         assert_equal(world.storage.get[Int32](existing), 101)
         assert_equal(world.storage.get[Int32](tagged), 200)
         var count = 0
-        for row in world.storage.query[Filter().read[Int32]()]():
+        for row in world.storage.query[Components.read[Int32]()]():
             var value = row.get[Int32]()
             if value != 101 and value != 200:
                 assert_equal(value, 3)
@@ -556,7 +556,7 @@ struct Interval(Copyable, Movable):
 
 def overlap_kernel(
     rows: KernelContext[
-        Filter().read_write[Interval](), Resources.read[ConcurrencyWindow]()
+        Components.read_write[Interval](), Resources.read[ConcurrencyWindow]()
     ]
 ):
     """Records overlapping execution without mutable shared bindings or a barrier.
@@ -604,7 +604,7 @@ def test_actual_concurrency() raises:
             execution_config=config
         )
         var intervals = List[Interval]()
-        for row in world.storage.query[Filter().read[Interval]()]():
+        for row in world.storage.query[Components.read[Interval]()]():
             intervals.append(row.get[Interval]().copy())
         for i in range(4):
             for j in range(i):
@@ -632,7 +632,7 @@ struct DirectionRow(Copyable, Movable):
     var directions: Directions
 
 
-def fill_directions(rows: KernelContext[Filter().read_write[DirectionRow]()]):
+def fill_directions(rows: KernelContext[Components.read_write[DirectionRow]()]):
     """Writes every array element from the row's own height.
 
     Args:
@@ -670,7 +670,7 @@ def test_declared_plain_array_component() raises:
 
 def record_chunk_length[
     accumulate: Bool = False
-](rows: KernelContext[Filter().read_write[Int32]()]):
+](rows: KernelContext[Components.read_write[Int32]()]):
     """Records the length of the kernel's chunk in each row.
 
     Parameters:
@@ -738,7 +738,7 @@ def test_scheduler_configures_populated_world() raises:
     scheduler.update()
     var full_rows = 0
     var selected_rows = 0
-    for row in scheduler.world.storage.query[Filter().read[Int32]()]():
+    for row in scheduler.world.storage.query[Components.read[Int32]()]():
         var length = row.get[Int32]()
         full_rows += Int(length == 2)
         selected_rows += Int(length == 6)
@@ -767,7 +767,7 @@ def test_world_batch_uses_library_threading_defaults() raises:
         ]()
     var threaded_rows = 0
     var default_rows = 0
-    for row in world.query[Filter().read[Int32]()]():
+    for row in world.query[Components.read[Int32]()]():
         threaded_rows += Int(row.get[Int32]() == 1)
         default_rows += Int(row.get[Int32]() == 4)
     assert_equal(threaded_rows, 4)

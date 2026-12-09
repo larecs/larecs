@@ -1,7 +1,7 @@
 # COMPILE-FAIL: Filter both includes and excludes component type
 # COMPILE-FAIL: Contradiction
 
-from larecs import Filter
+from larecs import Components
 
 
 @fieldwise_init
@@ -11,4 +11,4 @@ struct Contradiction(Copyable):
 
 def main():
     """Builds a filter that can never match any entity."""
-    _ = Filter().read_write[Contradiction]().exclude[Contradiction]()
+    _ = Components.read_write[Contradiction].exclude[Contradiction]()

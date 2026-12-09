@@ -3,7 +3,7 @@
 from std.testing import *
 
 from larecs.test_utils import *
-from larecs import Entity, Filter
+from larecs import Entity, Components
 from larecs.archetype import Archetype as _Archetype
 from larecs.iteration import _ArchetypeIterator
 from larecs.error import WorldError
@@ -27,26 +27,34 @@ def test_query_length() raises:
         _ = world.storage.add_entity(c0, c1, c2, c3)
 
     assert_equal(
-        len(world.storage.query[Filter().read_write[FlexibleComponent[0]]()]()),
+        len(
+            world.storage.query[Components.read_write[FlexibleComponent[0]]()]()
+        ),
         4 * n,
     )
     assert_equal(
-        len(world.storage.query[Filter().read_write[FlexibleComponent[1]]()]()),
+        len(
+            world.storage.query[Components.read_write[FlexibleComponent[1]]()]()
+        ),
         4 * n,
     )
     assert_equal(
-        len(world.storage.query[Filter().read_write[FlexibleComponent[2]]()]()),
+        len(
+            world.storage.query[Components.read_write[FlexibleComponent[2]]()]()
+        ),
         4 * n,
     )
     assert_equal(
-        len(world.storage.query[Filter().read_write[FlexibleComponent[3]]()]()),
+        len(
+            world.storage.query[Components.read_write[FlexibleComponent[3]]()]()
+        ),
         4 * n,
     )
 
     assert_equal(
         len(
             world.storage.query[
-                Filter().read_write[
+                Components.read_write[
                     FlexibleComponent[0], FlexibleComponent[1]
                 ]()
             ]()
@@ -56,7 +64,7 @@ def test_query_length() raises:
     assert_equal(
         len(
             world.storage.query[
-                Filter().read_write[
+                Components.read_write[
                     FlexibleComponent[0], FlexibleComponent[2]
                 ]()
             ]()
@@ -66,7 +74,7 @@ def test_query_length() raises:
     assert_equal(
         len(
             world.storage.query[
-                Filter().read_write[
+                Components.read_write[
                     FlexibleComponent[0], FlexibleComponent[3]
                 ]()
             ]()
@@ -76,7 +84,7 @@ def test_query_length() raises:
     assert_equal(
         len(
             world.storage.query[
-                Filter().read_write[
+                Components.read_write[
                     FlexibleComponent[1], FlexibleComponent[2]
                 ]()
             ]()
@@ -86,7 +94,7 @@ def test_query_length() raises:
     assert_equal(
         len(
             world.storage.query[
-                Filter().read_write[
+                Components.read_write[
                     FlexibleComponent[1], FlexibleComponent[3]
                 ]()
             ]()
@@ -96,7 +104,7 @@ def test_query_length() raises:
     assert_equal(
         len(
             world.storage.query[
-                Filter().read_write[
+                Components.read_write[
                     FlexibleComponent[2], FlexibleComponent[3]
                 ]()
             ]()
@@ -107,7 +115,7 @@ def test_query_length() raises:
     assert_equal(
         len(
             world.storage.query[
-                Filter().read_write[
+                Components.read_write[
                     FlexibleComponent[0],
                     FlexibleComponent[1],
                     FlexibleComponent[2],
@@ -119,7 +127,7 @@ def test_query_length() raises:
     assert_equal(
         len(
             world.storage.query[
-                Filter().read_write[
+                Components.read_write[
                     FlexibleComponent[0],
                     FlexibleComponent[1],
                     FlexibleComponent[3],
@@ -131,7 +139,7 @@ def test_query_length() raises:
     assert_equal(
         len(
             world.storage.query[
-                Filter().read_write[
+                Components.read_write[
                     FlexibleComponent[0],
                     FlexibleComponent[2],
                     FlexibleComponent[3],
@@ -143,7 +151,7 @@ def test_query_length() raises:
     assert_equal(
         len(
             world.storage.query[
-                Filter().read_write[
+                Components.read_write[
                     FlexibleComponent[1],
                     FlexibleComponent[2],
                     FlexibleComponent[3],
@@ -156,7 +164,7 @@ def test_query_length() raises:
     assert_equal(
         len(
             world.storage.query[
-                Filter().read_write[
+                Components.read_write[
                     FlexibleComponent[0],
                     FlexibleComponent[1],
                     FlexibleComponent[2],
@@ -166,10 +174,10 @@ def test_query_length() raises:
         ),
         n,
     )
-    assert_equal(len(world.storage.query[Filter()]()), 5 * n)
+    assert_equal(len(world.storage.query[Components()]()), 5 * n)
 
     var iterator = world.storage.query[
-        Filter().read_write[FlexibleComponent[0]]()
+        Components.read_write[FlexibleComponent[0]]()
     ]()
     var size = len(iterator)
     while iterator:
@@ -193,7 +201,7 @@ def test_query_has_component() raises:
         entities.append(world.storage.add_entity(c0, c1, c2))
 
     for entity in world.storage.query[
-        Filter().read_write[FlexibleComponent[0]]()
+        Components.read_write[FlexibleComponent[0]]()
     ]():
         assert_true(entity.has[FlexibleComponent[0]]())
         assert_true(entity.has[FlexibleComponent[1]]())
@@ -204,7 +212,7 @@ def test_query_has_component() raises:
 def test_query_empty() raises:
     var world = SmallWorld()
     var query = world.storage.query[
-        Filter().read_write[FlexibleComponent[0]]()
+        Components.read_write[FlexibleComponent[0]]()
     ]()
     var cnt = 0
     for entity in query^:
@@ -223,7 +231,7 @@ def test_query_iterator_locks_on_creation() raises:
     _ = world.storage.add_entity(c0)
 
     var iterator = world.storage.query[
-        Filter().read_write[FlexibleComponent[0]]()
+        Components.read_write[FlexibleComponent[0]]()
     ]()
     assert_true(world.storage.is_locked())
 
@@ -253,9 +261,9 @@ def test_query_exclude() raises:
         _ = world.storage.add_entity(c2)
 
     var query = world.storage.query[
-        Filter()
-        .read_write[FlexibleComponent[0]]
-        .exclude[FlexibleComponent[1]]()
+        Components.read_write[FlexibleComponent[0]].exclude[
+            FlexibleComponent[1]
+        ]()
     ]()
 
     assert_equal(len(query), n)
@@ -274,9 +282,9 @@ def test_query_exclude() raises:
 
     count = 0
     for entity in world.storage.query[
-        Filter()
-        .read_write[FlexibleComponent[0]]
-        .exclude[FlexibleComponent[1]]()
+        Components.read_write[FlexibleComponent[0]].exclude[
+            FlexibleComponent[1]
+        ]()
     ]():
         assert_true(entity.has[FlexibleComponent[0]]())
         assert_false(entity.has[FlexibleComponent[1]]())
@@ -299,7 +307,7 @@ def test_query_exclusive() raises:
         _ = world.storage.add_entity(c0, c1)
 
     var query = world.storage.query[
-        Filter().read_write[FlexibleComponent[0]].exclusive()
+        Components.read_write[FlexibleComponent[0]].exclusive()
     ]()
     assert_equal(len(query), n)
 
@@ -325,7 +333,9 @@ def test_query_lock() raises:
     var entity = world.storage.add_entity(c0, c1)
 
     var first = True
-    for _ in world.storage.query[Filter().read_write[FlexibleComponent[0]]()]():
+    for _ in world.storage.query[
+        Components.read_write[FlexibleComponent[0]]()
+    ]():
         if not first:
             break
         assert_true(world.storage.is_locked())
@@ -337,7 +347,7 @@ def test_query_lock() raises:
             _ = world.storage.remove[FlexibleComponent[0]](entity)
 
         for _ in world.storage.query[
-            Filter().read_write[FlexibleComponent[0]]()
+            Components.read_write[FlexibleComponent[0]]()
         ]():
             if not first:
                 break
@@ -356,7 +366,7 @@ def test_query_lock() raises:
 
     try:
         for _ in world.storage.query[
-            Filter().read_write[FlexibleComponent[0]]()
+            Components.read_write[FlexibleComponent[0]]()
         ]():
             _ = world.storage.add_entity(c0, c1, c2)
     except:
@@ -376,7 +386,7 @@ def test_query_requires_available_lock() raises:
 
     with assert_raises(contains=WorldError.out_of_locks.msg()):
         for _ in world.storage.query[
-            Filter().read_write[FlexibleComponent[0]]()
+            Components.read_write[FlexibleComponent[0]]()
         ]():
             pass
 
@@ -386,7 +396,9 @@ def test_query_requires_available_lock() raises:
     assert_false(world.storage.is_locked())
 
     var count = 0
-    for _ in world.storage.query[Filter().read_write[FlexibleComponent[0]]()]():
+    for _ in world.storage.query[
+        Components.read_write[FlexibleComponent[0]]()
+    ]():
         count += 1
 
     assert_equal(count, 1)

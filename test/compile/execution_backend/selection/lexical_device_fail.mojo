@@ -1,6 +1,6 @@
 # COMPILE-FAIL: Value-taking kernel callables require ExecutionBackend.HOST
 
-from larecs import ExecutionBackend, World, KernelContext, Filter
+from larecs import ExecutionBackend, World, KernelContext, Components
 
 
 def main() raises:
@@ -9,7 +9,9 @@ def main() raises:
     var selection = world._empty_batch()
     var calls = 0
 
-    def closure(rows: KernelContext[Filter().read_write[Int32]()]) {mut calls}:
+    def closure(
+        rows: KernelContext[Components.read_write[Int32]()],
+    ) {mut calls}:
         calls += 1
 
     selection.run[backend=ExecutionBackend.DEVICE](closure)

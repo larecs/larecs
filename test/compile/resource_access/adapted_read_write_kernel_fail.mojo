@@ -1,12 +1,12 @@
 # COMPILE-FAIL: DevicePassableResource mutable access requires Adapter.supports_mutation
 
-from larecs import World, KernelContext, Filter, Resources
+from larecs import World, KernelContext, Components, Resources
 from utils.resource_access_fixtures import Samples
 
 
 def bad(
     context: KernelContext[
-        Filter().read_write[Int32](), Resources.read_write[Samples]()
+        Components.read_write[Int32](), Resources.read_write[Samples]()
     ]
 ):
     _ = context.resources.get[Samples]()

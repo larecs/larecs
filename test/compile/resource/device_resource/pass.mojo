@@ -1,7 +1,7 @@
 # COMPILE-PASS
 # SKIP_DEBUG
 
-from larecs import Filter, Resources
+from larecs import Components, Resources
 from utils.device_type_eligibility import check_device_eligibility
 
 

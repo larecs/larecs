@@ -5,7 +5,7 @@ from larecs import (
     ExecutionBackend,
     World,
     KernelContext,
-    Filter,
+    Components,
     Resources,
 )
 from larecs.experimental import (
@@ -15,7 +15,7 @@ from utils.threaded_eligibility_fixtures import Owner
 
 
 def kernel(
-    rows: KernelContext[Filter().read_write[Owner](), Resources(), Captures()]
+    rows: KernelContext[Components.read_write[Owner](), Resources(), Captures()]
 ):
     pass
 

@@ -12,7 +12,7 @@ from std.testing import (
 from larecs import (
     Entity,
     EntityRange,
-    Filter,
+    Components,
     KernelContext,
     ResourceType,
     Resources,
@@ -41,7 +41,7 @@ comptime slots = Captures[
 """Increment and running total shared across all execution ranges."""
 
 
-comptime cpu_filter = Filter().read_write[Int32]()
+comptime cpu_filter = Components.read_write[Int32]()
 """Component access shared by the ordinary and selected range checks."""
 
 
@@ -193,7 +193,9 @@ def _check_empty[closure: Bool, selected: Bool]() raises:
 
     def empty_kernel(
         rows: KernelContext[
-            Filter().read_write[Int32](), Resources.read_write[History](), slots
+            Components.read_write[Int32](),
+            Resources.read_write[History](),
+            slots,
         ]
     ) {mut calls}:
         """Records unexpected invocation on an empty match.
@@ -277,7 +279,7 @@ def test_empty_cpu_matches_validate_resources() raises:
 
 def excluded_rows(
     rows: KernelContext[
-        Filter().read_write[Int32]().exclude[Float32](), captures=slots
+        Components.read_write[Int32].exclude[Float32](), captures=slots
     ]
 ):
     """Updates only rows that do not carry the excluded component.
@@ -309,7 +311,7 @@ def _check_filtered[selected: Bool]() raises:
 
     def exclusive_rows(
         rows: KernelContext[
-            Filter().read_write[Int32]().exclusive(), captures=slots
+            Components.read_write[Int32].exclusive(), captures=slots
         ]
     ) {mut visits}:
         """Updates exactly the Int32-only archetype.
@@ -323,7 +325,7 @@ def _check_filtered[selected: Bool]() raises:
             visits += 1
 
     comptime if selected:
-        var selection = world._select[Filter()]()
+        var selection = world._select[Components()]()
         selection.run[excluded_rows](
             read_capture["increment"](increment), mut_capture["total"](total)
         )
@@ -372,7 +374,7 @@ struct GrowthState(ResourceType):
 
 def grow_archetypes(
     rows: KernelContext[
-        Filter().read_write[Int32](), Resources.read_write[GrowthState]()
+        Components.read_write[Int32](), Resources.read_write[GrowthState]()
     ]
 ):
     """Exercises storage growth without retaining an archetype-list reference.
@@ -424,7 +426,7 @@ def _check_archetype_growth[closure: Bool]() raises:
 
     def grow_closure(
         rows: KernelContext[
-            Filter().read_write[Int32](), Resources.read_write[GrowthState]()
+            Components.read_write[Int32](), Resources.read_write[GrowthState]()
         ]
     ) {mut lexical_calls}:
         """Exercises the same internal growth callback through a closure.
@@ -443,7 +445,7 @@ def _check_archetype_growth[closure: Bool]() raises:
     assert_equal(world.resources.get[GrowthState]().calls, 2)
     assert_equal(world.storage.get[Int32](first), 2)
     assert_equal(world.storage.get[Int32](second), 3)
-    for row in world.storage.query[Filter().read[Int32, Float32]()]():
+    for row in world.storage.query[Components.read[Int32, Float32]()]():
         assert_equal(row.get[Int32](), 99)
     comptime if closure:
         assert_equal(lexical_calls, 2)

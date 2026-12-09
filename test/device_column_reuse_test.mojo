@@ -22,7 +22,7 @@ comptime rows = 6
 
 
 def accumulate(
-    context: KernelContext[Filter().read_write[Int32]().read[Float32]()],
+    context: KernelContext[Components.read_write[Int32].read[Float32]()],
 ):
     """Adds each row's float to its integer.
 
@@ -33,7 +33,7 @@ def accumulate(
         entity.get[Int32]() += Int32(entity.get[Float32]())
 
 
-def write_floats(context: KernelContext[Filter().write[Float32]()]):
+def write_floats(context: KernelContext[Components.write[Float32]()]):
     """Overwrites every float with 3 on the host.
 
     Args:
@@ -43,7 +43,7 @@ def write_floats(context: KernelContext[Filter().write[Float32]()]):
         entity.set(Float32(3))
 
 
-def read_floats(context: KernelContext[Filter().read[Float32]()]):
+def read_floats(context: KernelContext[Components.read[Float32]()]):
     """Reads floats without writing anything.
 
     Args:
@@ -54,7 +54,7 @@ def read_floats(context: KernelContext[Filter().read[Float32]()]):
 
 
 def read_float_only_rows(
-    context: KernelContext[Filter().read[Float32]().exclude[Int32]()],
+    context: KernelContext[Components.read[Float32].exclude[Int32]()],
 ):
     """Reads floats of rows without an integer.
 
@@ -120,7 +120,7 @@ def _check_ints(mut world: TestWorld, expected: Int32) raises:
     Raises:
         Error: If any row differs.
     """
-    for entity in world.storage.query[Filter().read[Int32]()]():
+    for entity in world.storage.query[Components.read[Int32]()]():
         assert_equal(entity.get[Int32](), expected)
 
 
@@ -151,7 +151,7 @@ def test_column_revisions_advance_on_mutating_access() raises:
     var floats = _revision[Float32](world)
 
     assert_equal(world.storage.read[Float32](Entity(1)), 1)
-    for _ in world.storage.query[Filter().read[Int32, Float32]()]():
+    for _ in world.storage.query[Components.read[Int32, Float32]()]():
         pass
     assert_equal(_revision[Int32](world), ints)
     assert_equal(_revision[Float32](world), floats)
@@ -534,14 +534,14 @@ def test_replacement_row_access_revisions() raises:
     """
     var world = _world()
     var before = world.storage._archetypes[1]._storage._column_revision(1)
-    for row in world.storage.query[Filter().read_write[Float32]()]():
+    for row in world.storage.query[Components.read_write[Float32]()]():
         _ = row.get[Float32]()
         _ = row.unsafe_get[Float32]()
     assert_equal(
         world.storage._archetypes[1]._storage._column_revision(1), before
     )
     for row in world.storage.replace[Int32]().by[
-        filter=Filter().read_write[Int32, Float32]()
+        filter=Components.read_write[Int32, Float32]()
     ](Int32(2)):
         row.unsafe_get[Float32]() = 4
     assert_true(
@@ -550,7 +550,7 @@ def test_replacement_row_access_revisions() raises:
     before = world.storage._archetypes[1]._storage._column_revision(1)
     var ints = world.storage._archetypes[1]._storage._column_revision(0)
     var accessor = world.storage._archetypes[1].get_row_accessor[
-        Filter().read_write[Float32]()
+        Components.read_write[Float32]()
     ](0)
     accessor.get[Float32]() = 8
     assert_true(
@@ -620,7 +620,7 @@ def test_replacement_iterator_refreshes_other_column() raises:
         world.reuse_device_copies(True)
         _ = _run(world)
         for row in world.storage.replace[Int32]().by[
-            filter=Filter().read_write[Int32, Float32]()
+            filter=Components.read_write[Int32, Float32]()
         ](Int32(2)):
             row.unsafe_get[Float32]() = 4
         assert_equal(

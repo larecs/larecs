@@ -4,12 +4,12 @@ from std.testing import *
 
 from larecs.bitmask import BitMask
 from larecs.test_utils import *
-from larecs import Filter
+from larecs import Components
 
 
 def test_read_then_write_merges_to_read_write() raises:
-    comptime Merged = Filter[].read[Position].write[Position]
-    comptime Direct = Filter[].read_write[Position]
+    comptime Merged = Components.read[Position].write[Position]
+    comptime Direct = Components.read_write[Position]
 
     assert_equal(len(Merged()), 1)
     assert_equal(len(Direct()), 1)
@@ -21,23 +21,23 @@ def test_read_then_write_merges_to_read_write() raises:
 
 
 def test_write_then_read_merges_to_read_write() raises:
-    comptime Merged = Filter[].write[Position].read[Position]
+    comptime Merged = Components.write[Position].read[Position]
     assert_equal(len(Merged()), 1)
     assert_true(Merged.reads[Position])
     assert_true(Merged.writes[Position])
 
 
 def test_read_write_then_read_keeps_single_column() raises:
-    comptime Merged = Filter[].read_write[Position].read[Position]
+    comptime Merged = Components.read_write[Position].read[Position]
     assert_equal(len(Merged()), 1)
     assert_true(Merged.reads[Position])
     assert_true(Merged.writes[Position])
 
 
 def test_repeated_selector_is_idempotent() raises:
-    comptime RW = Filter[].read_write[Position].read_write[Position]
-    comptime R = Filter[].read[Position].read[Position]
-    comptime W = Filter[].write[Position].write[Position]
+    comptime RW = Components.read_write[Position].read_write[Position]
+    comptime R = Components.read[Position].read[Position]
+    comptime W = Components.write[Position].write[Position]
 
     assert_equal(len(RW()), 1)
     assert_equal(len(R()), 1)
@@ -49,8 +49,8 @@ def test_repeated_selector_is_idempotent() raises:
 
 
 def test_same_type_twice_in_one_call_is_merged() raises:
-    comptime RW = Filter[].read_write[Position, Position]
-    comptime R = Filter[].read[Position, Velocity, Position]
+    comptime RW = Components.read_write[Position, Position]
+    comptime R = Components.read[Position, Velocity, Position]
 
     assert_equal(len(RW()), 1)
     assert_equal(len(R()), 2)
@@ -59,7 +59,7 @@ def test_same_type_twice_in_one_call_is_merged() raises:
 
 
 def test_distinct_types_keep_declaration_order() raises:
-    comptime F = Filter[].read[Position].write[Velocity].read[Position]
+    comptime F = Components.read[Position].write[Velocity].read[Position]
 
     assert_equal(len(F()), 2)
     assert_equal(F().index_of[Position](), 0)
@@ -67,7 +67,7 @@ def test_distinct_types_keep_declaration_order() raises:
 
 
 def test_includes_and_excludes_are_predicates() raises:
-    comptime F = Filter[].read[Position].exclude[Velocity]
+    comptime F = Components.read[Position].exclude[Velocity]
 
     # `Position` sits at index 0, where an index would read as false.
     assert_true(F().includes[Position]())
@@ -77,7 +77,7 @@ def test_includes_and_excludes_are_predicates() raises:
 
 
 def test_index_lookups_return_minus_one_when_absent() raises:
-    comptime F = Filter[].read[Position].exclude[Velocity]
+    comptime F = Components.read[Position].exclude[Velocity]
 
     assert_equal(F().index_of[Position](), 0)
     assert_equal(F().index_of[Velocity](), -1)
@@ -92,7 +92,7 @@ def test_repeated_exclude_runs_host_query() raises:
 
     var count = 0
     for row in world.storage.query[
-        Filter().read[Position]().exclude[Velocity]().exclude[Velocity]()
+        Components.read[Position].exclude[Velocity].exclude[Velocity]()
     ]():
         count += 1
         assert_equal(row.get_entity(), entity)
@@ -100,7 +100,7 @@ def test_repeated_exclude_runs_host_query() raises:
 
 
 def test_is_excluding_covers_exclusions_and_exclusivity() raises:
-    comptime Plain = Filter[].read[Position]
+    comptime Plain = Components.read[Position]
 
     assert_false(Plain.is_excluding)
     assert_true(Plain.exclude[Velocity].is_excluding)
@@ -108,7 +108,7 @@ def test_is_excluding_covers_exclusions_and_exclusivity() raises:
 
 
 def test_bitmask_filter_type_names_the_resolved_filter() raises:
-    comptime Excluding = Filter[].read[Position].exclude[Velocity]
+    comptime Excluding = Components.read[Position].exclude[Velocity]
 
     var resolved: Excluding.BitMaskFilterType = Excluding().get_bitmask_filter[
         Position, Velocity
@@ -120,6 +120,21 @@ def test_bitmask_filter_type_names_the_resolved_filter() raises:
     assert_false(resolved.matches(both))
 
 
+comptime positioned = Components.read[Position]()
+comptime resting = positioned.exclude[Velocity]()
+comptime exactly_positioned = positioned.exclusive()
+
+
+def test_extending_a_named_filter_composes_selectors() raises:
+    var world = SmallWorld()
+    _ = world.storage.add_entity(Position(0, 0))
+    _ = world.storage.add_entity(Position(0, 0), Velocity(1, 0))
+
+    assert_equal(len(world.query[positioned]()), 2)
+    assert_equal(len(world.query[resting]()), 1)
+    assert_equal(len(world.query[exactly_positioned]()), 1)
+
+
 def test_merged_filter_runs_host_query() raises:
     var world = SmallWorld()
     var entity = world.storage.add_entity(Position(1, 2))
@@ -127,7 +142,7 @@ def test_merged_filter_runs_host_query() raises:
 
     var count = 0
     for row in world.storage.query[
-        Filter().read[Position]().write[Position]()
+        Components.read[Position].write[Position]()
     ]():
         count += 1
         assert_equal(row.get_entity(), entity)

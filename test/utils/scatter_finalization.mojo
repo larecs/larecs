@@ -8,7 +8,7 @@ from larecs import (
     ResourceDeviceCache,
     Resources,
     KernelContext,
-    Filter,
+    Components,
     World,
 )
 from .scatter_resources import Scatter, ScatterAdapter, ScatterRead, ScatterFill
@@ -155,7 +155,7 @@ struct LaterScatterAdapter(ResourceAdapter):
 comptime pair_spec = Resources.write[Scatter, LaterScatter]()
 
 
-def write_pair(rows: KernelContext[Filter().read[Int32](), pair_spec]):
+def write_pair(rows: KernelContext[Components.read[Int32](), pair_spec]):
     """Overflows both resources with different dropped-write counts.
 
     Args:
@@ -241,7 +241,7 @@ def seed_pair(mut world: World[Int32]) raises:
 
 def preserve_pair(
     rows: KernelContext[
-        Filter().read[Int32](), Resources.read_write[Scatter, LaterScatter]()
+        Components.read[Int32](), Resources.read_write[Scatter, LaterScatter]()
     ]
 ):
     """Preserves seeded outputs in empty-query finalization tests.

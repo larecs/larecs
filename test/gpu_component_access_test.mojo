@@ -18,7 +18,7 @@
 from std.sys import has_accelerator
 from std.testing import *
 
-from larecs import ExecutionBackend, World, KernelContext, Filter
+from larecs import ExecutionBackend, World, KernelContext, Components
 
 
 # An ordinary Copyable scalar-field component supports raw column transfers.
@@ -32,21 +32,21 @@ struct Doubled(Copyable, TrivialRegisterPassable):
     var v: Int32
 
 
-def fill_value(context: KernelContext[Filter().write[Value]()]):
+def fill_value(context: KernelContext[Components.write[Value]()]):
     """Overwrites `Value` with a fixed value, never reading its prior state."""
     for entity in context:
         entity.set[Value](Value(10))
 
 
 def double_value(
-    context: KernelContext[Filter().read[Value]().write[Doubled]()],
+    context: KernelContext[Components.read[Value].write[Doubled]()],
 ):
     """Reads `Value` and writes `Doubled = Value * 2`, never writing `Value`."""
     for entity in context:
         entity.set[Doubled](Doubled(entity.get[Value]().v * 2))
 
 
-def bump_both(context: KernelContext[Filter().read_write[Value, Doubled]()]):
+def bump_both(context: KernelContext[Components.read_write[Value, Doubled]()]):
     """Reads and writes both components, exercising `read_write`."""
     for entity in context:
         entity.get[Value]().v += 1
@@ -54,7 +54,7 @@ def bump_both(context: KernelContext[Filter().read_write[Value, Doubled]()]):
 
 
 def read_then_write_value(
-    context: KernelContext[Filter().read[Value]().write[Value]()],
+    context: KernelContext[Components.read[Value].write[Value]()],
 ):
     """Increments `Value` through a filter that merges `read` and `write`."""
     for entity in context:
@@ -62,7 +62,7 @@ def read_then_write_value(
 
 
 def test_gpu_merged_read_and_write_transfers_both_directions() raises:
-    """`read[T]().write[T]()` is `read_write[T]()`: upload and download.
+    """`read[T].write[T]` is `read_write[T]`: upload and download.
 
     The merged filter has a single `Value` column. The kernel reads the
     uploaded host value and the incremented result reaches the host.

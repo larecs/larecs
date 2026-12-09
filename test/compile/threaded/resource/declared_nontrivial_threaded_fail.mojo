@@ -5,7 +5,7 @@ from larecs import (
     ExecutionBackend,
     World,
     KernelContext,
-    Filter,
+    Components,
     Resources,
 )
 from larecs.experimental import (
@@ -16,7 +16,7 @@ from utils.threaded_eligibility_fixtures import Nontrivial
 
 def kernel(
     rows: KernelContext[
-        Filter().read_write[Int32](), Resources.read[Nontrivial](), Captures()
+        Components.read_write[Int32](), Resources.read[Nontrivial](), Captures()
     ]
 ):
     pass

@@ -7,7 +7,7 @@ from std.testing import *
 from larecs.host_storage import HostStorage
 from larecs import World, ComponentTypes
 from larecs.entity import Entity
-from larecs.filter import Filter
+from larecs.filter import Components
 from larecs.error import ComponentError
 from larecs.test_utils import *
 
@@ -37,8 +37,8 @@ def test_host_storage_add_overlap_preserves_rows() raises:
 
         assert_equal(len(storage._archetypes), archetype_count)
         assert_equal(len(storage._entity_pool), 2)
-        assert_equal(len(storage.query[Filter()]()), 2)
-        assert_equal(len(storage.query[Filter().read_write[Float64]()]()), 0)
+        assert_equal(len(storage.query[Components()]()), 2)
+        assert_equal(len(storage.query[Components.read_write[Float64]()]()), 0)
         assert_equal(storage.get[Int](entity), 7)
         assert_equal(storage.get[Int](neighbor), 11)
         assert_equal(
@@ -57,7 +57,7 @@ def test_host_storage_add_overlap_preserves_rows() raises:
         storage.remove_entity(entity)
         assert_equal(storage.get[Int](neighbor), 11)
         storage.remove_entity(neighbor)
-        assert_equal(len(storage.query[Filter()]()), 0)
+        assert_equal(len(storage.query[Components()]()), 0)
 
 
 def test_host_storage_replace_overlap_uses_retained_components() raises:
@@ -82,7 +82,7 @@ def test_host_storage_replace_overlap_uses_retained_components() raises:
 
         assert_equal(len(storage._archetypes), archetype_count)
         assert_equal(len(storage._entity_pool), 1)
-        assert_equal(len(storage.query[Filter()]()), 1)
+        assert_equal(len(storage.query[Components()]()), 1)
         assert_equal(storage.get[Int](entity), 7)
         assert_equal(storage.get[Float64](entity), 2)
         assert_equal(
@@ -99,9 +99,9 @@ def test_host_storage_replace_overlap_uses_retained_components() raises:
         assert_equal(storage.get[Int](entity), 9)
         assert_equal(storage.get[Float64](entity), 2)
         assert_true(storage.get[Bool](entity))
-        assert_equal(len(storage.query[Filter()]()), 1)
+        assert_equal(len(storage.query[Components()]()), 1)
         storage.remove_entity(entity)
-        assert_equal(len(storage.query[Filter()]()), 0)
+        assert_equal(len(storage.query[Components()]()), 0)
 
 
 def test_host_storage_rejected_overlap_preserves_lifecycles() raises:
@@ -134,7 +134,7 @@ def test_host_storage_rejected_overlap_preserves_lifecycles() raises:
     assert_true(storage.has[TrackedComponent](entity))
     storage.remove_entity(entity)
     assert_equal(counters.del_counter() - base_dels, 1)
-    assert_equal(len(storage.query[Filter()]()), 0)
+    assert_equal(len(storage.query[Components()]()), 0)
     _ = storage^
     assert_equal(counters.del_counter() - base_dels, 1)
 
@@ -157,7 +157,7 @@ def test_host_storage_single_batch_migration_roundtrip() raises:
         comptime if batch:
             var count = 0
             for entity in storage.replace[String, Float64]().by[
-                filter=Filter().read_write[Int, String, Float64]()
+                filter=Components.read_write[Int, String, Float64]()
             ](String("replacement"), True):
                 assert_equal(storage.get[Int](entity), count)
                 count += 1
@@ -176,16 +176,16 @@ def test_host_storage_single_batch_migration_roundtrip() raises:
         storage.remove_entity(destination)
         comptime if batch:
             _ = storage.replace[String]().by[
-                filter=Filter().read_write[Int, String, Bool]()
+                filter=Components.read_write[Int, String, Bool]()
             ](String("in place"))
             _ = storage.replace[Bool]().by[
-                filter=Filter().read_write[Int, String, Bool]()
+                filter=Components.read_write[Int, String, Bool]()
             ](Float64(7))
         else:
             for entity in entities:
                 storage.replace[String]().by(String("in place"), entity=entity)
                 storage.replace[Bool]().by(Float64(7), entity=entity)
-        assert_equal(len(storage.query[Filter()]()), 5)
+        assert_equal(len(storage.query[Components()]()), 5)
         for i in range(5):
             var entity = entities[i]
             assert_equal(storage.get[Int](entity), i)
@@ -193,7 +193,7 @@ def test_host_storage_single_batch_migration_roundtrip() raises:
             assert_equal(storage.get[Float64](entity), 7)
             assert_false(storage.has[Bool](entity))
             storage.remove_entity(entity)
-        assert_equal(len(storage.query[Filter()]()), 0)
+        assert_equal(len(storage.query[Components()]()), 0)
 
 
 def test_selection_replacement_uses_migration_lifecycle() raises:
@@ -213,7 +213,7 @@ def test_selection_replacement_uses_migration_lifecycle() raises:
     assert_equal(old.del_counter() - baseline, 2)
     assert_equal(len(selection), 2)
     selection^.release()
-    for row in world.storage.query[Filter().read_write[Int]()]():
+    for row in world.storage.query[Components.read_write[Int]()]():
         assert_equal(row.get[Int](), 7)
     _ = world^
     assert_equal(old.del_counter(), old.copy_counter() + 1)

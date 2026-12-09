@@ -1,6 +1,6 @@
 # COMPILE-FAIL: origin
 
-from larecs import Filter
+from larecs import Components
 from larecs.host_storage import HostStorage
 from larecs.iteration import LockedEntityRange
 
@@ -11,7 +11,7 @@ def bad(
     origin_of(storage._archetypes),
     origin_of(storage._locks),
     Int,
-    row_filter=Filter().read_write[Int](),
+    row_filter=Components.read_write[Int](),
     has_ranges=True,
 ]:
     """Returns the range used to check its origin."""

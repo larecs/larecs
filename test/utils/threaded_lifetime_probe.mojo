@@ -5,7 +5,7 @@ from larecs import (
     ExecutionBackend,
     World,
     KernelContext,
-    Filter,
+    Components,
     Resources,
     ThreadedExecutionConfig,
     DevicePassableResource,
@@ -92,7 +92,7 @@ struct ProbeAdapter[operation: String](ResourceAdapter):
         }
 
 
-def plain(rows: KernelContext[Filter().read_write[Int32]()]):
+def plain(rows: KernelContext[Components.read_write[Int32]()]):
     """Provides the kernel for the nested execution attempt.
 
     Args:
@@ -105,7 +105,7 @@ def kernel[
     operation: String
 ](
     rows: KernelContext[
-        Filter().read_write[Int32](), Resources.read[Probe[operation]]()
+        Components.read_write[Int32](), Resources.read[Probe[operation]]()
     ]
 ):
     """Records whether threaded work runs with an active world.

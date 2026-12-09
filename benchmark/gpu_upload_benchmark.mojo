@@ -8,7 +8,7 @@ from max.gpu.host import DeviceContext
 from std.sys import has_accelerator, size_of
 from std.time import perf_counter_ns
 from std.testing import assert_equal
-from larecs import ExecutionBackend, World, KernelContext, Filter
+from larecs import ExecutionBackend, World, KernelContext, Components
 from larecs.device_storage import DeviceComponentStorage
 
 
@@ -29,7 +29,7 @@ comptime ROWS = 65_536
 comptime REPEATS = 20
 
 
-def bump(context: KernelContext[Filter().read_write[Value]()]):
+def bump(context: KernelContext[Components.read_write[Value]()]):
     """Updates each row to make uploads and downloads observable.
 
     Args:

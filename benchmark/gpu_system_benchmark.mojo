@@ -33,7 +33,7 @@ from custom_benchmark import DefaultBench
 from larecs import (
     ExecutionBackend,
     Entity,
-    Filter,
+    Components,
     KernelContext,
     World,
 )
@@ -105,7 +105,7 @@ comptime BYTES_PER_ENTITY = 32
 
 def integrate_orbit[
     steps: Int
-](context: KernelContext[Filter().read_write[Position, Velocity]()]):
+](context: KernelContext[Components.read_write[Position, Velocity]()]):
     """Advances every matching entity along a central-force orbit.
 
     The body of the step loop is deliberately free of memory traffic: the
@@ -174,7 +174,7 @@ def _populate(mut world: WorldType) raises -> Entity:
     )
 
     def initialize(
-        orbital_rows: KernelContext[Filter().read_write[Position, Velocity]()]
+        orbital_rows: KernelContext[Components.read_write[Position, Velocity]()]
     ):
         """Initializes selected orbital rows with distinct radii.
 
@@ -188,7 +188,9 @@ def _populate(mut world: WorldType) raises -> Entity:
 
     selected.run(initialize)
     selected^.release()
-    var query = world.storage.query[Filter().read_write[Position, Velocity]()]()
+    var query = world.storage.query[
+        Components.read_write[Position, Velocity]()
+    ]()
     return query.__next__().get_entity()
 
 

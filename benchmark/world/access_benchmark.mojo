@@ -1,7 +1,7 @@
 from std.benchmark import Bench, Bencher, keep, BenchId
 from std.math import exp
 from custom_benchmark import DefaultBench
-from larecs.filter import Filter
+from larecs.filter import Components
 from larecs.test_utils import *
 from larecs import Entity, KernelContext
 
