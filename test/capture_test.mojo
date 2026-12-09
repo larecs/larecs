@@ -30,7 +30,9 @@ struct CaptureBias(ResourceType):
     var value: Int32
 
 
-comptime captures = Captures[ReadCapture[Int32], MutCapture[Int32]]()
+comptime captures = Captures[
+    ReadCapture["factor", Int32], MutCapture["processed", Int32]
+]()
 
 
 def scale_and_record(
@@ -46,14 +48,15 @@ def scale_and_record(
         context: Component rows and the bound local values.
     """
     var factor = (
-        context.capture.get[0]() + context.resources.get[CaptureBias]().value
+        context.capture.get["factor"]()
+        + context.resources.get[CaptureBias]().value
     )
     for entity in context:
         entity.get[Int32]() *= factor
     comptime if is_gpu():
         if global_idx.x != 0:
             return
-    context.capture.get[1]() += context.length
+    context.capture.get["processed"]() += context.length
 
 
 def check_capture_round_trip[on_device: Bool]() raises:
@@ -75,7 +78,7 @@ def check_capture_round_trip[on_device: Bool]() raises:
         backend=(
             ExecutionBackend.DEVICE if on_device else ExecutionBackend.HOST
         ),
-    ](read_capture(factor), mut_capture(result))
+    ](read_capture["factor"](factor), mut_capture["processed"](result))
     assert_equal(factor, 3)
     assert_equal(world.storage.get[Int32](entity), 12)
     assert_equal(result, 8)
@@ -100,7 +103,7 @@ struct ScheduledCapture[backend: ExecutionBackend](System):
         var factor: Int32 = 3
         var processed: Int32 = 7
         context.run[scale_and_record, backend=Self.backend](
-            read_capture(factor), mut_capture(processed)
+            read_capture["factor"](factor), mut_capture["processed"](processed)
         )
         assert_equal(factor, 3)
         assert_equal(processed, 8)
@@ -170,13 +173,17 @@ struct ScheduledClosureCapture(System):
             var multiplier = (
                 extra
                 + kernel.resources.get[CaptureBias]().value
-                + kernel.capture.get[0]()
+                + kernel.capture.get["factor"]()
             )
             for entity in kernel:
                 entity.get[Int32]() *= multiplier
-                kernel.capture.get[1]() += 1
+                kernel.capture.get["processed"]() += 1
 
-        context.run(scale, read_capture(factor), mut_capture(processed))
+        context.run(
+            scale,
+            read_capture["factor"](factor),
+            mut_capture["processed"](processed),
+        )
         assert_equal(processed, 8)
 
 
@@ -232,7 +239,7 @@ def check_repeated_and_empty_bindings[on_device: Bool]() raises:
         backend=(
             ExecutionBackend.DEVICE if on_device else ExecutionBackend.HOST
         ),
-    ](read_capture(factor), mut_capture(processed))
+    ](read_capture["factor"](factor), mut_capture["processed"](processed))
     assert_equal(processed, 9)
     for i in range(37):
         if i % 2:
@@ -244,7 +251,7 @@ def check_repeated_and_empty_bindings[on_device: Bool]() raises:
         backend=(
             ExecutionBackend.DEVICE if on_device else ExecutionBackend.HOST
         ),
-    ](read_capture(factor), mut_capture(processed))
+    ](read_capture["factor"](factor), mut_capture["processed"](processed))
     assert_equal(processed, 46)
     factor = 4
     world.run[
@@ -252,7 +259,7 @@ def check_repeated_and_empty_bindings[on_device: Bool]() raises:
         backend=(
             ExecutionBackend.DEVICE if on_device else ExecutionBackend.HOST
         ),
-    ](read_capture(factor), mut_capture(processed))
+    ](read_capture["factor"](factor), mut_capture["processed"](processed))
     assert_equal(processed, 83)
     var total: Int32 = 0
     for entity in world.storage.query[Filter().read_write[Int32]()]():
@@ -282,7 +289,7 @@ def test_gpu_repeated_and_empty_bindings() raises:
 def update_struct_capture(
     context: KernelContext[
         Filter().read_write[Int32](),
-        captures=Captures[MutCapture[CaptureBias]](),
+        captures=Captures[MutCapture["bias", CaptureBias]](),
     ]
 ):
     """Updates a plain struct capture from a single GPU thread.
@@ -293,7 +300,7 @@ def update_struct_capture(
     comptime if is_gpu():
         if global_idx.x != 0:
             return
-    context.capture.get[0]().value += 5
+    context.capture.get["bias"]().value += 5
 
 
 def test_gpu_plain_struct_capture() raises:
@@ -308,9 +315,110 @@ def test_gpu_plain_struct_capture() raises:
     _ = world.storage.add_entity(Int32(0))
     var value = CaptureBias(7)
     world.run[update_struct_capture, backend=ExecutionBackend.DEVICE](
-        mut_capture(value)
+        mut_capture["bias"](value)
     )
     assert_equal(value.value, 12)
+
+
+comptime minuend_first = Captures[
+    ReadCapture["minuend", Int32],
+    ReadCapture["subtrahend", Int32],
+    MutCapture["difference", Int32],
+]()
+comptime subtrahend_first = Captures[
+    MutCapture["difference", Int32],
+    ReadCapture["subtrahend", Int32],
+    ReadCapture["minuend", Int32],
+]()
+
+
+def subtract_minuend_first(
+    context: KernelContext[Filter().read_write[Int32](), captures=minuend_first]
+):
+    """Subtracts two captures of one type, declared minuend first.
+
+    Args:
+        context: The matching rows and the bound local values.
+    """
+    comptime if is_gpu():
+        if global_idx.x != 0:
+            return
+    context.capture.get["difference"]() = (
+        context.capture.get["minuend"]() - context.capture.get["subtrahend"]()
+    )
+
+
+def subtract_subtrahend_first(
+    context: KernelContext[
+        Filter().read_write[Int32](), captures=subtrahend_first
+    ]
+):
+    """Subtracts two captures of one type, declared subtrahend first.
+
+    Args:
+        context: The matching rows and the bound local values.
+    """
+    comptime if is_gpu():
+        if global_idx.x != 0:
+            return
+    context.capture.get["difference"]() = (
+        context.capture.get["minuend"]() - context.capture.get["subtrahend"]()
+    )
+
+
+def check_declaration_order[backend: ExecutionBackend]() raises:
+    """Checks that neither declaration nor binding order selects a value.
+
+    Parameters:
+        backend: Host or device execution target.
+
+    Raises:
+        Error: If execution or an assertion fails.
+    """
+    var world = World[Int32]()
+    _ = world.storage.add_entity(Int32(0))
+    var minuend: Int32 = 10
+    var subtrahend: Int32 = 3
+    var difference: Int32 = 0
+    world.run[subtract_minuend_first, backend=backend](
+        read_capture["minuend"](minuend),
+        read_capture["subtrahend"](subtrahend),
+        mut_capture["difference"](difference),
+    )
+    assert_equal(difference, 7)
+    difference = 0
+    world.run[subtract_subtrahend_first, backend=backend](
+        read_capture["minuend"](minuend),
+        read_capture["subtrahend"](subtrahend),
+        mut_capture["difference"](difference),
+    )
+    assert_equal(difference, 7)
+    difference = 0
+    world.run[subtract_minuend_first, backend=backend](
+        mut_capture["difference"](difference),
+        read_capture["subtrahend"](subtrahend),
+        read_capture["minuend"](minuend),
+    )
+    assert_equal(difference, 7)
+
+
+def test_cpu_declaration_order() raises:
+    """Checks name matching on the host.
+
+    Raises:
+        Error: If execution or an assertion fails.
+    """
+    check_declaration_order[ExecutionBackend.HOST]()
+
+
+def test_gpu_declaration_order() raises:
+    """Checks name matching on an available accelerator.
+
+    Raises:
+        Error: If execution or an assertion fails.
+    """
+    comptime if has_accelerator():
+        check_declaration_order[ExecutionBackend.DEVICE]()
 
 
 def main() raises:

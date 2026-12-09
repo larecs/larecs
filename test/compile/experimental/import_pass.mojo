@@ -41,10 +41,12 @@ def value_size_of_binding[Binding: CaptureBindingType](binding: Binding) -> Int:
 
 def main() raises:
     """Imports every capture name from the experimental module."""
-    comptime captures = Captures[ReadCapture[Int32], MutCapture[Int32]]()
+    comptime captures = Captures[
+        ReadCapture["read", Int32], MutCapture["written", Int32]
+    ]()
     var read = Int32(1)
     var written = Int32(2)
-    _ = value_size_of_binding(read_capture(read))
-    _ = value_size_of_binding(mut_capture(written))
-    _ = value_size_of_spec[ReadCapture[Int32]]()
+    _ = value_size_of_binding(read_capture["read"](read))
+    _ = value_size_of_binding(mut_capture["written"](written))
+    _ = value_size_of_spec[ReadCapture["read", Int32]]()
     _ = captures

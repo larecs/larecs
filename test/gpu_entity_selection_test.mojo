@@ -49,7 +49,9 @@ struct VisitTotal(ResourceType, TrivialRegisterPassable):
     var value: Int32
 
 
-comptime bindings = Captures[ReadCapture[Float32], MutCapture[Int32]]()
+comptime bindings = Captures[
+    ReadCapture["amount", Float32], MutCapture["processed", Int32]
+]()
 """Input increment and copied-back selected row count."""
 
 
@@ -76,14 +78,14 @@ def update_with_bindings(
         context: Packed rows, resource, and explicit capture bindings.
     """
     for entity in context:
-        entity.get[Position]().value += context.capture.get[0]()
+        entity.get[Position]().value += context.capture.get["amount"]()
         entity.set(Tag(9))
 
     comptime if is_gpu():
         if global_idx.x != 0:
             return
     context.resources.get[VisitTotal]().value += context.length
-    context.capture.get[1]() += context.length
+    context.capture.get["processed"]() += context.length
 
 
 def test_gpu_selection_packs_nonzero_ranges_and_reuses_storage() raises:
@@ -131,7 +133,7 @@ def test_gpu_selection_preserves_resources_captures_and_write_only() raises:
         var amount: Float32 = 4.0
         var processed: Int32 = 0
         selection.run[update_with_bindings, backend=ExecutionBackend.DEVICE](
-            read_capture(amount), mut_capture(processed)
+            read_capture["amount"](amount), mut_capture["processed"](processed)
         )
         selection^.release()
 
