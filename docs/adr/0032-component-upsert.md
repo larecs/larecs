@@ -25,8 +25,8 @@ unlocked world and requests a full spatial rebuild. A row whose composition does
 not change stays in its current physical store.
 
 The filtered form returns a locked `EntityBatch` of exactly the matching
-entities, including those that did not move. With no component values it changes
-nothing and returns an empty batch. `EntityBatch` and kernels have no upsert.
+entities, including those that did not move. It locks the world before writing.
+With no component values it changes nothing and returns an empty batch. `EntityBatch` and kernels have no upsert.
 
 Unlike filtered `add`, `remove`, and `replace`, several source archetypes can
 share one destination. The operation overwrites the stores that keep their rows

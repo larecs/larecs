@@ -794,10 +794,14 @@ struct World[*component_types: ComponentType](Copyable, Sized):
         Constraints:
             Component types must be distinct.
         """
-        var ranges = self.storage._batch_set_or_add(
-            self.storage.filter[filter](), *components
-        )
+        self.storage._assert_unlocked()
         batch = self._empty_batch()
+        var ranges = batch._world[].storage._batch_set_or_add(
+            batch._world[].storage.filter[filter](),
+            Int(Pointer(to=batch._world[].storage._locks)),
+            batch._active_lock(),
+            *components,
+        )
         batch._ranges = ranges^
 
     def run[
