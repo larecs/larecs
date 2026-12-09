@@ -53,6 +53,33 @@ def bump_both(context: KernelContext[Filter().read_write[Value, Doubled]()]):
         entity.get[Doubled]().v += entity.get[Value]().v
 
 
+def read_then_write_value(
+    context: KernelContext[Filter().read[Value]().write[Value]()],
+):
+    """Increments `Value` through a filter that merges `read` and `write`."""
+    for entity in context:
+        entity.get[Value]().v += 1
+
+
+def test_gpu_merged_read_and_write_transfers_both_directions() raises:
+    """`read[T]().write[T]()` is `read_write[T]()`: upload and download.
+
+    The merged filter has a single `Value` column. The kernel reads the
+    uploaded host value and the incremented result reaches the host.
+    """
+    comptime if not has_accelerator():
+        return
+
+    var world = World[Value, Doubled]()
+    var a = world.storage.add_entity(Value(1), Doubled(0))
+    var b = world.storage.add_entity(Value(41), Doubled(0))
+
+    world.run[read_then_write_value, backend=ExecutionBackend.DEVICE]()
+
+    assert_equal(world.storage.get[Value](a).v, 2)
+    assert_equal(world.storage.get[Value](b).v, 42)
+
+
 def test_gpu_write_only_component_downloads_without_a_prior_upload() raises:
     """A write-only filter skips uploading `Value` but still downloads it.
 
