@@ -210,7 +210,7 @@ package_fixtures=(
     threaded
 )
 run_full_suite=false
-run_spatial_performance=false
+run_performance=false
 run_cpu_capacity_tests=false
 automatic_fixtures=()
 runtime_excludes=()
@@ -238,7 +238,7 @@ for test_path in "${test_paths[@]}"; do
         run_full_suite=true
         # The comparison needs the source tree and Git history.
         if (( ${#precompile_args[@]} > 0 )); then
-            run_spatial_performance=true
+            run_performance=true
         fi
         run_cpu_capacity_tests=true
         if "$recursive"; then
@@ -274,9 +274,9 @@ fi
 
 # This bounded CPU benchmark runs on both existing PR test runners. Focused
 # file runs omit it; the full benchmark suite remains an optional manual task.
-if "$run_spatial_performance" && (( status == 0 )); then
-    python -m unittest discover -s "$larecs_test_directory" -p spatial_performance_test.py &&
-        python "$larecs_test_directory/../scripts/check_spatial_performance.py" || status=$?
+if "$run_performance" && (( status == 0 )); then
+    python -m unittest discover -s "$larecs_test_directory" -p '*performance_test.py' &&
+        python "$larecs_test_directory/../scripts/check_performance.py" || status=$?
 fi
 if (( ${#fixture_paths[@]} > 0 )); then
     run_compile_fixtures "${fixture_paths[@]}" || status=$?

@@ -51,15 +51,14 @@ def constrain_device_safe_components[*Ts: ComponentType]() -> Bool:
 struct ComponentTypes[*ComponentTypes: ComponentType](Sized):
     """A compile-time list of component types.
 
-    Parameters:
-        ComponentTypes: The listed component types.
+    The variadic parameter lists the component types.
     """
 
     def __len__(self) -> Int:
-        """Returns the number of component types included by the filter.
+        """Returns the number of component types in this list.
 
         Returns:
-            The number of component types.
+            The number of listed component types.
         """
         with Zone(function_name="ComponentTypes.__len__()"):
             return len(self.ComponentTypes)
@@ -109,8 +108,7 @@ struct ComponentManager[
     It is used to assign IDs to types and to create
     references for passing them around.
 
-    Parameters:
-        ComponentTypes: The component types that the manager should handle.
+    The variadic parameter lists the managed component types.
     """
 
     comptime max_size = BitMask.total_bits

@@ -375,7 +375,7 @@ Report sidecar setup and transfer costs separately and in complete execution.
   [device execution](0002-gpu-system-execution.md), and
   [grid-stride iteration](0003-grid-stride-entity-iteration.md).
 - Current implementation: `src/larecs/lock.mojo`, `resource.mojo`, `capture.mojo`,
-  `system.mojo`, and `iteration.mojo`; [resource guide](../src/guide/resources.md)
+  `system.mojo`, and `iteration.mojo`; [resource guide](../src/guide/shared_resources.md)
   describes shared resource writes and raw-byte transfer limits.
 - [Mojo 1.0.0 Atomic reference](https://mojolang.static.modular.com/1.0.0/docs/std/atomic/atomic/Atomic/)
   exposes ordering and scope parameters and target-dependent defaults. This is

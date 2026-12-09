@@ -1287,6 +1287,7 @@ struct HostKernelContext[
         DevicePointer[mut=True, DType.uint8, MutUntrackedOrigin],
         len(Self.captures),
     ]
+    """The type of the per-capture device pointer array."""
     var _capture_pointers: Self.CaptureBuffers
 
     def __init__(

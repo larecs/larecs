@@ -140,7 +140,7 @@ struct ResourceSpec[
         """Returns the number of declared resource types.
 
         Returns:
-            The number of resource types.
+            The number of declared resource types.
         """
         with Zone(function_name="ResourceSpec.__len__()"):
             return len(self.ResourceTypes)
