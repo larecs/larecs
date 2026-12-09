@@ -46,7 +46,7 @@ doctest_dir="docs/test"
 known_unsupported_doctests=(
     "larecs_host_storage_HostStorage_add_entity_comps_test.mojo"
     "larecs_host_storage_HostStorage_add_query_comps_test.mojo"
-    "larecs_host_storage_HostStorage_apply_test.mojo"
+    "larecs_host_storage_HostStorage_remove_entities_test.mojo"
     "larecs_host_storage_HostStorage_remove_query_comps_test.mojo"
     "larecs_iteration_Query_query_init_test.mojo"
     "larecs_iteration_Query_query_without_test.mojo"
