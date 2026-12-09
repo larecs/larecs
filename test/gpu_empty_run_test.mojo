@@ -9,6 +9,7 @@ from std.testing import *
 from larecs import (
     ExecutionBackend,
     Filter,
+    Components,
     KernelContext,
     Resources,
     ResourceType,
@@ -105,7 +106,7 @@ def test_gpu_empty_include_lifecycle() raises:
     Raises:
         Error: If a lifecycle check fails.
     """
-    check_empty_lifecycle[Filter().read_write[Float32]().exclude[Int32]()]()
+    check_empty_lifecycle[Components.read_write[Float32].exclude[Int32]()]()
 
 
 def test_gpu_empty_read_lifecycle() raises:
@@ -114,7 +115,7 @@ def test_gpu_empty_read_lifecycle() raises:
     Raises:
         Error: If a lifecycle check fails.
     """
-    check_empty_lifecycle[Filter().read[Float32]().exclude[Int32]()]()
+    check_empty_lifecycle[Components.read[Float32].exclude[Int32]()]()
 
 
 def test_gpu_empty_write_lifecycle() raises:
@@ -123,10 +124,10 @@ def test_gpu_empty_write_lifecycle() raises:
     Raises:
         Error: If a lifecycle check fails.
     """
-    check_empty_lifecycle[Filter().write[Float32]().exclude[Int32]()]()
+    check_empty_lifecycle[Components.write[Float32].exclude[Int32]()]()
 
 
-def include_float(context: KernelContext[Filter().read_write[Float32]()]):
+def include_float(context: KernelContext[Components.read_write[Float32]()]):
     """Updates Float32 rows for the original fresh-world reproducer.
 
     Args:
@@ -162,7 +163,7 @@ def test_gpu_empty_run_validates_resources_and_device() raises:
     var raised = False
     try:
         world.run[
-            touch[Filter().read_write[Float32]()],
+            touch[Components.read_write[Float32]()],
             backend=ExecutionBackend.DEVICE,
         ]()
     except e:
@@ -179,7 +180,7 @@ def test_gpu_empty_run_validates_resources_and_device() raises:
 
     world.resources.add(Required(42))
     world.run[
-        touch[Filter().read_write[Float32]()], backend=ExecutionBackend.DEVICE
+        touch[Components.read_write[Float32]()], backend=ExecutionBackend.DEVICE
     ]()
     world._device_storage[].synchronize()
     assert_equal(world.resources.get[Marker]().value, 7)
@@ -189,7 +190,7 @@ def test_gpu_empty_run_validates_resources_and_device() raises:
     raised = False
     try:
         world.run[
-            touch[Filter().read_write[Float32]()],
+            touch[Components.read_write[Float32]()],
             backend=ExecutionBackend.DEVICE,
         ]()
     except e:
@@ -208,7 +209,7 @@ def test_launch_probe_compiles_for_host() raises:
     world.resources.add(Marker(7), Required(42))
     var entity = world.storage.add_entity(Float32(2))
     world.run[
-        touch[Filter().read_write[Float32]()], backend=ExecutionBackend.HOST
+        touch[Components.read_write[Float32]()], backend=ExecutionBackend.HOST
     ]()
     assert_equal(world.storage.get[Float32](entity), 9.0)
     assert_equal(world.resources.get[Marker]().value, 7)

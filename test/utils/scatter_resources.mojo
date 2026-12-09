@@ -10,7 +10,7 @@ from std.sys import size_of
 from larecs import (
     AtomicView,
     DevicePassableResource,
-    Filter,
+    Components,
     KernelContext,
     ResourceAccess,
     ResourceAdapter,
@@ -383,7 +383,7 @@ struct ScatterAdapter(ResourceAdapter):
             raise Error(t"Scatter capacity exceeded: {source.stats[1]} dropped")
 
 
-comptime cell_values = Filter().read[Cell, Int32]()
+comptime cell_values = Components.read[Cell, Int32]()
 comptime write_spec = Resources.write[Scatter]()
 comptime read_write_spec = Resources.read_write[Scatter]()
 comptime read_spec = Resources.read[Scatter]()
@@ -412,7 +412,7 @@ def scatter_append(context: KernelContext[cell_values, read_write_spec]):
 
 
 def scatter_read(
-    context: KernelContext[Filter().read[Cell]().read_write[Seen](), read_spec]
+    context: KernelContext[Components.read[Cell].read_write[Seen](), read_spec]
 ):
     """Stores each entity's cell count through the read view.
 

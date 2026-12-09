@@ -1,6 +1,6 @@
 from std.benchmark import Bench, Bencher, BenchId
 from custom_benchmark import DefaultBench
-from larecs.filter import Filter
+from larecs.filter import Components
 from larecs.test_utils import *
 
 # FIXME There is a compiler inlining bug which leads to wrong query bitmasks being passed to the replace operation
@@ -24,9 +24,7 @@ def benchmark_add_remove_5_comp_batch_1_000_000(
                 FlexibleComponent[3],
                 FlexibleComponent[4],
                 FlexibleComponent[5],
-                filter=Filter()
-                .read_write[Position]
-                .exclude[
+                filter=Components.read_write[Position].exclude[
                     FlexibleComponent[1],
                     FlexibleComponent[2],
                     FlexibleComponent[3],
@@ -46,7 +44,7 @@ def benchmark_add_remove_5_comp_batch_1_000_000(
                 FlexibleComponent[3],
                 FlexibleComponent[4],
                 FlexibleComponent[5],
-                filter=Filter().read_write[
+                filter=Components.read_write[
                     Position,
                     FlexibleComponent[1],
                     FlexibleComponent[2],
@@ -79,9 +77,7 @@ def benchmark_add_remove_5_comp_1_000_batch_1_000(
                     FlexibleComponent[3],
                     FlexibleComponent[4],
                     FlexibleComponent[5],
-                    filter=Filter()
-                    .read_write[Position]
-                    .exclude[
+                    filter=Components.read_write[Position].exclude[
                         FlexibleComponent[1],
                         FlexibleComponent[2],
                         FlexibleComponent[3],
@@ -101,7 +97,7 @@ def benchmark_add_remove_5_comp_1_000_batch_1_000(
                     FlexibleComponent[3],
                     FlexibleComponent[4],
                     FlexibleComponent[5],
-                    filter=Filter().read_write[
+                    filter=Components.read_write[
                         Position,
                         FlexibleComponent[1],
                         FlexibleComponent[2],

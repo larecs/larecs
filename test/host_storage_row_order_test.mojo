@@ -8,7 +8,7 @@ from larecs.host_storage import HostStorage
 from larecs import World, RowLayoutPolicy, RowLayoutMode
 from larecs.entity import EntityAccessor
 from larecs.entity import Entity
-from larecs.filter import Filter
+from larecs.filter import Components
 from larecs.error import WorldError
 from larecs.test_utils import *
 

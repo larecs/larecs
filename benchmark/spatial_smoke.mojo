@@ -129,7 +129,7 @@ def measure(
                 raise Error("Spatial smoke payload/location corruption")
     if maintenance_only or (ordered and cadence == 0):
         var previous = -1
-        for row in world.storage.query[Filter().read[Int]()]():
+        for row in world.storage.query[Components.read[Int]()]():
             var cell = row.get[Int]()
             if cell < previous:
                 raise Error("Spatial smoke ordering mismatch")

@@ -15,7 +15,7 @@ from larecs import (
     ExecutionBackend,
     World,
     KernelContext,
-    Filter,
+    Components,
     Resources,
     ResourceType,
     PlainValue,
@@ -32,7 +32,7 @@ struct Scale(ResourceType):
 
 def scale_entities(
     context: KernelContext[
-        Filter().read_write[Int32](), Resources.read_write[Scale]()
+        Components.read_write[Int32](), Resources.read_write[Scale]()
     ]
 ):
     """Multiplies every matching entity's value by the `Scale` resource."""
@@ -54,7 +54,7 @@ def test_kernel_context_required_resources_on_device() raises:
     world.run[scale_entities, backend=ExecutionBackend.DEVICE]()
 
     var total: Int32 = 0
-    for entity in world.storage.query[Filter().read_write[Int32]()]():
+    for entity in world.storage.query[Components.read_write[Int32]()]():
         total += entity.get[Int32]()
 
     assert_equal(total, 15)
@@ -62,7 +62,7 @@ def test_kernel_context_required_resources_on_device() raises:
 
 def overwrite_scale(
     context: KernelContext[
-        Filter().read_write[Int32](), Resources.read_write[Scale]()
+        Components.read_write[Int32](), Resources.read_write[Scale]()
     ]
 ):
     """Overwrites the `Scale` resource with a fixed value.
@@ -95,7 +95,7 @@ def test_kernel_context_resource_mutation_is_copied_back_to_host() raises:
 
 def update_with_local_captures(
     context: KernelContext[
-        Filter().read_write[Int32](), Resources.read_write[Scale]()
+        Components.read_write[Int32](), Resources.read_write[Scale]()
     ]
 ):
     """Uses closures capturing variables local to each GPU thread.
@@ -135,7 +135,7 @@ def test_gpu_kernel_local_captures() raises:
     # More than one block, with a partially populated final block.
     _ = world.storage.add_entities(Int32(2), count=37)
     world.run[update_with_local_captures, backend=ExecutionBackend.DEVICE]()
-    for entity in world.storage.query[Filter().read_write[Int32]()]():
+    for entity in world.storage.query[Components.read_write[Int32]()]():
         assert_equal(entity.get[Int32](), 7)
 
 
@@ -148,7 +148,7 @@ struct DeclaredScale(PlainValue, ResourceType):
 
 def apply_declared_scale(
     context: KernelContext[
-        Filter().read_write[Int32](), Resources.read[DeclaredScale]()
+        Components.read_write[Int32](), Resources.read[DeclaredScale]()
     ]
 ):
     """Adds the factors from a declared read resource to each row.
@@ -175,7 +175,7 @@ def _check_declared_scale[backend: ExecutionBackend]() raises:
     _ = world.storage.add_entities(Int32(1), count=257)
     var config = ThreadedExecutionConfig(workers=4, min_parallel_rows=0)
     world.run[apply_declared_scale, backend=backend](execution_config=config)
-    for entity in world.storage.query[Filter().read_write[Int32]()]():
+    for entity in world.storage.query[Components.read_write[Int32]()]():
         assert_equal(entity.get[Int32](), 7)
 
 

@@ -13,7 +13,7 @@ from larecs import (
     Entity,
     World,
     KernelContext,
-    Filter,
+    Components,
 )
 
 
@@ -32,7 +32,7 @@ struct Tag(Copyable, TrivialRegisterPassable):
     var t: Int32
 
 
-def bump(context: KernelContext[Filter().read_write[Position, Velocity]()]):
+def bump(context: KernelContext[Components.read_write[Position, Velocity]()]):
     """Adds `Velocity` into `Position` for every matching row."""
     for entity in context:
         entity.get[Position]().x += entity.get[Velocity]().dx

@@ -2,7 +2,7 @@
 # COMPILE-FAIL: Missing
 # COMPILE-FAIL: add it to World[...]
 
-from larecs import Filter
+from larecs import Components
 
 
 @fieldwise_init
@@ -15,8 +15,7 @@ def main():
     passed to `get_bitmask_filter[...]()`.
     """
     _ = (
-        Filter()
-        .read_write[Int]()
+        Components.read_write[Int]
         .exclude[Missing]()
         .get_bitmask_filter[Int, Float64]()
     )

@@ -5,10 +5,10 @@
 from std.sys import has_accelerator
 from std.sys.info import is_gpu
 from std.testing import assert_equal, assert_true, TestSuite
-from larecs import ExecutionBackend, World, KernelContext, Filter
+from larecs import ExecutionBackend, World, KernelContext, Components
 
 
-def identify(rows: KernelContext[Filter().read_write[Int32]()]):
+def identify(rows: KernelContext[Components.read_write[Int32]()]):
     """Records the actual compilation target in every visited row.
 
     Args:
@@ -47,7 +47,7 @@ def check_dispatch[backend: ExecutionBackend, selected: Bool]() raises:
         world.storage.get[Int32](untouched), 0 if selected else expected
     )
     var count = 0
-    for row in world.storage.query[Filter().read_write[Int32]()]():
+    for row in world.storage.query[Components.read_write[Int32]()]():
         if selected and row.get[Int32]() == 0:
             assert_equal(row.get[Int32](), 0)
         else:
@@ -81,7 +81,9 @@ def test_default_and_callable_host() raises:
     assert_equal(world.storage.get[Int32](entity), 3)
     var calls = 0
 
-    def callable(rows: KernelContext[Filter().read_write[Int32]()]) {mut calls}:
+    def callable(
+        rows: KernelContext[Components.read_write[Int32]()],
+    ) {mut calls}:
         """Records host calls.
 
         Args:

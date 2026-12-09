@@ -17,7 +17,7 @@ from larecs import (
     World,
     KernelContext,
     Resources,
-    Filter,
+    Components,
 )
 from resource_execution_benchmark import check
 
@@ -25,7 +25,7 @@ comptime Samples = BufferResource[DType.int32]
 comptime required = Resources.read[Samples]()
 
 
-def adapted(rows: KernelContext[Filter().read_write[Int32](), required]):
+def adapted(rows: KernelContext[Components.read_write[Int32](), required]):
     """Reads the first sample while complete source storage is uploaded.
 
     Args:
@@ -79,7 +79,7 @@ def adapter[device: Bool, growing: Bool]() raises:
     print("adapter", device, growing, elapsed)
 
 
-def written(rows: KernelContext[Filter().write[Int32](), required]):
+def written(rows: KernelContext[Components.write[Int32](), required]):
     """Writes the first sample to every row without reading components.
 
     Args:

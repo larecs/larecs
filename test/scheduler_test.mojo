@@ -9,7 +9,7 @@ from larecs import (
     ComponentType,
     WorldAccessor,
     KernelContext,
-    Filter,
+    Components,
 )
 from std.testing import *
 
@@ -58,9 +58,11 @@ struct TestSystem[copies: Int, count: Int = 10](System):
 
     def update(mut self, mut context: WorldAccessor[...]) raises:
         assert_equal(self.a, 1)
-        assert_equal(len(context.query[Filter()]()), Self.count * Self.copies)
+        assert_equal(
+            len(context.query[Components()]()), Self.count * Self.copies
+        )
 
-        comptime filter = Filter().read_write[Int]()
+        comptime filter = Components.read_write[Int]()
 
         def increment_entities(context: KernelContext[filter]):
             for entity in context:
@@ -72,7 +74,7 @@ struct TestSystem[copies: Int, count: Int = 10](System):
         var sum = 0
         var counter = 0
 
-        comptime filter = Filter().read_write[Int]()
+        comptime filter = Components.read_write[Int]()
 
         def sum_entities(
             context: KernelContext[filter],
@@ -108,7 +110,7 @@ struct Scale(ResourceType):
 
 def scale_entities(
     context: KernelContext[
-        Filter().read_write[Int](), Resources.read_write[Scale]()
+        Components.read_write[Int](), Resources.read_write[Scale]()
     ]
 ):
     """Multiplies every matching entity's value by the `Scale` resource."""
@@ -127,7 +129,7 @@ def test_kernel_context_required_resources() raises:
     world.run[scale_entities]()
 
     var total = 0
-    for entity in world.storage.query[Filter().read_write[Int]()]():
+    for entity in world.storage.query[Components.read_write[Int]()]():
         total += entity.get[Int]()
 
     assert_equal(total, 15)

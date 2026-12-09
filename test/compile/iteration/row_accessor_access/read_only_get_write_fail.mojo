@@ -1,6 +1,6 @@
 # COMPILE-FAIL: expression must be mutable
 
-from larecs import Filter
+from larecs import Components
 from larecs.archetype import Archetype
 from larecs.bitmask import BitMask
 from larecs.entity import Entity
@@ -11,5 +11,5 @@ def main() raises:
     """
     var archetype = Archetype[Int](0, BitMask(0))
     var index = archetype.add_entity(Entity(1, 0))
-    var row = archetype.get_row_accessor[Filter().read[Int]()](index)
+    var row = archetype.get_row_accessor[Components.read[Int]()](index)
     row.get[Int]() = 99

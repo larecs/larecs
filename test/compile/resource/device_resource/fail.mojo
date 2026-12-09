@@ -1,7 +1,7 @@
 # COMPILE-FAIL: Device resources require pointer-free trivial plain values
 # SKIP_DEBUG
 
-from larecs import Filter, Resources
+from larecs import Components, Resources
 from utils.device_type_eligibility import check_device_eligibility
 
 
@@ -13,7 +13,7 @@ def main() raises:
     """
     check_device_eligibility[
         String,
-        Filter().read_write[Int32](),
+        Components.read_write[Int32](),
         Resources.read_write[String](),
         resource=True,
     ](String(""))

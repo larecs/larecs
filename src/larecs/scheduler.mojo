@@ -31,7 +31,7 @@ struct Scheduler[*ComponentTypes: ComponentType](Copyable):
     Example:
 
     ```mojo {doctest="scheduler" global=true hide=true}
-    from larecs import World, Scheduler, System, WorldAccessor, KernelContext, Filter
+    from larecs import World, Scheduler, System, WorldAccessor, KernelContext, Components
 
     @fieldwise_init
     struct Position(Copyable, Movable):
@@ -46,7 +46,7 @@ struct Scheduler[*ComponentTypes: ComponentType](Copyable):
 
     ```mojo {doctest="scheduler" global=true}
     # A system delegates filtered component processing to a kernel like this.
-    comptime move_filter = Filter().read_write[Position].read[Velocity]()
+    comptime move_filter = Components.read_write[Position].read[Velocity]()
 
     def move_entities(context: KernelContext[move_filter]):
         for entity in context:
@@ -72,7 +72,7 @@ struct Scheduler[*ComponentTypes: ComponentType](Copyable):
         # This is executed at the end
         def finalize(mut self, mut context: WorldAccessor[...]) raises:
             print("Final positions")
-            for entity in context.query[Filter().read_write[Position]()]():
+            for entity in context.query[Components.read_write[Position]()]():
                 print(entity.get[Position]().x, entity.get[Position]().y)
     ```
 

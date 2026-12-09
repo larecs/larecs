@@ -1,12 +1,12 @@
 # COMPILE-FAIL: DevicePassableResource kernels write through views, not set
 
-from larecs import World, KernelContext, Filter, Resources
+from larecs import World, KernelContext, Components, Resources
 from utils.resource_access_fixtures import Counter
 
 
 def bad(
     context: KernelContext[
-        Filter().read_write[Int32](), Resources.read_write[Counter]()
+        Components.read_write[Int32](), Resources.read_write[Counter]()
     ]
 ):
     context.resources.set[Counter](Counter(1))

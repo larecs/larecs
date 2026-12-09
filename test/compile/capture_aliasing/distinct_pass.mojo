@@ -2,7 +2,7 @@
 
 from larecs import (
     ExecutionBackend,
-    Filter,
+    Components,
     KernelContext,
     World,
 )

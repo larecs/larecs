@@ -9,12 +9,12 @@ from std.testing import assert_equal
 from larecs import (
     ExecutionBackend,
     World,
-    Filter,
+    Components,
     KernelContext,
     ThreadedExecutionConfig,
 )
 
-comptime access = Filter().read_write[UInt32]()
+comptime access = Components.read_write[UInt32]()
 comptime BenchWorld = World[UInt32, Float32, UInt8]
 
 
@@ -157,7 +157,7 @@ def validate[rounds: Int](mut world: BenchWorld, frames: Int, rows: Int) raises:
     for _ in range(frames):
         expected = transform[rounds](expected)
     var visited = 0
-    for row in world.storage.query[Filter().read[UInt32]()]():
+    for row in world.storage.query[Components.read[UInt32]()]():
         assert_equal(row.get[UInt32](), expected)
         visited += 1
     assert_equal(visited, rows)

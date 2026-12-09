@@ -1,8 +1,8 @@
 # COMPILE-PASS
 
-from larecs.filter import Filter
+from larecs.filter import Components
 
 
 def main():
     """Binds the type without constructing a value."""
-    var value: Filter[].read[Int].write[Int]
+    var value: Components.read[Int].write[Int]

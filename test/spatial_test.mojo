@@ -43,7 +43,7 @@ struct Excluded(Copyable, Movable):
     pass
 
 
-comptime spatial_filter = Filter().read[Position]().exclude[Excluded]()
+comptime spatial_filter = Components.read[Position].exclude[Excluded]()
 
 
 @fieldwise_init
@@ -276,7 +276,7 @@ def test_exclusive_empty_and_owned_world_copy() raises:
     Raises:
         Error: If setup, maintenance, or an assertion fails.
     """
-    comptime only_position = Filter().read[Position]().exclusive()
+    comptime only_position = Components.read[Position].exclusive()
     var world = World[Position, Payload, Excluded]()
     world.maintain_row_layout()  # No registration and no entities.
     var dead = world.storage.add_entity(Position(1))
@@ -418,7 +418,7 @@ def test_full_unsigned_key_order() raises:
     world.maintain_row_layout()
     var expected = [UInt64(0), UInt64(7), UInt64(1) << 63, (UInt64(0) - 1)]
     var index = 0
-    for row in world.storage.query[Filter().read[UInt64]()]():
+    for row in world.storage.query[Components.read[UInt64]()]():
         assert_equal(row.get[UInt64](), expected[index])
         index += 1
     assert_equal(index, len(expected))
@@ -632,15 +632,15 @@ def test_readonly_kernels_and_exact_selected_writes() raises:
     world.run[read_positions]()
     world.maintain_row_layout()
     assert_equal(calls, 2)
-    var selected = world._select[Filter().read_write[Payload]()]()
+    var selected = world._select[Components.read_write[Payload]()]()
     selected.run[reverse_positions]()
     selected^.release()
     world.maintain_row_layout()
     assert_equal(calls, 3)
-    var selected_again = world._select[Filter().read_write[Payload]()]()
+    var selected_again = world._select[Components.read_write[Payload]()]()
 
     def lexical_write(
-        kernel: KernelContext[Filter().read_write[Position]().read[Payload]()],
+        kernel: KernelContext[Components.read_write[Position].read[Payload]()],
     ) {mut observed}:
         """Writes through a reference in a selected lexical host kernel.
 
@@ -687,13 +687,13 @@ def test_bulk_selected_replacement_and_kernel_invalidation() raises:
     )
     world.maintain_row_layout()
     var added = world.storage.add[
-        Excluded, filter=Filter().read_write[Position]().exclude[Excluded]()
+        Excluded, filter=Components.read_write[Position].exclude[Excluded]()
     ](Excluded())
     _ = added^
     world.maintain_row_layout()
     assert_equal(calls, 2)
     var removed = world.storage.remove[
-        Excluded, filter=Filter().read_write[Excluded]()
+        Excluded, filter=Components.read_write[Excluded]()
     ]()
     _ = removed^
     world.maintain_row_layout()
@@ -701,12 +701,12 @@ def test_bulk_selected_replacement_and_kernel_invalidation() raises:
     world.storage.replace[Position]().by(Position(3), entity=a)
     world.maintain_row_layout()
     assert_equal(calls, 8)
-    var selected = world._select[Filter().read_write[Payload]()]()
+    var selected = world._select[Components.read_write[Payload]()]()
     selected.add(Excluded())
     selected^.release()
     world.maintain_row_layout()
     assert_equal(calls, 9)
-    var selected_excluded = world._select[Filter().read_write[Excluded]()]()
+    var selected_excluded = world._select[Components.read_write[Excluded]()]()
     selected_excluded.remove[Excluded]()
     selected_excluded^.release()
     world.maintain_row_layout()
@@ -715,7 +715,7 @@ def test_bulk_selected_replacement_and_kernel_invalidation() raises:
     world.run[reset_position_x]()
     world.maintain_row_layout()
     assert_equal(calls, 15)
-    var selected_for_deletion = world._select[Filter().read[Payload]()]()
+    var selected_for_deletion = world._select[Components.read[Payload]()]()
     selected_for_deletion.remove_entities()
     selected_for_deletion^.release()
     world.maintain_row_layout()

@@ -107,7 +107,7 @@ def sample(
     # outside timing, using immutable queries so validation cannot mark inputs.
     var previous = UInt64(0)
     var seen = 0
-    for row in world.storage.query[Filter().read[Int, Payload]()]():
+    for row in world.storage.query[Components.read[Int, Payload]()]():
         var key = morton_key_3d(row.get[Int](), 0)
         assert_true(key >= previous)
         previous = key

@@ -64,11 +64,42 @@ struct Filter[
 ](Sized):
     """Compile-time component inclusion and exclusion spec used to build queries.
 
-    Build a filter by chaining selectors, as in `Filter().read_write[T]()` or
-    `Components.read_write[T]()`. The trailing `()` constructs the value;
-    without it the chain is only a type. A filter that includes and excludes
-    the same type, or that names a type the `World` does not register, fails
-    to compile with a message naming the type.
+    Start from `Components`, chain selectors, and call `()` once on the final
+    type, as in `Components.read_write[A].exclude[B]()`. Each selector returns
+    a new filter type, so the chain is a type until `()` constructs the value
+    that queries and kernels take. A filter that includes and excludes the same
+    type, or that names a type the `World` does not register, fails to compile
+    with a message naming the type.
+
+    A named filter can be extended with further selectors, which leaves the
+    original unchanged:
+
+    ```mojo {doctest="filter_composition" global=true}
+    from larecs import World, Components
+
+    @fieldwise_init
+    struct Position(Copyable, Movable):
+        var x: Float64
+
+    @fieldwise_init
+    struct Velocity(Copyable, Movable):
+        var dx: Float64
+
+    comptime moving = Components.read_write[Position].read[Velocity]()
+    comptime exactly_moving = moving.exclusive()
+
+    comptime positioned = Components.read[Position]()
+    comptime resting = positioned.exclude[Velocity]()
+
+    def main() raises:
+        var world = World[Position, Velocity]()
+        _ = world.storage.add_entity(Position(0))
+        _ = world.storage.add_entity(Position(0), Velocity(1))
+
+        print(len(world.query[positioned]()))  # 2
+        print(len(world.query[resting]()))  # 1
+        print(len(world.query[exactly_moving]()))  # 1
+    ```
 
     The host query API matches entities by their component types. In kernels,
     `read_write` allows both access modes and `read` and `write` allow one
@@ -76,8 +107,8 @@ struct Filter[
     Selectors have union semantics: the included set is the union of every
     selected type, each appearing once, and a component's read and write
     access are the unions of the selectors that mention it. So
-    `read[A]().write[A]()` equals `read_write[A]()`, and repeating a selector
-    or a type within one call leaves the filter unchanged.
+    `Components.read[A].write[A]()` equals `Components.read_write[A]()`, and
+    repeating a selector or a type within one call leaves the filter unchanged.
     The read and written lists may still repeat a type, so two filters that
     grant the same access can be different types. Compare access with `reads`
     and `writes`, not the filter types.
@@ -472,7 +503,10 @@ struct Filter[
 
 
 comptime Components = Filter[]
-"""Builds a component filter. Chain selectors and call ``()`` on the final type."""
+"""The empty filter type. Chain selectors and call ``()`` on the final type.
+
+See `Filter` for composition rules.
+"""
 
 
 struct BitMaskFilter[
