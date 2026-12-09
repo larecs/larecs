@@ -49,7 +49,7 @@ maintenance live on `World`; `spatial.mojo` builds keys and permutations before
 cluster-local partitions as an undecided alternative, and
 [decision 0007](decisions/0007-special-cluster-component.md) records the rejected
 special built-in placement component proposal. Track implementation in the
-[roadmap](../roadmap.md#spatial-component-locality).
+[spatial layout issue](https://github.com/larecs/larecs/issues/355).
 
 ## Opt-in partition placement
 

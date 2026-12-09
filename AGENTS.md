@@ -54,12 +54,11 @@ Use the `pr-description` skill to write or revise a description; `.github/pull_r
 - When an accepted choice changes, add a superseding decision and update the
   index and requirements; retain the earlier record for history. Update code,
   tests, and user guides to match the accepted behavior.
-- Track unfinished work in the single [roadmap](docs/roadmap.md), grouped by
-  **Next release**, **Later**, or **Unscheduled**. Move items between priority
-  buckets as needed; do not add per-version todo files. Put completed release
+- Track unfinished work in [GitHub issues](https://github.com/larecs/larecs/issues) and plan releases
+  in the [Larecs Releases project](https://github.com/orgs/larecs/projects/1). Put completed release
   history in the [changelog](changelog.md).
-- Keep tasks separate from durable design records; link decisions and evidence.
-  Do not mark a requirement implemented solely because it appears on the roadmap.
+- Keep tasks separate from durable design records and link decisions and evidence.
+  Verify implementation before marking a requirement implemented.
 
 ## Implementation and review
 

@@ -70,7 +70,7 @@ add or update representative benchmarks using these criteria:
   incomplete reports, build failures, and correctness failures must fail checks.
   Update this guide when changing cases, timing boundaries, sampling, or baseline
   selection. Record hardware, compiler, method, and limitations with performance
-  claims; track unmeasured benefits and remaining work in the roadmap.
+  claims. Track unmeasured benefits and remaining work in [GitHub issues](https://github.com/larecs/larecs/issues).
 
 ## Threaded host execution
 
@@ -157,7 +157,7 @@ pixi run mojo build -I src benchmark/synchronization_benchmark.mojo -o /tmp/lare
 Report compilation time separately from execution and retain hardware/compiler
 details with timing claims. Concurrent compound access and exact atomic totals
 are correctness checks in `test/synchronization_test.mojo`; contended performance
-and complete binding/transfer measurements remain roadmap work.
+and complete binding and transfer measurements are still pending.
 
 ## Shared host execution comparison
 
@@ -446,7 +446,7 @@ differences on this desktop runner do not establish a scan improvement.
 Maintenance and fully moving frame results favor growable stores here, but
 singleton clusters still have separate allocations and substantial traversal
 overhead. This is CPU-only synthetic evidence; macOS, GPU, application, peak
-memory, and additional component-width comparisons remain on the roadmap.
+memory, and additional component-width comparisons remain unmeasured.
 Local raw reports are retained under `output/performance/growable_clusters/`.
 
 ### Historical bounded-block comparison on macOS
@@ -514,7 +514,7 @@ The current layout retains key copying and directory scans but removes
 cross-block compaction; destination growth can still relocate existing columns.
 Cluster selection scans metadata. Application workloads,
 other component widths, structural-heavy frames, Linux comparative timings,
-process/peak memory, and device timings remain on the roadmap. GPU functional
+process and peak memory, and device timings remain unmeasured. GPU functional
 integration ran on the actual local accelerator; it is separate evidence from
 these CPU performance measurements.
 

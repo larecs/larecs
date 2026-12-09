@@ -3,7 +3,7 @@
 This directory is the source of truth for **accepted ECS requirements and design
 decisions**. It explains why an API or invariant exists. The public
 [`docs/src/guide/`](../src/guide/) teaches users how to use the library;
-the [roadmap](../roadmap.md) tracks unfinished work by priority, and the
+the [Larecs Releases project](https://github.com/orgs/larecs/projects/1) tracks planned work, and the
 [changelog](../../changelog.md) records completed release history.
 
 Start with [requirements](requirements.md) for the current contract and
@@ -97,7 +97,7 @@ imply support for additional accelerator backends.
    decision changes, add a new record and set the old record's `status` to
    `superseded by NNNN`, replacing `NNNN` with the new decision's four-digit ID;
    retain its history and link to the replacement in the body or index.
-5. Put unfinished tasks in the [roadmap](../roadmap.md). Keep detailed
+5. Put unfinished tasks in [GitHub issues](https://github.com/larecs/larecs/issues). Keep detailed
    implementation evidence in tests, benchmarks, or change history and link it
    from a decision when useful; it is not the sole statement of the contract.
 
@@ -113,7 +113,7 @@ is a human-readable summary and must agree with the front matter.
 | `title`         | Yes             | Decision title without the number; matches the document heading.                                                                  |
 | `status`        | Yes             | `proposed`, `accepted`, `rejected`, `deprecated`, or `superseded by NNNN`. See the lifecycle meanings below. |
 | `status_notes`  | No              | Qualifications such as experimental scope, implementation gaps, or validation evidence. Use a YAML block scalar for longer notes. |
-| `planning`      | No              | `unplanned` when explicitly recorded as such. Omission makes no planning claim; use the roadmap for actual priorities and tasks.  |
+| `planning`      | No              | `unplanned` when explicitly recorded as such. Omission makes no planning claim; use GitHub issues and project metadata for priorities and tasks.  |
 
 - `proposed`: an alternative under consideration that has not been accepted or
   rejected. This includes undecided and unplanned alternatives.

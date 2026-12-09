@@ -57,7 +57,7 @@ addresses, but references to logical entities cannot survive reordering.
 
 This is an internal primitive, not a public spatial API. It does not classify,
 choose a key ordering, register policies, or trigger maintenance. Full spatial
-workload and host/device compatibility validation remain on the roadmap. The
+workload and host/device compatibility validation remain pending. The
 permutation benchmark measures movement and metadata costs, not spatial benefit.
 
 ## Evidence
@@ -66,7 +66,7 @@ permutation benchmark measures movement and metadata costs, not spatial benefit.
   [lock/location integration](../../../src/larecs/host_storage.mojo).
 - [Correctness and lifecycle tests](../../../test/host_storage_row_order_test.mojo).
 - [Permutation-only benchmark](../../../benchmark/row_reordering_benchmark.mojo).
-- [Remaining spatial work](../../roadmap.md#spatial-component-locality).
+- [Spatial layout issue](https://github.com/larecs/larecs/issues/355).
 
 A preliminary standalone run on Apple M4 with Mojo 1.0.0 (`ed45d567`),
 using this worktree based on `78c6e9f`, measured 1.623 ms per reversal and

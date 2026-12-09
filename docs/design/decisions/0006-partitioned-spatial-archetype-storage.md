@@ -66,6 +66,5 @@ justify automatically switching registered worlds to partitions.
 - Current layout: [architecture](../architecture.md) and
   [archetypes](../../../src/larecs/archetype.mojo).
 - Exact-range constraints: [decision 0001](0001-locked-entity-selections.md).
-- Evaluation work: [roadmap](../../roadmap.md#spatial-component-locality).
 - Original bounded-block design: [decision 0013](0013-cluster-local-partition-blocks.md).
 - Current growable layout: [decision 0014](0014-growable-cluster-stores.md).

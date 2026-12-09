@@ -115,7 +115,7 @@ tracking, multiple registrations, or evidence of net spatial workload speedup.
 - [Complete maintenance cost benchmark](../../../benchmark/spatial_benchmark.mojo),
   including classification, sorting, all-column movement, and location repair.
   These microbenchmarks do not establish net spatial-workload benefit.
-- [Remaining measurements and multi-policy design](../../roadmap.md#spatial-component-locality).
+- [Multi-policy spatial layout design](https://github.com/larecs/larecs/issues/355).
 
 A preliminary maintenance-only run of the implementation in `3ff4bdc`, on
 Apple M4 (arm64) with Mojo 1.0.0 (`ed45d567`), measured **0.0939 ms** per
@@ -130,7 +130,7 @@ input reversal is included in the mobile timing. Build with
 then run that binary with no concurrent compilation. There is no pre-change
 classifier baseline because the API did not exist. This is neither a net
 spatial-workload comparison nor a measurement of ordinary query overhead;
-complete workload/cadence and memory comparisons remain on the roadmap.
+complete workload/cadence and memory comparisons remain pending.
 
 Local validation includes the spatial regression tests, AddressSanitizer
 lifecycle coverage, five compile-time registration diagnostics, package

@@ -254,8 +254,7 @@ identity tracking, which would have different semantics and costs.
 Callers must release or finish with a selection before unrelated structural
 changes. Query behavior and low-level storage operations remain supported while
 their internals are consolidated. The accepted requirements are
-[ECS-06 and ECS-07](../requirements.md). The
-[roadmap](../../roadmap.md) tracks unfinished migration and performance work;
+[ECS-06 and ECS-07](../requirements.md).
 `test/entity_selection_test.mojo`, `test/gpu_entity_selection_test.mojo`, and
 `benchmark/entity_selection_benchmark.mojo` provide implementation evidence.
 

@@ -66,5 +66,4 @@ Same-cluster compaction can still move unchanged rows.
   [entities/accessors](../../../src/larecs/entity.mojo).
 - Current read/write declarations: [filters](../../../src/larecs/filter.mojo).
 - Structural lock contract: [decision 0001](0001-locked-entity-selections.md).
-- Planning status: [roadmap](../../roadmap.md#spatial-component-locality).
 - [Implementation and comparative evidence](0012-deferred-spatial-maintenance.md).
