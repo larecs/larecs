@@ -35,7 +35,9 @@ struct History(ResourceType):
     var values: List[Int32]
 
 
-comptime slots = Captures[ReadCapture[Int32], MutCapture[Int32]]()
+comptime slots = Captures[
+    ReadCapture["increment", Int32], MutCapture["total", Int32]
+]()
 """Increment and running total shared across all execution ranges."""
 
 
@@ -54,8 +56,8 @@ def update_rows(
     ref history = rows.resources.get[History]()
     history.lengths.append(Int(rows.length))
     for row in rows:
-        row.set(row.get[Int32]() + rows.capture.get[0]())
-        rows.capture.get[1]() += row.get[Int32]()
+        row.set(row.get[Int32]() + rows.capture.get["increment"]())
+        rows.capture.get["total"]() += row.get[Int32]()
         history.values.append(row.get[Int32]())
 
 
@@ -110,11 +112,14 @@ def _check_ranges[selected: Bool, closure: Bool]() raises:
         for _ in range(2):
             comptime if closure:
                 selection.run(
-                    update_closure, read_capture(increment), mut_capture(total)
+                    update_closure,
+                    read_capture["increment"](increment),
+                    mut_capture["total"](total),
                 )
             else:
                 selection.run[update_rows](
-                    read_capture(increment), mut_capture(total)
+                    read_capture["increment"](increment),
+                    mut_capture["total"](total),
                 )
         assert_equal(len(selection), 4)
         assert_true(selection._is_world_locked())
@@ -123,11 +128,14 @@ def _check_ranges[selected: Bool, closure: Bool]() raises:
         for _ in range(2):
             comptime if closure:
                 world.run(
-                    update_closure, read_capture(increment), mut_capture(total)
+                    update_closure,
+                    read_capture["increment"](increment),
+                    mut_capture["total"](total),
                 )
             else:
                 world.run[update_rows](
-                    read_capture(increment), mut_capture(total)
+                    read_capture["increment"](increment),
+                    mut_capture["total"](total),
                 )
 
     assert_false(world.storage.is_locked())
@@ -203,38 +211,54 @@ def _check_empty[closure: Bool, selected: Bool]() raises:
         with assert_raises():
             comptime if closure:
                 selection.run(
-                    empty_kernel, read_capture(increment), mut_capture(total)
+                    empty_kernel,
+                    read_capture["increment"](increment),
+                    mut_capture["total"](total),
                 )
             else:
                 selection.run[update_rows](
-                    read_capture(increment), mut_capture(total)
+                    read_capture["increment"](increment),
+                    mut_capture["total"](total),
                 )
         assert_true(selection._is_world_locked())
         selection._world[].resources.add(History(List[Int](), List[Int32]()))
         comptime if closure:
             selection.run(
-                empty_kernel, read_capture(increment), mut_capture(total)
+                empty_kernel,
+                read_capture["increment"](increment),
+                mut_capture["total"](total),
             )
         else:
             selection.run[update_rows](
-                read_capture(increment), mut_capture(total)
+                read_capture["increment"](increment),
+                mut_capture["total"](total),
             )
         selection^.release()
     else:
         with assert_raises():
             comptime if closure:
                 world.run(
-                    empty_kernel, read_capture(increment), mut_capture(total)
+                    empty_kernel,
+                    read_capture["increment"](increment),
+                    mut_capture["total"](total),
                 )
             else:
                 world.run[update_rows](
-                    read_capture(increment), mut_capture(total)
+                    read_capture["increment"](increment),
+                    mut_capture["total"](total),
                 )
         world.resources.add(History(List[Int](), List[Int32]()))
         comptime if closure:
-            world.run(empty_kernel, read_capture(increment), mut_capture(total))
+            world.run(
+                empty_kernel,
+                read_capture["increment"](increment),
+                mut_capture["total"](total),
+            )
         else:
-            world.run[update_rows](read_capture(increment), mut_capture(total))
+            world.run[update_rows](
+                read_capture["increment"](increment),
+                mut_capture["total"](total),
+            )
     assert_equal(calls, 0)
     assert_equal(total, 17)
     assert_false(world.storage.is_locked())
@@ -262,8 +286,8 @@ def excluded_rows(
         rows: Filtered rows and shared explicit captures.
     """
     for row in rows:
-        row.get[Int32]() += rows.capture.get[0]()
-        rows.capture.get[1]() += row.get[Int32]()
+        row.get[Int32]() += rows.capture.get["increment"]()
+        rows.capture.get["total"]() += row.get[Int32]()
 
 
 def _check_filtered[selected: Bool]() raises:
@@ -294,23 +318,31 @@ def _check_filtered[selected: Bool]() raises:
             rows: Exclusively filtered rows and explicit captures.
         """
         for row in rows:
-            row.get[Int32]() += rows.capture.get[0]()
-            rows.capture.get[1]() += row.get[Int32]()
+            row.get[Int32]() += rows.capture.get["increment"]()
+            rows.capture.get["total"]() += row.get[Int32]()
             visits += 1
 
     comptime if selected:
         var selection = world._select[Filter()]()
         selection.run[excluded_rows](
-            read_capture(increment), mut_capture(total)
+            read_capture["increment"](increment), mut_capture["total"](total)
         )
         selection.run(
-            exclusive_rows, read_capture(increment), mut_capture(total)
+            exclusive_rows,
+            read_capture["increment"](increment),
+            mut_capture["total"](total),
         )
         assert_equal(len(selection), 3)
         selection^.release()
     else:
-        world.run[excluded_rows](read_capture(increment), mut_capture(total))
-        world.run(exclusive_rows, read_capture(increment), mut_capture(total))
+        world.run[excluded_rows](
+            read_capture["increment"](increment), mut_capture["total"](total)
+        )
+        world.run(
+            exclusive_rows,
+            read_capture["increment"](increment),
+            mut_capture["total"](total),
+        )
     assert_equal(world.storage.get[Int32](plain), 5)
     assert_equal(world.storage.get[Int32](tagged), 10)
     assert_equal(total, 8)

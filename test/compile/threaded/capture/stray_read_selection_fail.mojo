@@ -26,5 +26,5 @@ def main() raises:
     var value = Int32(1)
     var selection = world._empty_batch()
     selection.run[kernel, backend=ExecutionBackend.HOST_THREADED](
-        read_capture(value)
+        read_capture["value"](value)
     )

@@ -56,7 +56,7 @@ struct Visits(ResourceType):
     var value: Int
 
 
-comptime selected_cpu_bindings = Captures[MutCapture[Int]]()
+comptime selected_cpu_bindings = Captures[MutCapture["visits", Int]]()
 """Mutable count copied back from a selected host thin kernel."""
 
 
@@ -114,7 +114,7 @@ def count_selected_capture(
         context: Selected counter rows and the bound count.
     """
     for _ in context:
-        context.capture.get[0]() += 1
+        context.capture.get["visits"]() += 1
 
 
 def test_selection_move_release_and_empty_lifecycle() raises:
@@ -280,7 +280,7 @@ def test_selected_cpu_execution_is_bounded_reusable_and_filtered() raises:
     selection.run[increment_selected]()
     selection.run[increment_selected]()
     var bound_visits = 0
-    selection.run[count_selected_capture](mut_capture(bound_visits))
+    selection.run[count_selected_capture](mut_capture["visits"](bound_visits))
 
     var lexical_visits = 0
 

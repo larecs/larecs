@@ -27,7 +27,8 @@ def update(mut first: Int32, mut second: Int32):
 
 def aliasing_kernel(
     context: KernelContext[
-        Filter().read_write[Int32](), captures=Captures[MutCapture[Int32]]()
+        Filter().read_write[Int32](),
+        captures=Captures[MutCapture["value", Int32]](),
     ]
 ):
     """Passes one capture to two mutable parameters.
@@ -35,7 +36,7 @@ def aliasing_kernel(
     Args:
         context: Kernel context with one mutable capture.
     """
-    update(context.capture.get[0](), context.capture.get[0]())
+    update(context.capture.get["value"](), context.capture.get["value"]())
 
 
 def main() raises:
@@ -47,5 +48,5 @@ def main() raises:
     var world = World[Int32]()
     var value = Int32(0)
     world.run[aliasing_kernel, backend=ExecutionBackend.HOST](
-        mut_capture(value)
+        mut_capture["value"](value)
     )

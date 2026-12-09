@@ -229,7 +229,9 @@ def test_cpu_closure_with_explicit_capture_bindings() raises:
     var factor: Int32 = 3
     var output: Int32 = 0
     var visits = 0
-    comptime slots = Captures[ReadCapture[Int32], MutCapture[Int32]]()
+    comptime slots = Captures[
+        ReadCapture["factor", Int32], MutCapture["output", Int32]
+    ]()
 
     def bound_kernel(
         rows: KernelContext[Filter().read_write[Int32](), captures=slots]
@@ -240,11 +242,15 @@ def test_cpu_closure_with_explicit_capture_bindings() raises:
             rows: Components and explicit capture bindings.
         """
         for row in rows:
-            row.get[Int32]() *= rows.capture.get[0]()
-            rows.capture.get[1]() += row.get[Int32]()
+            row.get[Int32]() *= rows.capture.get["factor"]()
+            rows.capture.get["output"]() += row.get[Int32]()
             visits += 1
 
-    world.run(bound_kernel, read_capture(factor), mut_capture(output))
+    world.run(
+        bound_kernel,
+        read_capture["factor"](factor),
+        mut_capture["output"](output),
+    )
     assert_equal(visits, 1)
     assert_equal(factor, 3)
     assert_equal(output, 6)

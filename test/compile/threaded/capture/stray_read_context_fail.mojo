@@ -25,5 +25,5 @@ def main() raises:
     var world = World[Int32]()
     var value = Int32(1)
     world.run[kernel, backend=ExecutionBackend.HOST_THREADED](
-        read_capture(value)
+        read_capture["value"](value)
     )
