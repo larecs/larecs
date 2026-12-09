@@ -11,7 +11,6 @@ from std.testing import (
 )
 from larecs import (
     World,
-    MutArchetypeRowAccessor,
     Filter,
     SpatialClassifier,
     grid_cell,
@@ -646,8 +645,20 @@ def test_readonly_kernels_and_exact_selected_writes() raises:
     assert_equal(calls, 4)
 
 
-def test_bulk_selected_replacement_and_apply_invalidation() raises:
-    """All structural mutation engines and untyped reference callbacks rebuild keys.
+def reset_position_x(
+    context: KernelContext[Filter().read_write[Position]()],
+):
+    """Mutates a component through a host kernel.
+
+    Args:
+        context: Rows with a mutable position.
+    """
+    for entity in context:
+        entity.get[Position]().x = 0
+
+
+def test_bulk_selected_replacement_and_kernel_invalidation() raises:
+    """All structural mutation engines and host kernels rebuild keys.
 
     Raises:
         Error: If mutation, maintenance, or validation fails.
@@ -689,18 +700,7 @@ def test_bulk_selected_replacement_and_apply_invalidation() raises:
     world.maintain_spatial()
     assert_equal(calls, 12)
 
-    def update_row(accessor: MutArchetypeRowAccessor) raises:
-        """Mutates a component through the low-level apply accessor.
-
-        Args:
-            accessor: Current matching row.
-
-        Raises:
-            Error: If component access fails.
-        """
-        accessor.unsafe_get[Position]().x = 0
-
-    world.storage.apply[Filter().read_write[Position]()](update_row)
+    world.run[reset_position_x]()
     world.maintain_spatial()
     assert_equal(calls, 15)
     var selected_for_deletion = world._select[Filter().read[Payload]()]()

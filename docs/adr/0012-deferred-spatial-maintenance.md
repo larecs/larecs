@@ -25,7 +25,7 @@ rebuild. A dense queue stores full `Entity` identities, including generations;
 a sparse Boolean membership array and cached UInt64 keys are indexed by ID.
 Structural mutation requests a full rebuild before potentially changing storage,
 including selected creation, in-place replacement, selection transitions, bulk
-moves, deletion, and low-level `apply`. This conservative fallback bounds stale
+moves, and deletion. This conservative fallback bounds stale
 key lifetime, covers eligibility transitions and ID recycling, and preserves
 whole-archetype mutation fast paths. Failed structural requests may overinvalidate.
 A rebuild replaces all keys and membership state; queue entries never store rows.
