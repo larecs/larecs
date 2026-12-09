@@ -1,4 +1,4 @@
-# COMPILE-FAIL: _UndeclaredCapture["offset"]
+# COMPILE-FAIL: UndeclaredCaptureName["offset"]
 
 from larecs import Filter, KernelContext, World
 from larecs.experimental import (

@@ -78,7 +78,7 @@ struct Captures[*Specs: CaptureSpec](Sized):
 
 
 @fieldwise_init
-struct _UndeclaredCapture[name: StringLiteral](CaptureSpec, Copyable):
+struct UndeclaredCaptureName[name: StringLiteral](CaptureSpec, Copyable):
     """Stands in for a lookup of an undeclared name, so errors show the name.
 
     Parameters:
@@ -86,17 +86,29 @@ struct _UndeclaredCapture[name: StringLiteral](CaptureSpec, Copyable):
     """
 
     comptime name_value = Self.name.value
+    """The compile-time string of `name`."""
     comptime ValueType = Self
+    """The stand-in itself, so a type error spells out the name."""
     comptime writable = True
+    """True, so a write reports the type instead of immutability."""
 
 
-# Reduces the declarations to the slot of `name`. A negative accumulator counts
-# the declarations that did not match; the first match replaces it by its slot.
 comptime _find_slot[
     name: __mlir_type.`!kgen.string`, Prev: Int, Spec: CaptureSpec
 ] = Prev if Prev >= 0 else (
     -Prev - 1 if _same_name[Spec.name_value, name] else Prev - 1
 )
+"""Reducer finding the slot of the first declaration named `name`.
+
+Start the reduction at -1. A negative accumulator counts the declarations that
+did not match; the first match replaces it by its slot. A negative result means
+no declaration has the name.
+
+Parameters:
+    name: The compile-time string of the name to find.
+    Prev: The reduction so far.
+    Spec: The next declaration.
+"""
 
 
 trait CaptureBindingType(Copyable):
@@ -199,10 +211,20 @@ struct CaptureAccessor[captures: Captures](Copyable):
     comptime _slot[name: StringLiteral] = TypeList[
         Self.captures.Specs.values
     ]().reduce[-1, _find_slot[name.value, _, _]]
+    """The slot of the declaration named `name`, negative if undeclared.
+
+    Parameters:
+        name: The name to find.
+    """
 
     comptime _Spec[name: StringLiteral] = Self.captures.Specs[
         Self._slot[name]
-    ] if Self._slot[name] >= 0 else _UndeclaredCapture[name]
+    ] if Self._slot[name] >= 0 else UndeclaredCaptureName[name]
+    """The declaration named `name`, or a stand-in if there is none.
+
+    Parameters:
+        name: The name to find.
+    """
 
     def get[
         name: StringLiteral
