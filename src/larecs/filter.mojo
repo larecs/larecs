@@ -73,6 +73,9 @@ struct Filter[
     access are the unions of the selectors that mention it. So
     `read[A]().write[A]()` equals `read_write[A]()`, and repeating a selector
     or a type within one call leaves the filter unchanged.
+    The read and written lists may still repeat a type, so two filters that
+    grant the same access can be different types. Compare access with `reads`
+    and `writes`, not the filter types.
     `EntityAccessor.get` and `EntityAccessor.set` enforce access at compile time.
 
     Parameters:
