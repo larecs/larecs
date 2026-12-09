@@ -26,7 +26,7 @@ comptime material_filter = Filter().read[Material]()
 
 
 @fieldwise_init
-struct MaterialLayout[layout_mode: RowLayoutMode = RowLayoutMode.REORDER](
+struct MaterialLayout[layout_mode: RowLayoutMode = RowLayoutMode.ORDERING](
     RowLayoutPolicy
 ):
     """Groups rows by material ID; reusable across both layout modes."""
@@ -46,13 +46,13 @@ struct MaterialLayout[layout_mode: RowLayoutMode = RowLayoutMode.REORDER](
         return UInt64(entity.get[Material]().id)
 
 
-def test_default_mode_is_reorder() raises:
-    """A policy that does not name a mode groups rows in the existing store.
+def test_default_mode_is_ordering() raises:
+    """A policy that does not name a mode orders rows within the existing store.
 
     Raises:
-        Error: If grouping or selection semantics differ.
+        Error: If ordering or selection semantics differ.
     """
-    comptime assert MaterialLayout().mode == RowLayoutMode.REORDER
+    comptime assert MaterialLayout().mode == RowLayoutMode.ORDERING
     var world = World[Material, Mass]()
     for i in range(12):
         _ = world.add_entity(Material((i * 5) % 3), Mass(i))
@@ -68,25 +68,24 @@ def test_default_mode_is_reorder() raises:
             transitions += 1
         previous = id
     assert_equal(transitions, 3)
-    with assert_raises(contains="PARTITION"):
+    with assert_raises(contains="GROUPING"):
         _ = world.select_cluster(UInt64(1))
 
 
-def test_partition_mode_keeps_one_store_per_material() raises:
-    """The same policy partitions rows when parametrized with PARTITION.
+def test_grouping_mode_keeps_one_store_per_material() raises:
+    """The same policy keeps clusters apart when parametrized with GROUPING.
 
     Raises:
         Error: If clusters are not separated or selectable.
     """
     comptime assert (
-        MaterialLayout[RowLayoutMode.PARTITION]().mode
-        == RowLayoutMode.PARTITION
+        MaterialLayout[RowLayoutMode.GROUPING]().mode == RowLayoutMode.GROUPING
     )
     var world = World[Material, Mass]()
     for i in range(12):
         _ = world.add_entity(Material(i % 3), Mass(i))
     world.register_row_layout[material_filter](
-        MaterialLayout[RowLayoutMode.PARTITION]()
+        MaterialLayout[RowLayoutMode.GROUPING]()
     )
     world.maintain_row_layout()
     var selected = world.select_cluster(UInt64(2))

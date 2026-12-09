@@ -43,7 +43,7 @@ struct _PartitionId(Equatable, Hashable, ImplicitlyCopyable):
 
 @fieldwise_init
 struct RowLayoutMode(Equatable, TrivialRegisterPassable):
-    """How a row layout policy arranges rows that share a key.
+    """How a row layout policy arranges rows by key.
 
     Policies declare their mode as the compile-time member `mode`.
     """
@@ -51,10 +51,9 @@ struct RowLayoutMode(Equatable, TrivialRegisterPassable):
     var _value: Int
     """Discriminator; compare modes with `==` rather than reading it."""
 
-    comptime REORDER = Self(0)
-    """Group equal-key rows in the archetype's existing store, ordered by
-    ascending key."""
-    comptime PARTITION = Self(1)
+    comptime ORDERING = Self(0)
+    """Order rows by ascending key within the archetype's existing store."""
+    comptime GROUPING = Self(1)
     """Keep one growable store per cluster. Stores have no global key order
     or allocation-adjacency guarantee."""
 
@@ -78,7 +77,7 @@ trait RowLayoutPolicy(Copyable, Deinitable):
     declared components and configuration, must not mutate the world, and must
     not retain accessors or component references. Equal UInt64 keys identify
     one cluster. Reusable policies may expose `mode` as a struct parameter
-    and default it to `RowLayoutMode.REORDER`.
+    and default it to `RowLayoutMode.ORDERING`.
     """
 
     comptime mode: RowLayoutMode
@@ -190,7 +189,7 @@ def _maintain_row_layout[
                     T
                 ]().unsafe_bitcast[UInt8]()
             if storage._row_layout_full:
-                if not storage._row_layout_partitioned:
+                if not storage._row_layout_grouping:
                     affected[index] = True
                 for row in range(len(archetype)):
                     try:
@@ -229,15 +228,15 @@ def _maintain_row_layout[
                     )
                 except err:
                     raise LarecsError(err^)
-                if not storage._row_layout_partitioned:
+                if not storage._row_layout_grouping:
                     affected[location.archetype_index] = True
-        if not storage._row_layout_partitioned:
+        if not storage._row_layout_grouping:
             _prepare_row_layout_permutations(
                 storage, affected, pending, indices, permutations
             )
     storage._assert_unlocked()
-    if storage._row_layout_partitioned:
-        _partition_row_layout_rows(storage, pending, mask)
+    if storage._row_layout_grouping:
+        _group_row_layout_rows(storage, pending, mask)
     for plan in range(len(indices)):
         storage._reorder_archetype_rows(indices[plan], permutations[plan])
     storage._row_layout_keys = pending^
@@ -343,7 +342,7 @@ def _transfer_partition_row[
     )
 
 
-def _partition_row_layout_rows[
+def _group_row_layout_rows[
     *Ts: ComponentType
 ](mut storage: HostStorage[*Ts], keys: List[UInt64], mask: BitMaskFilter,):
     """Place changed identities in one growable store per cluster and reclaim empties.

@@ -4,7 +4,7 @@ title = "Row layout policies"
 weight = 85
 +++
 
-A row layout policy groups equal-key entities together in memory **within each
+A row layout policy places equal-key entities together in memory **within each
 component archetype**. The key is any `UInt64` computed from declared
 components: a Morton-encoded grid cell for spatial clustering, a material ID for
 rendering batches, and so on. It is an opt-in locality optimization. It does not
@@ -14,10 +14,10 @@ queries.
 Implement `RowLayoutPolicy`, register one policy with an explicit read-only
 filter, then call `world.maintain_row_layout()` when your application wants to
 refresh row order. The policy declares its layout `mode` at compile time:
-`RowLayoutMode.REORDER` groups equal-key rows in the archetype's existing store,
-and `RowLayoutMode.PARTITION` keeps one growable store per cluster (see
-[Growable cluster-local partitions](#growable-cluster-local-partitions)).
-Reusable policies can take the mode as a parameter and default it to `REORDER`.
+`RowLayoutMode.ORDERING` orders rows by key within the archetype's existing
+store, and `RowLayoutMode.GROUPING` keeps one growable store per cluster (see
+[Grouping into cluster-local stores](#grouping-into-cluster-local-stores)).
+Reusable policies can take the mode as a parameter and default it to `ORDERING`.
 Configuration belongs to the policy value; the world owns it and copies it when
 the world is copied. Registration does not compute keys or move any rows.
 
@@ -40,7 +40,7 @@ comptime spatial_filter = Components.read[Position]()
 
 @fieldwise_init
 struct Grid(RowLayoutPolicy):
-    comptime mode = RowLayoutMode.REORDER
+    comptime mode = RowLayoutMode.ORDERING
     comptime Accessor = EntityAccessor[spatial_filter]
     var cell_size: Float64
 
@@ -82,9 +82,9 @@ def main() raises:
 
 ### Grouping by material ID
 
-Nothing in the API is spatial. This policy groups rows by a `Material` ID, so a
+Nothing in the API is spatial. This policy orders rows by a `Material` ID, so a
 renderer can draw each material's entities from one contiguous run. The mode is
-a struct parameter that defaults to `REORDER`.
+a struct parameter that defaults to `ORDERING`.
 
 ```mojo {doctest="materials" global=true}
 from larecs import World, Components, RowLayoutPolicy, RowLayoutMode
@@ -98,7 +98,7 @@ struct Material(Copyable, Movable):
 
 
 @fieldwise_init
-struct ByMaterial[layout_mode: RowLayoutMode = RowLayoutMode.REORDER](
+struct ByMaterial[layout_mode: RowLayoutMode = RowLayoutMode.ORDERING](
     RowLayoutPolicy
 ):
     comptime mode = Self.layout_mode
@@ -117,7 +117,7 @@ struct ByMaterial[layout_mode: RowLayoutMode = RowLayoutMode.REORDER](
 
 
 def main() raises:
-    """Group rows by material and read them back in key order.
+    """Order rows by material and read them back in key order.
 
     Raises:
         Error: If setup, registration, or maintenance fails.
@@ -135,7 +135,7 @@ def main() raises:
         previous = id
 ```
 
-Use `ByMaterial[RowLayoutMode.PARTITION]()` to keep one store per material
+Use `ByMaterial[RowLayoutMode.GROUPING]()` to keep one store per material
 instead.
 
 ### Filters, determinism, and keys
@@ -149,7 +149,7 @@ raises and leaves the existing policy in place.
 
 The policy must be deterministic for unchanged component inputs and policy
 configuration. It must not mutate the world or retain the accessor or component
-references. Equal UInt64 keys identify a cluster. In the default reordering mode,
+references. Equal UInt64 keys identify a cluster. In `ORDERING` mode,
 ascending numeric key order determines group order. Tie order is not guaranteed. Avoid arbitrary hashes when
 you need locality between clusters.
 
@@ -182,7 +182,7 @@ External changes to otherwise owned policy configuration require full invalidati
 These calls only invalidate; they do not require an unlocked world or move rows.
 Do not retain component references across maintenance, including clean passes.
 
-Maintenance prepares all keys (and reordering permutations in the default mode) before moving rows,
+Maintenance prepares all keys (and reordering permutations in `ORDERING` mode) before moving rows,
 so a policy error leaves row order and committed keys unchanged, retains
 pending invalidations for retry, and preserves the original
 error message. Movement uses typed component lifecycle operations, including for
@@ -204,9 +204,9 @@ updates, tracking, key computation, sorting, movement, and location repair again
 explicit full rebuilds; it does not establish a spatial workload speedup.
 
 
-## Growable cluster-local partitions
+## Grouping into cluster-local stores
 
-Choose partitions by declaring `comptime mode = RowLayoutMode.PARTITION` on the
+Choose grouping by declaring `comptime mode = RowLayoutMode.GROUPING` on the
 policy when your workload benefits from moving rows between persistent clusters
 rather than reordering entire archetypes:
 
@@ -218,7 +218,7 @@ from std.testing import assert_equal
 
 @fieldwise_init
 struct Cells(RowLayoutPolicy):
-    comptime mode = RowLayoutMode.PARTITION
+    comptime mode = RowLayoutMode.GROUPING
     comptime Accessor = EntityAccessor[Components.read[Int]()]
 
     def row_layout_key(self, entity: Self.Accessor) raises -> UInt64:
@@ -276,7 +276,7 @@ and reusable kernel calls as other batches. It retains its membership after
 component writes and holds its lock even when empty. Release it before
 maintenance.
 
-Partition mode is opt-in and `REORDER` remains the default for reusable policies. Measure the
+Grouping is opt-in and `ORDERING` remains the default for reusable policies. Measure the
 [paired partition benchmark](benchmarks.md#partitioned-storage-comparison)
 against your entity counts, cell occupancy, component widths, and maintenance
 cadence. Many sparse cells can cost much more metadata and allocations, and

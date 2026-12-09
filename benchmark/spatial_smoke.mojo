@@ -10,7 +10,7 @@ from larecs.entity import EntityAccessor
 struct CellPolicy(RowLayoutPolicy):
     """Uses the explicit cell component as an ascending spatial key."""
 
-    comptime mode = RowLayoutMode.REORDER
+    comptime mode = RowLayoutMode.ORDERING
     comptime Accessor = EntityAccessor[Filter().read[Int]()]
 
     def row_layout_key(self, entity: Self.Accessor) raises -> UInt64:

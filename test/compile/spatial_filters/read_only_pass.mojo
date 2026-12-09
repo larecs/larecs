@@ -6,7 +6,7 @@ from larecs.entity import EntityAccessor
 
 @fieldwise_init
 struct Policy(RowLayoutPolicy):
-    comptime mode = RowLayoutMode.REORDER
+    comptime mode = RowLayoutMode.ORDERING
     comptime Accessor = EntityAccessor[Filter().read[Int]().exclude[Float64]()]
 
     def row_layout_key(self, entity: Self.Accessor) raises -> UInt64:

@@ -40,7 +40,7 @@ decision record before changing an established behavior:
 | [0025](0025-strict-kernel-component-borrows.md) | Accepted | One shared, tracked origin for all component references from a kernel context |
 | [0026](0026-system-entity-deletion.md) | Superseded by 0027 | Entity deletion and spatial maintenance through system APIs |
 | [0027](0027-world-owned-execution-and-batches.md) | Accepted, implemented | World-owned execution and entity batches |
-| [0028](0028-row-layout-policies.md) | Accepted, implemented | Row layout policies with compile-time `REORDER` and `PARTITION` modes replace spatial classifiers |
+| [0028](0028-row-layout-policies.md) | Accepted, implemented | Row layout policies with compile-time `ORDERING` and `GROUPING` modes replace spatial classifiers |
 
 ## Research evidence
 

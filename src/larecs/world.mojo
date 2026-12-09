@@ -316,12 +316,12 @@ struct World[*component_types: ComponentType](Copyable, Sized):
     ](mut self, var policy: C,) raises LarecsError:
         """Registers the world's single row layout policy without reordering rows.
 
-        The policy's compile-time `mode` selects how rows with equal keys are
-        arranged: `RowLayoutMode.REORDER` groups them in the archetype's
-        existing store and `RowLayoutMode.PARTITION` keeps one growable store
+        The policy's compile-time `mode` selects how rows are arranged:
+        `RowLayoutMode.ORDERING` orders them by key within the archetype's
+        existing store and `RowLayoutMode.GROUPING` keeps one growable store
         per cluster. Configuration lives in the owned policy value and is
-        copied when the world is copied. Multiple registrations are rejected, including
-        disjoint filters, until overlap semantics are defined.
+        copied when the world is copied. Multiple registrations are rejected,
+        including disjoint filters, until overlap semantics are defined.
 
         Parameters:
             C: Policy type with an accessor matching the filter.
@@ -353,7 +353,7 @@ struct World[*component_types: ComponentType](Copyable, Sized):
         self.storage._assert_unlocked()
         if self._row_layout_policy:
             raise Error("A row layout policy is already registered")
-        self.storage._row_layout_partitioned = C.mode == RowLayoutMode.PARTITION
+        self.storage._row_layout_grouping = C.mode == RowLayoutMode.GROUPING
         self.storage._row_layout_enabled = True
         comptime for i in range(len(Self.component_types)):
             comptime T = Self.component_types[i]
@@ -500,9 +500,9 @@ struct World[*component_types: ComponentType](Copyable, Sized):
             A locked batch, empty when the maintained cluster has no matches.
         """
         self.storage._assert_unlocked()
-        if not self.storage._row_layout_partitioned:
+        if not self.storage._row_layout_grouping:
             raise Error(
-                "Cluster selection requires a PARTITION row layout policy"
+                "Cluster selection requires a GROUPING row layout policy"
             )
         if (
             self.storage._row_layout_full

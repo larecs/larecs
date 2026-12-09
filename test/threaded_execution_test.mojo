@@ -393,7 +393,7 @@ def test_range_preparation_is_transactional() raises:
 
 
 @fieldwise_init
-struct Policy[layout_mode: RowLayoutMode = RowLayoutMode.REORDER](
+struct Policy[layout_mode: RowLayoutMode = RowLayoutMode.ORDERING](
     RowLayoutPolicy
 ):
     """Groups rows by their integer component modulo three."""
@@ -434,7 +434,7 @@ def test_partition_staging_and_cluster_selection() raises:
     for i in range(97):
         entities.append(world.storage.add_entity(Int32(i)))
     world.register_row_layout[Filter().read[Int32]()](
-        Policy[RowLayoutMode.PARTITION]()
+        Policy[RowLayoutMode.GROUPING]()
     )
     world.maintain_row_layout()
     entities.append(world.storage.add_entity(Int32(97)))

@@ -50,7 +50,7 @@ comptime spatial_filter = Filter().read[Position]().exclude[Excluded]()
 struct GridPolicy[filter: Filter = spatial_filter](RowLayoutPolicy):
     """Owned grid configuration with checked coordinate encoding."""
 
-    comptime mode = RowLayoutMode.REORDER
+    comptime mode = RowLayoutMode.ORDERING
     comptime Accessor = EntityAccessor[Self.filter]
     var size: Float64
 
@@ -181,7 +181,7 @@ def test_grid_bounds_floor_and_morton_identity() raises:
 struct RecordingPolicy(RowLayoutPolicy):
     """Counts policy invocations through a test-owned counter."""
 
-    comptime mode = RowLayoutMode.REORDER
+    comptime mode = RowLayoutMode.ORDERING
     comptime Accessor = EntityAccessor[spatial_filter]
     var calls: Pointer[Int, MutUntrackedOrigin]
 
@@ -297,7 +297,7 @@ def test_exclusive_empty_and_owned_world_copy() raises:
 struct OwnedGridPolicy(RowLayoutPolicy):
     """Heap-backed policy configuration owned by the world."""
 
-    comptime mode = RowLayoutMode.REORDER
+    comptime mode = RowLayoutMode.ORDERING
     comptime Accessor = EntityAccessor[spatial_filter]
     var sizes: List[Float64]
 
@@ -339,7 +339,7 @@ struct ReentrantPolicy(RowLayoutPolicy):
     """Intentionally invalid policy used to check callback structural locking.
     """
 
-    comptime mode = RowLayoutMode.REORDER
+    comptime mode = RowLayoutMode.ORDERING
     comptime Accessor = EntityAccessor[spatial_filter]
     var storage: Pointer[HostStorage[Position, Excluded], MutUntrackedOrigin]
 
@@ -386,7 +386,7 @@ def test_policy_callback_rejects_structural_reentrancy() raises:
 struct UnsignedPolicy(RowLayoutPolicy):
     """Uses the entire unsigned key range without spatial encoding."""
 
-    comptime mode = RowLayoutMode.REORDER
+    comptime mode = RowLayoutMode.ORDERING
     comptime Accessor = EntityAccessor[Filter().read[UInt64]()]
 
     def row_layout_key(self, entity: Self.Accessor) raises -> UInt64:

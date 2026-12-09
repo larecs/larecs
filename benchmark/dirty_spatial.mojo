@@ -18,7 +18,7 @@ from larecs.entity import EntityAccessor
 struct Policy(RowLayoutPolicy):
     """Computes a multidimensional key from the application cell input."""
 
-    comptime mode = RowLayoutMode.REORDER
+    comptime mode = RowLayoutMode.ORDERING
     comptime Accessor = EntityAccessor[Filter().read[Int]()]
 
     def row_layout_key(self, entity: Self.Accessor) raises -> UInt64:

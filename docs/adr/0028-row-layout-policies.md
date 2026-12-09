@@ -23,13 +23,13 @@ Replace `SpatialClassifier` with `RowLayoutPolicy`. A policy computes its key
 with `row_layout_key(entity)` and declares a compile-time member
 `mode: RowLayoutMode`.
 
-- `RowLayoutMode.REORDER` groups equal-key rows in the archetype's existing
-  store, ordered by ascending key.
-- `RowLayoutMode.PARTITION` keeps one growable store per cluster, as in
+- `RowLayoutMode.ORDERING` orders rows by ascending key within the archetype's
+  existing store.
+- `RowLayoutMode.GROUPING` keeps one growable store per cluster, as in
   decision 0014.
 
 Reusable policies expose the mode as a struct parameter and default it to
-`REORDER`. `World.register_row_layout[filter](policy)` reads the mode from the
+`ORDERING`. `World.register_row_layout[filter](policy)` reads the mode from the
 policy; the `partitioned` argument is removed. `maintain_row_layout`,
 `invalidate_row_layout`, and `mark_row_layout_dirty` replace the `spatial`
 names on `World`, `WorldAccessor`, and `HostStorage`, and the old names are
@@ -40,7 +40,7 @@ removed without deprecated aliases. `select_cluster`, `grid_cell`, and
 Explicit maintenance, dirty tracking, conservative invalidation, locking,
 failure and retry behavior, and cluster selection requirements stay as
 recorded in decisions 0009, 0012, and 0014. Cluster selection on a world
-registered with `REORDER` still raises.
+registered with an `ORDERING` policy still raises.
 
 ## Rationale
 
@@ -55,7 +55,7 @@ aliases.
 
 Callers must rename the trait, the registration, and the maintenance calls, add
 a `mode` member to each policy, and replace `partitioned=True` with a policy
-whose `mode` is `PARTITION`. A world's mode is fixed by its policy type;
+whose `mode` is `GROUPING`. A world's mode is fixed by its policy type;
 switching modes means registering a different policy type in a new world.
 Decisions 0010, 0012, 0013, 0014, and 0026 keep their historical API names.
 
@@ -64,7 +64,7 @@ Decisions 0010, 0012, 0013, 0014, and 0026 keep their historical API names.
 - [Policy, mode, and maintenance](../../src/larecs/row_layout.mojo) and
   [registration](../../src/larecs/world.mojo).
 - [Material-ID grouping in both modes](../../test/row_layout_test.mojo) and the
-  existing [reordering](../../test/spatial_test.mojo) and
-  [partition](../../test/partitioned_spatial_test.mojo) suites under the new names.
+  existing [ordering](../../test/spatial_test.mojo) and
+  [grouping](../../test/partitioned_spatial_test.mojo) suites under the new names.
 - [Compile-time registration checks](../../test/compile/spatial_filters/read_only_pass.mojo).
 - [Guide with Morton-grid and material-ID examples](../src/guide/spatial_clustering.md).
