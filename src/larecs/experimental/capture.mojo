@@ -10,6 +10,11 @@ from ..resource_adapter import _TransferFrame
 # Mojo 1.0 does not call functions such as string equality there, and leaves
 # the equality of two differently parameterized types unresolved, so names are
 # compared with the compiler's own string comparison.
+#
+# `#kgen.param.expr` is internal to the compiler and may change without notice.
+# On every Mojo upgrade, check that it still works, and whether
+# `StringLiteral[a]() == StringLiteral[b]()` now resolves while parsing. If it
+# does, use that supported comparison instead.
 comptime _same_name[
     a: __mlir_type.`!kgen.string`, b: __mlir_type.`!kgen.string`
 ] = Bool(
@@ -80,7 +85,11 @@ struct Captures[*Specs: CaptureSpec](Sized):
 
 @fieldwise_init
 struct UndeclaredCaptureName[name: StringLiteral](CaptureSpec, Copyable):
-    """Stands in for a lookup of an undeclared name, so errors show the name.
+    """`name` does not refer to any declared capture.
+
+    Declare it with a `ReadCapture` or `MutCapture` in the `captures` of the
+    `KernelContext`, or access a declared name. The compiler reports this type
+    in place of the missing declaration.
 
     Parameters:
         name: The name that has no declaration.
@@ -96,7 +105,11 @@ struct UndeclaredCaptureName[name: StringLiteral](CaptureSpec, Copyable):
 
 @fieldwise_init
 struct DuplicateCaptureName[name: StringLiteral](CaptureSpec, Copyable):
-    """Stands in for a lookup of a repeated name, so errors show the name.
+    """`name` is declared twice; each capture needs a unique name.
+
+    Rename one of the `ReadCapture` or `MutCapture` declarations in the
+    `captures` of the `KernelContext`. The compiler reports this type in place
+    of the ambiguous declaration.
 
     Parameters:
         name: The name that is declared more than once.
