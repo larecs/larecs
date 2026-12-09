@@ -32,13 +32,7 @@ def check_known_failures(log: Path) -> int:
             if not line.startswith("result: "):
                 continue
             result = line.removeprefix("result: ")
-            if (
-                result.startswith("KNOWN-FAILURE ")
-                and fixture is not None
-                and fixture.is_relative_to(fixtures)
-                and fixture.suffix == ".mojo"
-                and fixture.is_file()
-            ):
+            if result.startswith("KNOWN-FAILURE ") and fixture is not None:
                 if expects_rejection and not compiled:
                     failed = True
                     print(
@@ -46,7 +40,12 @@ def check_known_failures(log: Path) -> int:
                         "but the compiler rejected the fixture with a different diagnostic",
                         file=sys.stderr,
                     )
-                elif annotations:
+                elif (
+                    annotations
+                    and fixture.is_relative_to(fixtures)
+                    and fixture.suffix == ".mojo"
+                    and fixture.is_file()
+                ):
                     annotate(fixture, root.parent, result.removeprefix("KNOWN-FAILURE "))
             fixture = None
     return int(failed)
