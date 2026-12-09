@@ -489,8 +489,9 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
 
         The yielded [..archetype.ArchetypeRowAccessor]'s `get[T]()` is
         checked at compile time against `filter`: `T` must be included by
-        `filter` (via `Filter.read_write`), since only then is every matching
-        archetype guaranteed to carry it. Use `unsafe_get[T]()` for a
+        `filter` and declared readable (via `Filter.read` or
+        `Filter.read_write`), since only then is every matching archetype
+        guaranteed to carry it and its value meant to be read. Use `unsafe_get[T]()` for a
         component `filter` doesn't guarantee, or `has[T]()` to check first.
 
         Parameters:

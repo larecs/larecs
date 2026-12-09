@@ -147,8 +147,8 @@ struct ArchetypeRowAccessor[
 
         Constraints:
             `T` must be included by the [..filter.Filter] this accessor
-            was created with (e.g. via `HostStorage.query`'s
-            `Filter.read_write`). Every archetype an accessor with that
+            was created with and declared readable (via `Filter.read` or
+            `Filter.read_write`), as `EntityAccessor.get` requires. Every archetype an accessor with that
             filter can be created for is guaranteed to carry `T`, so
             this is enforced at compile time rather than by a runtime
             check. Use `unsafe_get[T]()` for components the filter
@@ -159,6 +159,11 @@ struct ArchetypeRowAccessor[
                 "Component type is not included by this accessor's"
                 " filter. Use unsafe_get[T]() to access components not"
                 " guaranteed by the filter, or has[T]() to check first."
+            )
+            comptime assert Self.filter.reads[T], (
+                "Component type is declared write-only by this accessor's"
+                " filter (via Filter.write) -- it cannot be read. Use"
+                " Filter.read or Filter.read_write to make it readable."
             )
 
             return self._archetype[].get_component[T](
@@ -212,6 +217,12 @@ struct ArchetypeRowAccessor[
 
         Raises:
             LarecsError: If the entity's archetype does not contain one of the components.
+
+        Constraints:
+            A component that the accessor's [..filter.Filter] includes must
+            be declared writable (via `Filter.write` or `Filter.read_write`).
+            Components the filter does not include are not checked, like
+            `unsafe_get`.
         """
         with Zone(
             function_name=(
@@ -222,6 +233,16 @@ struct ArchetypeRowAccessor[
             ComponentManager[*Self.ComponentTypes].assert_unique_components[
                 *Ts
             ]()
+
+            comptime for i in range(len(Ts)):
+                comptime assert (
+                    Self.filter.includes[Ts[i]]() == -1
+                    or Self.filter.writes[Ts[i]]
+                ), (
+                    "Component type is declared read-only by this accessor's"
+                    " filter (via Filter.read) -- it cannot be written. Use"
+                    " Filter.write or Filter.read_write to make it writable."
+                )
 
             ref archetype = self._archetype.unsafe_mut_cast[True]()[]
             archetype.set_components[*Ts](
