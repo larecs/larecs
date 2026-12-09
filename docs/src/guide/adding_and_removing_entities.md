@@ -116,6 +116,57 @@ before the call. For example, delete all entities with `Position`:
 
 See [Queries and iteration](../queries_iteration) for filter syntax.
 
+## Removal by value
+
+Pass a filter and a predicate to {{< api World.remove_entities >}} to delete
+the matching entities for which the predicate returns `True`. Use this when a
+component value, rather than the set of components, decides which entities go.
+In a system, call the same method on the scheduler-provided
+{{< api WorldAccessor >}}.
+
+The predicate is a function that takes an `EntityAccessor` for the filter and
+returns `Bool`. Here it removes the entities that have left a field:
+
+```mojo {doctest="guide_remove_by_value" global=true hide=true}
+from std.testing import assert_equal
+from larecs import World, Components, EntityAccessor
+
+@fieldwise_init
+struct Position(Copyable, Movable):
+    var x: Float64
+    var y: Float64
+```
+
+```mojo {doctest="guide_remove_by_value" global=true}
+comptime positioned = Components.read[Position]()
+
+def left_the_field(entity: EntityAccessor[positioned]) -> Bool:
+    return entity.get[Position]().x > 100
+```
+
+```mojo {doctest="guide_remove_by_value" global=true hide=true}
+def main() raises:
+    var world = World[Position]()
+```
+
+```mojo {doctest="guide_remove_by_value" global=true}
+    _ = world.add_entity(Position(10, 0))
+    _ = world.add_entity(Position(200, 0))
+
+    world.remove_entities[positioned, left_the_field]()
+    assert_equal(len(world), 1)
+```
+
+The accessor reads the components that the filter includes. It cannot write
+them, even if the filter declares them writable. The predicate cannot capture
+variables or raise, so store values that it needs, such as a mortality flag, in
+a component before the call.
+
+The call evaluates all matching entities before it removes the first one.
+Removed IDs are recycled and the remaining handles stay valid. Like other
+structural changes, it raises if a query or batch holds a structural lock, and
+kernels cannot call it.
+
 > [!Tip]
 > Adding and removing many components in one go is significantly
 > more efficient than adding and removing components

@@ -639,25 +639,13 @@ struct World[*component_types: ComponentType](Copyable, Sized):
             LarecsError: If the world is structurally locked.
 
         Examples:
-            ```mojo {doctest="remove_if" global=true hide=true}
-            from larecs import World, Filter, EntityAccessor
-            from std.testing import assert_equal
-            ```
-
-            ```mojo {doctest="remove_if" global=true}
-            comptime living = Filter().read[Int]()
+            ```mojo
+            comptime living = Filter().read[Health]()
 
             def is_dead(tree: EntityAccessor[living]) -> Bool:
-                return tree.get[Int]() <= 0
-            ```
-
-            ```mojo {doctest="remove_if"}
-            var world = World[Int]()
-            _ = world.add_entity(3)
-            _ = world.add_entity(0)
+                return tree.get[Health]().value <= 0
 
             world.remove_entities[living, is_dead]()
-            assert_equal(len(world), 1)
             ```
         """
         self.storage.remove_entities[filter, Predicate]()
