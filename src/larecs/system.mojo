@@ -1752,6 +1752,49 @@ struct WorldAccessor[
         batch = self._world[].replace[remove, matching=matching](*components)
         batch._execution_config = self._execution_config.copy()
 
+    def set_or_add[
+        *Ts: ComponentType
+    ](mut self, entity: Entity, var *components: *Ts) raises LarecsError:
+        """Writes component values to an entity, adding the missing components.
+
+        Parameters:
+            Ts: Distinct component types declared by the world.
+
+        Args:
+            entity: Handle for the live entity to modify.
+            components: Component values moved into the entity.
+
+        Raises:
+            LarecsError: If the world is structurally locked or the handle
+                does not identify a live entity.
+        """
+        self._world[].set_or_add(entity, *components^)
+
+    def set_or_add[
+        *Ts: ComponentType, filter: Filter
+    ](
+        mut self,
+        *components: *Ts,
+        out batch: EntityBatch[Self.world_origin, *Self.WorldTs],
+    ) raises LarecsError:
+        """Writes components to all rows matching ``filter``, adding missing ones.
+
+        Parameters:
+            Ts: Distinct component types declared by the world.
+            filter: Compile-time operation filter.
+
+        Args:
+            components: Values copied into every matching row.
+
+        Raises:
+            LarecsError: If the world is locked.
+
+        Returns:
+            A locked batch containing exactly the matching entities.
+        """
+        batch = self._world[].set_or_add[*Ts, filter=filter](*components)
+        batch._execution_config = self._execution_config.copy()
+
     def run[
         filter: Filter,
         required_resources: ResourceSpec = ResourceSpec[](),
