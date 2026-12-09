@@ -619,6 +619,49 @@ struct World[*component_types: ComponentType](Copyable, Sized):
         """
         self.storage.remove_entities[filter]()
 
+    def remove_entities[
+        filter: Filter,
+        Predicate: def(EntityAccessor[filter]) thin -> Bool,
+    ](mut self) raises LarecsError:
+        """Deletes every entity that matches a filter and satisfies a predicate.
+
+        The predicate receives a read-only accessor for one entity, limited to
+        the components ``filter`` includes. It is a non-capturing, non-raising
+        function, and every result is determined before the first entity is
+        deleted. Deleted IDs become eligible for recycling and surviving
+        entities keep valid handles.
+
+        Parameters:
+            filter: Component filter selecting the candidate entities.
+            Predicate: Returns `True` for each entity to delete.
+
+        Raises:
+            LarecsError: If the world is structurally locked.
+
+        Examples:
+            ```mojo {doctest="remove_if" global=true hide=true}
+            from larecs import World, Filter, EntityAccessor
+            from std.testing import assert_equal
+            ```
+
+            ```mojo {doctest="remove_if" global=true}
+            comptime living = Filter().read[Int]()
+
+            def is_dead(tree: EntityAccessor[living]) -> Bool:
+                return tree.get[Int]() <= 0
+            ```
+
+            ```mojo {doctest="remove_if"}
+            var world = World[Int]()
+            _ = world.add_entity(3)
+            _ = world.add_entity(0)
+
+            world.remove_entities[living, is_dead]()
+            assert_equal(len(world), 1)
+            ```
+        """
+        self.storage.remove_entities[filter, Predicate]()
+
     def add[
         world_origin: MutOrigin, //, *Ts: ComponentType, filter: Filter
     ](

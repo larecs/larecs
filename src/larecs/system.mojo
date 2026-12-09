@@ -25,7 +25,7 @@ from tracy import Zone
 from .archetype import Archetype as _Archetype
 from .world import World, _run_closure, _run_thin
 from .host_storage import _sort_entity_ranges
-from .entity import Entity, EntityRange
+from .entity import Entity, EntityAccessor, EntityRange
 from .error import LarecsError, WorldError
 from .component import (
     ComponentType,
@@ -1547,6 +1547,29 @@ struct WorldAccessor[
             LarecsError: If the world is structurally locked.
         """
         self._world[].remove_entities[filter]()
+
+    def remove_entities[
+        filter: Filter,
+        Predicate: def(EntityAccessor[filter]) thin -> Bool,
+    ](mut self) raises LarecsError:
+        """Deletes every entity that matches a filter and satisfies a predicate.
+
+        The predicate receives a read-only accessor for one entity, limited to
+        the components ``filter`` includes. It is a non-capturing, non-raising
+        function, and every result is determined before the first entity is
+        deleted. Deleted IDs become eligible for recycling and surviving
+        entities keep valid handles.
+
+        Call it from a system; kernels cannot change the world's structure.
+
+        Parameters:
+            filter: Component filter selecting the candidate entities.
+            Predicate: Returns `True` for each entity to delete.
+
+        Raises:
+            LarecsError: If the world is structurally locked.
+        """
+        self._world[].remove_entities[filter, Predicate]()
 
     def maintain_row_layout(mut self) raises LarecsError:
         """Computes keys and groups eligible rows using the world's row layout policy.
