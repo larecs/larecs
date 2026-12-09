@@ -284,6 +284,8 @@ struct Filter[
                 ),
             )
 
+    # Repeats `_assert_valid` as a Boolean so that the mask builders skip ID
+    # lookups for invalid filters and the component manager's errors never fire first.
     @staticmethod
     def _is_valid[*ComponentTypes: ComponentType]() -> Bool:
         """Checks that the filter is consistent and the world registers its types.
