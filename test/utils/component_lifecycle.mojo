@@ -166,15 +166,11 @@ struct LifecycleCounters(Movable):
 def test_copy_move_del[
     Container: Copyable & Deinitable,
     //,
-    container_factory: def(
-        var val: MemTestStruct[
-            MutUnsafeAnyOrigin, MutUnsafeAnyOrigin, MutUnsafeAnyOrigin
-        ]
-    ) thin -> Container,
+    container_factory: def(var val: TrackedComponent) thin -> Container,
 ](*, init_moves: Int = 0, copy_moves: Int = 0, move_moves: Int = 0) raises:
     """Test the copy, move, and delete operations of a container.
 
-    The tracked value uses `MutUntrackedOrigin` for its counters intentionally.
+    The tracked value uses `MutUnsafeAnyOrigin` for its counters intentionally.
     This keeps the produced container type fixed across call sites. The purpose
     of this helper is to verify lifecycle behavior, not caller-origin
     propagation.
@@ -200,58 +196,42 @@ def test_copy_move_del[
             " 0, copy_moves: Int = 0, move_moves: Int = 0)"
         )
     ):
-        var copy_counter = alloc(Layout[Int].single()).into_managed()
-        var move_counter = alloc(Layout[Int].single()).into_managed()
-        var del_counter = alloc(Layout[Int].single()).into_managed()
-        copy_counter.unsafe_ptr().unsafe_write(0)
-        move_counter.unsafe_ptr().unsafe_write(0)
-        del_counter.unsafe_ptr().unsafe_write(0)
-
+        var counters = LifecycleCounters()
         var test_del_counter = 0
         var test_move_counter = init_moves
         var test_copy_counter = 0
-        var container = container_factory(
-            MemTestStruct(
-                copy_counter.unsafe_ptr().as_unsafe_any_origin(),
-                move_counter.unsafe_ptr().as_unsafe_any_origin(),
-                del_counter.unsafe_ptr().as_unsafe_any_origin(),
-            )
-        )
+        var container = container_factory(counters.component())
 
         # Initialize
-        assert_equal(del_counter.unsafe_ptr()[], test_del_counter)
-        assert_equal(move_counter.unsafe_ptr()[], test_move_counter)
-        assert_equal(copy_counter.unsafe_ptr()[], test_copy_counter)
+        counters.assert_delta(
+            0, 0, 0, test_copy_counter, test_move_counter, test_del_counter
+        )
 
         # Copy
         var container2 = container.copy()
         test_copy_counter += 1
         test_move_counter += copy_moves
-        assert_equal(del_counter.unsafe_ptr()[], test_del_counter)
-        assert_equal(move_counter.unsafe_ptr()[], test_move_counter)
-        assert_equal(copy_counter.unsafe_ptr()[], test_copy_counter)
+        counters.assert_delta(
+            0, 0, 0, test_copy_counter, test_move_counter, test_del_counter
+        )
 
         # Delete
         _ = container2^
         test_del_counter += 1
-        assert_equal(del_counter.unsafe_ptr()[], test_del_counter)
-        assert_equal(move_counter.unsafe_ptr()[], test_move_counter)
-        assert_equal(copy_counter.unsafe_ptr()[], test_copy_counter)
+        counters.assert_delta(
+            0, 0, 0, test_copy_counter, test_move_counter, test_del_counter
+        )
 
         # Move
         container2 = container^
         test_move_counter += move_moves
-        assert_equal(del_counter.unsafe_ptr()[], test_del_counter)
-        assert_equal(move_counter.unsafe_ptr()[], test_move_counter)
-        assert_equal(copy_counter.unsafe_ptr()[], test_copy_counter)
+        counters.assert_delta(
+            0, 0, 0, test_copy_counter, test_move_counter, test_del_counter
+        )
 
         # Delete
         _ = container2^
         test_del_counter += 1
-        assert_equal(del_counter.unsafe_ptr()[], test_del_counter)
-        assert_equal(move_counter.unsafe_ptr()[], test_move_counter)
-        assert_equal(copy_counter.unsafe_ptr()[], test_copy_counter)
-
-        copy_counter.unsafe_ptr().unsafe_deinit_pointee()
-        move_counter.unsafe_ptr().unsafe_deinit_pointee()
-        del_counter.unsafe_ptr().unsafe_deinit_pointee()
+        counters.assert_delta(
+            0, 0, 0, test_copy_counter, test_move_counter, test_del_counter
+        )
