@@ -10,7 +10,7 @@ from larecs import (
     Resources,
     Captures,
 )
-from utils.threaded_eligibility_fixtures import Counter
+from utils.resource_access_fixtures import Counter
 
 
 def kernel(
