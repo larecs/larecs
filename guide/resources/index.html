@@ -1754,7 +1754,7 @@ valid device addresses and pointee interpretation.</p>
 <p>There is no adapter factory or instance. Registration happens automatically on
 <code>add</code> and insert-on-<code>set</code>; source types identify bindings, so two resources may
 share the same view type. A wrapper can adapt a third-party owner. See the
-<a href="../../design/research/resource-view-probe.mojo" >compiled grid example</a>.</p>
+<a href="../../research/resource-view-probe.mojo" >compiled grid example</a>.</p>
 <p>Adapters without mutation support accept only <code>read</code>, including on the host;
 <code>Resources.read_write[AdaptedSource]()</code> and mutable declarations fail compilation.
 <code>get[Source]()</code> always returns the associated view; kernels cannot access the

@@ -1198,7 +1198,7 @@ lock. Exhaustion, including an empty result, retains the lock until destruction.
 <p>The beta concrete return type <code>LockedWorldEntityIterator</code> was renamed to
 <code>LockedEntityRange</code>; explicit <code>HostStorage.Iterator</code> specializations use
 <code>has_ranges=True</code> instead of <code>has_start_indices=True</code>. Inferred storage loops
-need no change. See <a href="../../design/decisions/0024-locked-storage-ranges.md" >decision 0024</a>.</p>
+need no change. See <a href="../../adr/0024-locked-storage-ranges.md" >decision 0024</a>.</p>
 <h2>Batch removal<span class="hx-absolute -hx-mt-20" id="batch-removal"></span>
     <a href="#batch-removal" class="subheading-anchor" aria-label="Permalink for this section"></a></h2><p>Use <a href="/larecs/larecs/EntityBatch#remove_entities" target="_blank"><code>remove_entities</code></a> to delete the
 batch&rsquo;s exact members. The batch must hold the world&rsquo;s only structural lock.
