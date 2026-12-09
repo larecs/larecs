@@ -195,8 +195,20 @@ if "$fixtures_only"; then
     exit
 fi
 
-# CI runs the fixtures in a separate step. Package tests use the installed
-# library and run the lifetime probes against it.
+# CI runs the fixtures in a separate step. Package tests have no source tree,
+# so the fixtures resolve `larecs` from the installed package. They run the
+# compiler contracts and lifetime probes that package tests covered before the
+# migration to Mojo fixtures.
+package_fixtures=(
+    execution_backend
+    iteration
+    lifetimes
+    resource_access
+    spatial_filters
+    struct_constraints
+    synchronization
+    threaded
+)
 run_full_suite=false
 run_spatial_performance=false
 run_cpu_capacity_tests=false
@@ -218,7 +230,7 @@ for test_path in "${test_paths[@]}"; do
             automatic_fixtures+=("$compile_directory/lifetimes/threaded")
             ;;
     esac
-    if "$has_sources" && [ -n "$feature" ]; then
+    if [ -n "$feature" ]; then
         automatic_fixtures+=("$compile_directory/$feature")
     fi
     if [ -d "$test_path" ] && \
@@ -243,7 +255,7 @@ if ! "$skip_compile_fixtures"; then
         if "$has_sources"; then
             fixture_paths=("$compile_directory")
         else
-            fixture_paths+=("$compile_directory/lifetimes")
+            fixture_paths+=("${package_fixtures[@]/#/$compile_directory/}")
         fi
     else
         fixture_paths+=("${automatic_fixtures[@]}")
