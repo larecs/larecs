@@ -62,5 +62,5 @@ origins remain the goal once the compiler supports them.
 
 ## Evidence
 
-- `test/check_iteration_contracts.py`: `kernel_component_aliasing`,
+- `test/compile/iteration/`: `kernel_component_aliasing`,
   `kernel_distinct_component_aliasing`, and `kernel_read_only`.

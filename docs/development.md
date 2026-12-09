@@ -64,6 +64,37 @@ performance-sensitive code or benchmark checks.
 - Always consider vectorization opportunities
 - Update benchmarks when making performance changes
 
+## Mojo compile tests
+
+Group each test's variants in a named directory under `test/compile/`.
+Give each variant its own `.mojo` file with a `main()` that instantiates
+the code under test and expectation comments at the top.
+
+- `# COMPILE-PASS` requires a successful build.
+- `# COMPILE-FAIL: <diagnostic text>` requires a compiler failure with that
+  literal substring in an error or note. Repeat the marker to require
+  several diagnostics. Use messages specific to the contract and include
+  a compile-pass case for the allowed form.
+- `# KNOWN-FAILURE: <reason>` runs the fixture and reports the known failure
+  without failing the suite. For a compile-fail fixture, the only accepted
+  known failure is successful compilation. A compiler error with a different
+  diagnostic fails the suite. When the fixture starts meeting its expectation,
+  Mogo Tester fails the run and asks you to remove the marker.
+
+Run all cases with `pixi run compile-tests`, or pass fixture files or
+directories to run a subset. The task builds marked compile fixtures
+with the locked Mogo Tester version without linking or executing them.
+Set `MOGO_TESTER_BIN` to use another build.
+
+The lifetime fixtures in `test/compile/lifetimes/` build and run with
+`# MOJO_BUILD_ARGS: -DASSERT=none`. A fixture that expects an abort declares
+`# RUN-FAIL: <diagnostic text>` and `# RUN-SIGNAL: any`; it passes only when
+the program terminates by signal and prints that text.
+
+The resource cache cases in `test/compile/resource/cache_sample/` select a GPU
+target per platform with `# MOJO_BUILD_ARGS[<triple glob>]:` headers so they
+compile on CPU-only hosts.
+
 ## Toolchain troubleshooting
 
 <a id="metal-debug-info"></a>
@@ -114,22 +145,3 @@ compiling GPU kernels with `-g`.
 Host tests start with `# MOJO_BUILD_ARGS: -g1` instead. Line tables keep file
 and line numbers in AddressSanitizer reports and compile in less than half the
 time of full debug info. Start new host test files with the same header.
-
-<a id="macos-sdk-linking"></a>
-
-### macOS 27 SDK breaks linking (`libSystem.tbd ... unknown architecture`)
-
-The macOS 27 SDK's `.tbd` stubs list the new `arm64e.x1` architecture, which
-the conda-forge `ld64` used by `mojo build` cannot parse:
-
-```
-ld: warning: ignoring file .../MacOSX.sdk/usr/lib/libSystem.tbd, malformed file
-.../libSystem.tbd:4:20: error: unknown architecture
-Undefined symbols for architecture arm64: "_write", "_strlen", ...
-```
-
-**Fix**: `scripts/activate_macos_sdk.sh` runs as a pixi activation script on
-osx-arm64. If the default SDK is affected and `SDKROOT` is unset, it exports
-`SDKROOT` pointing at the newest installed SDK without `arm64e.x1` (e.g.
-`MacOSX26.sdk`). This needs an older SDK to be installed; it can be removed
-once conda-forge ships an `ld64` that understands the new stubs.

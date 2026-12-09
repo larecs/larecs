@@ -57,7 +57,7 @@ No new entity ordering, lock bypass, or selection copying is introduced.
 
 - `test/world_entity_iterator_test.mojo`: independent cursors and locks, shared
   metadata, bounded middle ranges, empty stores, growth, early and exceptional exit.
-- `test/check_iteration_contracts.py`: read-only query access, noncopyable
+- `test/compile/iteration`: read-only query access, noncopyable
   selections, and rejection of ranges escaping their storage origin, each with
   an allowed compiler control.
 - `test/world_test.mojo`, `test/entity_selection_test.mojo`, and

@@ -173,7 +173,8 @@ host jobs. Existing sequential invocation boundaries remain unchanged.
 - Implementation: `src/larecs/execution.mojo` and the shared `_run_threaded`
   preparation/dispatch path in `src/larecs/system.mojo`.
 - [Correctness and actual concurrency](../../../test/threaded_execution_test.mojo),
-  [eligibility and lifecycle diagnostics](../../../test/check_threaded_contracts.py),
+  [eligibility diagnostics](../../../test/compile/threaded),
+  [lifetime tests](../../../test/compile/lifetimes/threaded),
   [complete-call benchmark](../../../benchmark/threaded_execution.mojo), and
   [Linux implementation measurements](../../src/guide/benchmarks.md#threaded-host-execution).
 - [Investigation and measurements](../research/host-thread-execution.md).

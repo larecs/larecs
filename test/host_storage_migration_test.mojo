@@ -11,7 +11,7 @@ from larecs.filter import Filter
 from larecs.error import ComponentError
 from larecs.test_utils import *
 
-from fixtures.lifecycle import LifecycleCounters, TrackedComponent
+from utils.component_lifecycle import LifecycleCounters, TrackedComponent
 
 
 def test_host_storage_add_overlap_preserves_rows() raises:

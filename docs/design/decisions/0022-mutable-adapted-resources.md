@@ -156,14 +156,14 @@ per-archetype preparation were rejected for the reasons above.
   writers, shared totals, overflow reporting and propagation, empty queries,
   multiple archetypes, repeated runs, threaded execution at one and four
   workers, capturing kernels, selections, a sequential-only adapter, and lease
-  and revision cleanup. The [synthetic scatter fixture](../../../test/fixtures/scatter.mojo)
+  and revision cleanup. The [synthetic scatter fixture](../../../test/utils/scatter_resources.mojo)
   makes no assumption about slot order.
 - [Device tests](../../../test/mutable_resource_adapter_test.mojo) cover the same
   contract with device copy reuse, empty matches, overflow, and selections. They
   pass on NVIDIA A100 and Apple M4 and compile for `gfx942`. They skip at
   runtime without a GPU.
-- [Resource](../../../test/check_resource_contracts.py) and
-  [threaded](../../../test/check_threaded_contracts.py) contract checks reject
+- [Resource](../../../test/compile/resource_access) and
+  [threaded](../../../test/compile/threaded) contract checks reject
   unsupported mutable access, sequential-only adapters on device or threaded
   execution, `set` on adapted sources, descriptor mutation, and inconsistent
   capabilities.

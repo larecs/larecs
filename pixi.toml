@@ -18,9 +18,10 @@ preview = ["pixi-build"]
 [tasks]
 spatial-benchmarks = "mojo run -I src benchmark/spatial_smoke.mojo"
 spatial-performance-check = "python scripts/check_spatial_performance.py"
-spatial-filter-checks = "bash test/check_spatial_filters.sh"
+spatial-filter-checks = "pixi run --locked compile-tests test/compile/spatial_filters"
 tests = { cmd = "pixi install --locked -e test-runner && MOGO_TESTER_BIN=$PIXI_PROJECT_ROOT/.pixi/envs/test-runner/bin/mogo-tester test/run_tests.sh", default-environment = "test" }
-test-resource-compile-failures = { cmd = "python test/check_resource_compile_failures.py", default-environment = "test" }
+compile-tests = { cmd = "pixi install --locked -e test-runner && test/run_tests.sh --fixtures-only", default-environment = "test" }
+test-resource-compile-failures = "pixi run --locked compile-tests test/compile/resource test/compile/component_ids"
 doctest = { cmd = "scripts/run_doctests.sh", default-environment = "test" }
 benchmarks = { cmd = "mojo run -I src benchmark/run_benchmarks.mojo", default-environment = "default" }
 update-mojo = { cmd = "python scripts/update_mojo.py", default-environment = "default" }
@@ -53,14 +54,11 @@ channels = [
 ]
 
 [feature.test-runner.dependencies]
-mogo-tester = ">=3.1.1,<4"
+mogo-tester = ">=3.5.0,<4"
 
 [feature.test.activation.env]
 CC = "clang"
 CXX = "clang++"
-
-[target.osx-arm64.activation]
-scripts = ["scripts/activate_macos_sdk.sh"]
 
 [target.linux-64.dependencies]
 sysroot_linux-64 = ">=2.34,<3"

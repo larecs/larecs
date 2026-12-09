@@ -579,7 +579,7 @@ def test_actual_concurrency() raises:
         Error: If CPU capacity cannot be probed or all jobs execute serially.
     """
     # Like the test runner, this probe runs from the repository root.
-    var available = Int(run("python test/threaded_cpu_capacity.py"))
+    var available = Int(run("python test/utils/available_cpu_count.py"))
     if available < 2:
         print(
             "SKIP: actual threaded overlap requires at least two available CPUs"

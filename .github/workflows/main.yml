@@ -42,6 +42,7 @@ jobs:
               - pixi.toml
               - pixi.lock
               - scripts/check_spatial_performance.py
+              - scripts/publish_test_status.py
               - .github/workflows/main.yml
             build:
               - *tests
@@ -73,6 +74,7 @@ jobs:
           curl -fsSL https://pixi.sh/install.sh | sh
 
       - name: Install mojo and dependencies
+        id: toolchain
         run: |
           pixi install --locked
 
@@ -107,7 +109,7 @@ jobs:
         run: |
           pixi install --locked -e test-runner
           MOGO_TESTER_BIN="$PWD/.pixi/envs/test-runner/bin/mogo-tester" \
-            pixi run -e test bash test/run_tests.sh --parallel auto test
+            pixi run -e test bash test/run_tests.sh --skip-compile-fixtures --parallel auto test
 
       # Package tests pass --no-precompile, which skips the spatial checks.
       - name: Check spatial performance for release PRs
@@ -116,10 +118,11 @@ jobs:
           pixi run -e test python -m unittest discover -s test -p spatial_performance_test.py
           pixi run -e test python scripts/check_spatial_performance.py
 
-      - name: Check resource compile failures
-        if: needs.changes.outputs.tests == 'true'
-        run: |
-          pixi run test-resource-compile-failures
+      - name: Run compile tests
+        if: ${{ !cancelled() && steps.toolchain.outcome == 'success' && needs.changes.outputs.tests == 'true' }}
+        env:
+          LARECS_ANNOTATE_COMPILE_FAILURES: '1'
+        run: pixi run --locked compile-tests --parallel auto
 
       # BUG: Skip benchmarks as they need to much time to compile!
       # - name: Run benchmarks
@@ -161,3 +164,26 @@ jobs:
             > /tmp/larecs_pkg_smoke_test/smoke.mojo
           cd "${GITHUB_WORKSPACE}"
           pixi run mojo run -I /tmp/larecs_pkg_smoke_test /tmp/larecs_pkg_smoke_test/smoke.mojo
+
+  test_status:
+    name: Update PR test status
+    needs: [changes, build_and_test]
+    if: >-
+      ${{ !cancelled() && github.event_name == 'pull_request'
+      && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      checks: read
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Update test status comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -m unittest discover -s test -p publish_test_status_test.py
+          python3 scripts/publish_test_status.py

@@ -1,0 +1,25 @@
+# COMPILE-PASS
+# MOJO_BUILD_ARGS: -DASSERT=none
+
+from larecs import (
+    ExecutionBackend,
+    World,
+    KernelContext,
+    Filter,
+    Resources,
+    Captures,
+)
+
+
+def kernel(
+    rows: KernelContext[Filter().read_write[Int32](), Resources(), Captures()]
+):
+    pass
+
+
+def main() raises:
+    """Instantiates threaded runs over a pointer-free trivial component."""
+    var world = World[Int32]()
+    world.run[kernel, backend=ExecutionBackend.HOST_THREADED]()
+    var selection = world._empty_batch()
+    selection.run[kernel, backend=ExecutionBackend.HOST_THREADED]()

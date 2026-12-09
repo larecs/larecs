@@ -368,7 +368,7 @@ def test_partition_lifetimes_without_copy_or_early_destruction() raises:
     Raises:
         Error: If component lifecycle counts fail.
     """
-    from fixtures.lifecycle import LifecycleCounters, TrackedComponent
+    from utils.component_lifecycle import LifecycleCounters, TrackedComponent
 
     var counters = LifecycleCounters()
     var world = World[Int, TrackedComponent]()
