@@ -3,7 +3,7 @@
 from std.sys.info import size_of
 from std.testing import *
 
-from larecs.test_utils import *
+from utils.component_lifecycle import MemTestStruct, test_copy_move_del
 from larecs.unsafe_box import UnsafeBox
 
 

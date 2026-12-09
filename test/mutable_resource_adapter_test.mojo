@@ -3,7 +3,7 @@
 
 """Mutable adapted resources on the device, compared with host execution."""
 
-from fixtures.finalization import (
+from utils.scatter_finalization import (
     pair_world,
     write_pair,
     check_pair,
@@ -13,7 +13,7 @@ from fixtures.finalization import (
 from std.sys import has_accelerator
 from std.testing import assert_equal, assert_true, assert_raises, TestSuite
 from larecs import ExecutionBackend, World, SystemContext, Filter
-from fixtures.scatter import (
+from utils.scatter_resources import (
     Cell,
     Seen,
     Scatter,

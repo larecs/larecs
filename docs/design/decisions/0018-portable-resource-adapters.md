@@ -169,10 +169,10 @@ or writable-view publication semantics.
   failure after upload and retry, and staged publication on Apple M4.
 - [Host tests](../../../test/resource_adapter_host_test.mojo) check descriptors
   across multiple closure callbacks under AddressSanitizer.
-- [Compiler/lifecycle contracts](../../../test/check_resource_contracts.py) reject
+- [Compile contracts](../../../test/compile/resource_access) reject
   incompatible access, mutable descriptors, owning raw transfers, duplicate
-  sources, and moving borrowed storage; subprocesses verify lease aborts with
-  assertions disabled. They run in the complete test suite.
+  sources, and moving borrowed storage. [Lifetime tests](../../../test/compile/lifetimes/resource)
+  verify lease aborts with assertions disabled. They run in the complete test suite.
 - Unknown completion is tested using an injected completion-reporting failure
   after draining the real test queue. This verifies poisoning and diagnostics;
   it does not simulate physical device loss. Native ownership follows the

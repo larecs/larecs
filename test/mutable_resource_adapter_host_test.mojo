@@ -2,7 +2,7 @@
 
 """Mutable adapted resources on sequential and threaded host execution."""
 
-from fixtures.finalization import (
+from utils.scatter_finalization import (
     pair_world,
     write_pair,
     check_pair,
@@ -32,7 +32,7 @@ from larecs import (
     ResourceAdapter,
     ResourceDeviceCache,
 )
-from fixtures.scatter import (
+from utils.scatter_resources import (
     Cell,
     Seen,
     Scatter,
