@@ -658,7 +658,7 @@ def reset_position_x(
 
 
 def test_bulk_selected_replacement_and_kernel_invalidation() raises:
-    """All structural mutation engines and host kernels rebuild keys.
+    """All structural mutation engines rebuild keys, and host kernel writes reclassify touched rows.
 
     Raises:
         Error: If mutation, maintenance, or validation fails.
