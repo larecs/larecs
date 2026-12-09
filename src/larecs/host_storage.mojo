@@ -199,7 +199,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
     var _locks: LockManager
     """Lock manager guarding mutation during active iteration."""
 
-    var _row_layout_partitioned: Bool
+    var _row_layout_grouping: Bool
     """Whether maintenance places eligible rows in growable cluster stores."""
     var _row_layout_free_blocks: List[Int]
     """Reclaimed physical slots; graph-owned staging slots are never recycled."""
@@ -256,7 +256,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         with Zone(function_name="HostStorage.__init__()"):
             self._entity_locations = [EntityLocation(0, 0)]
             self._entity_pool = EntityPool()
-            self._row_layout_partitioned = False
+            self._row_layout_grouping = False
             self._row_layout_free_blocks = List[Int]()
             self._row_layout_enabled = False
             self._row_layout_inputs = BitMask()
@@ -279,7 +279,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
             copy: The storage to copy.
         """
         self._locks = copy._locks.copy()
-        self._row_layout_partitioned = copy._row_layout_partitioned
+        self._row_layout_grouping = copy._row_layout_grouping
         self._row_layout_free_blocks = copy._row_layout_free_blocks.copy()
         self._row_layout_enabled = copy._row_layout_enabled
         self._row_layout_inputs = copy._row_layout_inputs.copy()

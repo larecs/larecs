@@ -15,7 +15,7 @@ comptime ROW_COUNT = 100_000
 struct Policy(RowLayoutPolicy):
     """Groups integer positions by explicit ascending identity keys."""
 
-    comptime mode = RowLayoutMode.REORDER
+    comptime mode = RowLayoutMode.ORDERING
     comptime Accessor = EntityAccessor[Filter().read[Int]()]
 
     def row_layout_key(self, entity: Self.Accessor) raises -> UInt64:

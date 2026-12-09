@@ -204,7 +204,7 @@ def test_storage_copies_get_a_new_identity() raises:
 struct Policy(RowLayoutPolicy):
     """Keys rows by their integer."""
 
-    comptime mode = RowLayoutMode.PARTITION
+    comptime mode = RowLayoutMode.GROUPING
     comptime Accessor = EntityAccessor[Filter().read[Int32]()]
 
     def row_layout_key(self, entity: Self.Accessor) raises -> UInt64:

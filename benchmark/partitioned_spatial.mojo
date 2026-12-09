@@ -22,7 +22,7 @@ comptime BenchWorld = World[Int, Payload, Float64]
 
 
 @fieldwise_init
-struct Policy[layout_mode: RowLayoutMode = RowLayoutMode.REORDER](
+struct Policy[layout_mode: RowLayoutMode = RowLayoutMode.ORDERING](
     RowLayoutPolicy
 ):
     """Use the exact application cell identity as the cluster key."""
@@ -137,11 +137,11 @@ def validate(
         var location = world.storage._entity_locations[entity.get_id()]
         ref block = world.storage._archetypes[location.archetype_index]
         assert_equal(block.get_entity(location.entity_index), entity)
-        if world.storage._row_layout_partitioned:
+        if world.storage._row_layout_grouping:
             assert_equal(block._partition_key.value(), UInt64(expected))
         count += 1
     assert_equal(count, rows)
-    if not world.storage._row_layout_partitioned:
+    if not world.storage._row_layout_grouping:
         for block in world.storage._archetypes:
             var previous = 0
             for i in range(len(block)):
@@ -237,7 +237,7 @@ def memory(
     world: BenchWorld,
     rows: Int,
     distribution: Int,
-    partitioned: Bool,
+    grouping: Bool,
     *,
     after_movement: Bool = False,
 ):
@@ -251,7 +251,7 @@ def memory(
         world: Maintained world to inspect without invalidation.
         rows: Live rows.
         distribution: 0 uniform, 1 dense, 2 singleton sparse.
-        partitioned: Whether this is the partitioned sample.
+        grouping: Whether this is the grouping sample.
         after_movement: Report retained memory after fully moving samples.
     """
     var bytes = (
@@ -286,7 +286,7 @@ def memory(
         "MEMORY_AFTER_MOVEMENT" if after_movement else "MEMORY",
         rows,
         distribution,
-        Int(partitioned),
+        Int(grouping),
         bytes,
         allocations,
         blocks,
@@ -314,21 +314,21 @@ def main() raises:
                         == 0 else (rows // 64 if scenario == 1 else rows)
                     ) if mode == 0 or mode == 3 else 0
                     var cadence = 4 if mode == 3 and scenario == 1 else 1
-                    var reordered = prepare[RowLayoutMode.REORDER](
+                    var ordering = prepare[RowLayoutMode.ORDERING](
                         rows, group, stride
                     )
-                    var partitioned = prepare[RowLayoutMode.PARTITION](
+                    var grouping = prepare[RowLayoutMode.GROUPING](
                         rows, group, stride
                     )
                     if mode == 1:
-                        memory(reordered, rows, distribution, False)
-                        memory(partitioned, rows, distribution, True)
+                        memory(ordering, rows, distribution, False)
+                        memory(grouping, rows, distribution, True)
                     for pair in range(6):
                         var a: Float64
                         var b: Float64
                         if pair % 2 == 0:
                             a = sample(
-                                reordered,
+                                ordering,
                                 rows,
                                 group,
                                 stride,
@@ -337,7 +337,7 @@ def main() raises:
                                 cadence,
                             )
                             b = sample(
-                                partitioned,
+                                grouping,
                                 rows,
                                 group,
                                 stride,
@@ -347,7 +347,7 @@ def main() raises:
                             )
                         else:
                             b = sample(
-                                partitioned,
+                                grouping,
                                 rows,
                                 group,
                                 stride,
@@ -356,7 +356,7 @@ def main() raises:
                                 cadence,
                             )
                             a = sample(
-                                reordered,
+                                ordering,
                                 rows,
                                 group,
                                 stride,
@@ -365,7 +365,7 @@ def main() raises:
                                 cadence,
                             )
                         validate(
-                            reordered,
+                            ordering,
                             rows,
                             group,
                             stride,
@@ -373,7 +373,7 @@ def main() raises:
                             16 * (pair + 1),
                         )
                         validate(
-                            partitioned,
+                            grouping,
                             rows,
                             group,
                             stride,
@@ -381,8 +381,8 @@ def main() raises:
                             16 * (pair + 1),
                         )
                         assert_equal(
-                            cell_workload(reordered, rows // group, stride),
-                            cell_workload(partitioned, rows // group, stride),
+                            cell_workload(ordering, rows // group, stride),
+                            cell_workload(grouping, rows // group, stride),
                         )
                         if pair > 0:
                             print(
@@ -399,14 +399,14 @@ def main() raises:
 
                     if mode == 3 and scenario == 2:
                         memory(
-                            reordered,
+                            ordering,
                             rows,
                             distribution,
                             False,
                             after_movement=True,
                         )
                         memory(
-                            partitioned,
+                            grouping,
                             rows,
                             distribution,
                             True,

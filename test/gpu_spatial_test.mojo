@@ -34,7 +34,7 @@ comptime spatial_filter = Filter().read[Position]()
 
 
 @fieldwise_init
-struct Policy[layout_mode: RowLayoutMode = RowLayoutMode.REORDER](
+struct Policy[layout_mode: RowLayoutMode = RowLayoutMode.ORDERING](
     RowLayoutPolicy
 ):
     """Nonnegative test positions are ordered by their value."""
@@ -179,7 +179,7 @@ def _check_partition_execution[on_device: Bool, selected: Bool]() raises:
     for i in range(901):
         _ = world.storage.add_entity(Position(Int32(i % 3)), Payload(Int32(i)))
     _ = world.storage.add_entity(Position(1))
-    world.register_row_layout[spatial_filter](Policy[RowLayoutMode.PARTITION]())
+    world.register_row_layout[spatial_filter](Policy[RowLayoutMode.GROUPING]())
     world.maintain_row_layout()
     for frame in range(2):
         comptime if selected:

@@ -391,7 +391,7 @@ def test_batch_range_error_and_empty_release() raises:
 struct RangeClusterPolicy(RowLayoutPolicy):
     """Groups integer rows into separate physical stores."""
 
-    comptime mode = RowLayoutMode.PARTITION
+    comptime mode = RowLayoutMode.GROUPING
     comptime Accessor = EntityAccessor[Filter().read[Int]()]
 
     def row_layout_key(self, row: Self.Accessor) -> UInt64:

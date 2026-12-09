@@ -43,7 +43,7 @@ struct Tag(Copyable, Movable):
 struct Policy(RowLayoutPolicy):
     """Key by integer input; negative inputs exercise failure recovery."""
 
-    comptime mode = RowLayoutMode.PARTITION
+    comptime mode = RowLayoutMode.GROUPING
     comptime Accessor = EntityAccessor[Filter().read[Int]()]
 
     def row_layout_key(self, entity: Self.Accessor) raises -> UInt64:

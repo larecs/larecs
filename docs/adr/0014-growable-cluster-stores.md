@@ -2,7 +2,7 @@
 id: "0014"
 title: "One growable store per logical cluster"
 status: accepted
-status_notes: Registration is superseded by decision 0028 (a PARTITION policy replaces `partitioned=True`). CPU tests, guide doctests, and same-driver Linux comparisons passed; GPU execution was skipped because this runner has no accelerator.
+status_notes: Registration is superseded by decision 0028 (a `GROUPING` policy replaces `partitioned=True`). CPU tests, guide doctests, and same-driver Linux comparisons passed; GPU execution was skipped because this runner has no accelerator.
 ---
 
 # Decision 0014: One growable store per logical cluster
