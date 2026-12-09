@@ -31,7 +31,6 @@ from .component import (
     ComponentType,
     ComponentManager,
     ComponentTypes,
-    constrain_device_safe_components,
     constrain_components_unique,
 )
 from .filter import Filter
@@ -41,24 +40,30 @@ from .resource import (
     ResourceSpec,
     ResourceType,
     ResourceStorage,
-    _drain_failed_device,
     _ResourceInvocation,
     _validate_resource_spec,
 )
 from .resource_adapter import (
     DevicePassableResource,
     _TransferFrame,
-    _TransferStats,
 )
 from .device_storage import _Segment
-from .gpu_launch import BLOCK_SIZE, gpu_grid_dim
 from .capture import (
     Captures,
     CaptureAccessor,
     CaptureBindingType,
-    _bind_captures,
-    DeviceCaptureStorage,
 )
+
+
+@fieldwise_init
+struct _InternalConstruction[enabled: Bool](TrivialRegisterPassable):
+    """Selects constructors reserved for scheduler and world factories.
+
+    Parameters:
+        enabled: Explicit internal construction opt-in.
+    """
+
+    pass
 
 
 trait System(Copyable, Deinitable, Movable):
@@ -256,6 +261,25 @@ def _host_kernel_context[
         length=Int32(row_count),
         thread_count=1,
     )
+
+
+@always_inline
+def _host_context_from_erased[
+    origin: MutOrigin, //, Context: AnyType
+](rows: Pointer[NoneType, origin],) -> ref[origin] Context:
+    """Recovers the exact context type passed to a synchronous host adapter.
+
+    Parameters:
+        origin: Origin of the temporary host context.
+        Context: Context type used by the dispatcher for this invocation.
+
+    Args:
+        rows: Erased pointer supplied by the dispatcher.
+
+    Returns:
+        A reference to the original context.
+    """
+    return rows.unsafe_bitcast[Context]()[]
 
 
 def _stage_device_columns[
@@ -598,29 +622,40 @@ struct EntityBatch[
     var _world: Pointer[Self.World, Self.world_origin]
     var _ranges: List[EntityRange]
     var _lock: Int
+    """Active guard index, or -1 after the owning scope exits."""
     var _owns_lock: Bool
     var _execution_config: ThreadedExecutionConfig
 
     @doc_hidden
-    def __init__(
+    def __init__[
+        _internal: Bool = False
+    ](
         out self,
         world: Pointer[Self.World, Self.world_origin],
-        var ranges: List[EntityRange],
-        execution_config: ThreadedExecutionConfig,
+        *,
+        _construction: _InternalConstruction[_internal],
     ) raises LarecsError:
-        """Acquires a structural lock and initializes a selection.
+        """Acquires a structural lock for an empty batch.
+
+        Parameters:
+            _internal: Required opt-in for World batch construction.
 
         Args:
             world: The world containing the selected rows.
-            ranges: Exact bounded row ranges owned by the selection.
-            execution_config: Default threaded settings for this batch.
+            _construction: Internal constructor marker.
 
         Raises:
             LarecsError: If no structural lock is available.
+
+        Constraints:
+            Only World batch factories may call this constructor.
         """
+        comptime assert (
+            _internal
+        ), "Create entity batches through World or WorldAccessor"
         self._world = world
-        self._ranges = ranges^
-        self._execution_config = execution_config.copy()
+        self._ranges = List[EntityRange]()
+        self._execution_config = ThreadedExecutionConfig()
         self._owns_lock = True
         try:
             self._lock = self._world[].storage._locks.lock()
@@ -662,8 +697,13 @@ struct EntityBatch[
         except:
             pass
 
-    def __enter__(mut self) -> EntityBatch[origin_of(self), *Self.WorldTs]:
+    def __enter__(
+        mut self,
+    ) raises LarecsError -> EntityBatch[origin_of(self), *Self.WorldTs]:
         """Borrows the selection for a scoped batch workflow.
+
+        Raises:
+            LarecsError: If the batch has already released its lock.
 
         Returns:
             A noncopyable selection bound to this scope, sharing its existing
@@ -672,41 +712,72 @@ struct EntityBatch[
         # Narrow the world borrow to this manager's lifetime. The manager
         # retains the origin-bound world pointer and the sole owning guard;
         # the returned selection must not escape that manager.
-        var execution_config = self._execution_config.copy()
         return EntityBatch[origin_of(self), *Self.WorldTs](
-            self._world.unsafe_origin_cast[origin_of(self)](),
-            self._ranges.copy(),
-            self._lock,
-            execution_config,
+            self, _construction=_InternalConstruction[True]()
         )
 
     @doc_hidden
-    def __init__(
+    def __init__[
+        owner_world_origin: MutOrigin,
+        //,
+        _internal: Bool = False,
+    ](
         out self,
-        world: Pointer[Self.World, Self.world_origin],
-        var ranges: List[EntityRange],
-        lock: Int,
-        execution_config: ThreadedExecutionConfig,
-    ):
-        """Creates a scope-bound selection borrowing an existing lock.
+        ref[Self.world_origin] owner: EntityBatch[
+            owner_world_origin, *Self.WorldTs
+        ],
+        *,
+        _construction: _InternalConstruction[_internal],
+    ) raises LarecsError:
+        """Borrows the exact ranges and lock from an existing batch.
+
+        Parameters:
+            owner_world_origin: World origin retained by the lock-owning batch.
+            _internal: Required opt-in for scope-bound construction.
 
         Args:
-            world: World borrowed through the owning context manager.
-            ranges: Exact selected ranges.
-            lock: Lock retained by the owning context manager.
-            execution_config: Settings inherited from the owning selection.
+            owner: Batch that retains the lock for the lifetime of this borrow.
+            _construction: Internal constructor marker.
+
+        Raises:
+            LarecsError: If the owner has already released its lock.
+
+        Constraints:
+            This constructor is reserved for batch scope entry.
         """
-        self._world = world
-        self._ranges = ranges^
-        self._execution_config = execution_config.copy()
-        self._lock = lock
+        comptime assert (
+            _internal
+        ), "Borrow scoped entity batches through a with block"
+        self._lock = owner._active_lock()
+        self._world = owner._world.unsafe_origin_cast[Self.world_origin]()
+        self._ranges = owner._ranges.copy()
+        self._execution_config = owner._execution_config.copy()
         self._owns_lock = False
 
     def __exit__(mut self):
-        """Releases the scope's guard on normal, early, or exceptional exit."""
+        """Closes the owning scope and invalidates its batch.
+
+        A nested scope that borrows an outer guard leaves that guard live.
+        """
         if self._owns_lock:
             self._world[].storage._unlock(self._lock)
             self._owns_lock = False
+            self._lock = -1
+            self._ranges.clear()
+
+    @always_inline
+    def _active_lock(self) raises LarecsError -> Int:
+        """Returns the index of the batch's still-active structural guard.
+
+        Raises:
+            LarecsError: If the owning scope has already exited.
+
+        Returns:
+            The live guard index retained by this batch or its owner.
+        """
+        if self._lock < 0:
+            raise Error("Entity batch has released its structural lock")
+        return self._lock
 
     @doc_hidden
     def _is_world_locked(self) -> Bool:
@@ -724,7 +795,9 @@ struct EntityBatch[
         Returns:
             True when this selection can authorize a structural mutation.
         """
-        return self._world[].storage._locks.owns_only(self._lock)
+        return self._lock >= 0 and self._world[].storage._locks.owns_only(
+            self._lock
+        )
 
     def remove_entities(mut self) raises LarecsError:
         """Deletes every selected entity and leaves an empty locked selection.
@@ -736,7 +809,7 @@ struct EntityBatch[
         self._world[].storage._remove_entities_in_ranges(
             self._ranges,
             Int(Pointer(to=self._world[].storage._locks)),
-            self._lock,
+            self._active_lock(),
         )
         self._ranges.clear()
 
@@ -753,7 +826,8 @@ struct EntityBatch[
             components: Component values copied into every modified row.
 
         Raises:
-            LarecsError: If another structural lock exists or the component
+            LarecsError: If this batch has released its lock, another
+                structural lock exists, or the component
                 request is invalid for a candidate row.
 
         Note:
@@ -767,7 +841,7 @@ struct EntityBatch[
             self._ranges,
             self._world[].storage.filter[filter](),
             Int(Pointer(to=self._world[].storage._locks)),
-            self._lock,
+            self._active_lock(),
             *components,
         )
         self._ranges = next_ranges^
@@ -782,8 +856,9 @@ struct EntityBatch[
             filter: Additional filter intersected with this selection.
 
         Raises:
-            LarecsError: If another structural lock exists or a candidate row
-                lacks a removed component.
+            LarecsError: If this batch has released its lock, another
+                structural lock exists, or a candidate row lacks a removed
+                component.
 
         Note:
             Updates this selection to exactly the modified rows, retaining its
@@ -799,7 +874,7 @@ struct EntityBatch[
             self._ranges,
             self._world[].storage.filter[filter](),
             Int(Pointer(to=self._world[].storage._locks)),
-            self._lock,
+            self._active_lock(),
         )
         self._ranges = next_ranges^
 
@@ -819,7 +894,8 @@ struct EntityBatch[
             components: Replacement values copied into modified rows.
 
         Raises:
-            LarecsError: If another structural lock exists or the component
+            LarecsError: If this batch has released its lock, another
+                structural lock exists, or the component
                 request is invalid for a candidate row.
 
         Note:
@@ -842,7 +918,7 @@ struct EntityBatch[
             self._ranges,
             self._world[].storage.filter[filter](),
             Int(Pointer(to=self._world[].storage._locks)),
-            self._lock,
+            self._active_lock(),
             *components,
         )
         self._ranges = next_ranges^
@@ -877,189 +953,20 @@ struct EntityBatch[
             execution_config: Overrides this batch's threaded settings for this call.
 
         Raises:
-            Error: If the world is unusable or already executing; selected ranges
+            Error: If the batch has released its lock, the world is
+                unusable or already executing, or selected ranges
                 are invalid or overlap; bindings or resources are invalid;
                 structural lock slots are exhausted; threaded row totals, job
                 counts, or context sizes overflow; context preparation fails;
                 or device execution fails.
         """
-        _validate_backend[backend]()
-        comptime if backend == ExecutionBackend.HOST_THREADED:
-            comptime assert (
-                len(Bindings) == 0
-            ), "Threaded execution does not support captures"
-            var config = (
-                execution_config.value() if execution_config else self._execution_config
-            )
-            _run_threaded[
-                filter, required_resources, captures, KernelFunc, True
-            ](self._world[], self._ranges, config)
-            return
-        self._world[]._check_execution()
-        _validate_resource_spec[
-            required_resources, backend == ExecutionBackend.DEVICE
-        ]()
-        var host_captures = _bind_captures[captures](*bindings)
-        comptime if backend != ExecutionBackend.DEVICE:
-            var resource_binding = _bind_host_resources[required_resources](
-                self._world[].resources
-            )
-            var resource_accessor = ResourceAccessor[required_resources](
-                resource_binding.pointers.copy()
-            )
-            comptime bitmask_filter = filter.get_bitmask_filter[*Self.WorldTs]()
-            for selected_range in self._ranges:
-                self._world[].storage._mark_spatial_range[filter](
-                    selected_range.archetype_index,
-                    selected_range.first_row,
-                    selected_range.row_count,
-                )
-                ref archetype = self._world[].storage._archetypes.unsafe_get(
-                    selected_range.archetype_index
-                )
-                if selected_range.row_count == 0 or not bitmask_filter.matches(
-                    archetype.get_mask()
-                ):
-                    continue
-                KernelFunc(
-                    _host_kernel_context[filter, required_resources, captures](
-                        archetype,
-                        selected_range.first_row,
-                        selected_range.row_count,
-                        resource_accessor,
-                        host_captures,
-                    )
-                )
-            resource_binding.finalize()
-            resource_binding.release()
-        elif has_accelerator():
-            var matching_ranges = List[EntityRange]()
-            var total_length = 0
-            comptime bitmask_filter = filter.get_bitmask_filter[*Self.WorldTs]()
-            for selected_range in self._ranges:
-                ref archetype = self._world[].storage._archetypes.unsafe_get(
-                    selected_range.archetype_index
-                )
-                if selected_range.row_count > 0 and bitmask_filter.matches(
-                    archetype.get_mask()
-                ):
-                    matching_ranges.append(selected_range)
-                    total_length += selected_range.row_count
-
-            comptime assert constrain_device_safe_components[
-                *filter._include.ComponentTypes
-            ](), (
-                "EntityBatch.run(..., backend=ExecutionBackend.DEVICE)"
-                " requires every accessed component type to be trivially"
-                " copyable and trivially deletable for raw byte transfer."
-            )
-            if not self._world[]._device_storage:
-                raise Error(
-                    "EntityBatch.run(..., backend=ExecutionBackend.DEVICE)"
-                    " requires a working device context."
-                )
-
-            # Required resources and explicit bindings remain validated even
-            # when the range/filter intersection is empty.
-            var resource_binding = _ResourceInvocation[
-                required_resources, origin_of(self._world[].resources)
-            ](self._world[].resources)
-            resource_binding.validate_device(
-                self._world[]._device_storage[]._device_context
-            )
-            if total_length == 0:
-                resource_binding.complete_without_launch()
-                resource_binding.release()
-                self._world[]._last_device_upload = _TransferStats()
-                return
-
-            ref device_storage = self._world[]._device_storage[]
-            var frame = _TransferFrame(device_storage._device_context)
-            var device_captures = DeviceCaptureStorage[captures]()
-            try:
-                device_captures.prepare(
-                    device_storage._device_context, host_captures, frame
-                )
-                var capture_pointers = HostKernelContext[
-                    filter, required_resources, captures
-                ].CaptureBuffers(uninitialized=True)
-                comptime for i in range(len(captures)):
-                    capture_pointers[i] = rebind[
-                        DevicePointer[mut=True, DType.uint8, MutUntrackedOrigin]
-                    ](device_captures._buffers[i].unsafe_value().device_ptr())
-                var resource_pointers = resource_binding.bind_device(
-                    device_storage._device_context, frame
-                )
-                var column_records = _stage_device_columns[filter](
-                    self._world[], matching_ranges, total_length, frame
-                )
-                var kernel_columns = HostKernelContext[
-                    filter, required_resources, captures
-                ].Columns(uninitialized=True)
-                comptime for i in range(len(filter)):
-                    comptime T = filter._include.ComponentTypes[i]
-                    kernel_columns[i] = device_storage.get_device_ptr[T]()
-
-                var grid_dim = gpu_grid_dim(
-                    total_length, device_storage._max_grid_dim
-                )
-                var kernel_context = HostKernelContext[
-                    filter, required_resources, captures
-                ](
-                    kernel_columns^,
-                    resource_pointers^,
-                    capture_pointers=capture_pointers^,
-                    length=Int32(total_length),
-                    thread_count=Int32(grid_dim * BLOCK_SIZE),
-                )
-                device_storage._device_context.enqueue_function[KernelFunc](
-                    kernel_context,
-                    grid_dim=grid_dim,
-                    block_dim=BLOCK_SIZE,
-                )
-
-                comptime for i in range(len(filter)):
-                    comptime T = filter._include.ComponentTypes[i]
-                    comptime if filter.writes[T]:
-                        var packed_offset = 0
-                        for selected_range in matching_ranges:
-                            self._world[].storage._mark_spatial_range[filter](
-                                selected_range.archetype_index,
-                                selected_range.first_row,
-                                selected_range.row_count,
-                            )
-                            ref archetype = (
-                                self._world[].storage._archetypes.unsafe_get(
-                                    selected_range.archetype_index
-                                )
-                            )
-                            device_storage.stage_to_host[T](
-                                frame,
-                                archetype._storage.get_component_ptr[
-                                    T
-                                ]().unsafe_offset(selected_range.first_row),
-                                offset=packed_offset,
-                                length=selected_range.row_count,
-                            )
-                            packed_offset += selected_range.row_count
-                resource_binding.download(frame)
-                device_captures.copy_back(host_captures, frame)
-                device_storage.synchronize()
-                frame.publish()
-                resource_binding.commit_device()
-                _commit_device_columns[filter](self._world[], column_records^)
-                # Outputs are published; adapter failures keep them.
-                resource_binding.finalize()
-            except error:
-                _drain_failed_device(
-                    self._world[].resources,
-                    device_storage._device_context,
-                    error^,
-                    self._world[]._execution_unusable,
-                )
-            finally:
-                resource_binding.release()
-                self._world[]._last_device_upload = frame.uploaded.copy()
+        _ = self._active_lock()
+        var config = (
+            execution_config.value() if execution_config else self._execution_config
+        )
+        self._world[]._run_thin[KernelFunc, backend=backend, selected=True](
+            *bindings, ranges=self._ranges, execution_config=config
+        )
 
     def run[
         filter: Filter,
@@ -1087,49 +994,35 @@ struct EntityBatch[
             bindings: Capture bindings in ``captures`` order.
 
         Raises:
-            Error: If explicit bindings or required resources are invalid.
-        """
-        comptime assert (
-            backend == ExecutionBackend.HOST
-        ), "Value-taking kernel callables require ExecutionBackend.HOST"
-        _validate_backend[backend]()
-        self._world[]._check_execution()
-        _validate_resource_spec[
-            required_resources, backend == ExecutionBackend.DEVICE
-        ]()
-        var host_captures = _bind_captures[captures](*bindings)
-        var resource_binding = _bind_host_resources[required_resources](
-            self._world[].resources
-        )
-        var resource_accessor = ResourceAccessor[required_resources](
-            resource_binding.pointers.copy()
-        )
-        comptime bitmask_filter = filter.get_bitmask_filter[*Self.WorldTs]()
-        for selected_range in self._ranges:
-            self._world[].storage._mark_spatial_range[filter](
-                selected_range.archetype_index,
-                selected_range.first_row,
-                selected_range.row_count,
-            )
-            ref archetype = self._world[].storage._archetypes.unsafe_get(
-                selected_range.archetype_index
-            )
-            if selected_range.row_count == 0 or not bitmask_filter.matches(
-                archetype.get_mask()
-            ):
-                continue
-            kernel_func(
-                _host_kernel_context[filter, required_resources, captures](
-                    archetype,
-                    selected_range.first_row,
-                    selected_range.row_count,
-                    resource_accessor,
-                    host_captures,
-                )
-            )
+            Error: If the batch has released its lock, the world is unusable
+                or already executing, bindings or resources are invalid,
+                or resource finalization fails.
 
-        resource_binding.finalize()
-        resource_binding.release()
+        Constraints:
+            Value-taking closures require the HOST backend.
+        """
+        _ = self._active_lock()
+        # Mojo 1.0 cannot forward a generic typed closure between methods.
+        comptime Context = KernelContext[filter, required_resources, captures]
+        var kernel = Pointer(to=kernel_func)
+
+        @always_inline
+        def invoke[
+            origin: MutOrigin, //
+        ](rows: Pointer[NoneType, origin]) {var kernel}:
+            """Calls the borrowed closure while its host context is live.
+
+            Parameters:
+                origin: Origin of the temporary host context.
+
+            Args:
+                rows: Erased pointer to the host context.
+            """
+            kernel[](_host_context_from_erased[Context](rows))
+
+        self._world[]._run_closure[
+            filter, required_resources, captures, backend=backend, selected=True
+        ](*bindings, ranges=self._ranges, invoke=invoke)
 
 
 @fieldwise_init
@@ -1508,18 +1401,31 @@ struct WorldAccessor[
     """Settings for threaded runs and batches created by this accessor."""
 
     @doc_hidden
-    def __init__(
+    def __init__[
+        _internal: Bool = False
+    ](
         out self,
         *,
         _world: Pointer[Self.World, Self.world_origin],
         execution_config: ThreadedExecutionConfig,
+        _construction: _InternalConstruction[_internal],
     ):
         """Creates a scheduler-owned accessor borrowing a world.
+
+        Parameters:
+            _internal: Required opt-in for scheduler construction.
 
         Args:
             _world: The world pointer supplied by the scheduler.
             execution_config: Settings for explicitly threaded kernel runs.
+            _construction: Internal constructor marker.
+
+        Constraints:
+            The scheduler creates accessors for system lifecycle methods.
         """
+        comptime assert (
+            _internal
+        ), "WorldAccessor is constructed by the scheduler"
         self._world = _world
         self._execution_config = execution_config.copy()
 
@@ -1818,22 +1724,37 @@ struct WorldAccessor[
             This overload executes synchronously on the host only.
 
         Raises:
-            Error: If a required resource is missing.
+            Error: If the world is unusable or already executing, bindings
+                or resources are invalid, or resource finalization fails.
+
+        Constraints:
+            Value-taking closures require the HOST backend.
         """
-        # Mojo 1.0 cannot forward a generic typed closure between overloads.
-        # The world supplies this exact context type by reference for each call.
+        # Mojo 1.0 cannot forward a generic typed closure between methods.
         comptime Context = KernelContext[filter, required_resources, captures]
         var kernel = Pointer(to=kernel_func)
 
         @always_inline
         def invoke[
             origin: MutOrigin, //
-        ](erased_rows: Pointer[NoneType, origin]) {var kernel}:
-            kernel[](erased_rows.unsafe_bitcast[Context]()[])
+        ](rows: Pointer[NoneType, origin]) {var kernel}:
+            """Calls the borrowed closure while its host context is live.
 
-        self._world[]._run_host_closure[
-            filter, required_resources, captures, backend=backend
-        ](*bindings, _invoke=invoke)
+            Parameters:
+                origin: Origin of the temporary host context.
+
+            Args:
+                rows: Erased pointer to the host context.
+            """
+            kernel[](_host_context_from_erased[Context](rows))
+
+        self._world[]._run_closure[
+            filter,
+            required_resources,
+            captures,
+            backend=backend,
+            selected=False,
+        ](*bindings, ranges=List[EntityRange](capacity=0), invoke=invoke)
 
 
 def _validate_backend[backend: ExecutionBackend]() raises:

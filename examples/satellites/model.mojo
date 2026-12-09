@@ -8,6 +8,15 @@ from components import Position, Velocity
 
 
 def update(mut world: World[Position, Velocity], step: Float64) raises:
+    """Advances the simulation by the whole time steps that fit.
+
+    Args:
+        world: Simulation state and its time-step parameters.
+        step: Requested time interval in seconds.
+
+    Raises:
+        Error: If parameters are missing or a kernel invocation fails.
+    """
     ref parameters = world.resources.get[Parameters]()
     for _ in range(Int(step / parameters.dt)):
         world.run[move]()

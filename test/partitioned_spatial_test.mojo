@@ -71,6 +71,12 @@ struct EditCluster(System):
 
     def update(mut self, mut context: WorldAccessor[...]) raises:
         """Checks exact counts and structural lock release between operations.
+
+        Args:
+            context: Scheduler-provided world access.
+
+        Raises:
+            Error: If an operation or assertion fails.
         """
         context.maintain_spatial()
         comptime tagged = Filter().read[Tag]()
@@ -89,7 +95,11 @@ struct EditCluster(System):
 
 
 def test_scheduled_cluster_and_filtered_batches() raises:
-    """Checks that scheduled batch operations delegate to the owned world."""
+    """Checks that scheduled batch operations delegate to the owned world.
+
+    Raises:
+        Error: If setup, a batch operation, or an assertion fails.
+    """
     var world = World[Int, Tag]()
     _ = world.add_entity(1, Tag(7))
     _ = world.add_entity(1)

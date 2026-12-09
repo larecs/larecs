@@ -667,7 +667,10 @@ def test_declared_plain_array_component() raises:
 def record_chunk_length[
     accumulate: Bool = False
 ](rows: KernelContext[Filter().read_write[Int32]()]):
-    """Writes each row's chunk length as its value.
+    """Records the length of the kernel's chunk in each row.
+
+    Parameters:
+        accumulate: Add the length to the current value when true.
 
     Args:
         rows: The chunk assigned to this kernel invocation.
@@ -740,7 +743,10 @@ def test_scheduler_configures_populated_world() raises:
 
 
 def test_world_batch_uses_library_threading_defaults() raises:
-    """Checks that direct batches use defaults independent of a prior world run.
+    """Checks that direct batches use defaults after a configured world run.
+
+    Raises:
+        Error: If execution or a chunk length assertion fails.
     """
     var world = World[Int32]()
     _ = world.add_entities(Int32(0), count=4)

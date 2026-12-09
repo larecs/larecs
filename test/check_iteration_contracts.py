@@ -4,7 +4,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-PRELUDE = """from larecs import World, Filter, EntityBatch
+PRELUDE = """from larecs import World, Filter, EntityBatch, ThreadedExecutionConfig, WorldAccessor
 from larecs.host_storage import HostStorage
 from larecs.iteration import LockedEntityRange
 """
@@ -31,6 +31,21 @@ CASES = {
         "        row.get[Int]() = 2\n",
         "expression must be mutable",
         "print(row.get[Int]())",
+    ),
+    "world_accessor_requires_internal_construction": (
+        "def main() raises:\n    var world = World[Int]()\n"
+        "    var access = WorldAccessor(_world=Pointer(to=world), "
+        "execution_config=ThreadedExecutionConfig())\n"
+        "    print(access.add_entity(1))\n",
+        "_construction",
+        "    print(world.add_entity(1))\n",
+    ),
+    "batch_requires_internal_construction": (
+        "def main() raises:\n    var world = World[Int]()\n"
+        "    var batch = EntityBatch(Pointer(to=world))\n"
+        "    print(len(batch))\n",
+        "_construction",
+        "    var batch = world.add_entities(1, count=1)\n    print(len(batch))\n",
     ),
     "selection_noncopyable": (
         "def main() raises:\n    var world = World[Int]()\n"
@@ -99,6 +114,8 @@ def main():
                 control = program.replace("row.get[Int64]()", replacement)
             elif name == "query_read_only":
                 control = program.replace("row.get[Int]() = 2", replacement)
+            elif name.endswith("_requires_internal_construction"):
+                control = "def main() raises:\n    var world = World[Int]()\n" + replacement
             elif name == "selection_noncopyable":
                 control = program.replace("var copied = selected.copy()", replacement)
             elif name == "query_storage_origin":

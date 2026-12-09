@@ -28,9 +28,9 @@ eligibility, and device transfer behavior in
 Rename `SystemContext` to `WorldAccessor`. Construction is internal. The
 scheduler gives systems an accessor for their world, including lifecycle
 resource access and explicit spatial maintenance. Accessor operations
-delegate to `World`. Both `WorldAccessor.run` overloads delegate to
-`World.run`, passing the scheduler's threaded configuration for threaded
-calls.
+delegate to `World` and carry the scheduler's threaded configuration.
+`World.run`, `WorldAccessor.run`, and `EntityBatch.run` share execution
+dispatch on `World`. Batch dispatch narrows the rows to its exact membership.
 
 Rename `EntitySelection` to `EntityBatch`. The same batch-returning
 operations are available through both `World` and `WorldAccessor`:
@@ -47,7 +47,8 @@ return no batch. `HostStorage` keeps its low-level operations and iterator API.
 An `EntityBatch` holds its structural lock until release, destruction, or
 context-manager exit, including when empty. Its component mutations update
 the same batch, and deleting its entities requires the sole structural lock
-and leaves an empty batch holding that lock. `EntityBatch.run` intersects
+and leaves an empty batch holding that lock. A scoped batch derives its
+ranges and lock from the batch it borrows. `EntityBatch.run` intersects
 the batch's exact rows with the kernel filter. An explicit threaded
 `execution_config` overrides the batch default for one invocation. Batches
 obtained through `WorldAccessor` inherit scheduler settings, and batches
@@ -73,8 +74,8 @@ and exact-membership guarantees from
 
 ## Evidence
 
-The [requirements](../requirements.md) and [implementation plan](../../roadmap.md)
-track adoption. The [capture tests](../../../test/capture_test.mojo) exercise
+[Issue #352](https://github.com/larecs/larecs/issues/352) tracks the API change.
+The [capture tests](../../../test/capture_test.mojo) exercise
 direct and scheduled host and device bindings. The
 [threaded execution tests](../../../test/threaded_execution_test.mojo) cover
 configuration inheritance and overrides. The

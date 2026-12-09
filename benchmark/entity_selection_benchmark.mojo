@@ -165,36 +165,78 @@ def _bench_many_archetypes[closure: Bool](mut bencher: Bencher):
         abort("Multi-archetype host benchmark setup failed")
 
 
-def _bench_contiguous_selection[on_device: Bool](mut bencher: Bencher):
+def _bench_contiguous_selection[
+    on_device: Bool, closure: Bool = False
+](mut bencher: Bencher):
     """Measures repeated execution on one small contiguous selection.
 
     Parameters:
         on_device: Whether to execute on the accelerator.
+        closure: Whether to run a host kernel with a lexical capture.
 
     Args:
         bencher: Benchmark driver.
 
+    Constraints:
+        Lexical closures run on the host.
     """
+    comptime assert not (
+        on_device and closure
+    ), "Lexical closures run on the host"
     try:
         var world = World[Value, SelectedTag]()
         _populate(world)
         var selection = world.add_entities(Value(1.0), count=SELECTION_SIZE)
 
-        def run_once() {mut selection}:
+        var calls = 0
+
+        def lexical_kernel(
+            rows: KernelContext[Filter().read_write[Value]()],
+        ) {mut calls}:
+            """Increments each row and counts the invocation.
+
+            Args:
+                rows: The single selected range.
+            """
+            calls += 1
+            increment(rows)
+
+        def run_once() {mut selection, imm lexical_kernel}:
             """Runs one pass over the contiguous selection."""
             try:
-                selection.run[
-                    increment,
-                    backend=(
-                        ExecutionBackend.DEVICE if on_device else ExecutionBackend.HOST
-                    ),
-                ]()
+                comptime if closure:
+                    selection.run(lexical_kernel)
+                else:
+                    selection.run[
+                        increment,
+                        backend=(
+                            ExecutionBackend.DEVICE if on_device else ExecutionBackend.HOST
+                        ),
+                    ]()
                 keep(len(selection))
             except e:
                 print(e)
                 abort("Entity selection benchmark workload failed")
 
         bencher.iter(run_once)
+        comptime if closure:
+            if calls != bencher.num_iters:
+                abort("Contiguous closure benchmark visit count failed")
+            selection^.release()
+            var updated = 0
+            for row in world.query[Filter().read[Value]()]():
+                var value = row.get[Value]().value
+                if value == Float32(calls + 1):
+                    updated += 1
+                elif value != 0:
+                    abort(
+                        "Contiguous closure benchmark changed an unselected row"
+                    )
+            if updated != SELECTION_SIZE:
+                abort(
+                    "Contiguous closure benchmark updated an unexpected number"
+                    " of rows"
+                )
     except e:
         print(e)
         abort("Entity selection benchmark setup failed")
@@ -363,6 +405,11 @@ def run_all_entity_selection_benchmarks(mut bench: Bench) raises:
     bench.bench_function(
         _bench_contiguous_selection[False],
         BenchId("selection cpu, 64 of 100k contiguous"),
+        fixed_iterations=10_000,
+    )
+    bench.bench_function(
+        _bench_contiguous_selection[False, closure=True],
+        BenchId("selection cpu, 64 of 100k contiguous closure"),
         fixed_iterations=10_000,
     )
     bench.bench_function(

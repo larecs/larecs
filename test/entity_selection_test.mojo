@@ -385,6 +385,51 @@ def test_selection_deletes_exact_rows_and_retains_lock() raises:
         assert_false(world.storage.is_alive(entities[i]))
 
 
+def test_scoped_batch_deletion_retains_its_owner_guard() raises:
+    """A scoped batch can delete its rows once the competing query ends.
+
+    Raises:
+        Error: If setup, deletion, or an assertion fails.
+    """
+    var world = World[Counter]()
+    var survivor = world.add_entity(Counter(8))
+
+    with world.add_entities(Counter(3), count=2) as selected:
+        var query = world.query[Filter().read[Counter]()]()
+        with assert_raises():
+            selected.remove_entities()
+        assert_equal(len(query), 3)
+        assert_equal(len(selected), 2)
+        _ = query^
+
+        selected.remove_entities()
+        assert_equal(len(selected), 0)
+        assert_true(selected._is_world_locked())
+
+    assert_false(world.storage.is_locked())
+    assert_equal(len(world), 1)
+    assert_equal(world.storage.get[Counter](survivor).value, 8)
+
+
+def test_exited_batch_cannot_use_a_later_query_guard() raises:
+    """An exited batch cannot delete rows while a later query is live.
+
+    Raises:
+        Error: If setup or an assertion fails.
+    """
+    var world = World[Counter]()
+    var batch = world.add_entities(Counter(3), count=2)
+    batch.__exit__()
+
+    var query = world.query[Filter().read[Counter]()]()
+    with assert_raises(
+        contains="Entity batch has released its structural lock"
+    ):
+        batch.remove_entities()
+    assert_equal(len(query), 2)
+    assert_equal(len(world), 2)
+
+
 def test_world_creates_and_deletes_single_entities() raises:
     """World single-entity operations preserve ownership and lock checks.
 

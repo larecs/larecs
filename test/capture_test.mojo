@@ -87,7 +87,14 @@ struct ScheduledCapture[backend: ExecutionBackend](System):
         pass
 
     def update(mut self, mut context: WorldAccessor[...]) raises:
-        """Checks explicit bindings before and after the synchronous run."""
+        """Checks explicit bindings before and after the synchronous run.
+
+        Args:
+            context: Scheduler-provided world access.
+
+        Raises:
+            Error: If dispatch or a capture assertion fails.
+        """
         var factor: Int32 = 3
         var processed: Int32 = 7
         context.run[scale_and_record, backend=Self.backend](
@@ -98,7 +105,14 @@ struct ScheduledCapture[backend: ExecutionBackend](System):
 
 
 def check_scheduled_capture[backend: ExecutionBackend]() raises:
-    """Checks component and capture copy-back through the scheduler."""
+    """Checks component and capture copy-back through the scheduler.
+
+    Parameters:
+        backend: Host or device execution target for the scheduled kernel.
+
+    Raises:
+        Error: If setup, dispatch, or a copy-back assertion fails.
+    """
     var world = World[Int32]()
     world.resources.add(CaptureBias(2))
     var entity = world.add_entity(Int32(4))
@@ -109,7 +123,11 @@ def check_scheduled_capture[backend: ExecutionBackend]() raises:
 
 
 def test_scheduled_capture_bindings() raises:
-    """Checks scheduled bindings on the host and available accelerator."""
+    """Checks scheduled bindings on the host and available accelerator.
+
+    Raises:
+        Error: If a scheduled capture test fails.
+    """
     check_scheduled_capture[ExecutionBackend.HOST]()
     comptime if has_accelerator():
         check_scheduled_capture[ExecutionBackend.DEVICE]()
