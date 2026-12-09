@@ -28,6 +28,8 @@ with `row_layout_key(entity)` and declares a compile-time member
 - `RowLayoutMode.GROUPING` keeps one growable store per cluster, as in
   decision 0014.
 
+These two named values are the only modes.
+
 Reusable policies expose the mode as a struct parameter and default it to
 `ORDERING`. `World.register_row_layout[filter](policy)` reads the mode from the
 policy; the `partitioned` argument is removed. `maintain_row_layout`,
