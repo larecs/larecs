@@ -93,6 +93,34 @@ struct UndeclaredCaptureName[name: StringLiteral](CaptureSpec, Copyable):
     """True, so a write reports the type instead of immutability."""
 
 
+@fieldwise_init
+struct DuplicateCaptureName[name: StringLiteral](CaptureSpec, Copyable):
+    """Stands in for a lookup of a repeated name, so errors show the name.
+
+    Parameters:
+        name: The name that is declared more than once.
+    """
+
+    comptime name_value = Self.name.value
+    """The compile-time string of `name`."""
+    comptime ValueType = Self
+    """The stand-in itself, so a type error spells out the name."""
+    comptime writable = True
+    """True, so a write reports the type instead of immutability."""
+
+
+comptime _count_name[
+    name: __mlir_type.`!kgen.string`, Prev: Int, Spec: CaptureSpec
+] = Prev + (1 if _same_name[Spec.name_value, name] else 0)
+"""Reducer counting the declarations named `name`, starting at 0.
+
+Parameters:
+    name: The compile-time string of the name to count.
+    Prev: The count so far.
+    Spec: The next declaration.
+"""
+
+
 comptime _find_slot[
     name: __mlir_type.`!kgen.string`, Prev: Int, Spec: CaptureSpec
 ] = Prev if Prev >= 0 else (
@@ -217,10 +245,28 @@ struct CaptureAccessor[captures: Captures](Copyable):
         name: The name to find.
     """
 
+    comptime _matches[name: StringLiteral] = TypeList[
+        Self.captures.Specs.values
+    ]().reduce[0, _count_name[name.value, _, _]]
+    """The number of declarations named `name`.
+
+    Parameters:
+        name: The name to count.
+    """
+
+    comptime _StandIn[name: StringLiteral] = DuplicateCaptureName[
+        name
+    ] if Self._matches[name] > 1 else UndeclaredCaptureName[name]
+    """The type reported for a name without exactly one declaration.
+
+    Parameters:
+        name: The undeclared or repeated name.
+    """
+
     comptime _Spec[name: StringLiteral] = Self.captures.Specs[
         Self._slot[name]
-    ] if Self._slot[name] >= 0 else UndeclaredCaptureName[name]
-    """The declaration named `name`, or a stand-in if there is none.
+    ] if Self._matches[name] == 1 else Self._StandIn[name]
+    """The only declaration named `name`, or a stand-in naming the mistake.
 
     Parameters:
         name: The name to find.
@@ -241,10 +287,13 @@ struct CaptureAccessor[captures: Captures](Copyable):
             The reference must not escape the kernel invocation.
 
         Constraints:
-            Name must identify a declared capture.
+            Name must identify exactly one declared capture.
         """
         comptime index = Self._slot[name]
         comptime assert index >= 0, "Undeclared capture '" + name + "'"
+        comptime assert Self._matches[name] == 1, (
+            "Duplicate capture name '" + name + "'"
+        )
         comptime Spec = Self._Spec[name]
         return (
             self._pointers[index]
