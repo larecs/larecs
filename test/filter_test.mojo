@@ -65,6 +65,20 @@ def test_distinct_types_keep_declaration_order() raises:
     assert_equal(F().includes[Velocity](), 1)
 
 
+def test_repeated_exclude_runs_host_query() raises:
+    var world = SmallWorld()
+    var entity = world.storage.add_entity(Position(1, 2))
+    _ = world.storage.add_entity(Position(3, 4), Velocity(5, 6))
+
+    var count = 0
+    for row in world.storage.query[
+        Filter().read[Position]().exclude[Velocity]().exclude[Velocity]()
+    ]():
+        count += 1
+        assert_equal(row.get_entity(), entity)
+    assert_equal(count, 1)
+
+
 def test_merged_filter_runs_host_query() raises:
     var world = SmallWorld()
     var entity = world.storage.add_entity(Position(1, 2))
