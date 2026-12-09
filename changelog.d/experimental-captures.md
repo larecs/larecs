@@ -1,0 +1,4 @@
+### Breaking changes
+
+- Move kernel captures to the new `larecs.experimental` module, which the stable API guarantee does not cover. `Captures`, `ReadCapture`, `MutCapture`, `read_capture`, and `mut_capture` are no longer exported from `larecs`; change `from larecs import Captures` to `from larecs.experimental import Captures`. Captures are experimental because mutable captures can alias until disjoint origins land and the access API will change with named access.
+- Rename the `Value` associated type of `CaptureSpec` and `CaptureBindingType` to `ValueType`. Code that implements these traits or reads `Spec.Value` must use `ValueType`.
