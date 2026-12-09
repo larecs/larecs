@@ -216,8 +216,8 @@ def test_create_add_replace_remove_chain() raises:
     assert_equal(count, 4)
 
 
-def test_context_filtered_add_returns_only_modified_rows() raises:
-    """Context mutations exclude nonmatching and preexisting destination rows.
+def test_world_filtered_add_returns_only_modified_rows() raises:
+    """Filtered world mutations exclude nonmatching and preexisting destination rows.
 
     Raises:
         Error: If an operation or assertion fails.
@@ -385,8 +385,8 @@ def test_selection_deletes_exact_rows_and_retains_lock() raises:
         assert_false(world.storage.is_alive(entities[i]))
 
 
-def test_context_creates_and_deletes_single_entities() raises:
-    """Single-entity operations forward component ownership and lock checks.
+def test_world_creates_and_deletes_single_entities() raises:
+    """World single-entity operations preserve ownership and lock checks.
 
     Raises:
         Error: If setup, mutation, or an assertion fails.
@@ -415,8 +415,8 @@ def test_context_creates_and_deletes_single_entities() raises:
     assert_equal(len(world), 1)
 
 
-def test_context_deletes_filtered_entities() raises:
-    """Context deletion respects component exclusions and active locks.
+def test_world_deletes_filtered_entities() raises:
+    """Filtered world deletion respects component exclusions and active locks.
 
     Raises:
         Error: If setup, deletion, or an assertion fails.
@@ -486,8 +486,8 @@ def test_selected_mutation_preserves_heap_owned_components() raises:
     assert_false(world.storage.has[Tag](third))
 
 
-def test_context_replace_across_archetypes_and_empty_results() raises:
-    """Context replacement spans archetypes and an empty chain stays locked.
+def test_world_replace_across_archetypes_and_empty_results() raises:
+    """World replacement spans archetypes and an empty batch stays locked.
 
     Raises:
         Error: If mutation or an assertion fails.
@@ -621,8 +621,8 @@ def test_selection_context_manager_failed_mutation() raises:
     _ = world.storage.add_entity(Counter(3))
 
 
-def test_context_mutation_failure_releases_temporary_selection() raises:
-    """Context entry-point failures release their locally owned guard.
+def test_world_mutation_failure_releases_temporary_batch() raises:
+    """Failed world mutations release their locally owned guard.
 
     Raises:
         Error: If setup or an assertion fails.

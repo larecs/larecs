@@ -79,8 +79,8 @@ def _assert_each_row_incremented_once(
         )
 
 
-def test_capped_system_run_covers_every_row() raises:
-    """A capped `WorldAccessor.run` launch processes every row exactly once.
+def test_capped_world_run_covers_every_row() raises:
+    """A capped `World.run` launch processes every row exactly once.
 
     Raises:
         Error: If device execution or an assertion fails.

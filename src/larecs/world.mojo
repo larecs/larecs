@@ -1010,12 +1010,12 @@ struct World[*component_types: ComponentType](Copyable, Sized):
         ](erased_rows: Pointer[NoneType, origin]) {var kernel}:
             kernel[](erased_rows.unsafe_bitcast[Context]()[])
 
-        self.run[filter, required_resources, captures, backend=backend](
-            *bindings, _invoke=invoke
-        )
+        self._run_host_closure[
+            filter, required_resources, captures, backend=backend
+        ](*bindings, _invoke=invoke)
 
     @doc_hidden
-    def run[
+    def _run_host_closure[
         filter: Filter,
         required_resources: ResourceSpec,
         captures: Captures,

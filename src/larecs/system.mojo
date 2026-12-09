@@ -1153,7 +1153,7 @@ struct ResourceAccessor[resources: ResourceSpec](Copyable):
     # (`Int(...)` then `unsafe_from_address=`), never `unsafe_origin_cast`:
     # casting the origin of a `ref` sourced that way causes the compiler to
     # free the underlying box early, corrupting the pointer -- confirmed by
-    # direct experimentation. See the call sites in `WorldAccessor.run`.
+    # direct experimentation. See `_ResourceInvocation` in resource.mojo.
     comptime Pointers = Array[
         Pointer[UInt8, MutUntrackedOrigin], len(Self.resources)
     ]
@@ -1659,7 +1659,7 @@ struct WorldAccessor[
     def maintain_spatial(mut self) raises LarecsError:
         """Classifies and groups eligible rows using the world's spatial policy.
 
-        Release queries and batchs before calling. Component references
+        Release queries and batches before calling. Component references
         must not survive maintenance. Without a registered policy, the call
         checks that the world is unlocked and returns.
 
@@ -1831,7 +1831,7 @@ struct WorldAccessor[
         ](erased_rows: Pointer[NoneType, origin]) {var kernel}:
             kernel[](erased_rows.unsafe_bitcast[Context]()[])
 
-        self._world[].run[
+        self._world[]._run_host_closure[
             filter, required_resources, captures, backend=backend
         ](*bindings, _invoke=invoke)
 

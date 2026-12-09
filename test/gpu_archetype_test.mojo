@@ -41,13 +41,9 @@ def bump(context: KernelContext[Filter().read_write[Position, Velocity]()]):
 def test_gpu_run_covers_every_matching_archetype() raises:
     """A filter running on the device updates every matching archetype.
 
-    Before this test existed, `WorldAccessor.run`'s device upload path copied
-    every matching archetype's column to device offset zero (rather than the
-    running offset the download path already used), so the second matching
-    archetype silently overwrote the first and any archetype after the first
-    two was never uploaded to a valid location at all. This covers a filter
-    that matches two archetypes and excludes a third, mirroring a filter
-    that matches multiple, differently-composed entity groups.
+    The `World.run` upload path in src/larecs/world.mojo uses distinct device
+    offsets for matching archetypes. This test covers a filter that matches
+    two archetypes and excludes a third.
     """
     comptime if not has_accelerator():
         return
@@ -83,7 +79,7 @@ def test_gpu_run_raises_a_clear_error_without_device_storage() raises:
     `World.__init__` already falls back to an empty `_device_storage` when
     `DeviceContext()` fails (e.g. no accelerator, or a driver-level
     failure despite `has_accelerator()` being true at compile time). Before
-    this fix, `WorldAccessor.run(..., backend=ExecutionBackend.DEVICE)` unwrapped that
+    this fix, `World.run` in src/larecs/world.mojo unwrapped that
     `Optional` directly with `[]`, which raises `EmptyOptionalError`, an
     error type that names neither the world, the requested run, nor what
     to do about it. This test forces that fallback path directly (rather

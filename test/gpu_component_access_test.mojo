@@ -6,9 +6,9 @@
 # `-g`. See "Known issues" in AGENTS.md for the full writeup.
 
 # Covers `Filter.read`/`Filter.write`, the per-component access modes that
-# let `WorldAccessor.run`'s device path skip an upload or download direction
-# it doesn't need (see `Filter.read_write`'s docstring and `WorldAccessor.run`
-# in src/larecs/system.mojo). `EntityAccessor.get`/`set` reject the wrong
+# let `World.run`'s device path skip an upload or download direction
+# it doesn't need (see `Filter.read_write`'s docstring and `World.run`
+# in src/larecs/world.mojo). `EntityAccessor.get`/`set` reject the wrong
 # direction at compile time, so the behavior worth testing at runtime is
 # what `run` transfers: a write-only component must still end up correct on
 # the host despite skipping its upload, a read-only component must still

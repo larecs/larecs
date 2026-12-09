@@ -44,11 +44,11 @@ def count_visits(
         _ = entity.get[Counter]()
 
 
-def test_system_context_run_thin_overload_visits_each_archetype_once() raises:
+def test_world_run_thin_overload_visits_each_archetype_once() raises:
     """A filter matching multiple archetypes must visit each row exactly once.
 
     `Filter().read_write[Counter]()` matches two differently-composed
-    archetypes here. Before this fix, `WorldAccessor.run`'s host path gave
+    archetypes here. Before this fix, `World.run`'s host path gave
     every per-archetype `KernelContext` the *summed* row count across every
     matching archetype (instead of that archetype's own row count), so a
     kernel run against N matching archetypes visited N times too many rows
@@ -76,11 +76,11 @@ def test_system_context_run_thin_overload_visits_each_archetype_once() raises:
     assert_equal(world.resources.get[VisitCount]().value, 5)
 
 
-def test_system_context_run_capturing_overload_visits_each_archetype_once() raises:
+def test_world_run_capturing_overload_visits_each_archetype_once() raises:
     """The capturing-closure `run` overload has the same per-archetype bug.
 
-    Mirrors `test_system_context_run_thin_overload_visits_each_archetype_once`
-    for `WorldAccessor.run(kernel_func)`, which builds its own
+    Mirrors `test_world_run_thin_overload_visits_each_archetype_once`
+    for `World.run(kernel_func)`, which builds its own
     `KernelContext` independently of the non-capturing overload and had the
     same over-iteration bug.
     """
@@ -117,13 +117,7 @@ def overwrite_flexible_component_0_x(
 
 
 def test_kernel_mutates_matching_entities_in_order() raises:
-    """A kernel run through `WorldAccessor` mutates each entity it visits.
-
-    `HostStorage.query` is read-only, so component mutation now only
-    happens inside a kernel run through `WorldAccessor.run`; this covers
-    the mutation coverage (`.set()`, per-entity correctness across
-    iteration) that used to live on `HostStorage.query` results directly.
-    """
+    """A `World.run` kernel mutates each matching entity in visit order."""
     var world = SmallWorld()
     var c1 = FlexibleComponent[1](3.0, 4.0)
     var c2 = FlexibleComponent[2](5.0, 6.0)

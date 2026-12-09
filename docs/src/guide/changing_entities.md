@@ -8,11 +8,10 @@ Entities may be changed by altering the values / attributes
 of their components, adding new components, or removing
 existing components.
 
-This chapter uses the `World` API directly to demonstrate each operation. In
-application logic, [systems](../systems_scheduler) are the principal place for
-these state changes. A system can access an individual entity through its
-`WorldAccessor`, while updates over all entities matching a filter belong in
-a [kernel](../queries_iteration#processing-components-with-kernels).
+Use `World.storage` for component access by entity handle in standalone code.
+In a [system](../systems_scheduler), use `WorldAccessor.query[filter]()` to
+read matching rows and run a [kernel](#writing-components-in-a-system) to
+write component values.
 
 ## Accessing and changing individual components
 
@@ -183,3 +182,46 @@ value types are inferred from the arguments.
 > Selection component-changing calls mutate the same object and return nothing.
 > Validation errors preserve its membership and lock, so it can be used again.
 > Release it explicitly when finished, or use a `with` block for cleanup.
+
+## Writing components in a system
+
+Declare writable components in the kernel filter. The system invokes the
+kernel through its accessor, and matching rows expose mutable references
+for the declared components.
+
+```mojo {doctest="guide_system_component_writes" global=true hide=true}
+from larecs import Components, KernelContext, Scheduler, System, World, WorldAccessor
+from std.testing import assert_equal
+
+@fieldwise_init
+struct Position(Copyable, Movable):
+    var x: Float64
+    var y: Float64
+```
+
+```mojo {doctest="guide_system_component_writes" global=true}
+def advance_positions(rows: KernelContext[Components.read_write[Position]()]):
+    for row in rows:
+        row.get[Position]().x += 1
+
+
+@fieldwise_init
+struct AdvancePositions(System):
+    def update(mut self, mut context: WorldAccessor[...]) raises:
+        context.run[advance_positions]()
+```
+
+The scheduler calls the system, and the kernel updates the entity added here.
+
+```mojo {doctest="guide_system_component_writes" global=true hide=true}
+def main() raises:
+    var world = World[Position]()
+```
+
+```mojo {doctest="guide_system_component_writes" global=true}
+    var moving = world.add_entity(Position(5, 0))
+    var scheduler = Scheduler[Position](world^)
+    scheduler.add_system(AdvancePositions())
+    scheduler.update()
+    assert_equal(scheduler.world.storage.get[Position](moving).x, 6)
+```

@@ -115,6 +115,66 @@ def test_scheduled_capture_bindings() raises:
         check_scheduled_capture[ExecutionBackend.DEVICE]()
 
 
+struct ScheduledClosureCapture(System):
+    """Exercises lexical and explicit captures in a scheduled host closure."""
+
+    def __init__(out self):
+        """Creates the stateless capture system."""
+        pass
+
+    def update(mut self, mut context: WorldAccessor[...]) raises:
+        """Checks copy-back before the scheduled update returns.
+
+        Args:
+            context: World access supplied by the scheduler.
+
+        Raises:
+            Error: If the kernel or an assertion fails.
+        """
+        var extra = Int32(5)
+        var factor = Int32(3)
+        var processed = Int32(7)
+
+        def scale(
+            kernel: KernelContext[
+                Filter().read_write[Int32](),
+                Resources.read[CaptureBias](),
+                captures=captures,
+            ],
+        ) {imm extra}:
+            """Scales each row and increments the explicitly bound count.
+
+            Args:
+                kernel: Matching rows, declared resource, and capture bindings.
+            """
+            var multiplier = (
+                extra
+                + kernel.resources.get[CaptureBias]().value
+                + kernel.capture.get[0]()
+            )
+            for entity in kernel:
+                entity.get[Int32]() *= multiplier
+                kernel.capture.get[1]() += 1
+
+        context.run(scale, read_capture(factor), mut_capture(processed))
+        assert_equal(processed, 8)
+
+
+def test_scheduled_closure_capture_bindings() raises:
+    """Checks component writes and explicit copy-back through an accessor.
+
+    Raises:
+        Error: If scheduling, execution, or an assertion fails.
+    """
+    var world = World[Int32]()
+    world.resources.add(CaptureBias(2))
+    var entity = world.add_entity(Int32(4))
+    var scheduler = Scheduler[Int32](world^)
+    scheduler.add_system(ScheduledClosureCapture())
+    scheduler.update()
+    assert_equal(scheduler.world.storage.get[Int32](entity), 40)
+
+
 def test_cpu_capture_bindings() raises:
     """Checks bindings on the host.
 

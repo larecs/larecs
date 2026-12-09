@@ -209,13 +209,17 @@ API, missing-resource behavior, mutation semantics, and runnable examples.
 | --- | --- |
 | `var context = SystemContext(world)` followed by `context.run[kernel]()` | `world.run[kernel]()` |
 | `context.run(kernel)` on a standalone context | `world.run(kernel)` for a host closure |
-| `SystemContext(world, execution_config=config)` | Pass `execution_config=config` to each threaded `world.run` call |
+| `World(execution_config=config)` | Use `Scheduler(execution_config=config)` for scheduled kernels. Pass `execution_config=config` to each standalone threaded `world.run` call. |
+| `SystemContext(world, execution_config=config)` | Pass `execution_config=config` to each threaded `world.run` call. |
 | `mut context: SystemContext[...]` in a system lifecycle method | `mut context: WorldAccessor[...]` |
 | `EntitySelection` in a type annotation | `EntityBatch` |
 
 For standalone entity changes and queries, call the corresponding `World`
-methods. Access standalone resources through `world.resources`. Inside a system,
-use the accessor's existing `resources()` method. See
+methods. For standalone component access by entity handle, use
+`world.storage.get[T](entity)` or `world.storage.set(entity, ...)`. In scheduled
+code, use `context.query[filter]()` for read-only component access and
+`context.run` with a writable kernel filter for updates. Access resources
+through `world.resources` in standalone code and `context.resources()` in systems. See
 [Adding and removing entities](../adding_and_removing_entities) for batch
 lifetimes and [decision 0027](../../design/decisions/0027-world-owned-execution-and-batches.md)
 for the API change.
