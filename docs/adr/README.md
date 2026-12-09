@@ -45,7 +45,6 @@ decision record before changing an established behavior:
 | [0030](0030-predicate-entity-removal.md) | Proposed; implemented | Entity removal by value predicate |
 | [0031](0031-named-kernel-captures.md) | Accepted, implemented; experimental | Compile-time capture names replace slot indices |
 | [0032](0032-component-upsert.md) | Accepted, implemented | Component upsert on World |
-| [0034](0034-filter-introspection-names.md) | Accepted | Boolean `Filter` predicates and separate position lookups |
 | [0033](0033-row-accessor-filter-access.md) | Accepted | Row accessors enforce the filter's declared read and write access |
 
 ## Research evidence

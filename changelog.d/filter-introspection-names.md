@@ -1,6 +1,6 @@
 ### Breaking changes
 
-- `Filter.includes[T]()` and `Filter.excludes[T]()` now return `Bool`. Migration: replace `filter.includes[T]()` where you need the index with `filter.index_of[T]()`, replace `filter.excludes[T]()` with `filter.excluded_index_of[T]()`, and replace `!= -1` checks with the predicates. ([#373](https://github.com/larecs/larecs/pull/373))
+- `Filter.includes[T]()` and `Filter.excludes[T]()` now return `Bool`. Migration: where you need the index, replace `filter.includes[T]()` with `filter.index_of[T]()` and `filter.excludes[T]()` with `filter.excluded_index_of[T]()`; where you compare the result with `-1`, use the predicate alone. ([#373](https://github.com/larecs/larecs/pull/373))
 
 ### Added
 
