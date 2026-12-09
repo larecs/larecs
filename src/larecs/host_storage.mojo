@@ -448,9 +448,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
                 )
 
     @staticmethod
-    def filter[
-        filter: Filter
-    ]() -> BitMaskFilter[len(filter._exclude) > 0 or filter._is_exclusive]:
+    def filter[filter: Filter]() -> filter.BitMaskFilterType:
         """Returns the runtime representation of a compile-time filter.
 
         Parameters:
