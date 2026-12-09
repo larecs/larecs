@@ -11,6 +11,50 @@ from .component import ComponentTypes, ComponentType, ComponentManager
 from .static_optional import StaticOptional
 
 
+comptime _seen_in[
+    T: ComponentType, Prev: Bool, From: ComponentType
+] = True if Prev else (True if From == T else False)
+"""Reduces a component list to whether it contains ``T``, using builtin operations only."""
+
+comptime _seen_before[
+    T: ComponentType, Idx: Int, Prev: Bool, From: ComponentType, I: Int
+] = True if Prev else (True if (I < Idx and From == T) else False)
+"""Reduces a component list to whether ``T`` occurs before position ``Idx``."""
+
+comptime _is_new_component[
+    Base: ComponentTypes,
+    Added: ComponentTypes,
+    T: ComponentType,
+    Idx: Int,
+] = False if TypeList[Base.ComponentTypes.values]().reduce[
+    False, _seen_in[T, _, _]
+] else (
+    False if TypeList[Added.ComponentTypes.values]().reduce_idx[
+        False, _seen_before[T, Idx, _, _, _]
+    ] else True
+)
+"""Whether ``T`` at ``Idx`` of ``Added`` is neither in ``Base`` nor an earlier repeat."""
+
+comptime _merge_components[
+    Base: ComponentTypes, Added: ComponentTypes
+] = ComponentTypes[
+    *TypeList._concat[
+        Base.ComponentTypes.values,
+        TypeList[Added.ComponentTypes.values]
+        .filter_idx[_is_new_component[Base, Added, _, _]]
+        .values,
+    ]()
+]()
+"""Appends the types of ``Added`` missing from ``Base``, keeping each type once.
+
+Only the include and exclude lists need unique entries, because they index
+columns and masks. The read and written lists are only searched for
+membership, and `EntityAccessor` needs them to fold with builtin operations
+when the parser checks reference mutability, which this deduplication does not
+do for several added types. They therefore concatenate and may repeat a type.
+"""
+
+
 @fieldwise_init
 struct Filter[
     _include: ComponentTypes = ComponentTypes[](),
@@ -24,6 +68,11 @@ struct Filter[
     The host query API matches entities by their component types. In kernels,
     `read_write` allows both access modes and `read` and `write` allow one
     direction each. Device execution transfers data in the declared directions.
+    Selectors have union semantics: the included set is the union of every
+    selected type, each appearing once, and a component's read and write
+    access are the unions of the selectors that mention it. So
+    `read[A]().write[A]()` equals `read_write[A]()`, and repeating a selector
+    or a type within one call leaves the filter unchanged.
     `EntityAccessor.get` and `EntityAccessor.set` enforce access at compile time.
 
     Parameters:
@@ -35,9 +84,7 @@ struct Filter[
     """
 
     comptime read_write[*Ts: ComponentType] = Filter[
-        ComponentTypes[
-            *TypeList._concat[Self._include.ComponentTypes.values, Ts.values]()
-        ](),
+        _merge_components[Self._include, ComponentTypes[*Ts]()],
         Self._exclude,
         Self._is_exclusive,
         ComponentTypes[
@@ -49,13 +96,13 @@ struct Filter[
     ]
     """Returns a Filter also including the given component types for both reading and writing.
 
+    Types the filter already includes keep their place and gain both access modes.
+
     Parameters:
         Ts: The component types to include.
     """
     comptime read[*Ts: ComponentType] = Filter[
-        ComponentTypes[
-            *TypeList._concat[Self._include.ComponentTypes.values, Ts.values]()
-        ](),
+        _merge_components[Self._include, ComponentTypes[*Ts]()],
         Self._exclude,
         Self._is_exclusive,
         ComponentTypes[
@@ -75,9 +122,7 @@ struct Filter[
         Ts: The component types to include for reading only.
     """
     comptime write[*Ts: ComponentType] = Filter[
-        ComponentTypes[
-            *TypeList._concat[Self._include.ComponentTypes.values, Ts.values]()
-        ](),
+        _merge_components[Self._include, ComponentTypes[*Ts]()],
         Self._exclude,
         Self._is_exclusive,
         Self._read,
@@ -98,9 +143,7 @@ struct Filter[
     """
     comptime exclude[*Ts: ComponentType] = Filter[
         Self._include,
-        ComponentTypes[
-            *TypeList._concat[Self._exclude.ComponentTypes.values, Ts.values]()
-        ](),
+        _merge_components[Self._exclude, ComponentTypes[*Ts]()],
         Self._is_exclusive,
         Self._read,
         Self._written,
