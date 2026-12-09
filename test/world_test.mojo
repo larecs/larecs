@@ -722,6 +722,11 @@ def advance_positions(
 
 
 def test_world_run_updates_components() raises:
+    """A host kernel run updates every matched row's components.
+
+    Raises:
+        Error: If the kernel run or an assertion fails.
+    """
     var world = SmallWorld()
     var pos = Position(1.0, 2.0)
     var vel = Velocity(0.1, 0.2)

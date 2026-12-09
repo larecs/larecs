@@ -128,6 +128,11 @@ def exp_exp_position(
 def benchmark_kernel_expexp_1_comp_100_000(
     mut bencher: Bencher,
 ):
+    """Measures 100 host kernel runs over 1,000 rows updating one component.
+
+    Args:
+        bencher: The benchmark harness that times the runs.
+    """
     var pos = Position(1.0, 2.0)
     var vel = Velocity(0.1, 0.2)
     var world = SmallWorld()
