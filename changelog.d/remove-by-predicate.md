@@ -1,3 +1,3 @@
 ### Added
 
-- Remove entities by component value with `remove_entities[filter, predicate]()` on `World` or `WorldAccessor`. The predicate reads one entity through a read-only `EntityAccessor`, now exported from `larecs`, and the matching entities are removed in one pass.
+- Remove entities by component value with `remove_entities[filter, predicate]()` on `World` or `WorldAccessor`. The predicate reads one entity through a read-only `EntityAccessor`, now exported from `larecs`, and the matching entities are removed in one pass. ([#374](https://github.com/larecs/larecs/pull/374))
