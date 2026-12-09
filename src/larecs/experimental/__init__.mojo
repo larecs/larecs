@@ -1,0 +1,32 @@
+"""Experimental Larecs APIs that may change or be removed without notice.
+
+Importing from this module opts into APIs outside the stable semantic
+versioning guarantee of the root `larecs` package.
+
+## Kernel captures
+
+Kernel captures bind host-local values to a kernel invocation. They are
+experimental for two reasons:
+
+- Capture bindings, like component and resource references, carry origins that
+  the compiler does not track as disjoint. Mutable captures can therefore alias
+  until disjoint origins land
+  ([#333](https://github.com/larecs/larecs/issues/333)).
+- The access API will change when named capture access lands
+  ([#358](https://github.com/larecs/larecs/issues/358)).
+
+Exports:
+ - capture.Captures
+ - capture.ReadCapture
+ - capture.MutCapture
+ - capture.read_capture
+ - capture.mut_capture
+"""
+
+from .capture import (
+    Captures,
+    ReadCapture,
+    MutCapture,
+    read_capture,
+    mut_capture,
+)

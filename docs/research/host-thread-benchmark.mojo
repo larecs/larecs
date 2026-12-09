@@ -12,8 +12,10 @@ from larecs import (
     World,
     Filter,
     Resources,
-    Captures,
     KernelContext,
+)
+from larecs.experimental import (
+    Captures,
 )
 from larecs.system import (
     _host_kernel_context,

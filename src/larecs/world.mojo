@@ -38,7 +38,7 @@ from .error import LarecsError, WorldError
 from .entity import Entity, EntityAccessor, EntityRange
 
 from .execution import ExecutionBackend, ThreadedExecutionConfig
-from .capture import (
+from .experimental.capture import (
     CaptureAccessor,
     CaptureBindingType,
     Captures,

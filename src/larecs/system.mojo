@@ -47,7 +47,7 @@ from .resource_adapter import (
     _TransferFrame,
 )
 from .device_storage import _Segment
-from .capture import (
+from .experimental.capture import (
     Captures,
     CaptureAccessor,
     CaptureBindingType,

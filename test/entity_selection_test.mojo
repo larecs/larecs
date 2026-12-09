@@ -11,16 +11,18 @@ from std.testing import (
 )
 
 from larecs import (
-    Captures,
     Entity,
     ComponentTypes,
     EntityRange,
     Filter,
     KernelContext,
-    MutCapture,
     ResourceType,
     Resources,
     World,
+)
+from larecs.experimental import (
+    Captures,
+    MutCapture,
     mut_capture,
 )
 from larecs.error import WorldError

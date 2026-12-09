@@ -2,12 +2,14 @@
 # KNOWN-FAILURE: Larecs allows overlapping mutable borrows of a capture.
 
 from larecs import (
-    Captures,
     ExecutionBackend,
     Filter,
     KernelContext,
-    MutCapture,
     World,
+)
+from larecs.experimental import (
+    Captures,
+    MutCapture,
     mut_capture,
 )
 

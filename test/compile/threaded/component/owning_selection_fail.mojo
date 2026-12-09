@@ -7,6 +7,8 @@ from larecs import (
     KernelContext,
     Filter,
     Resources,
+)
+from larecs.experimental import (
     Captures,
 )
 from utils.threaded_eligibility_fixtures import Owner
