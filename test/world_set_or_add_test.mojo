@@ -21,6 +21,7 @@ from larecs import (
 )
 from larecs.entity import EntityAccessor
 from larecs.error import EntityError, WorldError
+from larecs.lock import LockManager
 
 from utils.component_lifecycle import LifecycleCounters, TrackedComponent
 
@@ -89,6 +90,37 @@ struct Upsert(System):
             Velocity(4)
         ) as batch:
             assert_equal(len(batch), 1)
+
+
+struct LockProbe(Copyable, Movable):
+    """Component recording whether the world is locked when it is copied."""
+
+    var locks: Pointer[LockManager, MutUntrackedOrigin]
+    var copied_while_locked: Pointer[Bool, MutUntrackedOrigin]
+
+    def __init__(
+        out self,
+        locks: Pointer[LockManager, MutUntrackedOrigin],
+        copied_while_locked: Pointer[Bool, MutUntrackedOrigin],
+    ):
+        """Creates a probe observing one lock manager.
+
+        Args:
+            locks: Lock manager of the observed world.
+            copied_while_locked: Receives the lock state seen by each copy.
+        """
+        self.locks = locks
+        self.copied_while_locked = copied_while_locked
+
+    def __init__(out self, *, copy: Self):
+        """Copies the probe and records the current lock state.
+
+        Args:
+            copy: Probe to copy.
+        """
+        self.locks = copy.locks
+        self.copied_while_locked = copy.copied_while_locked
+        self.copied_while_locked[] = self.locks[].is_locked()
 
 
 def assert_location(
@@ -319,6 +351,28 @@ def test_upserting_no_components_changes_nothing() raises:
 
     assert_location(world, entity)
     assert_equal(world.storage.get[Position](entity).value, 1)
+
+
+def test_batch_holds_the_world_lock_while_writing() raises:
+    """Values are copied into rows only after the batch locked the world."""
+    var copied_while_locked = False
+    var world = World[LockProbe, Position]()
+    var probe = LockProbe(
+        Pointer(to=world.storage._locks).unsafe_origin_cast[
+            MutUntrackedOrigin
+        ](),
+        Pointer(to=copied_while_locked).unsafe_origin_cast[
+            MutUntrackedOrigin
+        ](),
+    )
+    _ = world.add_entity(Position(0))
+
+    # Once for a row that moves, then for a row that is overwritten.
+    for _ in range(2):
+        copied_while_locked = False
+        var batch = world.set_or_add[filter=Filter().read[Position]()](probe)
+        batch^.release()
+        assert_true(copied_while_locked)
 
 
 def test_batch_on_locked_world_raises_like_add() raises:

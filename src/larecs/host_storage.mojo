@@ -2524,6 +2524,8 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
     ](
         mut self,
         filter: BitMaskFilter[is_excluding=has_exclude_mask],
+        manager_address: Int,
+        lock: Int,
         *components: *Ts,
         out changed_ranges: List[EntityRange],
     ) raises LarecsError:
@@ -2540,10 +2542,12 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
 
         Args:
             filter: The filter selecting the entities to modify.
+            manager_address: Address of the owning batch's lock manager.
+            lock: The owning batch's active lock bit.
             components: Component values copied into every matched row.
 
         Raises:
-            LarecsError: If the storage is locked.
+            LarecsError: If `lock` is not the storage's only structural lock.
 
         Returns:
             One range per destination store, covering exactly the matched
@@ -2563,7 +2567,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
                 *Ts
             ](), "Duplicate component types in set_or_add are not allowed."
 
-            self._assert_unlocked()
+            self._assert_selection_authorized(manager_address, lock)
             self.invalidate_spatial()
             changed_ranges = List[EntityRange]()
 
