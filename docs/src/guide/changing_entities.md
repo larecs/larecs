@@ -137,6 +137,19 @@ any other number of new components.
 > Replacing components in one go is significantly
 > more efficient than removing and adding components separately.
 
+### Adding or overwriting components
+
+`add` requires that the entity lacks the components, and `set` requires that it
+has them. Use {{< api World.set_or_add >}} when you do not know which is the
+case: it overwrites the present components and adds the missing ones.
+
+```mojo {doctest="guide_change_entities" global=true}
+    # The entity has a velocity, but no position.
+    world.set_or_add(entity, Position(3, 3), Velocity(4, 4))
+    assert_equal(world.storage.get[Position](entity).x, 3)
+    assert_equal(world.storage.get[Velocity](entity).dx, 4)
+```
+
 ### Batch operations
 
 Sometimes you need to add or remove components from multiple entities at once.
@@ -180,6 +193,19 @@ value types are inferred from the arguments.
 > Selection component-changing calls mutate the same object and return nothing.
 > Validation errors preserve its membership and lock, so it can be used again.
 > Release it explicitly when finished, or use a `with` block for cleanup.
+
+To write components to all matching entities whether or not they have them, pass
+a filter to {{< api World.set_or_add >}}. It returns a locked batch of exactly
+the matching entities, including those whose composition does not change.
+Entities with different compositions can end up in the same one. This form is
+also available on `WorldAccessor`; a batch has no `set_or_add` of its own.
+
+```mojo {doctest="guide_change_entities" global=true}
+    var written = world.set_or_add[filter=Components.read_write[Position]()](
+        Velocity(0.5, 0.5)
+    )
+    written^.release()
+```
 
 ## Writing components in a system
 

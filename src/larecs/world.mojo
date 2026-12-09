@@ -738,6 +738,68 @@ struct World[*component_types: ComponentType](Copyable, Sized):
         batch = self._select[filter]()
         batch.replace[remove](*components)
 
+    def set_or_add[
+        *Ts: ComponentType
+    ](mut self, entity: Entity, var *components: *Ts) raises LarecsError:
+        """Writes component values to an entity, adding the missing components.
+
+        Present components are overwritten, so the call is valid whatever
+        the entity's composition. Adding a component moves the entity, which
+        invalidates references to its components.
+
+        Parameters:
+            Ts: Distinct component types declared by the world.
+
+        Args:
+            entity: Handle for the live entity to modify.
+            components: Component values moved into the entity.
+
+        Raises:
+            LarecsError: If the world is structurally locked or the handle
+                does not identify a live entity.
+
+        Constraints:
+            Component types must be distinct.
+        """
+        self.storage._set_or_add(entity, *components^)
+
+    def set_or_add[
+        world_origin: MutOrigin, //, *Ts: ComponentType, filter: Filter
+    ](
+        ref[world_origin] self,
+        *components: *Ts,
+        out batch: EntityBatch[world_origin, *Self.component_types],
+    ) raises LarecsError:
+        """Writes components to all rows matching ``filter``, adding missing ones.
+
+        Each matching entity gets the given values: present components are
+        overwritten and missing ones are added. Entities from different
+        archetypes can end up in the same archetype.
+
+        Parameters:
+            world_origin: Origin of the world borrowed by the batch.
+            Ts: Distinct component types declared by the world.
+            filter: Compile-time operation filter.
+
+        Args:
+            components: Values copied into every matching row.
+
+        Raises:
+            LarecsError: If the world is structurally locked.
+
+        Returns:
+            A locked batch containing exactly the matching entities, or an
+            empty one when no components are given.
+
+        Constraints:
+            Component types must be distinct.
+        """
+        var ranges = self.storage._batch_set_or_add(
+            self.storage.filter[filter](), *components
+        )
+        batch = self._empty_batch()
+        batch._ranges = ranges^
+
     def run[
         filter: Filter,
         required_resources: ResourceSpec = ResourceSpec[](),
