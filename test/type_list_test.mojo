@@ -65,7 +65,7 @@ def test_chained_kernel_declarations() raises:
     comptime resources = Resources.read[Int].write[Bool].read_write[Float64]()
     comptime assert filter.reads[Int32] and not filter.writes[Int32]
     comptime assert filter.writes[Float32] and not filter.reads[Float32]
-    comptime assert filter.excludes[String]() == 0
+    comptime assert filter.excluded_index_of[String]() == 0
     comptime assert resources.index_of[Int]() == 0
     comptime assert resources.index_of[Bool]() == 1
     comptime assert resources.index_of[Float64]() == 2
