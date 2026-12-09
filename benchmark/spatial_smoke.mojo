@@ -2,17 +2,18 @@
 
 from std.benchmark import keep
 from std.time import perf_counter_ns
-from larecs import Entity, Filter, SpatialClassifier, World
+from larecs import Entity, Filter, RowLayoutPolicy, RowLayoutMode, World
 from larecs.entity import EntityAccessor
 
 
 @fieldwise_init
-struct CellPolicy(SpatialClassifier):
+struct CellPolicy(RowLayoutPolicy):
     """Uses the explicit cell component as an ascending spatial key."""
 
+    comptime mode = RowLayoutMode.REORDER
     comptime Accessor = EntityAccessor[Filter().read[Int]()]
 
-    def classify(self, entity: Self.Accessor) raises -> UInt64:
+    def row_layout_key(self, entity: Self.Accessor) raises -> UInt64:
         """Reads an entity's current cell key.
 
         Args:
@@ -58,9 +59,9 @@ def measure(
         visits[logical] = world.storage.add_entity(
             (logical // group) * stride, Payload(Float64(logical + 1))
         )
-    world.register_spatial_classifier[Filter().read[Int]()](CellPolicy())
+    world.register_row_layout[Filter().read[Int]()](CellPolicy())
     if ordered:
-        world.maintain_spatial()
+        world.maintain_row_layout()
 
     var expected_frame = Float64(0)
     for cell in range(rows // group):
@@ -80,7 +81,7 @@ def measure(
                         world.storage.get[Int](entity) = (
                             (rows // group - 1) * stride
                         ) - world.storage.get[Int](entity)
-                world.maintain_spatial()
+                world.maintain_row_layout()
                 keep(world.storage._entity_locations[1].entity_index)
                 continue
             if cadence > 0:
@@ -91,7 +92,7 @@ def measure(
                         (logical // group + frame + 1) % (rows // group)
                     ) * stride
                 if ordered and frame % cadence == 0:
-                    world.maintain_spatial()
+                    world.maintain_row_layout()
             var rotation = 0
             if cadence > 0:
                 rotation = ((frame + 1) % (rows // group)) * group

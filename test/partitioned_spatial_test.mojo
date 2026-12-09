@@ -16,12 +16,13 @@ from larecs import (
     System,
     Entity,
     Filter,
-    SpatialClassifier,
+    RowLayoutPolicy,
+    RowLayoutMode,
     KernelContext,
     ComponentTypes,
 )
 from larecs.entity import EntityAccessor
-from larecs.spatial import _PartitionId
+from larecs.row_layout import _PartitionId
 
 
 @fieldwise_init
@@ -39,12 +40,13 @@ struct Tag(Copyable, Movable):
 
 
 @fieldwise_init
-struct Policy(SpatialClassifier):
-    """Classify by integer input; negative inputs exercise failure recovery."""
+struct Policy(RowLayoutPolicy):
+    """Key by integer input; negative inputs exercise failure recovery."""
 
+    comptime mode = RowLayoutMode.PARTITION
     comptime Accessor = EntityAccessor[Filter().read[Int]()]
 
-    def classify(self, entity: Self.Accessor) raises -> UInt64:
+    def row_layout_key(self, entity: Self.Accessor) raises -> UInt64:
         """Return the exact nonnegative input key.
 
         Args:
@@ -78,7 +80,7 @@ struct EditCluster(System):
         Raises:
             Error: If an operation or assertion fails.
         """
-        context.maintain_spatial()
+        context.maintain_row_layout()
         comptime tagged = Filter().read[Tag]()
         with context.select_cluster[tagged](UInt64(1)) as batch:
             assert_equal(len(batch), 1)
@@ -104,9 +106,7 @@ def test_scheduled_cluster_and_filtered_batches() raises:
     _ = world.add_entity(1, Tag(7))
     _ = world.add_entity(1)
     _ = world.add_entity(2)
-    world.register_spatial_classifier[Filter().read[Int]()](
-        Policy(), partitioned=True
-    )
+    world.register_row_layout[Filter().read[Int]()](Policy())
     var scheduler = Scheduler[Int, Tag](world^)
     scheduler.add_system(EditCluster())
     scheduler.update()
@@ -133,10 +133,8 @@ def prepare() raises -> TestWorld:
             _ = world.storage.add_entity(i % 3, Heap([i + 1]), Tag(1))
         else:
             _ = world.storage.add_entity(i % 3, Heap([i + 1]))
-    world.register_spatial_classifier[Filter().read[Int]()](
-        Policy(), partitioned=True
-    )
-    world.maintain_spatial()
+    world.register_row_layout[Filter().read[Int]()](Policy())
+    world.maintain_row_layout()
     return world^
 
 
@@ -201,23 +199,23 @@ def test_clusters_reclassification_reuse_and_copy() raises:
     var initial_slots = len(world.storage._archetypes)
     for i in range(1, 66):
         world.storage.set(Entity(i), 7)
-    world.maintain_spatial()
+    world.maintain_row_layout()
     validate(world)
     for frame in range(5):
         for i in range(1, 66):
             world.storage.set(Entity(i), 8 + frame % 2)
-        world.maintain_spatial()
+        world.maintain_row_layout()
         validate(world)
         assert_true(len(world.storage._archetypes) <= initial_slots + 10)
     var copied = world.copy()
     copied.storage.set(Entity(1), 100)
-    copied.maintain_spatial()
+    copied.maintain_row_layout()
     validate(copied)
     validate(world)
-    assert_equal(world.storage._spatial_keys[1], UInt64(8))
+    assert_equal(world.storage._row_layout_keys[1], UInt64(8))
     for i in range(1, 66):
         world.storage.remove_entity(Entity(i))
-    world.maintain_spatial()
+    world.maintain_row_layout()
     assert_equal(len(world), 0)
     for block in world.storage._archetypes:
         assert_false(Bool(block._partition_key))
@@ -234,7 +232,7 @@ def test_cluster_selection_exact_chains_locks_and_existing_destination() raises:
     var selected = world.select_cluster(UInt64(1))
     assert_equal(len(selected), 22)
     with assert_raises():
-        world.maintain_spatial()
+        world.maintain_row_layout()
     var query = world.query[Filter().read[Int]()]()
     with assert_raises():
         selected.remove[Tag, filter=Filter().read_write[Tag]()]()
@@ -251,7 +249,7 @@ def test_cluster_selection_exact_chains_locks_and_existing_destination() raises:
         assert_equal(row.get[Tag]().value, expected)
     with assert_raises(contains="clean"):
         var pending = world.select_cluster(UInt64(1))
-    world.maintain_spatial()
+    world.maintain_row_layout()
     validate(world)
     var empty = world.select_cluster(UInt64(999))
     assert_equal(len(empty), 0)
@@ -270,7 +268,7 @@ def test_cluster_selection_deletes_across_archetypes() raises:
         selected.remove_entities()
         assert_equal(len(selected), 0)
 
-    world.maintain_spatial()
+    world.maintain_row_layout()
     validate(world)
     assert_equal(len(world), 43)
     for i in range(65):
@@ -293,7 +291,7 @@ def test_low_level_bulk_and_same_mask_replacement() raises:
         assert_false(entity in seen)
         seen[entity] = True
     assert_equal(len(seen), 33)
-    world.maintain_spatial()
+    world.maintain_row_layout()
     validate(world)
     var replaced = world.storage.replace[Tag]().by[
         Tag, filter=Filter().read_write[Tag]()
@@ -303,7 +301,7 @@ def test_low_level_bulk_and_same_mask_replacement() raises:
     var removed = world.storage.remove[Tag, filter=Filter().read_write[Tag]()]()
     assert_equal(len(removed), 65)
     _ = removed^
-    world.maintain_spatial()
+    world.maintain_row_layout()
     validate(world)
 
 
@@ -318,7 +316,7 @@ def test_classification_failure_preserves_placement_and_retry() raises:
     world.storage.set(Entity(1), 99)
     world.storage.set(Entity(65), -1)
     with assert_raises(contains="negative cluster"):
-        world.maintain_spatial()
+        world.maintain_row_layout()
     for i in range(1, 66):
         assert_equal(
             world.storage._entity_locations[i].entity_index,
@@ -329,10 +327,10 @@ def test_classification_failure_preserves_placement_and_retry() raises:
             locations[i].archetype_index,
         )
     world.storage.set(Entity(65), 99)
-    world.maintain_spatial()
+    world.maintain_row_layout()
     validate(world)
-    assert_equal(world.storage._spatial_keys[1], UInt64(99))
-    assert_equal(world.storage._spatial_keys[65], UInt64(99))
+    assert_equal(world.storage._row_layout_keys[1], UInt64(99))
+    assert_equal(world.storage._row_layout_keys[65], UInt64(99))
 
 
 def test_registration_validation_and_unclassified_rows() raises:
@@ -344,14 +342,10 @@ def test_registration_validation_and_unclassified_rows() raises:
     var world = TestWorld()
     var unrelated = world.storage.add_entity(Heap([1]))
     _ = world.storage.add_entity(1, Heap([2]))
-    world.register_spatial_classifier[Filter().read[Int]()](
-        Policy(), partitioned=True
-    )
+    world.register_row_layout[Filter().read[Int]()](Policy())
     with assert_raises(contains="already registered"):
-        world.register_spatial_classifier[Filter().read[Int]()](
-            Policy(), partitioned=True
-        )
-    world.maintain_spatial()
+        world.register_row_layout[Filter().read[Int]()](Policy())
+    world.maintain_row_layout()
     var location = world.storage._entity_locations[unrelated.get_id()]
     assert_false(
         Bool(world.storage._archetypes[location.archetype_index]._partition_key)
@@ -374,25 +368,23 @@ def test_partition_lifetimes_without_copy_or_early_destruction() raises:
     var world = World[Int, TrackedComponent]()
     for i in range(25):
         _ = world.storage.add_entity(i % 3, counters.component())
-    world.register_spatial_classifier[Filter().read[Int]()](
-        Policy(), partitioned=True
-    )
+    world.register_row_layout[Filter().read[Int]()](Policy())
     var copies = counters.copy_counter()
     var deletes = counters.del_counter()
-    world.maintain_spatial()
+    world.maintain_row_layout()
     assert_equal(counters.copy_counter(), copies)
     assert_equal(counters.del_counter(), deletes)
     var moves = counters.move_counter()
-    world.maintain_spatial()
+    world.maintain_row_layout()
     assert_equal(counters.move_counter(), moves)
     for i in range(1, 26):
         world.storage.set(Entity(i), 7)
-    world.maintain_spatial()
+    world.maintain_row_layout()
     assert_equal(counters.copy_counter(), copies)
     assert_equal(counters.del_counter(), deletes)
     for i in range(1, 26):
         world.storage.remove_entity(Entity(i))
-    world.maintain_spatial()
+    world.maintain_row_layout()
     assert_equal(counters.del_counter() - deletes, 25)
     _ = world^
     assert_equal(counters.del_counter() - deletes, 25)
@@ -414,7 +406,7 @@ def test_query_copy_cursors_and_cpu_closure_across_blocks() raises:
     assert_equal(len(remaining), 64)
     assert_true(world.storage.is_locked())
     with assert_raises():
-        world.maintain_spatial()
+        world.maintain_row_layout()
     var index = 0
     for row in copied^:
         assert_equal(row.get_entity(), remaining[index])
@@ -435,7 +427,7 @@ def test_query_copy_cursors_and_cpu_closure_across_blocks() raises:
 
     world.run(count)
     assert_equal(visits, 65)
-    assert_equal(len(world.storage._spatial_dirty), 0)
+    assert_equal(len(world.storage._row_layout_dirty), 0)
 
 
 def test_mask_lookup_after_recycling_and_new_logical_transition() raises:
@@ -447,9 +439,9 @@ def test_mask_lookup_after_recycling_and_new_logical_transition() raises:
     var world = prepare()
     for id in range(1, 66):
         world.storage.set(Entity(id), 7)
-    world.maintain_spatial()
+    world.maintain_row_layout()
     world.storage.remove[Heap](Entity(1))
-    world.maintain_spatial()
+    world.maintain_row_layout()
     var location = world.storage._entity_locations[1]
     var node = world.storage._archetypes[
         location.archetype_index
@@ -469,7 +461,7 @@ def test_mask_lookup_after_recycling_and_new_logical_transition() raises:
     )
     assert_false(Bool(world.storage._archetypes[staging]._partition_key))
     world.storage.add(Entity(1), Heap([1]))
-    world.maintain_spatial()
+    world.maintain_row_layout()
     validate(world)
 
 
@@ -480,15 +472,13 @@ def test_single_cluster_growth_through_staging_movement_and_copy() raises:
         Error: If cluster uniqueness, payloads, or membership fail.
     """
     var world = TestWorld()
-    world.register_spatial_classifier[Filter().read[Int]()](
-        Policy(), partitioned=True
-    )
+    world.register_row_layout[Filter().read[Int]()](Policy())
     var original_store = -1
     for phase in range(4):
         for _ in range(300):
             var id = len(world) + 1
             _ = world.storage.add_entity(0, Heap([id]))
-        world.maintain_spatial()
+        world.maintain_row_layout()
         validate(world)
         var location = world.storage._entity_locations[1]
         if phase == 0:
@@ -501,11 +491,11 @@ def test_single_cluster_growth_through_staging_movement_and_copy() raises:
     validate(copied)
     for id in range(1, 1201):
         copied.storage.set(Entity(id), id % 2)
-    copied.maintain_spatial()
+    copied.maintain_row_layout()
     validate(copied)
     for id in range(1, 1201):
         copied.storage.set(Entity(id), 0)
-    copied.maintain_spatial()
+    copied.maintain_row_layout()
     validate(copied)
     var selected = copied.select_cluster(UInt64(0))
     assert_equal(len(selected), 1200)

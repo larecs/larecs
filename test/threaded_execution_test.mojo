@@ -26,7 +26,8 @@ from larecs import (
     Entity,
     EntityRange,
     ThreadedExecutionConfig,
-    SpatialClassifier,
+    RowLayoutPolicy,
+    RowLayoutMode,
     DevicePassableResource,
     ResourceAdapter,
     ResourceDeviceCache,
@@ -392,16 +393,19 @@ def test_range_preparation_is_transactional() raises:
 
 
 @fieldwise_init
-struct Policy(SpatialClassifier):
+struct Policy[layout_mode: RowLayoutMode = RowLayoutMode.REORDER](
+    RowLayoutPolicy
+):
     """Groups rows by their integer component modulo three."""
 
+    comptime mode = Self.layout_mode
     comptime Accessor = EntityAccessor[Filter().read[Int32]()]
 
-    def classify(self, row: Self.Accessor) raises -> UInt64:
+    def row_layout_key(self, row: Self.Accessor) raises -> UInt64:
         """Returns a bounded cluster key.
 
         Args:
-            row: Read-only classifier inputs.
+            row: Read-only policy inputs.
 
         Returns:
             Input modulo three.
@@ -410,7 +414,7 @@ struct Policy(SpatialClassifier):
 
 
 def increment(rows: KernelContext[Filter().read_write[Int32]()]):
-    """Updates classifier input to exercise caller-side spatial invalidation.
+    """Updates policy input to exercise caller-side row layout invalidation.
 
     Args:
         rows: One disjoint prepared range.
@@ -429,10 +433,10 @@ def test_partition_staging_and_cluster_selection() raises:
     var entities = List[Entity]()
     for i in range(97):
         entities.append(world.storage.add_entity(Int32(i)))
-    world.register_spatial_classifier[Filter().read[Int32]()](
-        Policy(), partitioned=True
+    world.register_row_layout[Filter().read[Int32]()](
+        Policy[RowLayoutMode.PARTITION]()
     )
-    world.maintain_spatial()
+    world.maintain_row_layout()
     entities.append(world.storage.add_entity(Int32(97)))
     var config = ThreadedExecutionConfig(workers=4, min_parallel_rows=0)
     world.run[increment, backend=ExecutionBackend.HOST_THREADED](
@@ -440,7 +444,7 @@ def test_partition_staging_and_cluster_selection() raises:
     )
     for i in range(98):
         assert_equal(world.storage.get[Int32](entities[i]), Int32(i + 1))
-    world.maintain_spatial()
+    world.maintain_row_layout()
     var selection = world.select_cluster(UInt64(1))
     selection.run[increment, backend=ExecutionBackend.HOST_THREADED](
         execution_config=config
@@ -451,7 +455,7 @@ def test_partition_staging_and_cluster_selection() raises:
             world.storage.get[Int32](entities[i]),
             Int32(i + 1 + Int((i + 1) % 3 == 1)),
         )
-    world.maintain_spatial()
+    world.maintain_row_layout()
 
 
 def test_failed_context_preparation_preserves_spatial_state() raises:
@@ -463,8 +467,8 @@ def test_failed_context_preparation_preserves_spatial_state() raises:
     var world = World[Int32, Float32]()
     _ = world.storage.add_entity(Int32(1))
     var damaged = world.storage.add_entity(Int32(2), Float32(0))
-    world.register_spatial_classifier[Filter().read[Int32]()](Policy())
-    world.maintain_spatial()
+    world.register_row_layout[Filter().read[Int32]()](Policy())
+    world.maintain_row_layout()
     var index = world.storage._entity_locations[
         damaged.get_id()
     ].archetype_index
@@ -485,8 +489,8 @@ def test_failed_context_preparation_preserves_spatial_state() raises:
         world.storage._archetypes[
             index
         ]._storage._active_component_mask = saved_mask
-    assert_false(world.storage._spatial_full)
-    assert_equal(len(world.storage._spatial_dirty), 0)
+    assert_false(world.storage._row_layout_full)
+    assert_equal(len(world.storage._row_layout_dirty), 0)
     assert_false(world.storage.is_locked())
     assert_false(world._execution_active)
     var total = Int32(0)

@@ -3,7 +3,7 @@
 from std.benchmark import Bench, BenchId, Bencher, keep
 from std.os import abort
 from custom_benchmark import DefaultBench
-from larecs import World, Filter, SpatialClassifier
+from larecs import World, Filter, RowLayoutPolicy, RowLayoutMode
 from larecs.entity import EntityAccessor
 
 
@@ -12,19 +12,20 @@ comptime ROW_COUNT = 100_000
 
 
 @fieldwise_init
-struct Policy(SpatialClassifier):
+struct Policy(RowLayoutPolicy):
     """Groups integer positions by explicit ascending identity keys."""
 
+    comptime mode = RowLayoutMode.REORDER
     comptime Accessor = EntityAccessor[Filter().read[Int]()]
 
-    def classify(self, entity: Self.Accessor) raises -> UInt64:
+    def row_layout_key(self, entity: Self.Accessor) raises -> UInt64:
         """Returns the nonnegative row's cluster key.
 
         Args:
-            entity: Current integer classifier input.
+            entity: Current integer policy input.
 
         Raises:
-            Error: The classifier interface permits errors; this policy does
+            Error: The row layout policy interface permits errors; this policy does
                 not raise recoverable errors.
 
         Returns:
@@ -46,7 +47,7 @@ def _bench_maintenance[mobile: Bool](mut bencher: Bencher):
         var world = World[Int, SIMD[DType.float32, 16]]()
         for i in range(ROW_COUNT):
             _ = world.storage.add_entity(i // 16, SIMD[DType.float32, 16](1))
-        world.register_spatial_classifier[Filter().read[Int]()](Policy())
+        world.register_row_layout[Filter().read[Int]()](Policy())
         var index = world.storage._entity_locations[1].archetype_index
 
         def run_once() {mut world, imm index}:
@@ -61,8 +62,8 @@ def _bench_maintenance[mobile: Bool](mut bencher: Bencher):
                         positions[unsafe_offset=i] = (
                             ROW_COUNT - 1
                         ) // 16 - positions[unsafe_offset=i]
-                world.invalidate_spatial()
-                world.maintain_spatial()
+                world.invalidate_row_layout()
+                world.maintain_row_layout()
                 keep(world.storage._archetypes[index].get_entity(0))
             except err:
                 print(err)
