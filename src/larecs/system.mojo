@@ -23,7 +23,7 @@ from .resource_representation import _plain_device_value
 from tracy import Zone
 
 from .archetype import Archetype as _Archetype
-from .world import World
+from .world import World, _run_closure, _run_thin
 from .host_storage import _sort_entity_ranges
 from .entity import Entity, EntityRange
 from .error import LarecsError, WorldError
@@ -53,17 +53,6 @@ from .capture import (
     CaptureAccessor,
     CaptureBindingType,
 )
-
-
-@fieldwise_init
-struct _InternalConstruction[enabled: Bool](TrivialRegisterPassable):
-    """Selects constructors reserved for scheduler and world factories.
-
-    Parameters:
-        enabled: Explicit internal construction opt-in.
-    """
-
-    pass
 
 
 trait System(Copyable, Deinitable, Movable):
@@ -628,12 +617,10 @@ struct EntityBatch[
 
     @doc_hidden
     def __init__[
-        _internal: Bool = False
+        _internal: Bool
     ](
         out self,
         world: Pointer[Self.World, Self.world_origin],
-        *,
-        _construction: _InternalConstruction[_internal],
     ) raises LarecsError:
         """Acquires a structural lock for an empty batch.
 
@@ -642,7 +629,6 @@ struct EntityBatch[
 
         Args:
             world: The world containing the selected rows.
-            _construction: Internal constructor marker.
 
         Raises:
             LarecsError: If no structural lock is available.
@@ -712,22 +698,21 @@ struct EntityBatch[
         # Narrow the world borrow to this manager's lifetime. The manager
         # retains the origin-bound world pointer and the sole owning guard;
         # the returned selection must not escape that manager.
-        return EntityBatch[origin_of(self), *Self.WorldTs](
-            self, _construction=_InternalConstruction[True]()
+        return EntityBatch[origin_of(self), *Self.WorldTs].__init__[True](
+            owner=self
         )
 
     @doc_hidden
     def __init__[
         owner_world_origin: MutOrigin,
         //,
-        _internal: Bool = False,
+        _internal: Bool,
     ](
         out self,
+        *,
         ref[Self.world_origin] owner: EntityBatch[
             owner_world_origin, *Self.WorldTs
         ],
-        *,
-        _construction: _InternalConstruction[_internal],
     ) raises LarecsError:
         """Borrows the exact ranges and lock from an existing batch.
 
@@ -737,7 +722,6 @@ struct EntityBatch[
 
         Args:
             owner: Batch that retains the lock for the lifetime of this borrow.
-            _construction: Internal constructor marker.
 
         Raises:
             LarecsError: If the owner has already released its lock.
@@ -964,8 +948,16 @@ struct EntityBatch[
         var config = (
             execution_config.value() if execution_config else self._execution_config
         )
-        self._world[]._run_thin[KernelFunc, backend=backend, selected=True](
-            *bindings, ranges=self._ranges, execution_config=config
+        _run_thin[
+            KernelFunc,
+            backend=backend,
+            selected=True,
+            world_types=ComponentTypes[*Self.WorldTs](),
+        ](
+            self._world[],
+            *bindings,
+            ranges=self._ranges,
+            execution_config=config,
         )
 
     def run[
@@ -1020,9 +1012,14 @@ struct EntityBatch[
             """
             kernel[](_host_context_from_erased[Context](rows))
 
-        self._world[]._run_closure[
-            filter, required_resources, captures, backend=backend, selected=True
-        ](*bindings, ranges=self._ranges, invoke=invoke)
+        _run_closure[
+            filter,
+            required_resources,
+            captures,
+            backend=backend,
+            selected=True,
+            world_types=ComponentTypes[*Self.WorldTs](),
+        ](self._world[], *bindings, ranges=self._ranges, invoke=invoke)
 
 
 @fieldwise_init
@@ -1408,7 +1405,6 @@ struct WorldAccessor[
         *,
         _world: Pointer[Self.World, Self.world_origin],
         execution_config: ThreadedExecutionConfig,
-        _construction: _InternalConstruction[_internal],
     ):
         """Creates a scheduler-owned accessor borrowing a world.
 
@@ -1418,7 +1414,6 @@ struct WorldAccessor[
         Args:
             _world: The world pointer supplied by the scheduler.
             execution_config: Settings for explicitly threaded kernel runs.
-            _construction: Internal constructor marker.
 
         Constraints:
             The scheduler creates accessors for system lifecycle methods.
@@ -1748,13 +1743,19 @@ struct WorldAccessor[
             """
             kernel[](_host_context_from_erased[Context](rows))
 
-        self._world[]._run_closure[
+        _run_closure[
             filter,
             required_resources,
             captures,
             backend=backend,
             selected=False,
-        ](*bindings, ranges=List[EntityRange](capacity=0), invoke=invoke)
+            world_types=ComponentTypes[*Self.WorldTs](),
+        ](
+            self._world[],
+            *bindings,
+            ranges=List[EntityRange](capacity=0),
+            invoke=invoke,
+        )
 
 
 def _validate_backend[backend: ExecutionBackend]() raises:

@@ -37,14 +37,14 @@ CASES = {
         "    var access = WorldAccessor(_world=Pointer(to=world), "
         "execution_config=ThreadedExecutionConfig())\n"
         "    print(access.add_entity(1))\n",
-        "_construction",
+        "WorldAccessor is constructed by the scheduler",
         "    print(world.add_entity(1))\n",
     ),
     "batch_requires_internal_construction": (
         "def main() raises:\n    var world = World[Int]()\n"
         "    var batch = EntityBatch(Pointer(to=world))\n"
         "    print(len(batch))\n",
-        "_construction",
+        "failed to infer parameter '_internal'",
         "    var batch = world.add_entities(1, count=1)\n    print(len(batch))\n",
     ),
     "selection_noncopyable": (

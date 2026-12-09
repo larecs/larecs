@@ -12,7 +12,6 @@ from .system import (
     System,
     WorldAccessor,
     _initialize_system,
-    _InternalConstruction,
     _update_system,
     _finalize_system,
 )
@@ -216,10 +215,9 @@ struct Scheduler[*ComponentTypes: ComponentType](Copyable):
             var world_ptr = Pointer(to=self.world).unsafe_origin_cast[
                 MutUntrackedOrigin
             ]()
-            var context = Self.WorldAccessor(
+            var context = Self.WorldAccessor.__init__[True](
                 _world=world_ptr,
                 execution_config=self._execution_config,
-                _construction=_InternalConstruction[True](),
             )
             for ref system_info in self._systems:
                 system_info[Self._initialize_index](
@@ -240,10 +238,9 @@ struct Scheduler[*ComponentTypes: ComponentType](Copyable):
             var world_ptr = Pointer(to=self.world).unsafe_origin_cast[
                 MutUntrackedOrigin
             ]()
-            var context = Self.WorldAccessor(
+            var context = Self.WorldAccessor.__init__[True](
                 _world=world_ptr,
                 execution_config=self._execution_config,
-                _construction=_InternalConstruction[True](),
             )
             for _ in range(steps):
                 for ref system_info in self._systems:
@@ -262,10 +259,9 @@ struct Scheduler[*ComponentTypes: ComponentType](Copyable):
             var world_ptr = Pointer(to=self.world).unsafe_origin_cast[
                 MutUntrackedOrigin
             ]()
-            var context = Self.WorldAccessor(
+            var context = Self.WorldAccessor.__init__[True](
                 _world=world_ptr,
                 execution_config=self._execution_config,
-                _construction=_InternalConstruction[True](),
             )
             for ref system_info in self._systems:
                 system_info[Self._finalize_index](
