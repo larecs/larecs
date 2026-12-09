@@ -1,4 +1,4 @@
-# COMPILE-FAIL: threaded
+# COMPILE-FAIL: unexpected keyword parameter 'threaded'
 # MOJO_BUILD_ARGS: -DASSERT=none
 
 from larecs import (

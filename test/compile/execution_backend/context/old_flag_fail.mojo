@@ -1,4 +1,4 @@
-# COMPILE-FAIL: on_device
+# COMPILE-FAIL: unexpected keyword parameter 'on_device'
 
 from larecs import ExecutionBackend, World, SystemContext, KernelContext, Filter
 
