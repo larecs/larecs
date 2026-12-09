@@ -118,6 +118,18 @@ struct _ComponentMigration:
         self.overlap = self.retained & add
 
 
+@fieldwise_init
+struct _RemovalSpan(TrivialRegisterPassable):
+    """One physical store's slice of the rows collected for removal."""
+
+    var archetype_index: Int
+    """Physical store index losing rows."""
+    var first: Int
+    """Position of the store's first entry in the collected row list."""
+    var end: Int
+    """Position after the store's last entry in the collected row list."""
+
+
 struct HostStorage[*ComponentTypes: ComponentType](Copyable):
     """
     Holds all the component and entity data for a world.
@@ -966,10 +978,9 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
             comptime bitmask_filter = filter.get_bitmask_filter[
                 *Self.ComponentTypes
             ]()
-            # Rows to remove, ascending per archetype, and one span per
-            # archetype whose `first_row` indexes into `rows`.
+            # Rows to remove, ascending within each store's span.
             var rows = List[Int]()
-            var spans = List[EntityRange]()
+            var spans = List[_RemovalSpan]()
 
             for archetype_index in range(len(self._archetypes)):
                 ref archetype = self._archetypes.unsafe_get(archetype_index)
@@ -991,7 +1002,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
                         rows.append(row)
                 if len(rows) > first:
                     spans.append(
-                        EntityRange(archetype_index, first, len(rows) - first)
+                        _RemovalSpan(archetype_index, first, len(rows))
                     )
 
             if not spans:
@@ -999,26 +1010,20 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
             self.invalidate_spatial()
 
             for span in spans:
-                ref archetype = self._archetypes.unsafe_get(
-                    span.archetype_index
+                var length = len(
+                    self._archetypes.unsafe_get(span.archetype_index)
                 )
-                if span.row_count == len(archetype):
-                    for entity in archetype.get_entities():
-                        try:
-                            self._entity_pool.recycle(entity)
-                        except:
-                            assert_unreachable(
-                                "A live archetype row cannot contain a zero"
-                                " Entity"
-                            )
-                    archetype.clear()
+                if span.end - span.first == length:
+                    Self._remove_all_rows(
+                        self._archetypes.unsafe_get(span.archetype_index),
+                        self._entity_pool,
+                    )
                     continue
                 # Each step shortens the store by one row. A removed last row
                 # is dropped without a move; a surviving last row fills the
                 # lowest remaining hole.
-                var length = len(archetype)
-                var low = span.first_row
-                var high = span.first_row + span.row_count - 1
+                var low = span.first
+                var high = span.end - 1
                 while low <= high:
                     length -= 1
                     var row: Int
@@ -1031,6 +1036,28 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
                     self._remove_entity_at(
                         EntityLocation(row, span.archetype_index)
                     )
+
+    @staticmethod
+    def _remove_all_rows(
+        mut archetype: Archetype[*Self.ComponentTypes],
+        mut entity_pool: EntityPool,
+    ):
+        """Destroys every row of a store and recycles its entity IDs.
+
+        The caller checks structural locks and invalidates spatial metadata.
+
+        Args:
+            archetype: The store to empty.
+            entity_pool: The pool that receives the removed IDs.
+        """
+        for entity in archetype.get_entities():
+            try:
+                entity_pool.recycle(entity)
+            except:
+                assert_unreachable(
+                    "A live archetype row cannot contain a zero Entity"
+                )
+        archetype.clear()
 
     def remove_entities(mut self, filter: BitMaskFilter) raises LarecsError:
         """
@@ -1068,15 +1095,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
             for ref archetype in self._get_archetype_iterator(
                 filter.include_mask, filter.exclude_mask
             ):
-                for entity in archetype.get_entities():
-                    try:
-                        self._entity_pool.recycle(entity)
-                    except:
-                        assert_unreachable(
-                            "Zero Entity should never be handed via public API."
-                            " So it should never be recycled here!"
-                        )
-                archetype.clear()
+                Self._remove_all_rows(archetype, self._entity_pool)
 
             # if self._listener != nil:
             #     var oldRel *Id
