@@ -6,10 +6,9 @@ aliases = ["/guide/installation/"]
 +++
 
 Install the published Larecs package into your own Pixi project. Larecs runs on
-Linux x86-64 and macOS on Apple Silicon; `1.0.0b1` is a beta with APIs that can
-still change. These pages describe the development checkout; released packages
-can expose an earlier API. Check the version in the documentation header and
-the version resolved in your project's `pixi.lock`.
+Linux x86-64 and macOS on Apple Silicon. The public API can change during the
+1.0 beta. Use the version picker in the header to find the docs for the version
+in your project's `pixi.lock`.
 
 ## Install the published package
 
@@ -26,8 +25,7 @@ The `tree-d` channel supplies Larecs and `mojo-tracy`; the package resolves
 compatible Mojo, MAX, and tracing dependencies. Keep `pixi.lock` to reproduce
 the environment. Mojo finds the installed package without a source include path.
 
-To follow the tutorials on these development pages, use the matching source
-checkout below.
+Use the matching source checkout to run the tutorials.
 
 <a id="install-the-locked-environment"></a>
 
