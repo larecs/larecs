@@ -154,7 +154,7 @@ from .component import ComponentType, ComponentTypes
 from .types import ComponentId
 from .archetype import MutArchetypeRowAccessor, ArchetypeRowAccessor
 from .resource import Resources, ResourceSpec, ResourceStorage, ResourceType
-from .entity import Entity
+from .entity import Entity, EntityAccessor
 from .lock import LockGuard, LockManager
 from .filter import Components, Filter, BitMaskFilter
 from .system import System, WorldAccessor, KernelContext, EntityBatch

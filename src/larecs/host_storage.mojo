@@ -15,7 +15,7 @@ from .component import (
     ComponentType,
     ComponentManager,
 )
-from .entity import Entity, EntityLocation, EntityRange
+from .entity import Entity, EntityAccessor, EntityLocation, EntityRange
 from .error import (
     LarecsError,
     WorldError,
@@ -936,6 +936,91 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
             function_name="HostStorage.remove_entities[filter: Filter]()"
         ):
             self.remove_entities(Self.filter[filter]())
+
+    def remove_entities[
+        filter: Filter,
+        Predicate: def(EntityAccessor[filter]) thin -> Bool,
+    ](mut self) raises LarecsError:
+        """Removes every entity matching a filter for which a predicate holds.
+
+        The predicate runs once per matching entity. All results are collected
+        before any entity is removed. Each archetype is then compacted by
+        moving survivors from its tail into the removed rows, and the removed
+        IDs become eligible for recycling.
+
+        Parameters:
+            filter: The compile-time filter selecting the candidate entities.
+            Predicate: Returns `True` for each entity to remove. Its accessor
+                reads the components `filter` includes.
+
+        Raises:
+            LarecsError: If the storage is locked.
+        """
+        self._assert_unlocked()
+
+        with Zone(
+            function_name=(
+                "HostStorage.remove_entities[filter: Filter, Predicate]()"
+            )
+        ):
+            comptime bitmask_filter = filter.get_bitmask_filter[
+                *Self.ComponentTypes
+            ]()
+            # Rows to remove, ascending per archetype, and one span per
+            # archetype whose `first_row` indexes into `rows`.
+            var rows = List[Int]()
+            var spans = List[EntityRange]()
+
+            for archetype_index in range(len(self._archetypes)):
+                ref archetype = self._archetypes.unsafe_get(archetype_index)
+                if not archetype or not bitmask_filter.matches(
+                    archetype.get_mask()
+                ):
+                    continue
+                var columns = Array[
+                    Pointer[UInt8, MutUntrackedOrigin], len(filter)
+                ](uninitialized=True)
+                comptime for column in range(len(filter)):
+                    comptime T = filter._include.ComponentTypes[column]
+                    columns[column] = archetype._storage.get_component_ptr[
+                        T
+                    ]().unsafe_bitcast[UInt8]()
+                var first = len(rows)
+                for row in range(len(archetype)):
+                    if Predicate(EntityAccessor[filter](row, columns.copy())):
+                        rows.append(row)
+                if len(rows) > first:
+                    spans.append(
+                        EntityRange(archetype_index, first, len(rows) - first)
+                    )
+
+            if not spans:
+                return
+            self.invalidate_spatial()
+
+            for span in spans:
+                ref archetype = self._archetypes.unsafe_get(
+                    span.archetype_index
+                )
+                if span.row_count == len(archetype):
+                    for entity in archetype.get_entities():
+                        try:
+                            self._entity_pool.recycle(entity)
+                        except:
+                            assert_unreachable(
+                                "A live archetype row cannot contain a zero"
+                                " Entity"
+                            )
+                    archetype.clear()
+                    continue
+                # Descending order keeps pending lower rows in place: the
+                # swapped-in tail row is always a survivor.
+                for i in range(
+                    span.first_row + span.row_count - 1, span.first_row - 1, -1
+                ):
+                    self._remove_entity_at(
+                        EntityLocation(rows[i], span.archetype_index)
+                    )
 
     def remove_entities(mut self, filter: BitMaskFilter) raises LarecsError:
         """
