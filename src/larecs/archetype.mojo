@@ -23,7 +23,6 @@ from tracy import Zone
 from .entity import Entity
 from .component import (
     ComponentType,
-    constrain_components_unique,
     ComponentManager,
 )
 from .bitmask import BitMask
@@ -220,9 +219,9 @@ struct ArchetypeRowAccessor[
                 " *Ts)"
             )
         ):
-            comptime assert constrain_components_unique[
+            ComponentManager[*Self.ComponentTypes].assert_unique_components[
                 *Ts
-            ](), "Component types must be unique."
+            ]()
 
             ref archetype = self._archetype.unsafe_mut_cast[True]()[]
             archetype.set_components[*Ts](
@@ -1055,9 +1054,7 @@ struct _ComponentTable[*ComponentTypes: ComponentType](
                 "_ComponentTable.get_component_ptr[T: ComponentType]()"
             )
         ):
-            comptime assert Self.component_manager.contains_components[
-                T
-            ](), "Component type not in component manager"
+            Self.component_manager.assert_valid_components[T]()
             comptime id = Self.component_manager.get_id[T]()
 
             self.assert_has_components[T]()
@@ -1087,9 +1084,7 @@ struct _ComponentTable[*ComponentTypes: ComponentType](
                 "_ComponentTable.get_component_span[T: ComponentType]()"
             )
         ):
-            comptime assert Self.component_manager.contains_components[
-                T
-            ](), "Component type not in component manager"
+            Self.component_manager.assert_valid_components[T]()
             comptime id = Self.component_manager.get_id[T]()
 
             self.assert_has_components[T]()
@@ -1162,9 +1157,7 @@ struct _ComponentTable[*ComponentTypes: ComponentType](
                 " ComponentType](entity_idx: Int, var *components: *Ts)"
             )
         ):
-            comptime assert constrain_components_unique[
-                *Ts
-            ](), "Component types must be unique."
+            Self.component_manager.assert_unique_components[*Ts]()
             check_bounds(entity_idx, self._length)
 
             Self.component_manager.assert_valid_components[*Ts]()
@@ -1212,9 +1205,7 @@ struct _ComponentTable[*ComponentTypes: ComponentType](
                 " ComponentType](entity_idx: Int, var *components: *Ts)"
             )
         ):
-            comptime assert constrain_components_unique[
-                *Ts
-            ](), "Component types must be unique."
+            Self.component_manager.assert_unique_components[*Ts]()
             check_bounds(entity_idx, self._length)
 
             Self.component_manager.assert_valid_components[*Ts]()
