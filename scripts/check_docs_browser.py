@@ -83,7 +83,7 @@ def check_browser(public=None, base=None):
                             raise ValueError(f"API declaration does not wrap at {width}px: {route}")
                     if route == "larecs/system/WorldAccessor/":
                         signature = declarations.filter(has_text="def run[").first.inner_text()
-                        if 'def run[\n    filter: Filter,\n' not in signature or '](\n    mut self,\n    *bindings: *Bindings\n)' not in signature:
+                        if 'def run[\n    filter: Filter,\n' not in signature or '](\n    mut self,\n    *bindings: *Bindings.values\n)' not in signature:
                             raise ValueError(f"API parameter and argument lines are not preserved: {route}")
                 for image in page.locator("main img").all():
                     image.scroll_into_view_if_needed()
@@ -144,7 +144,8 @@ def check_browser(public=None, base=None):
 
         # Check fragment retention in both ordinary aliases and case-only type aliases.
         for old, current, fragment in (("guide/installation/", "start/installation/", "troubleshooting"),
-                                       ("larecs/WorldAccessor/", "larecs/system/WorldAccessor/", "run-1"),
+                                       ("larecs/SystemContext/", "larecs/system/WorldAccessor/", "run-1"),
+                                       ("larecs/EntitySelection/", "larecs/system/EntityBatch/", "run-1"),
                                        ("larecs/System/", "larecs/system/System/", "update")):
             page.goto(urljoin(site.base, old) + "#" + fragment, wait_until="networkidle")
             page.wait_for_url(urljoin(site.base, current) + "#" + fragment)

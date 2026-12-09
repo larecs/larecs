@@ -61,7 +61,7 @@ class ReferenceTests(unittest.TestCase):
         self.assertIn('id="run-0"', html)
         self.assertIn('id="run-1"', html)
         self.assertIn(f"/blob/{data['revision']}/src/larecs/system.mojo", html)
-        legacy = (ROOT / "docs/site/public/larecs/WorldAccessor/index.html").read_text()
+        legacy = (ROOT / "docs/site/public/larecs/SystemContext/index.html").read_text()
         self.assertIn("/larecs/system/WorldAccessor/", legacy)
         self.assertTrue(Page(html).ids)
         declaration = json.loads((ROOT / "docs/src/larecs.json").read_text())["decl"]

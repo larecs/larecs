@@ -82,7 +82,7 @@ export function buildReference(declaration = json('docs/src/larecs.json').decl) 
       symbols[name + suffix] = symbols[`larecs.${name}${suffix}`] = metadata;
     }
   }
-  const legacy = { ...exports, ComponentManager: 'component.ComponentManager', DeviceComponentStorage: 'device_storage.DeviceComponentStorage', DeviceResourceStorage: 'device_storage.DeviceResourceStorage', EntityAccessor: 'entity.EntityAccessor', Replacer: 'host_storage.Replacer', BitPool: 'pool.BitPool' };
+  const legacy = { ...exports, ComponentManager: 'component.ComponentManager', DeviceComponentStorage: 'device_storage.DeviceComponentStorage', DeviceResourceStorage: 'device_storage.DeviceResourceStorage', EntityAccessor: 'entity.EntityAccessor', Replacer: 'host_storage.Replacer', BitPool: 'pool.BitPool', SystemContext: 'system.WorldAccessor', EntitySelection: 'system.EntityBatch' };
   const redirects = {}, case_redirects = {};
   for (const [name, qualified] of Object.entries(legacy)) {
     const target = symbols[`larecs.${qualified}`].target;
