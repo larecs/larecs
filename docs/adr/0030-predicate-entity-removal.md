@@ -1,11 +1,11 @@
 ---
-id: "0028"
+id: "0030"
 title: "Entity removal by value predicate"
-status: accepted
-status_notes: Implemented.
+status: proposed
+status_notes: Implemented; the predicate signature awaits maintainer sign-off.
 ---
 
-# Decision 0028: Entity removal by value predicate
+# Decision 0030: Entity removal by value predicate
 
 ## Context
 
@@ -36,8 +36,10 @@ a raising predicate could not run on a device. Mojo 1.0 also rejects
 value-taking closures typed on `EntityAccessor[filter]` as soon as one module
 uses two different filters.
 
-Collecting results first lets each store be compacted in one sweep that moves
-only surviving tail rows into removed rows.
+Collecting results first fixes each store's new length before any row moves.
+Compaction then moves one surviving tail row into each removed row below that
+length and drops the other removed rows without a move, which is the fewest
+moves that leave the store dense.
 
 ## Consequences
 
