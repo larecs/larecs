@@ -32,7 +32,7 @@ from .resource_adapter import (
     _TransferStats,
 )
 from .filter import Filter, BitMaskFilter
-from .spatial import SpatialClassifier, _maintain_spatial
+from .row_layout import RowLayoutPolicy, RowLayoutMode, _maintain_row_layout
 from .unsafe_box import UnsafeBox
 from .error import LarecsError, WorldError
 from .entity import Entity, EntityAccessor, EntityRange
@@ -96,11 +96,11 @@ struct World[*component_types: ComponentType](Copyable, Sized):
     var resources: ResourceStorage  # The resources of the world.
     """[..resource.ResourceStorage Resource Storage] associated with the world."""
 
-    var _spatial_classifier: Optional[UnsafeBox]
-    """Owned optional spatial policy; ordinary operations do not consult it."""
-    var _spatial_maintenance: Optional[
+    var _row_layout_policy: Optional[UnsafeBox]
+    """Owned optional row layout policy; ordinary operations do not consult it."""
+    var _row_layout_maintenance: Optional[
         def(
-            mut storage: Self.HostStorage, classifier: UnsafeBox
+            mut storage: Self.HostStorage, policy: UnsafeBox
         ) thin raises LarecsError
     ]
     """Typed maintenance adapter paired with the policy box."""
@@ -128,8 +128,8 @@ struct World[*component_types: ComponentType](Copyable, Sized):
             self._execution_active = False
             self._execution_unusable = False
             self._last_device_upload = _TransferStats()
-            self._spatial_classifier = None
-            self._spatial_maintenance = None
+            self._row_layout_policy = None
+            self._row_layout_maintenance = None
 
             comptime if not has_accelerator():
                 # This build's compilation target has no accelerator
@@ -190,8 +190,8 @@ struct World[*component_types: ComponentType](Copyable, Sized):
         self._execution_unusable = copy._execution_unusable
         self._last_device_upload = _TransferStats()
         self.resources = copy.resources.copy()
-        self._spatial_classifier = copy._spatial_classifier.copy()
-        self._spatial_maintenance = copy._spatial_maintenance.copy()
+        self._row_layout_policy = copy._row_layout_policy.copy()
+        self._row_layout_maintenance = copy._row_layout_maintenance.copy()
 
     def __init__(out self, *, deinit move: Self):
         """Transfers an idle world, including device state.
@@ -207,8 +207,8 @@ struct World[*component_types: ComponentType](Copyable, Sized):
         self._execution_unusable = move._execution_unusable
         self._last_device_upload = move._last_device_upload^
         self.resources = move.resources^
-        self._spatial_classifier = move._spatial_classifier^
-        self._spatial_maintenance = move._spatial_maintenance^
+        self._row_layout_policy = move._row_layout_policy^
+        self._row_layout_maintenance = move._row_layout_maintenance^
 
     def __deinit__(deinit self):
         """Rejects destruction or replacement while worker pointers are live."""
@@ -219,8 +219,8 @@ struct World[*component_types: ComponentType](Copyable, Sized):
         _ = self.storage^
         _ = self._device_storage^
         _ = self.resources^
-        _ = self._spatial_classifier^
-        _ = self._spatial_maintenance^
+        _ = self._row_layout_policy^
+        _ = self._row_layout_maintenance^
 
     def reuse_device_copies(mut self, enabled: Bool):
         """Lets device runs skip uploading unchanged data (experimental).
@@ -233,7 +233,7 @@ struct World[*component_types: ComponentType](Copyable, Sized):
           writing the resource.
         - Component columns, per type and store: ``storage.get``, ``set``,
           kernel runs writing the type, and every structural
-          change, spatial reordering, or partition move of the store.
+          change, row layout reordering, or partition move of the store.
 
         With reuse enabled, a device run skips uploading a resource or a
         column segment whose device copy matches its current revision.
@@ -311,18 +311,16 @@ struct World[*component_types: ComponentType](Copyable, Sized):
             ]()
             return bitmask
 
-    def register_spatial_classifier[
-        C: SpatialClassifier, //, filter: Filter
-    ](
-        mut self,
-        var classifier: C,
-        *,
-        partitioned: Bool = False,
-    ) raises LarecsError:
-        """Registers the world's single spatial policy without reordering rows.
+    def register_row_layout[
+        C: RowLayoutPolicy, //, filter: Filter
+    ](mut self, var policy: C,) raises LarecsError:
+        """Registers the world's single row layout policy without reordering rows.
 
-        Configuration lives in the owned classifier value and is copied when
-        the world is copied. Multiple registrations are rejected, including
+        The policy's compile-time `mode` selects how rows with equal keys are
+        arranged: `RowLayoutMode.REORDER` groups them in the archetype's
+        existing store and `RowLayoutMode.PARTITION` keeps one growable store
+        per cluster. Configuration lives in the owned policy value and is
+        copied when the world is copied. Multiple registrations are rejected, including
         disjoint filters, until overlap semantics are defined.
 
         Parameters:
@@ -330,70 +328,69 @@ struct World[*component_types: ComponentType](Copyable, Sized):
             filter: Explicit read-only eligibility and access declaration.
 
         Args:
-            classifier: Policy and configuration transferred into the world.
-            partitioned: Use one growable store per cluster instead of row reordering.
+            policy: Policy and configuration transferred into the world.
 
         Raises:
             LarecsError: If storage is locked or a policy is already registered.
 
         Constraints:
             The policy filter must declare no writable components; all included
-            and excluded components must belong to this world. The classifier
+            and excluded components must belong to this world. The policy
             Accessor must equal EntityAccessor specialized for this filter.
         """
         comptime assert (
             len(filter._written) == 0
-        ), "Spatial classifier filters must be read-only; use Filter.read"
+        ), "Row layout policy filters must be read-only; use Filter.read"
         comptime assert Self.HostStorage.component_manager.contains_components[
             *filter._include.ComponentTypes
-        ](), "Spatial classifier includes an unknown world component"
+        ](), "Row layout policy includes an unknown world component"
         comptime assert Self.HostStorage.component_manager.contains_components[
             *filter._exclude.ComponentTypes
-        ](), "Spatial classifier excludes an unknown world component"
+        ](), "Row layout policy excludes an unknown world component"
         comptime assert (
             C.Accessor == EntityAccessor[filter]
-        ), "Classifier Accessor must match its registration filter"
+        ), "Policy Accessor must match its registration filter"
         self.storage._assert_unlocked()
-        if self._spatial_classifier:
-            raise Error("A spatial classifier is already registered")
-        self.storage._spatial_partitioned = partitioned
-        self.storage._spatial_enabled = True
+        if self._row_layout_policy:
+            raise Error("A row layout policy is already registered")
+        self.storage._row_layout_partitioned = C.mode == RowLayoutMode.PARTITION
+        self.storage._row_layout_enabled = True
         comptime for i in range(len(Self.component_types)):
             comptime T = Self.component_types[i]
             comptime if filter.includes[T]() != -1:
-                self.storage._spatial_inputs.set[True](i)
-        self.storage.invalidate_spatial()
-        self._spatial_classifier = UnsafeBox(classifier^)
-        self._spatial_maintenance = _maintain_spatial[
+                self.storage._row_layout_inputs.set[True](i)
+        self.storage.invalidate_row_layout()
+        self._row_layout_policy = UnsafeBox(policy^)
+        self._row_layout_maintenance = _maintain_row_layout[
             filter, C, *Self.component_types
         ]
 
-    def invalidate_spatial(mut self):
-        """Requests full classification at the next explicit maintenance boundary.
+    def invalidate_row_layout(mut self):
+        """Requests a full key recomputation at the next explicit maintenance boundary.
 
         Use after external policy configuration changes or untracked raw writes.
-        No classification or physical movement happens in this call.
+        No key computation or physical movement happens in this call.
         """
-        self.storage.invalidate_spatial()
+        self.storage.invalidate_row_layout()
 
-    def maintain_spatial(mut self) raises LarecsError:
-        """Explicitly classifies and groups eligible host rows by key.
+    def maintain_row_layout(mut self) raises LarecsError:
+        """Explicitly computes keys and groups eligible host rows.
 
-        Dirty identities are classified once using their final values. Registration
+        Dirty identities get their key computed once from their final values. Registration
         and structural changes request a full rebuild; clean calls do no work.
         No registered policy is an unlocked no-op. Queries and selections must
-        be released first. Classifier errors leave all archetypes unchanged;
+        be released first. Policy errors leave all archetypes unchanged;
         movement uses typed permutations or partition transfers/compaction
         according to the registered mode (decisions 0009 and 0013).
         Component references must not survive maintenance.
 
         Raises:
-            LarecsError: If storage is locked or classification fails.
+            LarecsError: If storage is locked or key computation fails.
         """
         self.storage._assert_unlocked()
-        if self._spatial_classifier:
-            self._spatial_maintenance.value()(
-                self.storage, self._spatial_classifier.value()
+        if self._row_layout_policy:
+            self._row_layout_maintenance.value()(
+                self.storage, self._row_layout_policy.value()
             )
 
     @always_inline
@@ -493,7 +490,7 @@ struct World[*component_types: ComponentType](Copyable, Sized):
             filter: Component filter intersected with the cluster membership.
 
         Args:
-            key: Exact registered classifier key.
+            key: Exact registered row layout key.
 
         Raises:
             LarecsError: If partition storage is disabled, maintenance is pending,
@@ -503,12 +500,17 @@ struct World[*component_types: ComponentType](Copyable, Sized):
             A locked batch, empty when the maintained cluster has no matches.
         """
         self.storage._assert_unlocked()
-        if not self.storage._spatial_partitioned:
+        if not self.storage._row_layout_partitioned:
             raise Error(
-                "Cluster selection requires partitioned spatial storage"
+                "Cluster selection requires a PARTITION row layout policy"
             )
-        if self.storage._spatial_full or len(self.storage._spatial_dirty) > 0:
-            raise Error("Cluster selection requires clean spatial maintenance")
+        if (
+            self.storage._row_layout_full
+            or len(self.storage._row_layout_dirty) > 0
+        ):
+            raise Error(
+                "Cluster selection requires clean row layout maintenance"
+            )
         batch = self._empty_batch()
         var bitmask_filter = self.storage.filter[filter]()
         for index in range(len(batch._world[].storage._archetypes)):
@@ -1032,7 +1034,7 @@ def _run_host[
             world.storage._archetypes[rows.archetype_index].get_mask()
         ):
             continue
-        world.storage._mark_spatial_range[filter](
+        world.storage._mark_row_layout_range[filter](
             rows.archetype_index, rows.first_row, rows.row_count
         )
         ref archetype = world.storage._archetypes.unsafe_get(
@@ -1190,11 +1192,11 @@ def _run_device[
 
         comptime if len(filter._written):
             if (
-                world.storage._spatial_enabled
-                and not world.storage._spatial_full
+                world.storage._row_layout_enabled
+                and not world.storage._row_layout_full
             ):
                 for rows in matched_ranges:
-                    world.storage._mark_spatial_range[filter](
+                    world.storage._mark_row_layout_range[filter](
                         rows.archetype_index, rows.first_row, rows.row_count
                     )
         comptime for i in range(len(filter)):
