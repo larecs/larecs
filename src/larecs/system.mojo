@@ -31,7 +31,6 @@ from .component import (
     ComponentType,
     ComponentManager,
     ComponentTypes,
-    constrain_components_unique,
 )
 from .filter import Filter
 from .iteration import EntityAccessorIterator
@@ -818,9 +817,7 @@ struct EntityBatch[
             Updates this selection to exactly the modified rows, retaining its
             lock. Validation errors leave its membership and lock unchanged.
         """
-        comptime assert constrain_components_unique[
-            *Ts
-        ](), "Duplicate component types in add are not allowed."
+        Self.World.HostStorage.component_manager.assert_unique_components[*Ts]()
         var next_ranges = self._world[].storage._batch_remove_and_add_ranges(
             self._ranges,
             self._world[].storage.filter[filter](),
@@ -848,9 +845,7 @@ struct EntityBatch[
             Updates this selection to exactly the modified rows, retaining its
             lock. Validation errors leave its membership and lock unchanged.
         """
-        comptime assert constrain_components_unique[
-            *Ts
-        ](), "Duplicate component types in remove are not allowed."
+        Self.World.HostStorage.component_manager.assert_unique_components[*Ts]()
         var next_ranges = self._world[].storage._batch_remove_and_add_ranges[
             rem_size=len(Ts),
             remove_ids=Self.World.HostStorage._optional_component_ids[*Ts],
@@ -886,12 +881,12 @@ struct EntityBatch[
             Updates this selection to exactly the modified rows, retaining its
             lock. Validation errors leave its membership and lock unchanged.
         """
-        comptime assert constrain_components_unique[
+        Self.World.HostStorage.component_manager.assert_unique_components[
             *remove.ComponentTypes
-        ](), "Duplicate component types in replace are not allowed."
-        comptime assert constrain_components_unique[
+        ]()
+        Self.World.HostStorage.component_manager.assert_unique_components[
             *AddTs
-        ](), "Duplicate replacement component types are not allowed."
+        ]()
         var next_ranges = self._world[].storage._batch_remove_and_add_ranges[
             *AddTs,
             rem_size=len(remove.ComponentTypes),

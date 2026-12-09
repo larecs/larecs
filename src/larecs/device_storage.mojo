@@ -254,9 +254,7 @@ struct DeviceComponentStorage[*ComponentTypes: ComponentType](Copyable):
                 "DeviceComponentStorage.has_component[T: ComponentType]()"
             )
         ):
-            comptime assert Self.component_manager.contains_components[
-                T
-            ](), "Component type not in component manager"
+            Self.component_manager.assert_valid_components[T]()
             comptime id = Self.component_manager.get_id[T]()
             return Bool(self._columns[id])
 

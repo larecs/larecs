@@ -208,19 +208,41 @@ struct ComponentManager[
     @staticmethod
     @always_inline
     def assert_valid_components[*Ts: ComponentType]():
-        """Assert that all component types are valid.
+        """Assert that all component types are registered in this manager.
 
         Parameters:
             Ts: The component types to check.
+
+        Constraints:
+            Every type must be registered. The error names the first type
+            that is not.
         """
-        with Zone(
-            function_name=(
-                "ComponentManager.assert_valid_components[*Ts: ComponentType]()"
+        comptime for i in range(len(Ts)):
+            comptime assert Self.contains_components[Ts[i]](), String(
+                "Component type not in component manager: ",
+                reflect[Ts[i]].name(),
             )
-        ):
-            comptime assert Self.contains_components[
-                *Ts
-            ](), "Not all component types are valid for this component manager."
+
+    @staticmethod
+    @always_inline
+    def assert_unique_components[*Ts: ComponentType]():
+        """Assert that no component type is listed more than once.
+
+        The types do not need to be registered in this manager.
+
+        Parameters:
+            Ts: The component types to check.
+
+        Constraints:
+            The types must be pair-wise different. The error names the first
+            type that is repeated.
+        """
+        # Search for the repeated type only once the list is known to have one.
+        comptime if not _TypeChecks[*Ts].unique[by_name=True]():
+            comptime for i in range(len(Ts)):
+                comptime assert (
+                    _TypeChecks[*Ts].index_of[Ts[i], by_name=True]() == i
+                ), String("Duplicate component type: ", reflect[Ts[i]].name())
 
     @staticmethod
     @always_inline
@@ -232,11 +254,12 @@ struct ComponentManager[
 
         Returns:
             The ID of the component type.
+
+        Constraints:
+            The component type must be registered.
         """
         with Zone(function_name="ComponentManager.get_id[T: ComponentType]()"):
-            comptime assert Self.contains_components[
-                T
-            ](), "Component type not in component manager"
+            Self.assert_valid_components[T]()
 
             comptime id = Self._registry.get(reflect[T].name())
             return id.unsafe_value()
@@ -253,7 +276,7 @@ struct ComponentManager[
             An Array with the IDs of the component types.
 
         Constraints:
-            The component types must be pair-wise different.
+            The component types must be registered and pair-wise different.
         """
         with Zone(
             function_name=(
@@ -261,9 +284,7 @@ struct ComponentManager[
                 " Array[ComponentId, len(Ts)])"
             )
         ):
-            comptime assert constrain_components_unique[
-                *Ts
-            ](), "Duplicate component types in get_id_arr are not allowed."
+            Self.assert_unique_components[*Ts]()
             ids = Array[ComponentId, len(Ts)](uninitialized=True)
 
             comptime for i in range(len(Ts)):

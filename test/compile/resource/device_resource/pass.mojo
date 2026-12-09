@@ -12,8 +12,8 @@ def main() raises:
         Error: If device setup or the checked operation fails.
     """
     check_device_eligibility[
-        Int32,
+        Float32,
         Filter().read_write[Int32](),
-        Resources.read_write[Int32](),
+        Resources.read_write[Float32](),
         resource=True,
-    ](Int32(0))
+    ](Float32(0))

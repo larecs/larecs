@@ -15,7 +15,6 @@ from max.gpu.host import DeviceContext, DevicePointer
 from .component import (
     ComponentType,
     ComponentTypes,
-    constrain_components_unique,
     constrain_device_safe_components,
 )
 from .debug_utils import debug_warn
@@ -119,7 +118,11 @@ struct World[*component_types: ComponentType](Copyable, Sized):
             raise Error("World is unusable after unconfirmed device completion")
 
     def __init__(out self):
-        """Creates an empty world."""
+        """Creates an empty world.
+
+        Constraints:
+            The world's component types must be pair-wise different.
+        """
         with Zone(function_name="World.__init__()"):
             self.storage = Self.HostStorage()
             self._execution_active = False
@@ -564,9 +567,7 @@ struct World[*component_types: ComponentType](Copyable, Sized):
         Constraints:
             Initial component types must be distinct.
         """
-        comptime assert constrain_components_unique[
-            *Ts
-        ](), "Duplicate component types in add_entities are not allowed."
+        Self.HostStorage.component_manager.assert_unique_components[*Ts]()
         if count < 0:
             raise LarecsError(WorldError.negative_count)
         self.storage._assert_unlocked()
