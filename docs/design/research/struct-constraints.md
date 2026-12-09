@@ -69,8 +69,8 @@ equality predicates). Positive controls
 include 8-bit masks, both atomic scalar types, both read-only origin kinds,
 nontrivial synchronized payloads, empty/duplicate declaration packs, a full
 256-entry registry, composed read/write filters, and host-only world/device
-storage type declarations. `test/run_tests.sh` runs this checker for the complete
-suite; it can also run independently:
+storage type declarations. The full test suite runs these fixtures. Run
+the following command to check them on their own.
 
 ```sh
 pixi run compile-tests test/compile/struct_constraints

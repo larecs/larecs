@@ -42,7 +42,6 @@ jobs:
               - pixi.toml
               - pixi.lock
               - scripts/check_spatial_performance.py
-              - scripts/annotate_known_compile_failures.py
               - scripts/publish_test_status.py
               - .github/workflows/main.yml
             build:
@@ -75,6 +74,7 @@ jobs:
           curl -fsSL https://pixi.sh/install.sh | sh
 
       - name: Install mojo and dependencies
+        id: toolchain
         run: |
           pixi install --locked
 
@@ -119,14 +119,10 @@ jobs:
           pixi run -e test python scripts/check_spatial_performance.py
 
       - name: Run compile tests
-        if: needs.changes.outputs.tests == 'true'
-        run: |
-          log=$(mktemp)
-          trap 'rm -f "$log"' EXIT
-          status=0
-          pixi run --locked compile-tests 2>&1 | tee "$log" || status=$?
-          python3 scripts/annotate_known_compile_failures.py "$log"
-          exit "$status"
+        if: ${{ !cancelled() && steps.toolchain.outcome == 'success' && needs.changes.outputs.tests == 'true' }}
+        env:
+          LARECS_ANNOTATE_COMPILE_FAILURES: '1'
+        run: pixi run --locked compile-tests --parallel auto
 
       # BUG: Skip benchmarks as they need to much time to compile!
       # - name: Run benchmarks
@@ -188,4 +184,6 @@ jobs:
       - name: Update test status comment
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 scripts/publish_test_status.py
+        run: |
+          python3 -m unittest discover -s test -p publish_test_status_test.py
+          python3 scripts/publish_test_status.py

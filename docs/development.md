@@ -75,6 +75,11 @@ the code under test and expectation comments at the top.
   literal substring in an error or note. Repeat the marker to require
   several diagnostics. Use messages specific to the contract and include
   a compile-pass case for the allowed form.
+- `# KNOWN-FAILURE: <reason>` runs the fixture and reports the known failure
+  without failing the suite. For a compile-fail fixture, the only accepted
+  known failure is successful compilation. A compiler error with a different
+  diagnostic fails the suite. When the fixture starts meeting its expectation,
+  Mogo Tester fails the run and asks you to remove the marker.
 
 Run all cases with `pixi run compile-tests`, or pass fixture files or
 directories to run a subset. The task builds marked compile fixtures

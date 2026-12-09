@@ -43,6 +43,7 @@ set -e
 
 precompile_args=(--precompile src/larecs)
 test_args=()
+fixture_args=()
 test_paths=()
 fixture_paths=()
 fixtures_only=false
@@ -95,13 +96,19 @@ add_test_path() {
 
 # Fixtures declare their expectations and per-target build flags in their
 # headers, so one Mogo Tester run covers them all.
-run_compile_fixtures() {
+run_compile_fixtures() (
+    local log status=0
+    log="$(mktemp)" || return
+    trap 'rm -f "$log"' EXIT
+    set -o pipefail
     "${MOGO_TESTER_BIN:-"$larecs_test_directory/../.pixi/envs/test-runner/bin/mogo-tester"}" \
         --recursive \
         --mojo-build-arg -I --mojo-build-arg "$larecs_test_directory/../src" \
         --mojo-build-arg -I --mojo-build-arg "$larecs_test_directory" \
-        "$@"
-}
+        "${fixture_args[@]}" "$@" 2>&1 | tee "$log" || status=$?
+    python3 "$larecs_test_directory/utils/check_compile_results.py" "$log" || status=$?
+    return "$status"
+)
 
 args=("$@")
 for (( i = 0; i < ${#args[@]}; i++ )); do
@@ -116,22 +123,34 @@ for (( i = 0; i < ${#args[@]}; i++ )); do
         --skip-compile-fixtures|--skip-compile-contracts)
             skip_compile_fixtures=true
             ;;
-        --parallel|--mojo-build-arg|--mojo-build-args|--precompile|--doctests|--exclude)
+        --parallel|--mojo-build-arg|--mojo-build-args|--precompile|--doctests|--exclude|--run-fail-timeout)
             if [ "$arg" = --doctests ]; then
                 run_doctests=true
             fi
-            if [ "$arg" = --parallel ] && [ "${args[i + 1]:-}" = auto ]; then
-                parallelism="$(memory_parallelism)"
-                echo "Compiling ${parallelism} test file(s) at a time for this host's memory."
-                test_args+=(--parallel "$parallelism")
-                i=$(( i + 1 ))
-            else
-                test_args+=("$arg")
-                if (( i + 1 < ${#args[@]} )); then
-                    i=$(( i + 1 ))
-                    test_args+=("${args[i]}")
-                fi
+            if (( i + 1 >= ${#args[@]} )); then
+                echo "$arg requires a value" >&2
+                exit 2
             fi
+            i=$(( i + 1 ))
+            value="${args[i]}"
+            if [ "$arg" = --parallel ] && [ "$value" = auto ]; then
+                value="$(memory_parallelism)"
+                echo "Compiling $value test file(s) at a time for this host's memory."
+            fi
+            test_args+=("$arg" "$value")
+            case "$arg" in
+                --precompile|--doctests) ;;
+                *) fixture_args+=("$arg" "$value") ;;
+            esac
+            ;;
+        --parallel=auto)
+            parallelism="$(memory_parallelism)"
+            test_args+=(--parallel "$parallelism")
+            fixture_args+=(--parallel "$parallelism")
+            ;;
+        --parallel=*|--mojo-build-arg=*|--mojo-build-args=*|--exclude=*|--run-fail-timeout=*|--keep-artifacts|--no-color)
+            test_args+=("$arg")
+            fixture_args+=("$arg")
             ;;
         --doctests=*)
             run_doctests=true

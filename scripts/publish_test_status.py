@@ -12,6 +12,7 @@ STEP_STATUS = {
     "failure": "❌ Failed",
     "cancelled": "Cancelled",
     "skipped": "Skipped",
+    "unknown": "Outcome unavailable",
 }
 
 
@@ -28,8 +29,8 @@ def step_conclusion(job: dict, name: str) -> str | None:
         # Actions can leave a started step in progress after the job finishes.
         # The test steps have no continue-on-error, so a successful job proves
         # that a started test step passed.
-        if step["status"] == "in_progress" and job["conclusion"] == "success":
-            return "success"
+        if step["conclusion"] is None and step["status"] == "in_progress":
+            return "success" if job["conclusion"] == "success" else "unknown"
         return step["conclusion"]
     return None
 
@@ -66,7 +67,7 @@ def render_status(repository: str, run_id: str, head: str) -> str:
             lines.append(
                 f"| [{platform}]({job['html_url']}) | {runtime} | {compile_status} |"
             )
-            if compile_result in {"success", "failure"}:
+            if compile_result in {"success", "failure", "unknown"}:
                 compile_ran = True
                 pages = api(
                     f"{repository}/check-runs/{job['id']}/annotations",
