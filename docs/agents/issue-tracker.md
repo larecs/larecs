@@ -18,6 +18,18 @@ Infer the repo from `git remote -v`; `gh` does this automatically when run insid
 
 File issues only into the user's own repo. Never file into `mattpocock/skills` (the repo these skills come from) unless the user owns it. In a fork, `gh` can default to the upstream parent, so before the first `gh issue create` of a session, check the target with `gh repo view --json nameWithOwner` and confirm it with the user if it is not their repo.
 
+## Asking questions
+
+Never ask a question in an issue, pull request, or review thread, and never @-mention anyone, without the developer's approval in the chat. Draft the question in the chat first and name who should answer it.
+
+| Kind of question                                                                  | Who answers                                          |
+| --------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Technical design, API, architecture, performance, toolchain, releases             | @moseschmiedel (core maintainer), asked in the chat  |
+| Simulation use cases and requirements                                             | @samufi                                              |
+| Comparisons with other ECS designs                                                | @mlange-42                                           |
+
+When a question fits no row, ask the developer who should answer it.
+
 ## Pull requests as a triage surface
 
 **PRs as a request surface: no.** _(Set to `yes` if this repo treats external PRs as feature requests; `/triage` reads this flag.)_
