@@ -21,6 +21,8 @@ from larecs import (
 )
 from larecs.error import WorldError
 
+from utils.component_lifecycle import LifecycleCounters, TrackedComponent
+
 
 @fieldwise_init
 struct Health(Copyable, Movable):
@@ -188,6 +190,41 @@ def test_survivor_locations_stay_valid() raises:
     # A second pass finds nothing left to remove.
     world.remove_entities[health_filter, odd_health]()
     assert_equal(len(world), 32)
+
+
+def one_three_seven_nine(row: EntityAccessor[health_filter]) -> Bool:
+    """Selects rows on both sides of the length left after removing them.
+
+    Args:
+        row: Read-only view of one entity matched by the filter.
+
+    Returns:
+        Whether the health value is 1, 3, 7, or 9.
+    """
+    var value = row.get[Health]().value
+    return value == 1 or value == 3 or value == 7 or value == 9
+
+
+def test_only_holes_below_the_final_length_are_filled() raises:
+    """Moves one survivor per hole and drops removed tail rows in place."""
+    var counters = LifecycleCounters()
+    var world = World[Health, TrackedComponent]()
+    var entities = List[Entity]()
+    for i in range(10):
+        entities.append(world.add_entity(Health(i), counters.component()))
+    var copies = counters.copy_counter()
+    var moves = counters.move_counter()
+    var dels = counters.del_counter()
+
+    world.remove_entities[health_filter, one_three_seven_nine]()
+
+    # Rows 1 and 3 are holes in the six remaining rows; 7 and 9 are not.
+    counters.assert_delta(copies, moves, dels, 0, 2, 4)
+    assert_equal(len(world), 6)
+    for i in [0, 2, 4, 5, 6, 8]:
+        assert_equal(world.storage.get[Health](entities[i]).value, i)
+    for i in [1, 3, 7, 9]:
+        assert_false(world.storage.is_alive(entities[i]))
 
 
 def test_removed_ids_are_recycled() raises:
