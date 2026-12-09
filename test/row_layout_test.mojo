@@ -40,6 +40,10 @@ struct MaterialLayout[layout_mode: RowLayoutMode = RowLayoutMode.ORDERING](
         Args:
             entity: Read-only material accessor.
 
+        Raises:
+            Error: The policy interface permits errors; this policy does not
+                raise.
+
         Returns:
             The material ID as an unsigned key.
         """
