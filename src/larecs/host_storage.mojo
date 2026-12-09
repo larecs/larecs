@@ -1857,7 +1857,6 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
             ](), "Duplicate component types in set_or_add are not allowed."
 
             self._assert_unlocked()
-            self.invalidate_spatial()
             self.assert_alive(entity)
 
             comptime if len(Ts):
@@ -1877,11 +1876,13 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
                     archetype.set_components[*Ts](
                         entity_loc.entity_index, *components^
                     )
+                    self._mark_spatial_write[*Ts](entity)
                     return
 
-                # This can grow `_archetypes`, so `archetype` is dead below.
+                var old_node_index = archetype.get_node_index()
+                self.invalidate_spatial()
                 var new_archetype_idx = self._get_union_archetype_index(
-                    materialize[ids](), archetype.get_node_index()
+                    materialize[ids](), old_node_index
                 )
                 self._migrate_entity(
                     entity, new_archetype_idx, migration, *components^
@@ -2527,31 +2528,44 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
             ](), "Duplicate component types in set_or_add are not allowed."
 
             self._assert_selection_authorized(manager_address, lock)
-            self.invalidate_spatial()
             changed_ranges = List[EntityRange]()
 
             comptime if len(Ts):
                 comptime ids = Self.component_manager.get_id_arr[*Ts]()
                 var mask = BitMask(materialize[ids]())
+                var staying = List[Int]()
                 var moving = List[Int]()
-
-                # Overwrite the stores that keep their rows before any rows
-                # arrive in them, so that no entity is counted twice.
                 for index in range(len(self._archetypes)):
                     ref archetype = self._archetypes.unsafe_get(index)
                     if not archetype or not filter.matches(
                         archetype.get_mask()
                     ):
                         continue
-                    if not archetype.get_mask().contains(mask):
+                    if archetype.get_mask().contains(mask):
+                        staying.append(index)
+                    else:
                         moving.append(index)
-                        continue
+
+                # Moved rows need a full rebuild. Without any, marking the
+                # overwritten rows is enough.
+                if len(moving) > 0:
+                    self.invalidate_spatial()
+
+                # Overwrite the stores that keep their rows before any rows
+                # arrive in them, so that no entity is counted twice.
+                for index in staying:
+                    ref archetype = self._archetypes.unsafe_get(index)
                     comptime for i in range(len(Ts)):
                         comptime T = Ts[i]
                         archetype.set_component_range[T](
                             0, len(archetype), components[i]
                         )
                     changed_ranges.append(EntityRange(index, 0, len(archetype)))
+                    if self._spatial_enabled and not self._spatial_full:
+                        for row in range(len(archetype)):
+                            self._mark_spatial_write[*Ts](
+                                self._archetypes[index].get_entity(row)
+                            )
 
                 # A destination has all of `Ts`, so it is never in `moving`.
                 for old_archetype_idx in moving:
