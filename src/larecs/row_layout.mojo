@@ -41,21 +41,29 @@ struct _PartitionId(Equatable, Hashable, ImplicitlyCopyable):
         hasher.update(self.key)
 
 
-@fieldwise_init
 struct RowLayoutMode(Equatable, TrivialRegisterPassable):
     """How a row layout policy arranges rows by key.
 
-    Policies declare their mode as the compile-time member `mode`.
+    Policies declare their mode as the compile-time member `mode`. `ORDERING`
+    and `GROUPING` are the only modes.
     """
 
-    var _value: Int
+    var _grouping: Bool
     """Discriminator; compare modes with `==` rather than reading it."""
 
-    comptime ORDERING = Self(0)
+    comptime ORDERING = Self(_grouping=False)
     """Order rows by ascending key within the archetype's existing store."""
-    comptime GROUPING = Self(1)
+    comptime GROUPING = Self(_grouping=True)
     """Keep one growable store per cluster. Stores have no global key order
     or allocation-adjacency guarantee."""
+
+    def __init__(out self, *, _grouping: Bool):
+        """Create one of the named modes; use `ORDERING` or `GROUPING`.
+
+        Args:
+            _grouping: Whether this is the grouping mode.
+        """
+        self._grouping = _grouping
 
     def __eq__(self, other: Self) -> Bool:
         """Compare two modes.
@@ -66,7 +74,7 @@ struct RowLayoutMode(Equatable, TrivialRegisterPassable):
         Returns:
             Whether both modes are the same.
         """
-        return self._value == other._value
+        return self._grouping == other._grouping
 
 
 trait RowLayoutPolicy(Copyable, Deinitable):
