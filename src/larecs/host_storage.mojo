@@ -945,8 +945,8 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
 
         The predicate runs once per matching entity. All results are collected
         before any entity is removed. Each archetype is then compacted by
-        moving survivors from its tail into the removed rows, and the removed
-        IDs become eligible for recycling.
+        moving one tail survivor into every removed row below its new length,
+        and the removed IDs become eligible for recycling.
 
         Parameters:
             filter: The compile-time filter selecting the candidate entities.
@@ -1013,13 +1013,23 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
                             )
                     archetype.clear()
                     continue
-                # Descending order keeps pending lower rows in place: the
-                # swapped-in tail row is always a survivor.
-                for i in range(
-                    span.first_row + span.row_count - 1, span.first_row - 1, -1
-                ):
+                # Each step shortens the store by one row. A removed last row
+                # is dropped without a move; a surviving last row fills the
+                # lowest remaining hole.
+                var length = len(archetype)
+                var low = span.first_row
+                var high = span.first_row + span.row_count - 1
+                while low <= high:
+                    length -= 1
+                    var row: Int
+                    if rows[high] == length:
+                        row = rows[high]
+                        high -= 1
+                    else:
+                        row = rows[low]
+                        low += 1
                     self._remove_entity_at(
-                        EntityLocation(rows[i], span.archetype_index)
+                        EntityLocation(row, span.archetype_index)
                     )
 
     def remove_entities(mut self, filter: BitMaskFilter) raises LarecsError:
