@@ -1,14 +1,15 @@
 # COMPILE-PASS
 
-from larecs import World, Filter, SpatialClassifier
+from larecs import World, Filter, RowLayoutPolicy, RowLayoutMode
 from larecs.entity import EntityAccessor
 
 
 @fieldwise_init
-struct Policy(SpatialClassifier):
+struct Policy(RowLayoutPolicy):
+    comptime mode = RowLayoutMode.REORDER
     comptime Accessor = EntityAccessor[Filter().read[Int]().exclude[Float64]()]
 
-    def classify(self, entity: Self.Accessor) raises -> UInt64:
+    def row_layout_key(self, entity: Self.Accessor) raises -> UInt64:
         """Supplies a constant key for compile-time registration checks.
 
         Args:
@@ -31,6 +32,4 @@ def main() raises:
         Error: If world setup or registration fails at runtime.
     """
     var world = World[Int, Float64]()
-    world.register_spatial_classifier[Filter().read[Int]().exclude[Float64]()](
-        Policy()
-    )
+    world.register_row_layout[Filter().read[Int]().exclude[Float64]()](Policy())
