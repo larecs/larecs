@@ -1,12 +1,14 @@
 # COMPILE-PASS
 
 from larecs import (
-    Captures,
     ExecutionBackend,
     Filter,
     KernelContext,
-    MutCapture,
     World,
+)
+from larecs.experimental import (
+    Captures,
+    MutCapture,
     mut_capture,
 )
 

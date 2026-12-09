@@ -7,6 +7,8 @@ from larecs import (
     KernelContext,
     Filter,
     Resources,
+)
+from larecs.experimental import (
     Captures,
     mut_capture,
 )

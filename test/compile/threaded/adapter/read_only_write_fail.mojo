@@ -7,8 +7,10 @@ from larecs import (
     KernelContext,
     Filter,
     Resources,
-    Captures,
     BufferResource,
+)
+from larecs.experimental import (
+    Captures,
 )
 
 

@@ -7,6 +7,7 @@ Larecs 1.0 is currently in beta, so public APIs may still change before the
 stable 1.0.0 release. After that release, public APIs follow semantic
 versioning unless they are explicitly marked experimental. Device execution is
 currently such an experimental API. Threaded host execution is also experimental.
+Kernel captures are experimental and live in `larecs.experimental`.
 
 Example:
 
@@ -99,11 +100,6 @@ Exports:
  - sync.Synchronized
  - sync.SyncView
  - sync.TryAccess
- - capture.Captures
- - capture.ReadCapture
- - capture.MutCapture
- - capture.read_capture
- - capture.mut_capture
  - archetype.ArchetypeRowAccessor
  - archetype.MutArchetypeRowAccessor
  - component.ComponentManager
@@ -163,14 +159,6 @@ from .filter import Components, Filter, BitMaskFilter
 from .system import System, WorldAccessor, KernelContext, EntityBatch
 from .entity import EntityRange
 from .scheduler import Scheduler
-
-from .capture import (
-    Captures,
-    ReadCapture,
-    MutCapture,
-    read_capture,
-    mut_capture,
-)
 
 from .row_layout import RowLayoutPolicy, RowLayoutMode
 from .spatial import grid_cell, morton_key_3d

@@ -3,13 +3,13 @@
 from std.memory import is_trivially_copyable, is_trivially_deletable
 from std.sys import size_of
 from max.gpu.host import DeviceContext, DeviceBuffer
-from .resource_adapter import _TransferFrame
+from ..resource_adapter import _TransferFrame
 
 
 trait CaptureSpec:
     """Describes a capture's value type and access convention."""
 
-    comptime Value: Copyable
+    comptime ValueType: Copyable
     comptime writable: Bool
 
 
@@ -20,7 +20,7 @@ struct ReadCapture[T: Copyable](CaptureSpec):
         T: The captured value type.
     """
 
-    comptime Value = Self.T
+    comptime ValueType = Self.T
     comptime writable = False
 
 
@@ -31,7 +31,7 @@ struct MutCapture[T: Copyable](CaptureSpec):
         T: The captured value type.
     """
 
-    comptime Value = Self.T
+    comptime ValueType = Self.T
     comptime writable = True
 
 
@@ -55,7 +55,7 @@ struct Captures[*Specs: CaptureSpec](Sized):
 trait CaptureBindingType(Copyable):
     """A host borrow retained throughout a synchronous kernel invocation."""
 
-    comptime Value: Copyable
+    comptime ValueType: Copyable
     comptime writable: Bool
 
     def _address(self) -> Int:
@@ -79,7 +79,7 @@ struct CaptureBinding[mut: Bool, //, T: Copyable, origin: Origin[mut=mut]](
         origin: The borrowed host value's origin.
     """
 
-    comptime Value = Self.T
+    comptime ValueType = Self.T
     comptime writable = Self.mut
     var _pointer: Pointer[Self.T, Self.origin]
 
@@ -142,7 +142,7 @@ struct CaptureAccessor[captures: Captures](Copyable):
         index: Int
     ](self) -> ref[
         UntrackedOrigin[mut=Self.captures.Specs[index].writable]
-    ] Self.captures.Specs[index].Value:
+    ] Self.captures.Specs[index].ValueType:
         """Borrows a capture by its compile-time slot index.
 
         Parameters:
@@ -159,7 +159,7 @@ struct CaptureAccessor[captures: Captures](Copyable):
         comptime Spec = Self.captures.Specs[index]
         return (
             self._pointers[index]
-            .unsafe_bitcast[Spec.Value]()
+            .unsafe_bitcast[Spec.ValueType]()
             .unsafe_mut_cast[Spec.writable]()[]
         )
 
@@ -190,7 +190,7 @@ def _bind_captures[
     )
     comptime for i in range(len(captures)):
         comptime assert (
-            Bindings[i].Value == captures.Specs[i].Value
+            Bindings[i].ValueType == captures.Specs[i].ValueType
         ), "Capture type mismatch"
         comptime assert (
             Bindings[i].writable == captures.Specs[i].writable
@@ -235,7 +235,7 @@ struct DeviceCaptureStorage[captures: Captures]:
             Values must not contain pointers to host-only memory.
         """
         comptime for i in range(len(Self.captures)):
-            comptime T = Self.captures.Specs[i].Value
+            comptime T = Self.captures.Specs[i].ValueType
             comptime assert (
                 is_trivially_copyable[T]() and is_trivially_deletable[T]()
             ), (
@@ -265,7 +265,7 @@ struct DeviceCaptureStorage[captures: Captures]:
         """
         comptime for i in range(len(Self.captures)):
             comptime if Self.captures.Specs[i].writable and size_of[
-                Self.captures.Specs[i].Value
+                Self.captures.Specs[i].ValueType
             ]() > 0:
                 frame.download(
                     self._buffers[i].unsafe_value(), host._pointers[i]
