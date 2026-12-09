@@ -43,6 +43,7 @@ decision record before changing an established behavior:
 | [0028](0028-row-layout-policies.md) | Accepted, implemented | Row layout policies with compile-time `ORDERING` and `GROUPING` modes replace spatial classifiers |
 | [0029](0029-experimental-api-module.md) | Accepted, implemented | Unsettled APIs live in `larecs.experimental`, outside the root exports |
 | [0030](0030-predicate-entity-removal.md) | Proposed; implemented | Entity removal by value predicate |
+| [0031](0031-named-kernel-captures.md) | Accepted, implemented; experimental | Compile-time capture names replace slot indices |
 
 ## Research evidence
 

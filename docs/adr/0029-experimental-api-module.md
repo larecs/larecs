@@ -21,7 +21,8 @@ are not exported from the root package until they are stable. The stable API
 guarantee does not cover them. The module docstring states why each one is
 experimental.
 
-Captures are the first, until mutable aliasing and named access are resolved.
+Captures are the first, until mutable aliasing is resolved. Named access
+([decision 0031](0031-named-kernel-captures.md)) settled their shape.
 Stable entry points such as `World.run` and `KernelContext` still accept capture
 declarations and bindings.
 

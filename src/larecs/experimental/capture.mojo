@@ -6,16 +6,16 @@ from max.gpu.host import DeviceContext, DeviceBuffer
 from ..resource_adapter import _TransferFrame
 
 
+# The type of `capture.get[name]()` must be known to parse the kernel body.
+# Mojo 1.0 does not call functions such as string equality there, and leaves
+# the equality of two differently parameterized types unresolved, so names are
+# compared with the compiler's own string comparison.
 comptime _same_name[
     a: __mlir_type.`!kgen.string`, b: __mlir_type.`!kgen.string`
 ] = Bool(
     __mlir_attr[`#kgen.param.expr<eq,`, a, `, `, b, `> : !kgen.scalar<bool>`]
 )
-"""Compares two capture names while the compiler parses a kernel."""
-# The type of `capture.get[name]()` must be known to parse the kernel body.
-# Mojo 1.0 does not call functions such as string equality there, and leaves
-# the equality of two differently parameterized types unresolved, so names are
-# compared with the compiler's own string comparison.
+"""Whether two capture name strings are equal."""
 
 
 trait CaptureSpec:
@@ -36,6 +36,7 @@ struct ReadCapture[name: StringLiteral, T: Copyable](CaptureSpec):
     """
 
     comptime name_value = Self.name.value
+    """The compile-time string of `name`."""
     comptime ValueType = Self.T
     comptime writable = False
 
@@ -49,6 +50,7 @@ struct MutCapture[name: StringLiteral, T: Copyable](CaptureSpec):
     """
 
     comptime name_value = Self.name.value
+    """The compile-time string of `name`."""
     comptime ValueType = Self.T
     comptime writable = True
 
@@ -132,6 +134,7 @@ struct CaptureBinding[
     """
 
     comptime name_value = Self.name.value
+    """The compile-time string of `name`."""
     comptime ValueType = Self.T
     comptime writable = Self.mut
     var _pointer: Pointer[Self.T, Self.origin]
