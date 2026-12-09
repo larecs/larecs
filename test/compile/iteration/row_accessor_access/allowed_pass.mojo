@@ -21,4 +21,12 @@ def main() raises:
     ](index)
     row.set(Int(3))
     row.set(Float32(4))
+    row.get[Int]() += 1
     print(row.get[Int]())
+
+    # A write after a read of the same component, in several steps.
+    var mixed = archetype.get_row_accessor[
+        Filter().read[Float32]().write[Float32]().read[Int]()
+    ](index)
+    mixed.get[Float32]() = 5
+    print(mixed.get[Float32](), mixed.get[Int]())
