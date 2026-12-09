@@ -1790,7 +1790,8 @@ struct WorldAccessor[
             LarecsError: If the world is locked.
 
         Returns:
-            A locked batch containing exactly the matching entities.
+            A locked batch containing exactly the matching entities, or an
+            empty one when no components are given.
         """
         batch = self._world[].set_or_add[*Ts, filter=filter](*components)
         batch._execution_config = self._execution_config.copy()

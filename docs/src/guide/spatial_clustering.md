@@ -174,7 +174,8 @@ unchanged entities can still move to restore contiguous groups.
 
 Mutable `storage.get[T](entity)` access marks policy inputs even when used
 only to read. Prefer read-only queries for observation. Setters mark overlapping
-inputs; host kernels conservatively mark their matching declared writable ranges,
+inputs, as does `set_or_add` when it moves no entity; a `set_or_add` that adds a
+component requests a full rebuild. Host kernels conservatively mark their matching declared writable ranges,
 including exact selected ranges. Read-only declarations and unrelated component
 writes do not invalidate policy inputs. Device writable copy-back marks the same
 host identities; key computation remains on the host.

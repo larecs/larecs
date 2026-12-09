@@ -123,6 +123,27 @@ struct LockProbe(Copyable, Movable):
         self.copied_while_locked[] = self.locks[].is_locked()
 
 
+def prepare_clusters() raises -> World[Position, Velocity, Trail]:
+    """Builds a maintained partitioned world clustered by position.
+
+    Raises:
+        Error: If setup or maintenance fails.
+
+    Returns:
+        A world with two `{Position, Velocity}` entities in cluster 1 and one
+        `{Position}` entity in cluster 2, with no pending maintenance.
+    """
+    var world = World[Position, Velocity, Trail]()
+    _ = world.add_entity(Position(1), Velocity(0))
+    _ = world.add_entity(Position(1), Velocity(0))
+    _ = world.add_entity(Position(2))
+    world.register_spatial_classifier[Filter().read[Position]()](
+        ByPosition(), partitioned=True
+    )
+    world.maintain_spatial()
+    return world^
+
+
 def assert_location(
     world: World[Position, Velocity, Trail], entity: Entity
 ) raises:
@@ -341,16 +362,72 @@ def test_batch_without_matches_returns_an_empty_locked_batch() raises:
 
 
 def test_upserting_no_components_changes_nothing() raises:
-    """Both forms accept an empty component list."""
-    var world = World[Position, Velocity, Trail]()
-    var entity = world.add_entity(Position(1))
+    """Both forms leave rows and spatial state alone without components."""
+    var world = prepare_clusters()
+    var entity = Entity()
+    for row in world.query[Filter().read[Position]().exclude[Velocity]()]():
+        entity = row.get_entity()
+    var location = world.storage._entity_locations[entity.get_id()]
 
     world.set_or_add(entity)
     with world.set_or_add[filter=Filter()]() as batch:
         assert_equal(len(batch), 0)
+        assert_true(world.storage.is_locked())
 
-    assert_location(world, entity)
-    assert_equal(world.storage.get[Position](entity).value, 1)
+    var new_location = world.storage._entity_locations[entity.get_id()]
+    assert_equal(new_location.archetype_index, location.archetype_index)
+    assert_equal(new_location.entity_index, location.entity_index)
+    # Selecting a cluster raises while any maintenance is pending.
+    with world.select_cluster(UInt64(2)) as cluster:
+        assert_equal(len(cluster), 1)
+
+    var query = world.query[Filter()]()
+    with assert_raises(contains=WorldError.world_is_locked.msg()):
+        _ = world.set_or_add[filter=Filter()]()
+    _ = query^
+
+
+def test_overwrites_of_other_components_keep_clusters_clean() raises:
+    """Without a moved row or a classifier input there is nothing to rebuild."""
+    var world = prepare_clusters()
+
+    var batch = world.set_or_add[filter=Filter().read[Velocity]()](Velocity(7))
+    assert_equal(len(batch), 2)
+    batch^.release()
+    # Selecting a cluster raises while any maintenance is pending.
+    var cluster = world.select_cluster(UInt64(1))
+    assert_equal(len(cluster), 2)
+    var entity = Entity()
+    for row in world.query[Filter().read[Velocity]()]():
+        entity = row.get_entity()
+    cluster^.release()
+
+    world.set_or_add(entity, Velocity(8))
+    with world.select_cluster(UInt64(1)) as unchanged:
+        assert_equal(len(unchanged), 2)
+
+
+def test_overwrites_of_classifier_inputs_mark_only_written_rows() raises:
+    """An in-place write marks its rows instead of requesting a full rebuild."""
+    var world = prepare_clusters()
+
+    var batch = world.set_or_add[filter=Filter().read[Velocity]()](Position(3))
+    batch^.release()
+    assert_false(world.storage._spatial_full)
+    assert_equal(len(world.storage._spatial_dirty), 2)
+    world.maintain_spatial()
+    with world.select_cluster(UInt64(3)) as cluster:
+        assert_equal(len(cluster), 2)
+
+    var entity = Entity()
+    for row in world.query[Filter().read[Velocity]()]():
+        entity = row.get_entity()
+    world.set_or_add(entity, Position(4))
+    assert_false(world.storage._spatial_full)
+    assert_equal(len(world.storage._spatial_dirty), 1)
+    world.maintain_spatial()
+    with world.select_cluster(UInt64(4)) as cluster:
+        assert_equal(len(cluster), 1)
 
 
 def test_batch_holds_the_world_lock_while_writing() raises:

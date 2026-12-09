@@ -20,13 +20,17 @@ operation per composition.
 entities matching a compile-time filter. Present components are overwritten and
 missing ones are added.
 
-`set_or_add` is a structural operation even when no entity moves: it requires an
-unlocked world and requests a full spatial rebuild. A row whose composition does
-not change stays in its current physical store.
+`set_or_add` requires an unlocked world, even when no entity moves. Its spatial
+effect depends on what it does. A call that moves a row requests a full rebuild,
+like other structural changes. A call that only overwrites present components
+marks the written rows' classifier inputs, like `set`, and leaves other spatial
+state clean. A row whose composition does not change stays in its current
+physical store.
 
 The filtered form returns a locked `EntityBatch` of exactly the matching
 entities, including those that did not move. It locks the world before writing.
-With no component values it changes nothing and returns an empty batch. `EntityBatch` and kernels have no upsert.
+With no component values it changes no entity or spatial state and returns an
+empty batch. `EntityBatch` and kernels have no upsert.
 
 Unlike filtered `add`, `remove`, and `replace`, several source archetypes can
 share one destination. The operation overwrites the stores that keep their rows
@@ -34,16 +38,17 @@ first, then appends whole source stores to their destinations.
 
 ## Rationale
 
-Treating every call as structural gives lock errors and spatial invalidation
-that do not depend on the composition of the matched entities, at the price of a
-full rebuild for pure overwrites. Moving whole stores avoids per-row location
-lookups. Overwriting before appending keeps each entity in the result once when
-a destination also matches the filter.
+Requiring an unlocked world gives lock errors that do not depend on the
+composition of the matched entities. Overwrites move nothing, so rebuilding all
+spatial keys for them would cost more than the equivalent setters. Moving whole
+stores avoids per-row location lookups. Overwriting before appending keeps each
+entity in the result once when a destination also matches the filter.
 
 ## Consequences
 
-Callers who know that the components are present can use `set` for a single
-entity to invalidate only that entity's spatial key. Row order within an
+Whether a call requests a full rebuild depends on the compositions it meets.
+[Decision 0012](0012-deferred-spatial-maintenance.md) still applies: moves are
+structural changes, and overwrites invalidate like setters. Row order within an
 archetype is not preserved.
 
 ## Evidence
