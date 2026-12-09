@@ -59,6 +59,13 @@ comptime PREDICATE = 0
 comptime ID_LIST = 1
 comptime TAG = 2
 
+comptime NARROW = 0
+"""One store holding only `Tree`."""
+comptime WIDE = 1
+"""One store that also holds `Position` and `Biomass`."""
+comptime MIXED = 2
+"""Four stores, one for each combination of the two payload columns."""
+
 
 def is_dead(tree: EntityAccessor[trees]) -> Bool:
     """Reads the mortality flag.
@@ -72,11 +79,11 @@ def is_dead(tree: EntityAccessor[trees]) -> Bool:
     return tree.get[Tree]().dead
 
 
-def build[wide: Bool](flags: List[Bool]) raises -> Forest:
+def build[layout: Int](flags: List[Bool]) raises -> Forest:
     """Creates one forest with the given mortality flags.
 
     Parameters:
-        wide: Whether trees also carry the position and biomass columns.
+        layout: `NARROW`, `WIDE`, or `MIXED`.
 
     Args:
         flags: One mortality flag per tree.
@@ -85,18 +92,22 @@ def build[wide: Bool](flags: List[Bool]) raises -> Forest:
         Error: If entity creation fails.
 
     Returns:
-        A new world in tree-number order.
+        A new world with trees in number order within each archetype.
     """
     var world = Forest()
     for i in range(len(flags)):
-        comptime if wide:
-            _ = world.add_entity(
-                Tree(flags[i], i),
-                Position(Float64(i), 0),
-                Biomass(SIMD[DType.float64, 8](Float64(i))),
-            )
+        var tree = Tree(flags[i], i)
+        var position = Position(Float64(i), 0)
+        var biomass = Biomass(SIMD[DType.float64, 8](Float64(i)))
+        var kind = i % 4 if layout == MIXED else (3 if layout == WIDE else 0)
+        if kind == 0:
+            _ = world.add_entity(tree^)
+        elif kind == 1:
+            _ = world.add_entity(tree^, position^)
+        elif kind == 2:
+            _ = world.add_entity(tree^, biomass^)
         else:
-            _ = world.add_entity(Tree(flags[i], i))
+            _ = world.add_entity(tree^, position^, biomass^)
     return world^
 
 
@@ -142,12 +153,12 @@ def remove[method: Int](mut world: Forest) raises:
         world.remove_entities[tagged]()
 
 
-def sample[method: Int, wide: Bool](flags: List[Bool]) raises -> Int:
+def sample[method: Int, layout: Int](flags: List[Bool]) raises -> Int:
     """Times one removal on a fresh forest and checks the survivors.
 
     Parameters:
         method: `PREDICATE`, `ID_LIST`, or `TAG`.
-        wide: Whether trees carry the payload columns.
+        layout: `NARROW`, `WIDE`, or `MIXED`.
 
     Args:
         flags: One mortality flag per tree.
@@ -158,7 +169,7 @@ def sample[method: Int, wide: Bool](flags: List[Bool]) raises -> Int:
     Returns:
         The removal time in nanoseconds.
     """
-    var world = build[wide](flags)
+    var world = build[layout](flags)
     var start = perf_counter_ns()
     remove[method](world)
     var elapsed = perf_counter_ns() - start
@@ -173,8 +184,9 @@ def sample[method: Int, wide: Bool](flags: List[Bool]) raises -> Int:
     var sum = 0
     for tree in world.query[trees]():
         var number = tree.get[Tree]().number
-        comptime if wide:
+        if tree.has[Position]():
             assert_equal(tree.unsafe_get[Position]().x, Float64(number))
+        if tree.has[Biomass]():
             assert_equal(tree.unsafe_get[Biomass]().pools[7], Float64(number))
         count += 1
         sum += number
@@ -198,14 +210,14 @@ def median(mut samples: List[Int]) -> Float64:
     return Float64(samples[len(samples) // 2]) / 1e6
 
 
-def compare[wide: Bool](size: Int, mortality: Float64) raises:
+def compare[layout: Int](size: Int, mortality: Float64) raises:
     """Prints median removal times for all methods on one scenario.
 
     One warmup round precedes the samples, and the method order rotates between
     rounds.
 
     Parameters:
-        wide: Whether trees carry the payload columns.
+        layout: `NARROW`, `WIDE`, or `MIXED`.
 
     Args:
         size: Number of trees.
@@ -226,20 +238,23 @@ def compare[wide: Bool](size: Int, mortality: Float64) raises:
         for step in range(3):
             var method = (round + step) % 3
             if method == PREDICATE:
-                var elapsed = sample[PREDICATE, wide](flags)
+                var elapsed = sample[PREDICATE, layout](flags)
                 if round:
                     predicate.append(elapsed)
             elif method == ID_LIST:
-                var elapsed = sample[ID_LIST, wide](flags)
+                var elapsed = sample[ID_LIST, layout](flags)
                 if round:
                     id_list.append(elapsed)
             else:
-                var elapsed = sample[TAG, wide](flags)
+                var elapsed = sample[TAG, layout](flags)
                 if round:
                     tag.append(elapsed)
 
+    var name = "mixed" if layout == MIXED else (
+        "wide" if layout == WIDE else "narrow"
+    )
     print(
-        "wide" if wide else "narrow",
+        name,
         size,
         mortality,
         median(predicate),
@@ -250,13 +265,14 @@ def compare[wide: Bool](size: Int, mortality: Float64) raises:
 
 
 def main() raises:
-    """Runs narrow and wide forests at low, medium, and high mortality.
+    """Runs every layout from low mortality up to a mass die-off.
 
     Raises:
         Error: If a scenario fails.
     """
-    print("payload,trees,mortality,predicate_ms,id_list_ms,tag_ms")
+    print("layout,trees,mortality,predicate_ms,id_list_ms,tag_ms")
     for size in [10_000, 100_000]:
-        for mortality in [0.01, 0.1, 0.5]:
-            compare[False](size, mortality)
-            compare[True](size, mortality)
+        for mortality in [0.01, 0.1, 0.5, 0.9]:
+            compare[NARROW](size, mortality)
+            compare[WIDE](size, mortality)
+            compare[MIXED](size, mortality)

@@ -162,8 +162,8 @@ and complete binding and transfer measurements are still pending.
 ## Removal by predicate
 
 `benchmark/predicate_removal_benchmark.mojo` is a manual forest-mortality
-comparison. A seeded random share of the trees (1%, 10%, or 50%) is flagged
-before timing, as an earlier death system would leave it. Three methods then
+comparison. A seeded random share of the trees (1%, 10%, 50%, or a 90% mass
+die-off) is flagged before timing, as an earlier death system would leave it. Three methods then
 remove the same trees from identical worlds of 10,000 or 100,000 trees:
 
 - one `remove_entities[filter, predicate]()` call;
@@ -172,7 +172,8 @@ remove the same trees from identical worlds of 10,000 or 100,000 trees:
   `remove_entities[filter]()` on the tag.
 
 The narrow forest stores only the flag and a tree number. The wide forest adds
-16 and 64 bytes of trivial payload columns. Each scenario discards one warmup
+16 and 64 bytes of trivial payload columns. The mixed forest spreads the trees
+over four archetypes, one for each combination of those two columns. Each scenario discards one warmup
 round, rotates the method order, and reports the median of seven samples on
 fresh worlds. The timer covers the ID collection and all structural changes.
 World construction, flagging, survivor checks, and compilation are excluded.
