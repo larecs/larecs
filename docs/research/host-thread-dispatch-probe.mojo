@@ -16,7 +16,7 @@ from larecs.system import (
     ResourceAccessor,
     _bind_host_resources,
 )
-from larecs.capture import CaptureAccessor, _bind_captures
+from larecs.experimental.capture import CaptureAccessor, _bind_captures
 from larecs.sync import AtomicValue
 from larecs.lock import LockGuard
 
