@@ -20,7 +20,7 @@ from std.collections.check_bounds import check_bounds
 
 from tracy import Zone
 
-from .entity import Entity
+from .entity import Entity, _match_type
 from .component import (
     ComponentType,
     ComponentManager,
@@ -89,6 +89,22 @@ struct ArchetypeRowAccessor[
     comptime Archetype = Archetype[*Self.ComponentTypes]
     """The archetype of the entity."""
 
+    # As in `EntityAccessor`, this folds with builtin operations only, so the
+    # parser sees the mutability of the reference that `get` returns.
+    comptime _writes[T: ComponentType] = TypeList[
+        Self.filter._written.ComponentTypes.values
+    ]().reduce[
+        False, _match_type[T, _, _]
+    ] if Self.archetype_mutability else False
+
+    comptime _ComponentOrigin[T: ComponentType] = type_of(
+        Pointer[NoneType, Self.archetype_origin](
+            unsafe_from_address=1
+        ).unsafe_mut_cast[Self._writes[T]]()
+    ).origin
+    """`archetype_origin`, immutable unless it is mutable and the filter
+    declares `T` writable."""
+
     var _archetype: Pointer[Self.Archetype, Self.archetype_origin]
     """Pointer to the archetype that owns this entity row."""
     var _index_in_archetype: Int
@@ -131,7 +147,7 @@ struct ArchetypeRowAccessor[
     @always_inline
     def get[
         T: ComponentType
-    ](ref self) raises LarecsError -> ref[self.archetype_origin] T:
+    ](ref self) raises LarecsError -> ref[Self._ComponentOrigin[T]] T:
         """Returns a reference to a component guaranteed by this accessor's filter.
 
         Parameters:
@@ -143,16 +159,19 @@ struct ArchetypeRowAccessor[
                 underlying storage lookup is, in general, a runtime check.
 
         Returns:
-            A reference to the component of the entity.
+            A reference to the component of the entity. It is mutable only
+            when the accessor is mutable and the filter declares `T` writable
+            (via `Filter.write` or `Filter.read_write`).
 
         Constraints:
             `T` must be included by the [..filter.Filter] this accessor
             was created with and declared readable (via `Filter.read` or
-            `Filter.read_write`), as `EntityAccessor.get` requires. Every archetype an accessor with that
-            filter can be created for is guaranteed to carry `T`, so
-            this is enforced at compile time rather than by a runtime
-            check. Use `unsafe_get[T]()` for components the filter
-            doesn't guarantee, or `has[T]()` to check first.
+            `Filter.read_write`), as `EntityAccessor.get` requires. Every
+            archetype an accessor with that filter can be created for is
+            guaranteed to carry `T`, so this is enforced at compile time
+            rather than by a runtime check. Use `unsafe_get[T]()` for
+            components the filter doesn't guarantee, or `has[T]()` to check
+            first.
         """
         with Zone(function_name="ArchetypeRowAccessor.get[T: ComponentType]()"):
             comptime assert Self.filter.includes[T]() != -1, (
@@ -166,8 +185,14 @@ struct ArchetypeRowAccessor[
                 " Filter.read or Filter.read_write to make it readable."
             )
 
-            return self._archetype[].get_component[T](
-                self._index_in_archetype,
+            return (
+                Pointer(
+                    to=self._archetype[].get_component[T](
+                        self._index_in_archetype,
+                    )
+                )
+                .unsafe_mut_cast[Self._writes[T]]()
+                .unsafe_origin_cast[Self._ComponentOrigin[T]]()[]
             )
 
     @__unsafe_nested_origins_read_only
