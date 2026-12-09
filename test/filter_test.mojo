@@ -12,7 +12,7 @@ def test_read_then_write_merges_to_read_write() raises:
 
     assert_equal(len(Merged()), 1)
     assert_equal(len(Direct()), 1)
-    assert_equal(Merged().includes[Position](), Direct().includes[Position]())
+    assert_equal(Merged().index_of[Position](), Direct().index_of[Position]())
     assert_true(Merged.reads[Position])
     assert_true(Merged.writes[Position])
     assert_true(Direct.reads[Position])
@@ -61,8 +61,27 @@ def test_distinct_types_keep_declaration_order() raises:
     comptime F = Filter[].read[Position].write[Velocity].read[Position]
 
     assert_equal(len(F()), 2)
-    assert_equal(F().includes[Position](), 0)
-    assert_equal(F().includes[Velocity](), 1)
+    assert_equal(F().index_of[Position](), 0)
+    assert_equal(F().index_of[Velocity](), 1)
+
+
+def test_includes_and_excludes_are_predicates() raises:
+    comptime F = Filter[].read[Position].exclude[Velocity]
+
+    # `Position` sits at index 0, where an index would read as false.
+    assert_true(F().includes[Position]())
+    assert_false(F().includes[Velocity]())
+    assert_true(F().excludes[Velocity]())
+    assert_false(F().excludes[Position]())
+
+
+def test_index_lookups_return_minus_one_when_absent() raises:
+    comptime F = Filter[].read[Position].exclude[Velocity]
+
+    assert_equal(F().index_of[Position](), 0)
+    assert_equal(F().index_of[Velocity](), -1)
+    assert_equal(F().excluded_index_of[Velocity](), 0)
+    assert_equal(F().excluded_index_of[Position](), -1)
 
 
 def test_repeated_exclude_runs_host_query() raises:

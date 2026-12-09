@@ -291,7 +291,7 @@ struct EntityAccessor[
             reading it would read uninitialized or stale memory; use `set` to
             write it instead.
         """
-        comptime comp_idx = Self.filter.includes[T]()
+        comptime comp_idx = Self.filter.index_of[T]()
         comptime assert (
             comp_idx != -1
         ), "Component type is not included by the kernel filter"
@@ -327,7 +327,7 @@ struct EntityAccessor[
         comptime assert (
             Self.mut
         ), "This accessor borrows its components immutably"
-        comptime comp_idx = Self.filter.includes[T]()
+        comptime comp_idx = Self.filter.index_of[T]()
         comptime assert (
             comp_idx != -1
         ), "Component type is not included by the kernel filter"
