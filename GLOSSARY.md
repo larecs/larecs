@@ -7,8 +7,7 @@ The group of entities sharing the same component composition, regardless of
 their physical placement.
 
 **Physical store**:
-One contiguous row collection belonging to a logical archetype. Spatial
-partitioning can give one logical archetype multiple physical stores.
+One contiguous row collection belonging to a logical archetype. The `PARTITION` row layout mode can give one logical archetype multiple physical stores.
 
 **Kernel chunk**:
 A contiguous subset of one matching physical-store range or exact selected

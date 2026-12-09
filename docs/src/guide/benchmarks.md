@@ -89,7 +89,7 @@ Complete-call timing includes discovery, validation, spatial-invalidation checks
 resource binding, context allocation, atomic claiming, dispatch, join, cleanup,
 and world-size consumption. Construction, initial runtime warmup, compilation, and exact result
 validation are excluded. Every final row is validated against all warmup,
-calibration, and measured calls. No resources or spatial classifiers are bound;
+calibration, and measured calls. No resources or row layout policies are bound;
 shared-resource, selected, and partitioned correctness lives in the tests,
 while their performance remains unmeasured here.
 
@@ -397,7 +397,7 @@ collision detection, or a persistent neighbor index.
 physical-directory slots, component/ID buffers, entity locations, key/dirty
 caches, queued identities, and recycled-slot capacity. Counted allocations are
 physical-directory plus row-column/ID allocations. Graph/pool allocations,
-allocator overhead, device state, classifier configuration, and all temporary
+allocator overhead, device state, policy configuration, and all temporary
 maintenance/query/cell scratch are excluded; these records are not RSS or peak
 memory measurements. The components are trivial and have no hidden payload heap.
 Columns in a store share capacity, but each column and the IDs allocate

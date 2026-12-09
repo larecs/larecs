@@ -2,6 +2,7 @@
 id: "0012"
 title: "Deferred spatial maintenance and conservative invalidation"
 status: accepted
+status_notes: Public API names are superseded by decision 0028; the semantics below still hold.
 ---
 
 # Decision 0012: Deferred spatial maintenance and conservative invalidation
