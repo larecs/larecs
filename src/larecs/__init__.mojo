@@ -139,6 +139,7 @@ Exports:
  - execution.ThreadedExecutionConfig
  - resource_representation.PlainValue
  - world.World
+ - experimental
 """
 from .world import World
 from .host_storage import HostStorage

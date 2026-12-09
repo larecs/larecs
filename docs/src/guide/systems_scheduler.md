@@ -385,12 +385,12 @@ alias while those rows are being processed.
 > access ([#358](https://github.com/larecs/larecs/issues/358)) will change the
 > access API.
 
-Declare explicit capture slots with {{< api experimental/Captures Captures >}}, using
-{{< api experimental/ReadCapture ReadCapture >}} for inputs and
-{{< api experimental/MutCapture MutCapture >}} for values that
+Declare explicit capture slots with {{< api "experimental/Captures" "Captures" >}}, using
+{{< api "experimental/ReadCapture" "ReadCapture" >}} for inputs and
+{{< api "experimental/MutCapture" "MutCapture" >}} for values that
 must be copied back. Bind host locals with
-{{< api experimental/read_capture read_capture >}} and
-{{< api experimental/mut_capture mut_capture >}} when calling `run`. Inside the kernel,
+{{< api "experimental/read_capture" "read_capture" >}} and
+{{< api "experimental/mut_capture" "mut_capture" >}} when calling `run`. Inside the kernel,
 `context.capture.get[index]()` returns a reference with the declared access.
 The slot index is compile-time; two slots may have the same value type.
 
