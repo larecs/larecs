@@ -15,7 +15,7 @@
 Scheduler @memory_only struct Scheduler[*ComponentTypes: ComponentType] Manages the execution of systems in a world.
 The systems must implement System. Usage example:
 Example:
-# A system delegates filtered component processing to a kernel like this. comptime move_filter = Filter().read_write[Position].read[Velocity]() def move_entities(context: KernelContext[move_filter]): for entity in context: ref pos = entity.get[Position]() ref vel = entity.get[Velocity]() pos.x &#43;= vel.x pos.y &#43;= vel.y @fieldwise_init struct MySystem(System): var internal_variable: Int # This is executed once at the beginning def initialize(mut self, mut context: SystemContext[...]) raises: _ = context.world[].storage.add_entities( Position(0.0, 0.0), Velocity(1.0, 1.0), count=10 ) # This is executed in each step def update(mut self, mut context: SystemContext[...]) raises: context.run[move_entities]() # This is executed at the end def finalize(mut self, mut context: SystemContext[...]) raises: print(&#34;Final positions&#34;) for entity in context.world[].storage.query[Filter().read_write[Position]()](): print(entity.get[Position]().x, entity.get[Position]().y) scheduler = Scheduler[Position, Velocity]() scheduler.add_system(MySystem(internal_variable=42)) scheduler.run(10) Aliases World = World[ComponentTypes]: The world type used by the scheduler. SystemContext = SystemContext[MutUntrackedOrigin, ComponentTypes]: The system context type used by the scheduler. Bound to MutUntrackedOrigin rather than a real tracked origin: the scheduler owns world itself and stores its systems type-erased (UnsafeBox plus a fixed FunctionType), so there is no single borrow of self that all of initialize/update/finalize’s calls could share – world’s origin is re-borrowed fresh on every call. world is a long-lived field of Self, never a short-lived temporary, so casting away its origin here is safe (unlike casting the origin of a ref into ResourceStorage’s Dict/UnsafeBox-backed entries, which is not). FunctionType = def(mut system: UnsafeBox, mut context: SystemContext[MutUntrackedOrigin, ComponentTypes]) raises thin -&gt; None: The type of system functions. Parameters *ComponentTypes (ComponentType): A variadic list with all possible component types for the world. Fields world (Scheduler[ComponentTypes].World): The world updated by the scheduler. Implemented traits AnyType, Copyable, Deinitable, Movable" /><link rel="canonical" href="https://larecs.github.io/larecs/larecs/Scheduler/" itemprop="url" />
+# A system delegates filtered component processing to a kernel like this. comptime move_filter = Filter().read_write[Position].read[Velocity]() def move_entities(context: KernelContext[move_filter]): for entity in context: ref pos = entity.get[Position]() ref vel = entity.get[Velocity]() pos.x &#43;= vel.x pos.y &#43;= vel.y @fieldwise_init struct MySystem(System): var internal_variable: Int # This is executed once at the beginning def initialize(mut self, mut context: WorldAccessor[...]) raises: _ = context.add_entities( Position(0.0, 0.0), Velocity(1.0, 1.0), count=10 ) # This is executed in each step def update(mut self, mut context: WorldAccessor[...]) raises: context.run[move_entities]() # This is executed at the end def finalize(mut self, mut context: WorldAccessor[...]) raises: print(&#34;Final positions&#34;) for entity in context.query[Filter().read_write[Position]()](): print(entity.get[Position]().x, entity.get[Position]().y) scheduler = Scheduler[Position, Velocity]() scheduler.add_system(MySystem(internal_variable=42)) scheduler.run(10) Aliases World = World[ComponentTypes]: The world type used by the scheduler. WorldAccessor = WorldAccessor[MutUntrackedOrigin, ComponentTypes]: The system context type used by the scheduler. Bound to MutUntrackedOrigin rather than a real tracked origin: the scheduler owns world itself and stores its systems type-erased (UnsafeBox plus a fixed FunctionType), so there is no single borrow of self that all of initialize/update/finalize’s calls could share – world’s origin is re-borrowed fresh on every call. world is a long-lived field of Self, never a short-lived temporary, so casting away its origin here is safe (unlike casting the origin of a ref into ResourceStorage’s Dict/UnsafeBox-backed entries, which is not). FunctionType = def(mut system: UnsafeBox, mut context: WorldAccessor[MutUntrackedOrigin, ComponentTypes]) raises thin -&gt; None: The type of system functions. Parameters *ComponentTypes (ComponentType): A variadic list with all possible component types for the world. Fields world (Scheduler[ComponentTypes].World): The world updated by the scheduler. Implemented traits AnyType, Copyable, Deinitable, Movable" /><link rel="canonical" href="https://larecs.github.io/larecs/larecs/Scheduler/" itemprop="url" />
 
 <meta property="og:title" content="Scheduler" />
 <meta property="og:description" content="Mojo struct 🡭
@@ -50,19 +50,19 @@ struct MySystem(System):
     var internal_variable: Int
 
     # This is executed once at the beginning
-    def initialize(mut self, mut context: SystemContext[...]) raises:
-        _ = context.world[].storage.add_entities(
+    def initialize(mut self, mut context: WorldAccessor[...]) raises:
+        _ = context.add_entities(
             Position(0.0, 0.0), Velocity(1.0, 1.0), count=10
         )
 
     # This is executed in each step
-    def update(mut self, mut context: SystemContext[...]) raises:
+    def update(mut self, mut context: WorldAccessor[...]) raises:
         context.run[move_entities]()
 
     # This is executed at the end
-    def finalize(mut self, mut context: SystemContext[...]) raises:
+    def finalize(mut self, mut context: WorldAccessor[...]) raises:
         print(&#34;Final positions&#34;)
-        for entity in context.world[].storage.query[Filter().read_write[Position]()]():
+        for entity in context.query[Filter().read_write[Position]()]():
             print(entity.get[Position]().x, entity.get[Position]().y)
   
     
@@ -84,7 +84,7 @@ scheduler.run(10)
 Aliases
     
 World = World[ComponentTypes]: The world type used by the scheduler.
-SystemContext = SystemContext[MutUntrackedOrigin, ComponentTypes]: The system context type used by the scheduler. Bound to MutUntrackedOrigin rather than a real tracked origin: the
+WorldAccessor = WorldAccessor[MutUntrackedOrigin, ComponentTypes]: The system context type used by the scheduler. Bound to MutUntrackedOrigin rather than a real tracked origin: the
 scheduler owns world itself and stores its systems type-erased
 (UnsafeBox plus a fixed FunctionType), so there is no single borrow
 of self that all of initialize/update/finalize&rsquo;s calls could
@@ -92,7 +92,7 @@ share &ndash; world&rsquo;s origin is re-borrowed fresh on every call. world is
 a long-lived field of Self, never a short-lived temporary, so casting
 away its origin here is safe (unlike casting the origin of a ref into
 ResourceStorage&rsquo;s Dict/UnsafeBox-backed entries, which is not).
-FunctionType = def(mut system: UnsafeBox, mut context: SystemContext[MutUntrackedOrigin, ComponentTypes]) raises thin -&gt; None: The type of system functions.
+FunctionType = def(mut system: UnsafeBox, mut context: WorldAccessor[MutUntrackedOrigin, ComponentTypes]) raises thin -&gt; None: The type of system functions.
 
 Parameters
     
@@ -114,7 +114,7 @@ Implemented traits
 Scheduler @memory_only struct Scheduler[*ComponentTypes: ComponentType] Manages the execution of systems in a world.
 The systems must implement System. Usage example:
 Example:
-# A system delegates filtered component processing to a kernel like this. comptime move_filter = Filter().read_write[Position].read[Velocity]() def move_entities(context: KernelContext[move_filter]): for entity in context: ref pos = entity.get[Position]() ref vel = entity.get[Velocity]() pos.x &#43;= vel.x pos.y &#43;= vel.y @fieldwise_init struct MySystem(System): var internal_variable: Int # This is executed once at the beginning def initialize(mut self, mut context: SystemContext[...]) raises: _ = context.world[].storage.add_entities( Position(0.0, 0.0), Velocity(1.0, 1.0), count=10 ) # This is executed in each step def update(mut self, mut context: SystemContext[...]) raises: context.run[move_entities]() # This is executed at the end def finalize(mut self, mut context: SystemContext[...]) raises: print(&#34;Final positions&#34;) for entity in context.world[].storage.query[Filter().read_write[Position]()](): print(entity.get[Position]().x, entity.get[Position]().y) scheduler = Scheduler[Position, Velocity]() scheduler.add_system(MySystem(internal_variable=42)) scheduler.run(10) Aliases World = World[ComponentTypes]: The world type used by the scheduler. SystemContext = SystemContext[MutUntrackedOrigin, ComponentTypes]: The system context type used by the scheduler. Bound to MutUntrackedOrigin rather than a real tracked origin: the scheduler owns world itself and stores its systems type-erased (UnsafeBox plus a fixed FunctionType), so there is no single borrow of self that all of initialize/update/finalize’s calls could share – world’s origin is re-borrowed fresh on every call. world is a long-lived field of Self, never a short-lived temporary, so casting away its origin here is safe (unlike casting the origin of a ref into ResourceStorage’s Dict/UnsafeBox-backed entries, which is not). FunctionType = def(mut system: UnsafeBox, mut context: SystemContext[MutUntrackedOrigin, ComponentTypes]) raises thin -&gt; None: The type of system functions. Parameters *ComponentTypes (ComponentType): A variadic list with all possible component types for the world. Fields world (Scheduler[ComponentTypes].World): The world updated by the scheduler. Implemented traits AnyType, Copyable, Deinitable, Movable">
+# A system delegates filtered component processing to a kernel like this. comptime move_filter = Filter().read_write[Position].read[Velocity]() def move_entities(context: KernelContext[move_filter]): for entity in context: ref pos = entity.get[Position]() ref vel = entity.get[Velocity]() pos.x &#43;= vel.x pos.y &#43;= vel.y @fieldwise_init struct MySystem(System): var internal_variable: Int # This is executed once at the beginning def initialize(mut self, mut context: WorldAccessor[...]) raises: _ = context.add_entities( Position(0.0, 0.0), Velocity(1.0, 1.0), count=10 ) # This is executed in each step def update(mut self, mut context: WorldAccessor[...]) raises: context.run[move_entities]() # This is executed at the end def finalize(mut self, mut context: WorldAccessor[...]) raises: print(&#34;Final positions&#34;) for entity in context.query[Filter().read_write[Position]()](): print(entity.get[Position]().x, entity.get[Position]().y) scheduler = Scheduler[Position, Velocity]() scheduler.add_system(MySystem(internal_variable=42)) scheduler.run(10) Aliases World = World[ComponentTypes]: The world type used by the scheduler. WorldAccessor = WorldAccessor[MutUntrackedOrigin, ComponentTypes]: The system context type used by the scheduler. Bound to MutUntrackedOrigin rather than a real tracked origin: the scheduler owns world itself and stores its systems type-erased (UnsafeBox plus a fixed FunctionType), so there is no single borrow of self that all of initialize/update/finalize’s calls could share – world’s origin is re-borrowed fresh on every call. world is a long-lived field of Self, never a short-lived temporary, so casting away its origin here is safe (unlike casting the origin of a ref into ResourceStorage’s Dict/UnsafeBox-backed entries, which is not). FunctionType = def(mut system: UnsafeBox, mut context: WorldAccessor[MutUntrackedOrigin, ComponentTypes]) raises thin -&gt; None: The type of system functions. Parameters *ComponentTypes (ComponentType): A variadic list with all possible component types for the world. Fields world (Scheduler[ComponentTypes].World): The world updated by the scheduler. Implemented traits AnyType, Copyable, Deinitable, Movable">
   <meta itemprop="wordCount" content="554">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Scheduler">
@@ -122,7 +122,7 @@ Example:
 Scheduler @memory_only struct Scheduler[*ComponentTypes: ComponentType] Manages the execution of systems in a world.
 The systems must implement System. Usage example:
 Example:
-# A system delegates filtered component processing to a kernel like this. comptime move_filter = Filter().read_write[Position].read[Velocity]() def move_entities(context: KernelContext[move_filter]): for entity in context: ref pos = entity.get[Position]() ref vel = entity.get[Velocity]() pos.x &#43;= vel.x pos.y &#43;= vel.y @fieldwise_init struct MySystem(System): var internal_variable: Int # This is executed once at the beginning def initialize(mut self, mut context: SystemContext[...]) raises: _ = context.world[].storage.add_entities( Position(0.0, 0.0), Velocity(1.0, 1.0), count=10 ) # This is executed in each step def update(mut self, mut context: SystemContext[...]) raises: context.run[move_entities]() # This is executed at the end def finalize(mut self, mut context: SystemContext[...]) raises: print(&#34;Final positions&#34;) for entity in context.world[].storage.query[Filter().read_write[Position]()](): print(entity.get[Position]().x, entity.get[Position]().y) scheduler = Scheduler[Position, Velocity]() scheduler.add_system(MySystem(internal_variable=42)) scheduler.run(10) Aliases World = World[ComponentTypes]: The world type used by the scheduler. SystemContext = SystemContext[MutUntrackedOrigin, ComponentTypes]: The system context type used by the scheduler. Bound to MutUntrackedOrigin rather than a real tracked origin: the scheduler owns world itself and stores its systems type-erased (UnsafeBox plus a fixed FunctionType), so there is no single borrow of self that all of initialize/update/finalize’s calls could share – world’s origin is re-borrowed fresh on every call. world is a long-lived field of Self, never a short-lived temporary, so casting away its origin here is safe (unlike casting the origin of a ref into ResourceStorage’s Dict/UnsafeBox-backed entries, which is not). FunctionType = def(mut system: UnsafeBox, mut context: SystemContext[MutUntrackedOrigin, ComponentTypes]) raises thin -&gt; None: The type of system functions. Parameters *ComponentTypes (ComponentType): A variadic list with all possible component types for the world. Fields world (Scheduler[ComponentTypes].World): The world updated by the scheduler. Implemented traits AnyType, Copyable, Deinitable, Movable">
+# A system delegates filtered component processing to a kernel like this. comptime move_filter = Filter().read_write[Position].read[Velocity]() def move_entities(context: KernelContext[move_filter]): for entity in context: ref pos = entity.get[Position]() ref vel = entity.get[Velocity]() pos.x &#43;= vel.x pos.y &#43;= vel.y @fieldwise_init struct MySystem(System): var internal_variable: Int # This is executed once at the beginning def initialize(mut self, mut context: WorldAccessor[...]) raises: _ = context.add_entities( Position(0.0, 0.0), Velocity(1.0, 1.0), count=10 ) # This is executed in each step def update(mut self, mut context: WorldAccessor[...]) raises: context.run[move_entities]() # This is executed at the end def finalize(mut self, mut context: WorldAccessor[...]) raises: print(&#34;Final positions&#34;) for entity in context.query[Filter().read_write[Position]()](): print(entity.get[Position]().x, entity.get[Position]().y) scheduler = Scheduler[Position, Velocity]() scheduler.add_system(MySystem(internal_variable=42)) scheduler.run(10) Aliases World = World[ComponentTypes]: The world type used by the scheduler. WorldAccessor = WorldAccessor[MutUntrackedOrigin, ComponentTypes]: The system context type used by the scheduler. Bound to MutUntrackedOrigin rather than a real tracked origin: the scheduler owns world itself and stores its systems type-erased (UnsafeBox plus a fixed FunctionType), so there is no single borrow of self that all of initialize/update/finalize’s calls could share – world’s origin is re-borrowed fresh on every call. world is a long-lived field of Self, never a short-lived temporary, so casting away its origin here is safe (unlike casting the origin of a ref into ResourceStorage’s Dict/UnsafeBox-backed entries, which is not). FunctionType = def(mut system: UnsafeBox, mut context: WorldAccessor[MutUntrackedOrigin, ComponentTypes]) raises thin -&gt; None: The type of system functions. Parameters *ComponentTypes (ComponentType): A variadic list with all possible component types for the world. Fields world (Scheduler[ComponentTypes].World): The world updated by the scheduler. Implemented traits AnyType, Copyable, Deinitable, Movable">
 
     <link rel="preload" href="/larecs/css/compiled/main.min.d13c9c12854b01b728255f63737aeb45ada9ad287eb5422a5bb2b71ec073a4b8.css" as="style" integrity="sha256-0TycEoVLAbcoJV9jc3rrRa2prSh&#43;tUIqW7K3HsBzpLg=" />
     <link href="/larecs/css/compiled/main.min.d13c9c12854b01b728255f63737aeb45ada9ad287eb5422a5bb2b71ec073a4b8.css" rel="stylesheet" integrity="sha256-0TycEoVLAbcoJV9jc3rrRa2prSh&#43;tUIqW7K3HsBzpLg=" />
@@ -450,6 +450,14 @@ Example:
             </li><li class="hx-flex hx-flex-col "><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
+    href="/larecs/larecs/EntityBatch/"
+    
+  >EntityBatch
+    </a>
+              
+            </li><li class="hx-flex hx-flex-col "><a
+    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
+      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
     href="/larecs/larecs/EntityError/"
     
   >EntityError
@@ -659,14 +667,6 @@ Example:
             </li><li class="hx-flex hx-flex-col "><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
-    href="/larecs/larecs/SystemContext/"
-    
-  >SystemContext
-    </a>
-              
-            </li><li class="hx-flex hx-flex-col "><a
-    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
-      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
     href="/larecs/larecs/ThreadedExecutionConfig/"
     
   >ThreadedExecutionConfig
@@ -694,6 +694,14 @@ Example:
     href="/larecs/larecs/World/"
     
   >World
+    </a>
+              
+            </li><li class="hx-flex hx-flex-col "><a
+    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
+      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
+    href="/larecs/larecs/WorldAccessor/"
+    
+  >WorldAccessor
     </a>
               
             </li><li class="hx-flex hx-flex-col "><a
@@ -915,6 +923,14 @@ Example:
             </li><li class="hx-flex hx-flex-col "><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
+    href="/larecs/larecs/EntityBatch/"
+    
+  >EntityBatch
+    </a>
+              
+            </li><li class="hx-flex hx-flex-col "><a
+    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
+      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
     href="/larecs/larecs/EntityError/"
     
   >EntityError
@@ -1091,14 +1107,6 @@ Example:
             </li><li class="hx-flex hx-flex-col "><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
-    href="/larecs/larecs/SystemContext/"
-    
-  >SystemContext
-    </a>
-              
-            </li><li class="hx-flex hx-flex-col "><a
-    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
-      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
     href="/larecs/larecs/ThreadedExecutionConfig/"
     
   >ThreadedExecutionConfig
@@ -1126,6 +1134,14 @@ Example:
     href="/larecs/larecs/World/"
     
   >World
+    </a>
+              
+            </li><li class="hx-flex hx-flex-col "><a
+    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
+      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
+    href="/larecs/larecs/WorldAccessor/"
+    
+  >WorldAccessor
     </a>
               
             </li><li class="hx-flex hx-flex-col "><a
@@ -1258,19 +1274,19 @@ Usage example:</p>
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">var</span><span class="w"> </span><span class="nv">internal_variable</span><span class="p">:</span><span class="w"> </span><span class="nb">Int</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="c1"># This is executed once at the beginning</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">def</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="n">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">mut</span><span class="w"> </span><span class="n">context</span><span class="p">:</span><span class="w"> </span><span class="n">SystemContext</span><span class="p">[</span><span class="o">...</span><span class="p">])</span><span class="w"> </span><span class="n">raises</span><span class="p">:</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="n">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">context.world</span><span class="p">[]</span><span class="o">.</span><span class="n">storage.add_entities</span><span class="p">(</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">def</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="n">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">mut</span><span class="w"> </span><span class="n">context</span><span class="p">:</span><span class="w"> </span><span class="n">WorldAccessor</span><span class="p">[</span><span class="o">...</span><span class="p">])</span><span class="w"> </span><span class="n">raises</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="n">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">context.add_entities</span><span class="p">(</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="n">Position</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">),</span><span class="w"> </span><span class="n">Velocity</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0</span><span class="p">),</span><span class="w"> </span><span class="n">count</span><span class="o">=</span><span class="mi">10</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="p">)</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="c1"># This is executed in each step</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">def</span><span class="w"> </span><span class="nf">update</span><span class="p">(</span><span class="n">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">mut</span><span class="w"> </span><span class="n">context</span><span class="p">:</span><span class="w"> </span><span class="n">SystemContext</span><span class="p">[</span><span class="o">...</span><span class="p">])</span><span class="w"> </span><span class="n">raises</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">def</span><span class="w"> </span><span class="nf">update</span><span class="p">(</span><span class="n">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">mut</span><span class="w"> </span><span class="n">context</span><span class="p">:</span><span class="w"> </span><span class="n">WorldAccessor</span><span class="p">[</span><span class="o">...</span><span class="p">])</span><span class="w"> </span><span class="n">raises</span><span class="p">:</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="n">context.run</span><span class="p">[</span><span class="n">move_entities</span><span class="p">]()</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="c1"># This is executed at the end</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">def</span><span class="w"> </span><span class="nf">finalize</span><span class="p">(</span><span class="n">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">mut</span><span class="w"> </span><span class="n">context</span><span class="p">:</span><span class="w"> </span><span class="n">SystemContext</span><span class="p">[</span><span class="o">...</span><span class="p">])</span><span class="w"> </span><span class="n">raises</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">def</span><span class="w"> </span><span class="nf">finalize</span><span class="p">(</span><span class="n">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">mut</span><span class="w"> </span><span class="n">context</span><span class="p">:</span><span class="w"> </span><span class="n">WorldAccessor</span><span class="p">[</span><span class="o">...</span><span class="p">])</span><span class="w"> </span><span class="n">raises</span><span class="p">:</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;Final positions&#34;</span><span class="p">)</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="n">entity</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">context.world</span><span class="p">[]</span><span class="o">.</span><span class="n">storage.query</span><span class="p">[</span><span class="n">Filter</span><span class="p">()</span><span class="o">.</span><span class="n">read_write</span><span class="p">[</span><span class="n">Position</span><span class="p">]()]():</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="n">entity</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">context.query</span><span class="p">[</span><span class="n">Filter</span><span class="p">()</span><span class="o">.</span><span class="n">read_write</span><span class="p">[</span><span class="n">Position</span><span class="p">]()]():</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="nb">print</span><span class="p">(</span><span class="n">entity.get</span><span class="p">[</span><span class="n">Position</span><span class="p">]()</span><span class="o">.</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">entity.get</span><span class="p">[</span><span class="n">Position</span><span class="p">]()</span><span class="o">.</span><span class="n">y</span><span class="p">)</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
   <button
     class="hextra-code-copy-btn hx-group/copybtn hx-transition-all active:hx-opacity-50 hx-bg-primary-700/5 hx-border hx-border-black/5 hx-text-gray-600 hover:hx-text-gray-900 hx-rounded-md hx-p-1.5 dark:hx-bg-primary-300/10 dark:hx-border-white/10 dark:hx-text-gray-400 dark:hover:hx-text-gray-50"
@@ -1298,7 +1314,7 @@ Usage example:</p>
 <h2>Aliases<span class="hx-absolute -hx-mt-20" id="aliases"></span>
     <a href="#aliases" class="subheading-anchor" aria-label="Permalink for this section"></a></h2><ul>
 <li><code>World = World[ComponentTypes]</code>: The world type used by the scheduler.</li>
-<li><code>SystemContext = SystemContext[MutUntrackedOrigin, ComponentTypes]</code>: The system context type used by the scheduler. Bound to <code>MutUntrackedOrigin</code> rather than a real tracked origin: the
+<li><code>WorldAccessor = WorldAccessor[MutUntrackedOrigin, ComponentTypes]</code>: The system context type used by the scheduler. Bound to <code>MutUntrackedOrigin</code> rather than a real tracked origin: the
 scheduler owns <code>world</code> itself and stores its systems type-erased
 (<code>UnsafeBox</code> plus a fixed <code>FunctionType</code>), so there is no single borrow
 of <code>self</code> that all of <code>initialize</code>/<code>update</code>/<code>finalize</code>&rsquo;s calls could
@@ -1306,7 +1322,7 @@ share &ndash; <code>world</code>&rsquo;s origin is re-borrowed fresh on every ca
 a long-lived field of <code>Self</code>, never a short-lived temporary, so casting
 away its origin here is safe (unlike casting the origin of a <code>ref</code> into
 <code>ResourceStorage</code>&rsquo;s Dict/<code>UnsafeBox</code>-backed entries, which is not).</li>
-<li><code>FunctionType = def(mut system: UnsafeBox, mut context: SystemContext[MutUntrackedOrigin, ComponentTypes]) raises thin -&gt; None</code>: The type of system functions.</li>
+<li><code>FunctionType = def(mut system: UnsafeBox, mut context: WorldAccessor[MutUntrackedOrigin, ComponentTypes]) raises thin -&gt; None</code>: The type of system functions.</li>
 </ul>
 <h2>Parameters<span class="hx-absolute -hx-mt-20" id="parameters"></span>
     <a href="#parameters" class="subheading-anchor" aria-label="Permalink for this section"></a></h2><ul>

@@ -54,6 +54,8 @@
   </url><url>
     <loc>https://larecs.github.io/larecs/larecs/EntityAccessor/</loc>
   </url><url>
+    <loc>https://larecs.github.io/larecs/larecs/EntityBatch/</loc>
+  </url><url>
     <loc>https://larecs.github.io/larecs/larecs/EntityError/</loc>
   </url><url>
     <loc>https://larecs.github.io/larecs/larecs/ExecutionBackend/</loc>
@@ -100,8 +102,6 @@
   </url><url>
     <loc>https://larecs.github.io/larecs/larecs/System/</loc>
   </url><url>
-    <loc>https://larecs.github.io/larecs/larecs/SystemContext/</loc>
-  </url><url>
     <loc>https://larecs.github.io/larecs/tags/</loc>
   </url><url>
     <loc>https://larecs.github.io/larecs/larecs/ThreadedExecutionConfig/</loc>
@@ -111,6 +111,8 @@
     <loc>https://larecs.github.io/larecs/larecs/UnknownError/</loc>
   </url><url>
     <loc>https://larecs.github.io/larecs/larecs/World/</loc>
+  </url><url>
+    <loc>https://larecs.github.io/larecs/larecs/WorldAccessor/</loc>
   </url><url>
     <loc>https://larecs.github.io/larecs/larecs/WorldError/</loc>
   </url>

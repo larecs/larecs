@@ -13,7 +13,7 @@
 <title>World – Larecs🌲</title>
   <meta name="description" content="Mojo struct 🡭
 World @memory_only struct World[*component_types: ComponentType] World is the central type holding entity and component data, as well as resources.
-The World provides all the basic ECS functionality of Larecs through it’s member storage. These include functions like HostStorage.query, HostStorage.add_entity, HostStorage.add, HostStorage.remove, HostStorage.get or HostStorage.remove_entity." /><link rel="canonical" href="https://larecs.github.io/larecs/larecs/World/" itemprop="url" />
+Use the world to run kernels, query entities, and mutate entity batches. The storage field exposes low-level component access and row iterators." /><link rel="canonical" href="https://larecs.github.io/larecs/larecs/World/" itemprop="url" />
 
 <meta property="og:title" content="World" />
 <meta property="og:description" content="Mojo struct 🡭
@@ -28,8 +28,8 @@ struct World[*component_types: ComponentType]
 
 
 World is the central type holding entity and component data, as well as resources.
-The World provides all the basic ECS functionality of Larecs through it&rsquo;s member storage.
-These include functions like HostStorage.query, HostStorage.add_entity, HostStorage.add, HostStorage.remove, HostStorage.get or HostStorage.remove_entity." />
+Use the world to run kernels, query entities, and mutate entity batches.
+The storage field exposes low-level component access and row iterators." />
 <meta property="og:type" content="article" />
 <meta property="og:url" content="https://larecs.github.io/larecs/larecs/World/" /><meta property="article:section" content="larecs" />
 
@@ -38,13 +38,13 @@ These include functions like HostStorage.query, HostStorage.add_entity, HostStor
   <meta itemprop="name" content="World">
   <meta itemprop="description" content="Mojo struct 🡭
 World @memory_only struct World[*component_types: ComponentType] World is the central type holding entity and component data, as well as resources.
-The World provides all the basic ECS functionality of Larecs through it’s member storage. These include functions like HostStorage.query, HostStorage.add_entity, HostStorage.add, HostStorage.remove, HostStorage.get or HostStorage.remove_entity.">
-  <meta itemprop="wordCount" content="791">
+Use the world to run kernels, query entities, and mutate entity batches. The storage field exposes low-level component access and row iterators.">
+  <meta itemprop="wordCount" content="2044">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="World">
   <meta name="twitter:description" content="Mojo struct 🡭
 World @memory_only struct World[*component_types: ComponentType] World is the central type holding entity and component data, as well as resources.
-The World provides all the basic ECS functionality of Larecs through it’s member storage. These include functions like HostStorage.query, HostStorage.add_entity, HostStorage.add, HostStorage.remove, HostStorage.get or HostStorage.remove_entity.">
+Use the world to run kernels, query entities, and mutate entity batches. The storage field exposes low-level component access and row iterators.">
 
     <link rel="preload" href="/larecs/css/compiled/main.min.d13c9c12854b01b728255f63737aeb45ada9ad287eb5422a5bb2b71ec073a4b8.css" as="style" integrity="sha256-0TycEoVLAbcoJV9jc3rrRa2prSh&#43;tUIqW7K3HsBzpLg=" />
     <link href="/larecs/css/compiled/main.min.d13c9c12854b01b728255f63737aeb45ada9ad287eb5422a5bb2b71ec073a4b8.css" rel="stylesheet" integrity="sha256-0TycEoVLAbcoJV9jc3rrRa2prSh&#43;tUIqW7K3HsBzpLg=" />
@@ -372,6 +372,14 @@ The World provides all the basic ECS functionality of Larecs through it’s memb
             </li><li class="hx-flex hx-flex-col "><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
+    href="/larecs/larecs/EntityBatch/"
+    
+  >EntityBatch
+    </a>
+              
+            </li><li class="hx-flex hx-flex-col "><a
+    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
+      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
     href="/larecs/larecs/EntityError/"
     
   >EntityError
@@ -548,14 +556,6 @@ The World provides all the basic ECS functionality of Larecs through it’s memb
             </li><li class="hx-flex hx-flex-col "><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
-    href="/larecs/larecs/SystemContext/"
-    
-  >SystemContext
-    </a>
-              
-            </li><li class="hx-flex hx-flex-col "><a
-    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
-      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
     href="/larecs/larecs/ThreadedExecutionConfig/"
     
   >ThreadedExecutionConfig
@@ -617,6 +617,14 @@ The World provides all the basic ECS functionality of Larecs through it’s memb
             </li>
           </ul>
   
+              
+            </li><li class="hx-flex hx-flex-col "><a
+    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
+      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
+    href="/larecs/larecs/WorldAccessor/"
+    
+  >WorldAccessor
+    </a>
               
             </li><li class="hx-flex hx-flex-col "><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
@@ -837,6 +845,14 @@ The World provides all the basic ECS functionality of Larecs through it’s memb
             </li><li class="hx-flex hx-flex-col "><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
+    href="/larecs/larecs/EntityBatch/"
+    
+  >EntityBatch
+    </a>
+              
+            </li><li class="hx-flex hx-flex-col "><a
+    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
+      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
     href="/larecs/larecs/EntityError/"
     
   >EntityError
@@ -1013,14 +1029,6 @@ The World provides all the basic ECS functionality of Larecs through it’s memb
             </li><li class="hx-flex hx-flex-col "><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
-    href="/larecs/larecs/SystemContext/"
-    
-  >SystemContext
-    </a>
-              
-            </li><li class="hx-flex hx-flex-col "><a
-    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
-      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
     href="/larecs/larecs/ThreadedExecutionConfig/"
     
   >ThreadedExecutionConfig
@@ -1048,6 +1056,14 @@ The World provides all the basic ECS functionality of Larecs through it’s memb
     href="/larecs/larecs/World/"
     
   >World
+    </a>
+              
+            </li><li class="hx-flex hx-flex-col "><a
+    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
+      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
+    href="/larecs/larecs/WorldAccessor/"
+    
+  >WorldAccessor
     </a>
               
             </li><li class="hx-flex hx-flex-col "><a
@@ -1133,6 +1149,46 @@ The World provides all the basic ECS functionality of Larecs through it’s memb
       <li class="hx-my-2 hx-scroll-my-6 hx-scroll-py-6">
         <a class="ltr:hx-pl-4 rtl:hx-pr-4 hx-inline-block hx-text-gray-500 hover:hx-text-gray-900 dark:hx-text-gray-400 dark:hover:hx-text-gray-300 contrast-more:hx-text-gray-900 contrast-more:hx-underline contrast-more:dark:hx-text-gray-50 hx-w-full hx-break-words" href="#maintain_spatial">maintain_spatial
         </a>
+      </li>
+      <li class="hx-my-2 hx-scroll-my-6 hx-scroll-py-6">
+        <a class="ltr:hx-pl-4 rtl:hx-pr-4 hx-inline-block hx-text-gray-500 hover:hx-text-gray-900 dark:hx-text-gray-400 dark:hover:hx-text-gray-300 contrast-more:hx-text-gray-900 contrast-more:hx-underline contrast-more:dark:hx-text-gray-50 hx-w-full hx-break-words" href="#query">query
+        </a>
+      </li>
+      <li class="hx-my-2 hx-scroll-my-6 hx-scroll-py-6">
+        <a class="ltr:hx-pl-4 rtl:hx-pr-4 hx-inline-block hx-text-gray-500 hover:hx-text-gray-900 dark:hx-text-gray-400 dark:hover:hx-text-gray-300 contrast-more:hx-text-gray-900 contrast-more:hx-underline contrast-more:dark:hx-text-gray-50 hx-w-full hx-break-words" href="#select_cluster">select_cluster
+        </a>
+      </li>
+      <li class="hx-my-2 hx-scroll-my-6 hx-scroll-py-6">
+        <a class="ltr:hx-pl-4 rtl:hx-pr-4 hx-inline-block hx-text-gray-500 hover:hx-text-gray-900 dark:hx-text-gray-400 dark:hover:hx-text-gray-300 contrast-more:hx-text-gray-900 contrast-more:hx-underline contrast-more:dark:hx-text-gray-50 hx-w-full hx-break-words" href="#add_entity">add_entity
+        </a>
+      </li>
+      <li class="hx-my-2 hx-scroll-my-6 hx-scroll-py-6">
+        <a class="ltr:hx-pl-4 rtl:hx-pr-4 hx-inline-block hx-text-gray-500 hover:hx-text-gray-900 dark:hx-text-gray-400 dark:hover:hx-text-gray-300 contrast-more:hx-text-gray-900 contrast-more:hx-underline contrast-more:dark:hx-text-gray-50 hx-w-full hx-break-words" href="#add_entities">add_entities
+        </a>
+      </li>
+      <li class="hx-my-2 hx-scroll-my-6 hx-scroll-py-6">
+        <a class="ltr:hx-pl-4 rtl:hx-pr-4 hx-inline-block hx-text-gray-500 hover:hx-text-gray-900 dark:hx-text-gray-400 dark:hover:hx-text-gray-300 contrast-more:hx-text-gray-900 contrast-more:hx-underline contrast-more:dark:hx-text-gray-50 hx-w-full hx-break-words" href="#remove_entity">remove_entity
+        </a>
+      </li>
+      <li class="hx-my-2 hx-scroll-my-6 hx-scroll-py-6">
+        <a class="ltr:hx-pl-4 rtl:hx-pr-4 hx-inline-block hx-text-gray-500 hover:hx-text-gray-900 dark:hx-text-gray-400 dark:hover:hx-text-gray-300 contrast-more:hx-text-gray-900 contrast-more:hx-underline contrast-more:dark:hx-text-gray-50 hx-w-full hx-break-words" href="#remove_entities">remove_entities
+        </a>
+      </li>
+      <li class="hx-my-2 hx-scroll-my-6 hx-scroll-py-6">
+        <a class="ltr:hx-pl-4 rtl:hx-pr-4 hx-inline-block hx-text-gray-500 hover:hx-text-gray-900 dark:hx-text-gray-400 dark:hover:hx-text-gray-300 contrast-more:hx-text-gray-900 contrast-more:hx-underline contrast-more:dark:hx-text-gray-50 hx-w-full hx-break-words" href="#add">add
+        </a>
+      </li>
+      <li class="hx-my-2 hx-scroll-my-6 hx-scroll-py-6">
+        <a class="ltr:hx-pl-4 rtl:hx-pr-4 hx-inline-block hx-text-gray-500 hover:hx-text-gray-900 dark:hx-text-gray-400 dark:hover:hx-text-gray-300 contrast-more:hx-text-gray-900 contrast-more:hx-underline contrast-more:dark:hx-text-gray-50 hx-w-full hx-break-words" href="#remove">remove
+        </a>
+      </li>
+      <li class="hx-my-2 hx-scroll-my-6 hx-scroll-py-6">
+        <a class="ltr:hx-pl-4 rtl:hx-pr-4 hx-inline-block hx-text-gray-500 hover:hx-text-gray-900 dark:hx-text-gray-400 dark:hover:hx-text-gray-300 contrast-more:hx-text-gray-900 contrast-more:hx-underline contrast-more:dark:hx-text-gray-50 hx-w-full hx-break-words" href="#replace">replace
+        </a>
+      </li>
+      <li class="hx-my-2 hx-scroll-my-6 hx-scroll-py-6">
+        <a class="ltr:hx-pl-4 rtl:hx-pr-4 hx-inline-block hx-text-gray-500 hover:hx-text-gray-900 dark:hx-text-gray-400 dark:hover:hx-text-gray-300 contrast-more:hx-text-gray-900 contrast-more:hx-underline contrast-more:dark:hx-text-gray-50 hx-w-full hx-break-words" href="#run">run
+        </a>
       </li></ul>
       <div class="hx-mt-8 hx-border-t hx-bg-white hx-pt-8 hx-shadow-[0_-12px_16px_white] dark:hx-bg-dark dark:hx-shadow-[0_-12px_16px_#111] hx-sticky hx-bottom-0 hx-flex hx-flex-col hx-items-start hx-gap-2 hx-pb-8 dark:hx-border-neutral-800 contrast-more:hx-border-t contrast-more:hx-border-neutral-400 contrast-more:hx-shadow-none contrast-more:dark:hx-border-neutral-400">
         <button aria-hidden="true" id="backToTop" onClick="scrollUp();" class="hx-transition-all hx-duration-75 hx-opacity-0 hx-text-xs hx-font-medium hx-text-gray-500 hover:hx-text-gray-900 dark:hx-text-gray-400 dark:hover:hx-text-gray-100 contrast-more:hx-text-gray-800 contrast-more:dark:hx-text-gray-50">
@@ -1172,8 +1228,8 @@ The World provides all the basic ECS functionality of Larecs through it’s memb
 </div>
 </div>
 <p>World is the central type holding entity and component data, as well as resources.</p>
-<p>The World provides all the basic ECS functionality of Larecs through it&rsquo;s member <a href="https://larecs.github.io/larecs/larecs/HostStorage/" >storage</a>.
-These include functions like <a href="https://larecs.github.io/larecs/larecs/HostStorage/#query" ><code>HostStorage.query</code></a>, <a href="https://larecs.github.io/larecs/larecs/HostStorage/#add_entity" ><code>HostStorage.add_entity</code></a>, <a href="https://larecs.github.io/larecs/larecs/HostStorage/#add" ><code>HostStorage.add</code></a>, <a href="https://larecs.github.io/larecs/larecs/HostStorage/#remove" ><code>HostStorage.remove</code></a>, <a href="https://larecs.github.io/larecs/larecs/HostStorage/#get" ><code>HostStorage.get</code></a> or <a href="https://larecs.github.io/larecs/larecs/HostStorage/#remove_entity" ><code>HostStorage.remove_entity</code></a>.</p>
+<p>Use the world to run kernels, query entities, and mutate entity batches.
+The storage field exposes low-level component access and row iterators.</p>
 <h2>Aliases<span class="hx-absolute -hx-mt-20" id="aliases"></span>
     <a href="#aliases" class="subheading-anchor" aria-label="Permalink for this section"></a></h2><ul>
 <li><code>HostStorage = HostStorage[component_types]</code>: The host storage type used by the world.</li>
@@ -1527,6 +1583,396 @@ Component references must not survive maintenance.</p>
 <p>LarecsError: If storage is locked or classification fails.</p>
 
 </details>
+<h3><code>query</code><span class="hx-absolute -hx-mt-20" id="query"></span>
+    <a href="#query" class="subheading-anchor" aria-label="Permalink for this section"></a></h3><div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
+
+<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="k">fn</span><span class="w"> </span><span class="nf">def</span><span class="w"> </span><span class="n">query</span><span class="p">[</span><span class="nb">filter</span><span class="p">:</span><span class="w"> </span><span class="n">Filter</span><span class="p">[</span><span class="n">iterator.filter._include</span><span class="p">,</span><span class="w"> </span><span class="n">iterator.filter._exclude</span><span class="p">,</span><span class="w"> </span><span class="n">iterator.filter._is_exclusive</span><span class="p">,</span><span class="w"> </span><span class="n">iterator.filter._read</span><span class="p">,</span><span class="w"> </span><span class="n">iterator.filter._written</span><span class="p">]](</span><span class="n">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">out</span><span class="w"> </span><span class="n">iterator</span><span class="p">:</span><span class="w"> </span><span class="n">LockedEntityRange</span><span class="p">[</span><span class="n">origin_of</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">storage._archetypes</span><span class="p">),</span><span class="w"> </span><span class="n">origin_of</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">storage._locks</span><span class="p">),</span><span class="w"> </span><span class="n">component_types</span><span class="p">,</span><span class="w"> </span><span class="n">row_filter</span><span class="o">=</span><span class="n">iterator.filter</span><span class="p">])</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
+  <button
+    class="hextra-code-copy-btn hx-group/copybtn hx-transition-all active:hx-opacity-50 hx-bg-primary-700/5 hx-border hx-border-black/5 hx-text-gray-600 hover:hx-text-gray-900 hx-rounded-md hx-p-1.5 dark:hx-bg-primary-300/10 dark:hx-border-white/10 dark:hx-text-gray-400 dark:hover:hx-text-gray-50"
+    title="Copy code"
+  >
+    <div class="copy-icon group-[.copied]/copybtn:hx-hidden hx-pointer-events-none hx-h-4 hx-w-4"></div>
+    <div class="success-icon hx-hidden group-[.copied]/copybtn:hx-block hx-pointer-events-none hx-h-4 hx-w-4"></div>
+  </button>
+</div>
+</div>
+<p>
+<details>
+<summary>Queries matching entities with read-only component access.
+</summary>
+Queries can coexist. Each copy preserves its traversal position and
+acquires an independent structural lock.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><strong>filter</strong> (<code>Filter[iterator.filter._include, iterator.filter._exclude, iterator.filter._is_exclusive, iterator.filter._read, iterator.filter._written]</code>): Component filter selecting the entities to query.</li>
+</ul>
+<p><strong>Args:</strong></p>
+<ul>
+<li><strong>self</strong> (<code>Self</code>)</li>
+<li><strong>iterator</strong> (<code>LockedEntityRange[origin_of(self.storage._archetypes), origin_of(self.storage._locks), component_types, row_filter=iterator.filter]</code>)</li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p><code>LockedEntityRange[origin_of(self.storage._archetypes), origin_of(self.storage._locks), component_types, row_filter=iterator.filter]</code>: A query that retains its structural lock until destruction.</p>
+<p><strong>Raises:</strong></p>
+<p>LarecsError: If no structural lock is available.</p>
+
+</details>
+<h3><code>select_cluster</code><span class="hx-absolute -hx-mt-20" id="select_cluster"></span>
+    <a href="#select_cluster" class="subheading-anchor" aria-label="Permalink for this section"></a></h3><div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
+
+<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="k">fn</span><span class="w"> </span><span class="nf">def</span><span class="w"> </span><span class="n">select_cluster</span><span class="p">[</span><span class="n">world_origin</span><span class="p">:</span><span class="w"> </span><span class="n">MutOrigin</span><span class="p">,</span><span class="w"> </span><span class="o">//</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="p">:</span><span class="w"> </span><span class="n">Filter</span><span class="p">[</span><span class="nb">filter</span><span class="o">.</span><span class="n">_include</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_exclude</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_is_exclusive</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_read</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_written</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Filter</span><span class="p">()](</span><span class="n">ref</span><span class="p">[</span><span class="n">component_types.values</span><span class="p">]</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">key</span><span class="p">:</span><span class="w"> </span><span class="nb">UInt64</span><span class="p">,</span><span class="w"> </span><span class="n">out</span><span class="w"> </span><span class="n">batch</span><span class="p">:</span><span class="w"> </span><span class="n">EntityBatch</span><span class="p">[</span><span class="n">world_origin</span><span class="p">,</span><span class="w"> </span><span class="n">component_types</span><span class="p">])</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
+  <button
+    class="hextra-code-copy-btn hx-group/copybtn hx-transition-all active:hx-opacity-50 hx-bg-primary-700/5 hx-border hx-border-black/5 hx-text-gray-600 hover:hx-text-gray-900 hx-rounded-md hx-p-1.5 dark:hx-bg-primary-300/10 dark:hx-border-white/10 dark:hx-text-gray-400 dark:hover:hx-text-gray-50"
+    title="Copy code"
+  >
+    <div class="copy-icon group-[.copied]/copybtn:hx-hidden hx-pointer-events-none hx-h-4 hx-w-4"></div>
+    <div class="success-icon hx-hidden group-[.copied]/copybtn:hx-block hx-pointer-events-none hx-h-4 hx-w-4"></div>
+  </button>
+</div>
+</div>
+<p>
+<details>
+<summary>Lock exactly the maintained cluster rows matching a component filter.
+</summary>
+Maintenance must be clean when membership is captured. Later writes
+do not change this batch&rsquo;s membership; release it before maintenance.
+Multiple logical archetypes and dense-cluster blocks may contribute.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><strong>world_origin</strong> (<code>MutOrigin</code>): Origin of the world borrowed by the batch.</li>
+<li><strong>filter</strong> (<code>Filter[filter._include, filter._exclude, filter._is_exclusive, filter._read, filter._written]</code>): Component filter intersected with the cluster membership.</li>
+</ul>
+<p><strong>Args:</strong></p>
+<ul>
+<li><strong>self</strong> (<code>Self</code>)</li>
+<li><strong>key</strong> (<code>UInt64</code>): Exact registered classifier key.</li>
+<li><strong>batch</strong> (<code>EntityBatch[world_origin, component_types]</code>)</li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p><code>EntityBatch[world_origin, component_types]</code>: A locked batch, empty when the maintained cluster has no matches.</p>
+<p><strong>Raises:</strong></p>
+<p>LarecsError: If partition storage is disabled, maintenance is pending,
+storage is locked, or no structural lock is available.</p>
+
+</details>
+<h3><code>add_entity</code><span class="hx-absolute -hx-mt-20" id="add_entity"></span>
+    <a href="#add_entity" class="subheading-anchor" aria-label="Permalink for this section"></a></h3><div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
+
+<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="k">fn</span><span class="w"> </span><span class="nf">def</span><span class="w"> </span><span class="n">add_entity</span><span class="p">[</span><span class="o">*</span><span class="n">Ts</span><span class="p">:</span><span class="w"> </span><span class="n">ComponentType</span><span class="p">](</span><span class="n">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="k">var</span><span class="w"> </span><span class="err">*</span><span class="nv">components</span><span class="p">:</span><span class="w"> </span><span class="o">*</span><span class="n">Ts.values</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">Entity</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
+  <button
+    class="hextra-code-copy-btn hx-group/copybtn hx-transition-all active:hx-opacity-50 hx-bg-primary-700/5 hx-border hx-border-black/5 hx-text-gray-600 hover:hx-text-gray-900 hx-rounded-md hx-p-1.5 dark:hx-bg-primary-300/10 dark:hx-border-white/10 dark:hx-text-gray-400 dark:hover:hx-text-gray-50"
+    title="Copy code"
+  >
+    <div class="copy-icon group-[.copied]/copybtn:hx-hidden hx-pointer-events-none hx-h-4 hx-w-4"></div>
+    <div class="success-icon hx-hidden group-[.copied]/copybtn:hx-block hx-pointer-events-none hx-h-4 hx-w-4"></div>
+  </button>
+</div>
+</div>
+<p>
+<details>
+<summary>Creates one entity with the supplied components.
+</summary>
+<strong>Parameters:</strong></p>
+<ul>
+<li>*<strong>Ts</strong> (<code>ComponentType</code>): Distinct component types declared by the world.</li>
+</ul>
+<p><strong>Args:</strong></p>
+<ul>
+<li><strong>self</strong> (<code>Self</code>)</li>
+<li>*<strong>components</strong> (<code>*Ts.values</code>): Initial component values moved into the new entity.</li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p><code>Entity</code>: The handle for the newly created entity.</p>
+<p><strong>Raises:</strong></p>
+<p>LarecsError: If the world is structurally locked.</p>
+
+</details>
+<h3><code>add_entities</code><span class="hx-absolute -hx-mt-20" id="add_entities"></span>
+    <a href="#add_entities" class="subheading-anchor" aria-label="Permalink for this section"></a></h3><div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
+
+<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="k">fn</span><span class="w"> </span><span class="nf">def</span><span class="w"> </span><span class="n">add_entities</span><span class="p">[</span><span class="n">world_origin</span><span class="p">:</span><span class="w"> </span><span class="n">MutOrigin</span><span class="p">,</span><span class="w"> </span><span class="o">//</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">Ts</span><span class="p">:</span><span class="w"> </span><span class="n">ComponentType</span><span class="p">](</span><span class="n">ref</span><span class="p">[</span><span class="n">component_types.values</span><span class="p">]</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">components</span><span class="p">:</span><span class="w"> </span><span class="o">*</span><span class="n">Ts.values</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="p">,</span><span class="w"> </span><span class="n">count</span><span class="p">:</span><span class="w"> </span><span class="nb">Int</span><span class="p">,</span><span class="w"> </span><span class="n">out</span><span class="w"> </span><span class="n">batch</span><span class="p">:</span><span class="w"> </span><span class="n">EntityBatch</span><span class="p">[</span><span class="n">world_origin</span><span class="p">,</span><span class="w"> </span><span class="n">component_types</span><span class="p">])</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
+  <button
+    class="hextra-code-copy-btn hx-group/copybtn hx-transition-all active:hx-opacity-50 hx-bg-primary-700/5 hx-border hx-border-black/5 hx-text-gray-600 hover:hx-text-gray-900 hx-rounded-md hx-p-1.5 dark:hx-bg-primary-300/10 dark:hx-border-white/10 dark:hx-text-gray-400 dark:hover:hx-text-gray-50"
+    title="Copy code"
+  >
+    <div class="copy-icon group-[.copied]/copybtn:hx-hidden hx-pointer-events-none hx-h-4 hx-w-4"></div>
+    <div class="success-icon hx-hidden group-[.copied]/copybtn:hx-block hx-pointer-events-none hx-h-4 hx-w-4"></div>
+  </button>
+</div>
+</div>
+<p>
+<details>
+<summary>Creates a batch and returns exactly its rows as a locked batch.
+</summary>
+<strong>Parameters:</strong></p>
+<ul>
+<li><strong>world_origin</strong> (<code>MutOrigin</code>): Origin of the world borrowed by the batch.</li>
+<li>*<strong>Ts</strong> (<code>ComponentType</code>): Component types assigned to every new entity.</li>
+</ul>
+<p><strong>Args:</strong></p>
+<ul>
+<li><strong>self</strong> (<code>Self</code>)</li>
+<li>*<strong>components</strong> (<code>*Ts.values</code>): Initial component values copied into every new row.</li>
+<li><strong>count</strong> (<code>Int</code>): Number of entities to create.</li>
+<li><strong>batch</strong> (<code>EntityBatch[world_origin, component_types]</code>)</li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p><code>EntityBatch[world_origin, component_types]</code>: A locked batch containing only the newly created rows.</p>
+<p><strong>Raises:</strong></p>
+<p>LarecsError: If <code>count</code> is negative, the world is locked, or no
+structural lock is available.</p>
+
+</details>
+<h3><code>remove_entity</code><span class="hx-absolute -hx-mt-20" id="remove_entity"></span>
+    <a href="#remove_entity" class="subheading-anchor" aria-label="Permalink for this section"></a></h3><div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
+
+<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="k">fn</span><span class="w"> </span><span class="nf">def</span><span class="w"> </span><span class="n">remove_entity</span><span class="p">(</span><span class="n">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">entity</span><span class="p">:</span><span class="w"> </span><span class="n">Entity</span><span class="p">)</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
+  <button
+    class="hextra-code-copy-btn hx-group/copybtn hx-transition-all active:hx-opacity-50 hx-bg-primary-700/5 hx-border hx-border-black/5 hx-text-gray-600 hover:hx-text-gray-900 hx-rounded-md hx-p-1.5 dark:hx-bg-primary-300/10 dark:hx-border-white/10 dark:hx-text-gray-400 dark:hover:hx-text-gray-50"
+    title="Copy code"
+  >
+    <div class="copy-icon group-[.copied]/copybtn:hx-hidden hx-pointer-events-none hx-h-4 hx-w-4"></div>
+    <div class="success-icon hx-hidden group-[.copied]/copybtn:hx-block hx-pointer-events-none hx-h-4 hx-w-4"></div>
+  </button>
+</div>
+</div>
+<p>
+<details>
+<summary>Deletes one entity and makes its ID eligible for recycling.
+</summary>
+<strong>Args:</strong></p>
+<ul>
+<li><strong>self</strong> (<code>Self</code>)</li>
+<li><strong>entity</strong> (<code>Entity</code>): Handle for the live entity to delete.</li>
+</ul>
+<p><strong>Raises:</strong></p>
+<p>LarecsError: If the world is structurally locked or the handle
+does not identify a live entity.</p>
+
+</details>
+<h3><code>remove_entities</code><span class="hx-absolute -hx-mt-20" id="remove_entities"></span>
+    <a href="#remove_entities" class="subheading-anchor" aria-label="Permalink for this section"></a></h3><div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
+
+<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="k">fn</span><span class="w"> </span><span class="nf">def</span><span class="w"> </span><span class="n">remove_entities</span><span class="p">[</span><span class="nb">filter</span><span class="p">:</span><span class="w"> </span><span class="n">Filter</span><span class="p">[</span><span class="nb">filter</span><span class="o">.</span><span class="n">_include</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_exclude</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_is_exclusive</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_read</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_written</span><span class="p">]](</span><span class="n">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">)</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
+  <button
+    class="hextra-code-copy-btn hx-group/copybtn hx-transition-all active:hx-opacity-50 hx-bg-primary-700/5 hx-border hx-border-black/5 hx-text-gray-600 hover:hx-text-gray-900 hx-rounded-md hx-p-1.5 dark:hx-bg-primary-300/10 dark:hx-border-white/10 dark:hx-text-gray-400 dark:hover:hx-text-gray-50"
+    title="Copy code"
+  >
+    <div class="copy-icon group-[.copied]/copybtn:hx-hidden hx-pointer-events-none hx-h-4 hx-w-4"></div>
+    <div class="success-icon hx-hidden group-[.copied]/copybtn:hx-block hx-pointer-events-none hx-h-4 hx-w-4"></div>
+  </button>
+</div>
+</div>
+<p>
+<details>
+<summary>Deletes every entity matching a component filter.
+</summary>
+<strong>Parameters:</strong></p>
+<ul>
+<li><strong>filter</strong> (<code>Filter[filter._include, filter._exclude, filter._is_exclusive, filter._read, filter._written]</code>): Component filter selecting the entities to delete.</li>
+</ul>
+<p><strong>Args:</strong></p>
+<ul>
+<li><strong>self</strong> (<code>Self</code>)</li>
+</ul>
+<p><strong>Raises:</strong></p>
+<p>LarecsError: If the world is structurally locked.</p>
+
+</details>
+<h3><code>add</code><span class="hx-absolute -hx-mt-20" id="add"></span>
+    <a href="#add" class="subheading-anchor" aria-label="Permalink for this section"></a></h3><div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
+
+<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="k">fn</span><span class="w"> </span><span class="nf">def</span><span class="w"> </span><span class="n">add</span><span class="p">[</span><span class="n">world_origin</span><span class="p">:</span><span class="w"> </span><span class="n">MutOrigin</span><span class="p">,</span><span class="w"> </span><span class="o">//</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">Ts</span><span class="p">:</span><span class="w"> </span><span class="n">ComponentType</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="p">:</span><span class="w"> </span><span class="n">Filter</span><span class="p">[</span><span class="nb">filter</span><span class="o">.</span><span class="n">_include</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_exclude</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_is_exclusive</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_read</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_written</span><span class="p">]](</span><span class="n">ref</span><span class="p">[</span><span class="n">component_types.values</span><span class="p">]</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">components</span><span class="p">:</span><span class="w"> </span><span class="o">*</span><span class="n">Ts.values</span><span class="p">,</span><span class="w"> </span><span class="n">out</span><span class="w"> </span><span class="n">batch</span><span class="p">:</span><span class="w"> </span><span class="n">EntityBatch</span><span class="p">[</span><span class="n">world_origin</span><span class="p">,</span><span class="w"> </span><span class="n">component_types</span><span class="p">])</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
+  <button
+    class="hextra-code-copy-btn hx-group/copybtn hx-transition-all active:hx-opacity-50 hx-bg-primary-700/5 hx-border hx-border-black/5 hx-text-gray-600 hover:hx-text-gray-900 hx-rounded-md hx-p-1.5 dark:hx-bg-primary-300/10 dark:hx-border-white/10 dark:hx-text-gray-400 dark:hover:hx-text-gray-50"
+    title="Copy code"
+  >
+    <div class="copy-icon group-[.copied]/copybtn:hx-hidden hx-pointer-events-none hx-h-4 hx-w-4"></div>
+    <div class="success-icon hx-hidden group-[.copied]/copybtn:hx-block hx-pointer-events-none hx-h-4 hx-w-4"></div>
+  </button>
+</div>
+</div>
+<p>
+<details>
+<summary>Adds components to all rows matching <code>filter</code>.
+</summary>
+<strong>Parameters:</strong></p>
+<ul>
+<li><strong>world_origin</strong> (<code>MutOrigin</code>): Origin of the world borrowed by the batch.</li>
+<li>*<strong>Ts</strong> (<code>ComponentType</code>): Component types to add.</li>
+<li><strong>filter</strong> (<code>Filter[filter._include, filter._exclude, filter._is_exclusive, filter._read, filter._written]</code>): Compile-time operation filter.</li>
+</ul>
+<p><strong>Args:</strong></p>
+<ul>
+<li><strong>self</strong> (<code>Self</code>)</li>
+<li>*<strong>components</strong> (<code>*Ts.values</code>): Values copied into every modified row.</li>
+<li><strong>batch</strong> (<code>EntityBatch[world_origin, component_types]</code>)</li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p><code>EntityBatch[world_origin, component_types]</code>: A locked batch containing exactly the modified rows.</p>
+<p><strong>Raises:</strong></p>
+<p>LarecsError: If the world is locked or the request is invalid.</p>
+
+</details>
+<h3><code>remove</code><span class="hx-absolute -hx-mt-20" id="remove"></span>
+    <a href="#remove" class="subheading-anchor" aria-label="Permalink for this section"></a></h3><div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
+
+<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="k">fn</span><span class="w"> </span><span class="nf">def</span><span class="w"> </span><span class="n">remove</span><span class="p">[</span><span class="n">world_origin</span><span class="p">:</span><span class="w"> </span><span class="n">MutOrigin</span><span class="p">,</span><span class="w"> </span><span class="o">//</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">Ts</span><span class="p">:</span><span class="w"> </span><span class="n">ComponentType</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="p">:</span><span class="w"> </span><span class="n">Filter</span><span class="p">[</span><span class="nb">filter</span><span class="o">.</span><span class="n">_include</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_exclude</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_is_exclusive</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_read</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_written</span><span class="p">]](</span><span class="n">ref</span><span class="p">[</span><span class="n">component_types.values</span><span class="p">]</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">out</span><span class="w"> </span><span class="n">batch</span><span class="p">:</span><span class="w"> </span><span class="n">EntityBatch</span><span class="p">[</span><span class="n">world_origin</span><span class="p">,</span><span class="w"> </span><span class="n">component_types</span><span class="p">])</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
+  <button
+    class="hextra-code-copy-btn hx-group/copybtn hx-transition-all active:hx-opacity-50 hx-bg-primary-700/5 hx-border hx-border-black/5 hx-text-gray-600 hover:hx-text-gray-900 hx-rounded-md hx-p-1.5 dark:hx-bg-primary-300/10 dark:hx-border-white/10 dark:hx-text-gray-400 dark:hover:hx-text-gray-50"
+    title="Copy code"
+  >
+    <div class="copy-icon group-[.copied]/copybtn:hx-hidden hx-pointer-events-none hx-h-4 hx-w-4"></div>
+    <div class="success-icon hx-hidden group-[.copied]/copybtn:hx-block hx-pointer-events-none hx-h-4 hx-w-4"></div>
+  </button>
+</div>
+</div>
+<p>
+<details>
+<summary>Removes components from all rows matching <code>filter</code>.
+</summary>
+<strong>Parameters:</strong></p>
+<ul>
+<li><strong>world_origin</strong> (<code>MutOrigin</code>): Origin of the world borrowed by the batch.</li>
+<li>*<strong>Ts</strong> (<code>ComponentType</code>): Component types to remove.</li>
+<li><strong>filter</strong> (<code>Filter[filter._include, filter._exclude, filter._is_exclusive, filter._read, filter._written]</code>): Compile-time operation filter.</li>
+</ul>
+<p><strong>Args:</strong></p>
+<ul>
+<li><strong>self</strong> (<code>Self</code>)</li>
+<li><strong>batch</strong> (<code>EntityBatch[world_origin, component_types]</code>)</li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p><code>EntityBatch[world_origin, component_types]</code>: A locked batch containing exactly the modified rows.</p>
+<p><strong>Raises:</strong></p>
+<p>LarecsError: If the world is locked or the request is invalid.</p>
+
+</details>
+<h3><code>replace</code><span class="hx-absolute -hx-mt-20" id="replace"></span>
+    <a href="#replace" class="subheading-anchor" aria-label="Permalink for this section"></a></h3><div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
+
+<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="k">fn</span><span class="w"> </span><span class="nf">def</span><span class="w"> </span><span class="n">replace</span><span class="p">[</span><span class="n">world_origin</span><span class="p">:</span><span class="w"> </span><span class="n">MutOrigin</span><span class="p">,</span><span class="w"> </span><span class="o">//</span><span class="p">,</span><span class="w"> </span><span class="n">remove</span><span class="p">:</span><span class="w"> </span><span class="n">ComponentTypes</span><span class="p">[</span><span class="n">remove.ComponentTypes</span><span class="p">],</span><span class="w"> </span><span class="nb">filter</span><span class="p">:</span><span class="w"> </span><span class="n">Filter</span><span class="p">[</span><span class="nb">filter</span><span class="o">.</span><span class="n">_include</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_exclude</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_is_exclusive</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_read</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_written</span><span class="p">],</span><span class="w"> </span><span class="o">*</span><span class="n">AddTs</span><span class="p">:</span><span class="w"> </span><span class="n">ComponentType</span><span class="p">](</span><span class="n">ref</span><span class="p">[</span><span class="n">component_types.values</span><span class="p">]</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">components</span><span class="p">:</span><span class="w"> </span><span class="o">*</span><span class="n">AddTs.values</span><span class="p">,</span><span class="w"> </span><span class="n">out</span><span class="w"> </span><span class="n">batch</span><span class="p">:</span><span class="w"> </span><span class="n">EntityBatch</span><span class="p">[</span><span class="n">world_origin</span><span class="p">,</span><span class="w"> </span><span class="n">component_types</span><span class="p">])</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
+  <button
+    class="hextra-code-copy-btn hx-group/copybtn hx-transition-all active:hx-opacity-50 hx-bg-primary-700/5 hx-border hx-border-black/5 hx-text-gray-600 hover:hx-text-gray-900 hx-rounded-md hx-p-1.5 dark:hx-bg-primary-300/10 dark:hx-border-white/10 dark:hx-text-gray-400 dark:hover:hx-text-gray-50"
+    title="Copy code"
+  >
+    <div class="copy-icon group-[.copied]/copybtn:hx-hidden hx-pointer-events-none hx-h-4 hx-w-4"></div>
+    <div class="success-icon hx-hidden group-[.copied]/copybtn:hx-block hx-pointer-events-none hx-h-4 hx-w-4"></div>
+  </button>
+</div>
+</div>
+<p>
+<details>
+<summary>Replaces components on all rows matching <code>filter</code>.
+</summary>
+<strong>Parameters:</strong></p>
+<ul>
+<li><strong>world_origin</strong> (<code>MutOrigin</code>): Origin of the world borrowed by the batch.</li>
+<li><strong>remove</strong> (<code>ComponentTypes[remove.ComponentTypes]</code>): Component types to remove.</li>
+<li><strong>filter</strong> (<code>Filter[filter._include, filter._exclude, filter._is_exclusive, filter._read, filter._written]</code>): Compile-time operation filter.</li>
+<li>*<strong>AddTs</strong> (<code>ComponentType</code>): Inferred replacement component types.</li>
+</ul>
+<p><strong>Args:</strong></p>
+<ul>
+<li><strong>self</strong> (<code>Self</code>)</li>
+<li>*<strong>components</strong> (<code>*AddTs.values</code>): Values copied into every modified row.</li>
+<li><strong>batch</strong> (<code>EntityBatch[world_origin, component_types]</code>)</li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p><code>EntityBatch[world_origin, component_types]</code>: A locked batch containing exactly the modified rows.</p>
+<p><strong>Raises:</strong></p>
+<p>LarecsError: If the world is locked or the request is invalid.</p>
+
+</details>
+<h3><code>run</code><span class="hx-absolute -hx-mt-20" id="run"></span>
+    <a href="#run" class="subheading-anchor" aria-label="Permalink for this section"></a></h3><div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
+
+<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="k">fn</span><span class="w"> </span><span class="nf">def</span><span class="w"> </span><span class="n">run</span><span class="p">[</span><span class="nb">filter</span><span class="p">:</span><span class="w"> </span><span class="n">Filter</span><span class="p">[</span><span class="nb">filter</span><span class="o">.</span><span class="n">_include</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_exclude</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_is_exclusive</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_read</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_written</span><span class="p">],</span><span class="w"> </span><span class="n">required_resources</span><span class="p">:</span><span class="w"> </span><span class="n">ResourceSpec</span><span class="p">[</span><span class="n">required_resources.ResourceTypes</span><span class="p">,</span><span class="w"> </span><span class="n">_readonly</span><span class="o">=</span><span class="n">required_resources._readonly</span><span class="p">,</span><span class="w"> </span><span class="n">_writeonly</span><span class="o">=</span><span class="n">required_resources._writeonly</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ResourceSpec</span><span class="p">(),</span><span class="w"> </span><span class="n">captures</span><span class="p">:</span><span class="w"> </span><span class="n">Captures</span><span class="p">[</span><span class="n">captures.Specs</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Captures</span><span class="p">(),</span><span class="w"> </span><span class="o">//</span><span class="p">,</span><span class="w"> </span><span class="n">KernelFunc</span><span class="p">:</span><span class="w"> </span><span class="n">def</span><span class="p">(</span><span class="n">KernelContext</span><span class="p">[</span><span class="nb">filter</span><span class="p">,</span><span class="w"> </span><span class="n">required_resources</span><span class="p">,</span><span class="w"> </span><span class="n">captures</span><span class="p">])</span><span class="w"> </span><span class="n">thin</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="kc">None</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">Bindings</span><span class="p">:</span><span class="w"> </span><span class="n">CaptureBindingType</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="p">,</span><span class="w"> </span><span class="n">backend</span><span class="p">:</span><span class="w"> </span><span class="n">ExecutionBackend</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ExecutionBackend.HOST</span><span class="p">](</span><span class="n">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">bindings</span><span class="p">:</span><span class="w"> </span><span class="o">*</span><span class="n">Bindings.values</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="p">,</span><span class="w"> </span><span class="n">execution_config</span><span class="p">:</span><span class="w"> </span><span class="n">ThreadedExecutionConfig</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ThreadedExecutionConfig</span><span class="p">())</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
+  <button
+    class="hextra-code-copy-btn hx-group/copybtn hx-transition-all active:hx-opacity-50 hx-bg-primary-700/5 hx-border hx-border-black/5 hx-text-gray-600 hover:hx-text-gray-900 hx-rounded-md hx-p-1.5 dark:hx-bg-primary-300/10 dark:hx-border-white/10 dark:hx-text-gray-400 dark:hover:hx-text-gray-50"
+    title="Copy code"
+  >
+    <div class="copy-icon group-[.copied]/copybtn:hx-hidden hx-pointer-events-none hx-h-4 hx-w-4"></div>
+    <div class="success-icon hx-hidden group-[.copied]/copybtn:hx-block hx-pointer-events-none hx-h-4 hx-w-4"></div>
+  </button>
+</div>
+</div>
+<p>
+<details>
+<summary>Runs a kernel over component rows matching <code>filter</code>.
+</summary>
+On the GPU, zero matching rows are a no-op: no columns or resource
+buffers are prepared, no transfers are queued, and no kernel is
+launched. The world&rsquo;s device storage and all required resources are
+still validated, in that order. Selecting DEVICE without accelerator
+support raises an error, including for empty matches.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><strong>filter</strong> (<code>Filter[filter._include, filter._exclude, filter._is_exclusive, filter._read, filter._written]</code>): Compile-time component inclusion and exclusion constraints.</li>
+<li><strong>required_resources</strong> (<code>ResourceSpec[required_resources.ResourceTypes, _readonly=required_resources._readonly, _writeonly=required_resources._writeonly]</code>): Compile-time resources the kernel may access.</li>
+<li><strong>captures</strong> (<code>Captures[captures.Specs]</code>): Ordered read-only and mutable host-local capture slots.</li>
+<li><strong>KernelFunc</strong> (<code>def(KernelContext[filter, required_resources, captures]) thin -&gt; None</code>): The kernel specialized for <code>filter</code> and
+<code>required_resources</code>.</li>
+<li>*<strong>Bindings</strong> (<code>CaptureBindingType</code>): The inferred types of the supplied capture bindings.</li>
+<li><strong>backend</strong> (<code>ExecutionBackend</code>): HOST (default), HOST_THREADED, or DEVICE; no device fallback.</li>
+</ul>
+<p><strong>Args:</strong></p>
+<ul>
+<li><strong>self</strong> (<code>Self</code>)</li>
+<li>*<strong>bindings</strong> (<code>*Bindings.values</code>): Explicit read-only and mutable bindings in declared slot order.</li>
+<li><strong>execution_config</strong> (<code>ThreadedExecutionConfig</code>): Settings for this threaded invocation.</li>
+</ul>
+<p><strong>Raises:</strong></p>
+<p>Error: If the world is unusable or already executing; bindings or
+required resources are invalid; structural lock slots are
+exhausted; threaded row totals, job counts, or context sizes
+overflow; context preparation fails; or the device execution
+path fails to allocate or synchronize.</p>
+
+</details>
+<div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
+
+<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="k">fn</span><span class="w"> </span><span class="nf">def</span><span class="w"> </span><span class="n">run</span><span class="p">[</span><span class="nb">filter</span><span class="p">:</span><span class="w"> </span><span class="n">Filter</span><span class="p">[</span><span class="nb">filter</span><span class="o">.</span><span class="n">_include</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_exclude</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_is_exclusive</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_read</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_written</span><span class="p">],</span><span class="w"> </span><span class="n">required_resources</span><span class="p">:</span><span class="w"> </span><span class="n">ResourceSpec</span><span class="p">[</span><span class="n">required_resources.ResourceTypes</span><span class="p">,</span><span class="w"> </span><span class="n">_readonly</span><span class="o">=</span><span class="n">required_resources._readonly</span><span class="p">,</span><span class="w"> </span><span class="n">_writeonly</span><span class="o">=</span><span class="n">required_resources._writeonly</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ResourceSpec</span><span class="p">(),</span><span class="w"> </span><span class="n">captures</span><span class="p">:</span><span class="w"> </span><span class="n">Captures</span><span class="p">[</span><span class="n">captures.Specs</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Captures</span><span class="p">(),</span><span class="w"> </span><span class="o">//</span><span class="p">,</span><span class="w"> </span><span class="n">KernelFunc</span><span class="p">:</span><span class="w"> </span><span class="n">def</span><span class="p">(</span><span class="n">KernelContext</span><span class="p">[</span><span class="nb">filter</span><span class="p">,</span><span class="w"> </span><span class="n">required_resources</span><span class="p">,</span><span class="w"> </span><span class="n">captures</span><span class="p">])</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="kc">None</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">Bindings</span><span class="p">:</span><span class="w"> </span><span class="n">CaptureBindingType</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="p">,</span><span class="w"> </span><span class="n">backend</span><span class="p">:</span><span class="w"> </span><span class="n">ExecutionBackend</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ExecutionBackend.HOST</span><span class="p">](</span><span class="n">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">kernel_func</span><span class="p">:</span><span class="w"> </span><span class="n">KernelFunc</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">bindings</span><span class="p">:</span><span class="w"> </span><span class="o">*</span><span class="n">Bindings.values</span><span class="p">)</span><span class="w"> </span><span class="n">where</span><span class="w"> </span><span class="p">(</span><span class="n">eq</span><span class="w"> </span><span class="n">KernelFunc.filter._include.ComponentTypes.values</span><span class="err">```</span><span class="mi">2</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">values</span><span class="p">)</span><span class="w"> </span><span class="n">where</span><span class="w"> </span><span class="p">(</span><span class="n">eq</span><span class="w"> </span><span class="n">KernelFunc.filter._include.ComponentTypes</span><span class="err">`</span><span class="mi">1</span><span class="err">`</span><span class="mi">2</span><span class="n">x1</span><span class="p">,</span><span class="w"> </span><span class="n">ComponentTypes</span><span class="p">)</span><span class="w"> </span><span class="n">where</span><span class="w"> </span><span class="p">(</span><span class="n">eq</span><span class="w"> </span><span class="n">KernelFunc.filter._exclude.ComponentTypes.values</span><span class="err">``</span><span class="mi">2</span><span class="err">`</span><span class="mi">2</span><span class="n">x2</span><span class="p">,</span><span class="w"> </span><span class="n">values</span><span class="p">)</span><span class="w"> </span><span class="n">where</span><span class="w"> </span><span class="p">(</span><span class="n">eq</span><span class="w"> </span><span class="n">KernelFunc.filter._exclude.ComponentTypes</span><span class="err">`</span><span class="mi">3</span><span class="err">`</span><span class="mi">2</span><span class="n">x3</span><span class="p">,</span><span class="w"> </span><span class="n">ComponentTypes</span><span class="p">)</span><span class="w"> </span><span class="n">where</span><span class="w"> </span><span class="p">(</span><span class="n">eq</span><span class="w"> </span><span class="n">KernelFunc.filter._read.ComponentTypes.values</span><span class="err">``</span><span class="mi">4</span><span class="err">`</span><span class="mi">2</span><span class="n">x4</span><span class="p">,</span><span class="w"> </span><span class="n">values</span><span class="p">)</span><span class="w"> </span><span class="n">where</span><span class="w"> </span><span class="p">(</span><span class="n">eq</span><span class="w"> </span><span class="n">KernelFunc.filter._read.ComponentTypes</span><span class="err">`</span><span class="mi">5</span><span class="err">`</span><span class="mi">2</span><span class="n">x5</span><span class="p">,</span><span class="w"> </span><span class="n">ComponentTypes</span><span class="p">)</span><span class="w"> </span><span class="n">where</span><span class="w"> </span><span class="p">(</span><span class="n">eq</span><span class="w"> </span><span class="n">KernelFunc.filter._written.ComponentTypes.values</span><span class="err">``</span><span class="mi">6</span><span class="err">`</span><span class="mi">2</span><span class="n">x6</span><span class="p">,</span><span class="w"> </span><span class="n">values</span><span class="p">)</span><span class="w"> </span><span class="n">where</span><span class="w"> </span><span class="p">(</span><span class="n">eq</span><span class="w"> </span><span class="n">KernelFunc.filter._written.ComponentTypes</span><span class="err">`</span><span class="mi">7</span><span class="err">`</span><span class="mi">2</span><span class="n">x7</span><span class="p">,</span><span class="w"> </span><span class="n">ComponentTypes</span><span class="p">)</span><span class="w"> </span><span class="n">where</span><span class="w"> </span><span class="p">(</span><span class="n">eq</span><span class="w"> </span><span class="n">KernelFunc.filter._include</span><span class="err">`</span><span class="mi">2</span><span class="n">x8</span><span class="p">,</span><span class="w"> </span><span class="n">_include</span><span class="p">)</span><span class="w"> </span><span class="n">where</span><span class="w"> </span><span class="p">(</span><span class="n">eq</span><span class="w"> </span><span class="n">KernelFunc.filter._exclude</span><span class="err">`</span><span class="mi">2</span><span class="n">x9</span><span class="p">,</span><span class="w"> </span><span class="n">_exclude</span><span class="p">)</span><span class="w"> </span><span class="n">where</span><span class="w"> </span><span class="p">(</span><span class="n">eq</span><span class="w"> </span><span class="n">KernelFunc.filter._is_exclusive</span><span class="err">`</span><span class="mi">2</span><span class="n">x10</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">.</span><span class="n">_is_exclusive</span><span class="p">)</span><span class="w"> </span><span class="n">where</span><span class="w"> </span><span class="p">(</span><span class="n">eq</span><span class="w"> </span><span class="n">KernelFunc.filter._read</span><span class="err">`</span><span class="mi">2</span><span class="n">x11</span><span class="p">,</span><span class="w"> </span><span class="n">_read</span><span class="p">)</span><span class="w"> </span><span class="n">where</span><span class="w"> </span><span class="p">(</span><span class="n">eq</span><span class="w"> </span><span class="n">KernelFunc.filter._written</span><span class="err">`</span><span class="mi">2</span><span class="n">x12</span><span class="p">,</span><span class="w"> </span><span class="n">_written</span><span class="p">)</span><span class="w"> </span><span class="n">where</span><span class="w"> </span><span class="p">(</span><span class="n">eq</span><span class="w"> </span><span class="n">KernelFunc.required_resources.ResourceTypes.values</span><span class="err">``</span><span class="mi">2</span><span class="n">x14</span><span class="p">,</span><span class="w"> </span><span class="n">values</span><span class="p">)</span><span class="w"> </span><span class="n">where</span><span class="w"> </span><span class="p">(</span><span class="n">eq</span><span class="w"> </span><span class="n">KernelFunc.required_resources._readonly.Types.values</span><span class="err">``</span><span class="mi">1</span><span class="err">`</span><span class="mi">2</span><span class="n">x15</span><span class="p">,</span><span class="w"> </span><span class="n">values</span><span class="p">)</span><span class="w"> </span><span class="n">where</span><span class="w"> </span><span class="p">(</span><span class="n">eq</span><span class="w"> </span><span class="n">KernelFunc.required_resources._readonly.Types</span><span class="err">`</span><span class="mi">2</span><span class="err">`</span><span class="mi">2</span><span class="n">x16</span><span class="p">,</span><span class="w"> </span><span class="n">Types</span><span class="p">)</span><span class="w"> </span><span class="n">where</span><span class="w"> </span><span class="p">(</span><span class="n">eq</span><span class="w"> </span><span class="n">KernelFunc.required_resources._writeonly.Types.values</span><span class="err">``</span><span class="mi">3</span><span class="err">`</span><span class="mi">2</span><span class="n">x17</span><span class="p">,</span><span class="w"> </span><span class="n">values</span><span class="p">)</span><span class="w"> </span><span class="n">where</span><span class="w"> </span><span class="p">(</span><span class="n">eq</span><span class="w"> </span><span class="n">KernelFunc.required_resources._writeonly.Types</span><span class="err">`</span><span class="mi">4</span><span class="err">`</span><span class="mi">2</span><span class="n">x18</span><span class="p">,</span><span class="w"> </span><span class="n">Types</span><span class="p">)</span><span class="w"> </span><span class="n">where</span><span class="w"> </span><span class="p">(</span><span class="n">eq</span><span class="w"> </span><span class="n">KernelFunc.required_resources.ResourceTypes</span><span class="err">`</span><span class="mi">2</span><span class="n">x19</span><span class="p">,</span><span class="w"> </span><span class="n">ResourceTypes</span><span class="p">)</span><span class="w"> </span><span class="n">where</span><span class="w"> </span><span class="p">(</span><span class="n">eq</span><span class="w"> </span><span class="n">KernelFunc.required_resources._readonly</span><span class="err">`</span><span class="mi">2</span><span class="n">x20</span><span class="p">,</span><span class="w"> </span><span class="n">_readonly</span><span class="p">)</span><span class="w"> </span><span class="n">where</span><span class="w"> </span><span class="p">(</span><span class="n">eq</span><span class="w"> </span><span class="n">KernelFunc.required_resources._writeonly</span><span class="err">`</span><span class="mi">2</span><span class="n">x21</span><span class="p">,</span><span class="w"> </span><span class="n">_writeonly</span><span class="p">)</span><span class="w"> </span><span class="n">where</span><span class="w"> </span><span class="p">(</span><span class="n">eq</span><span class="w"> </span><span class="n">KernelFunc.captures.Specs.values</span><span class="err">``</span><span class="mi">2</span><span class="n">x22</span><span class="p">,</span><span class="w"> </span><span class="n">captures.Specs.values</span><span class="p">)</span><span class="w"> </span><span class="n">where</span><span class="w"> </span><span class="p">(</span><span class="n">eq</span><span class="w"> </span><span class="n">KernelFunc.captures.Specs</span><span class="err">`</span><span class="mi">2</span><span class="n">x23</span><span class="p">,</span><span class="w"> </span><span class="n">captures.Specs</span><span class="p">)</span><span class="w"> </span><span class="n">where</span><span class="w"> </span><span class="p">(</span><span class="n">eq</span><span class="w"> </span><span class="n">KernelFunc.filter</span><span class="err">`</span><span class="mi">2</span><span class="n">x13</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="p">)</span><span class="w"> </span><span class="n">where</span><span class="w"> </span><span class="p">(</span><span class="n">eq</span><span class="w"> </span><span class="n">KernelFunc.required_resources</span><span class="p">,</span><span class="w"> </span><span class="n">required_resources</span><span class="p">)</span><span class="w"> </span><span class="n">where</span><span class="w"> </span><span class="p">(</span><span class="n">eq</span><span class="w"> </span><span class="n">KernelFunc.captures</span><span class="p">,</span><span class="w"> </span><span class="n">captures</span><span class="p">)</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
+  <button
+    class="hextra-code-copy-btn hx-group/copybtn hx-transition-all active:hx-opacity-50 hx-bg-primary-700/5 hx-border hx-border-black/5 hx-text-gray-600 hover:hx-text-gray-900 hx-rounded-md hx-p-1.5 dark:hx-bg-primary-300/10 dark:hx-border-white/10 dark:hx-text-gray-400 dark:hover:hx-text-gray-50"
+    title="Copy code"
+  >
+    <div class="copy-icon group-[.copied]/copybtn:hx-hidden hx-pointer-events-none hx-h-4 hx-w-4"></div>
+    <div class="success-icon hx-hidden group-[.copied]/copybtn:hx-block hx-pointer-events-none hx-h-4 hx-w-4"></div>
+  </button>
+</div>
+</div>
+<p>
+<details>
+<summary>Runs a kernel closure over component rows matching <code>filter</code>.
+</summary>
+Note:
+Captures may borrow host-local values with <code>imm</code> or <code>mut</code>.
+Resource access uses the same API as the non-capturing overload.
+This overload executes synchronously on the host only.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><strong>filter</strong> (<code>Filter[filter._include, filter._exclude, filter._is_exclusive, filter._read, filter._written]</code>): Compile-time component inclusion and exclusion constraints.</li>
+<li><strong>required_resources</strong> (<code>ResourceSpec[required_resources.ResourceTypes, _readonly=required_resources._readonly, _writeonly=required_resources._writeonly]</code>): Compile-time resources the kernel may access.</li>
+<li><strong>captures</strong> (<code>Captures[captures.Specs]</code>): Ordered read-only and mutable host-local capture slots.</li>
+<li><strong>KernelFunc</strong> (<code>def(KernelContext[filter, required_resources, captures]) -&gt; None</code>): The kernel specialized for <code>filter</code> and
+<code>required_resources</code>.</li>
+<li>*<strong>Bindings</strong> (<code>CaptureBindingType</code>): The inferred types of the supplied capture bindings.</li>
+<li><strong>backend</strong> (<code>ExecutionBackend</code>): Must be HOST; value-taking device callables are unsupported.</li>
+</ul>
+<p><strong>Args:</strong></p>
+<ul>
+<li><strong>self</strong> (<code>Self</code>)</li>
+<li><strong>kernel_func</strong> (<code>KernelFunc</code>): The kernel closure to run once per matching
+archetype. Its context iterates over that archetype&rsquo;s matching
+rows.</li>
+<li>*<strong>bindings</strong> (<code>*Bindings.values</code>): Explicit read-only and mutable bindings in declared slot order.</li>
+</ul>
+<p><strong>Raises:</strong></p>
+<p>Error: If the world is unusable or already executing, bindings
+or resources are invalid, or resource finalization fails.</p>
+
+</details>
 
         </div>
         <div class="hx-mt-16"></div>
@@ -1535,10 +1981,10 @@ Component references must not survive maintenance.</p>
         title="UnknownError"
         class="hx-flex hx-max-w-[50%] hx-items-center hx-gap-1 hx-py-4 hx-text-base hx-font-medium hx-text-gray-600 hx-transition-colors [word-break:break-word] hover:hx-text-primary-600 dark:hx-text-gray-300 md:hx-text-lg ltr:hx-pr-4 rtl:hx-pl-4"
       ><svg class="hx-inline hx-h-5 hx-shrink-0 ltr:hx-rotate-180" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>UnknownError</a><a
-        href="/larecs/larecs/WorldError/"
-        title="WorldError"
+        href="/larecs/larecs/WorldAccessor/"
+        title="WorldAccessor"
         class="hx-flex hx-max-w-[50%] hx-items-center hx-gap-1 hx-py-4 hx-text-base hx-font-medium hx-text-gray-600 hx-transition-colors [word-break:break-word] hover:hx-text-primary-600 dark:hx-text-gray-300 md:hx-text-lg ltr:hx-ml-auto ltr:hx-pl-4 ltr:hx-text-right rtl:hx-mr-auto rtl:hx-pr-4 rtl:hx-text-left"
-      >WorldError<svg class="hx-inline hx-h-5 hx-shrink-0 rtl:-hx-rotate-180" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></a></div>
+      >WorldAccessor<svg class="hx-inline hx-h-5 hx-shrink-0 rtl:-hx-rotate-180" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></a></div>
         
       </main>
     </article>

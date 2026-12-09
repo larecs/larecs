@@ -32,7 +32,7 @@ in a defined order with access to the appropriate context." />
   <meta itemprop="name" content="Systems and the scheduler">
   <meta itemprop="description" content="A key feature of entity-component systems is that operations on the entities are organized in systems, which operate independently from one another and can be added or removed as required.
 Systems Systems are the principal way to mutate the state of the ECS. Application logic that creates or removes entities, changes components, or updates resources should generally live in a system, where the scheduler can run it in a defined order with access to the appropriate context.">
-  <meta itemprop="wordCount" content="2475">
+  <meta itemprop="wordCount" content="2528">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Systems and the scheduler">
   <meta name="twitter:description" content="A key feature of entity-component systems is that operations on the entities are organized in systems, which operate independently from one another and can be added or removed as required.
@@ -251,6 +251,12 @@ Systems Systems are the principal way to mutate the state of the ECS. Applicatio
             </li>
           <li>
               <a
+                href="#migrate-standalone-and-scheduled-code"
+                class="hx-flex hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [word-break:break-word] hx-cursor-pointer [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] contrast-more:hx-border hx-gap-2 before:hx-opacity-25 before:hx-content-['#'] hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:hx-text-gray-900 contrast-more:dark:hx-text-gray-50 contrast-more:hx-border-transparent contrast-more:hover:hx-border-gray-900 contrast-more:dark:hover:hx-border-gray-50"
+              >Migrate standalone and scheduled code</a>
+            </li>
+          <li>
+              <a
                 href="#threaded-host-execution-experimental"
                 class="hx-flex hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [word-break:break-word] hx-cursor-pointer [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] contrast-more:hx-border hx-gap-2 before:hx-opacity-25 before:hx-content-['#'] hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:hx-text-gray-900 contrast-more:dark:hx-text-gray-50 contrast-more:hx-border-transparent contrast-more:hover:hx-border-gray-900 contrast-more:dark:hover:hx-border-gray-50"
               >Threaded host execution (experimental)</a>
@@ -404,6 +410,14 @@ Systems Systems are the principal way to mutate the state of the ECS. Applicatio
     href="/larecs/larecs/EntityAccessor/"
     
   >EntityAccessor
+    </a>
+              
+            </li><li class="hx-flex hx-flex-col "><a
+    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
+      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
+    href="/larecs/larecs/EntityBatch/"
+    
+  >EntityBatch
     </a>
               
             </li><li class="hx-flex hx-flex-col "><a
@@ -585,14 +599,6 @@ Systems Systems are the principal way to mutate the state of the ECS. Applicatio
             </li><li class="hx-flex hx-flex-col "><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
-    href="/larecs/larecs/SystemContext/"
-    
-  >SystemContext
-    </a>
-              
-            </li><li class="hx-flex hx-flex-col "><a
-    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
-      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
     href="/larecs/larecs/ThreadedExecutionConfig/"
     
   >ThreadedExecutionConfig
@@ -620,6 +626,14 @@ Systems Systems are the principal way to mutate the state of the ECS. Applicatio
     href="/larecs/larecs/World/"
     
   >World
+    </a>
+              
+            </li><li class="hx-flex hx-flex-col "><a
+    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
+      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
+    href="/larecs/larecs/WorldAccessor/"
+    
+  >WorldAccessor
     </a>
               
             </li><li class="hx-flex hx-flex-col "><a
@@ -841,6 +855,14 @@ Systems Systems are the principal way to mutate the state of the ECS. Applicatio
             </li><li class="hx-flex hx-flex-col "><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
+    href="/larecs/larecs/EntityBatch/"
+    
+  >EntityBatch
+    </a>
+              
+            </li><li class="hx-flex hx-flex-col "><a
+    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
+      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
     href="/larecs/larecs/EntityError/"
     
   >EntityError
@@ -1017,14 +1039,6 @@ Systems Systems are the principal way to mutate the state of the ECS. Applicatio
             </li><li class="hx-flex hx-flex-col "><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
-    href="/larecs/larecs/SystemContext/"
-    
-  >SystemContext
-    </a>
-              
-            </li><li class="hx-flex hx-flex-col "><a
-    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
-      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
     href="/larecs/larecs/ThreadedExecutionConfig/"
     
   >ThreadedExecutionConfig
@@ -1052,6 +1066,14 @@ Systems Systems are the principal way to mutate the state of the ECS. Applicatio
     href="/larecs/larecs/World/"
     
   >World
+    </a>
+              
+            </li><li class="hx-flex hx-flex-col "><a
+    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
+      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
+    href="/larecs/larecs/WorldAccessor/"
+    
+  >WorldAccessor
     </a>
               
             </li><li class="hx-flex hx-flex-col "><a
@@ -1092,6 +1114,10 @@ Systems Systems are the principal way to mutate the state of the ECS. Applicatio
       </li>
       <li class="hx-my-2 hx-scroll-my-6 hx-scroll-py-6">
         <a class="hx-font-semibold hx-inline-block hx-text-gray-500 hover:hx-text-gray-900 dark:hx-text-gray-400 dark:hover:hx-text-gray-300 contrast-more:hx-text-gray-900 contrast-more:hx-underline contrast-more:dark:hx-text-gray-50 hx-w-full hx-break-words" href="#resources-in-kernels">Resources in kernels
+        </a>
+      </li>
+      <li class="hx-my-2 hx-scroll-my-6 hx-scroll-py-6">
+        <a class="hx-font-semibold hx-inline-block hx-text-gray-500 hover:hx-text-gray-900 dark:hx-text-gray-400 dark:hover:hx-text-gray-300 contrast-more:hx-text-gray-900 contrast-more:hx-underline contrast-more:dark:hx-text-gray-50 hx-w-full hx-break-words" href="#migrate-standalone-and-scheduled-code">Migrate standalone and scheduled code
         </a>
       </li>
       <li class="hx-my-2 hx-scroll-my-6 hx-scroll-py-6">
@@ -1149,19 +1175,17 @@ It can also override the default no-op
 <a href="/larecs/larecs/System#initialize" target="_blank"><code>initialize</code></a> and
 <a href="/larecs/larecs/System#finalize" target="_blank"><code>finalize</code></a> methods, which run before and after the
 update loop.</p>
-<p>Each lifecycle method receives a <a href="/larecs/larecs/SystemContext" target="_blank"><code>SystemContext</code></a>. Its <code>world</code> field
-provides access to entities, components, and resources for individual or
-structural changes. For component processing across every entity matching a
-filter, the system calls <a href="/larecs/larecs/SystemContext#run" target="_blank"><code>SystemContext.run</code></a> with a kernel. A kernel
-is a function that receives a <a href="/larecs/larecs/KernelContext" target="_blank"><code>KernelContext</code></a>; it is not itself a
-system and is not registered with the scheduler.</p>
+<p>Each lifecycle method receives a <a href="/larecs/larecs/WorldAccessor" target="_blank"><code>WorldAccessor</code></a> from the scheduler.
+It exposes the world&rsquo;s entity operations, queries, and resources. The system
+calls <a href="/larecs/larecs/WorldAccessor#run" target="_blank"><code>WorldAccessor.run</code></a> to delegate a kernel to the world. The kernel
+receives a <a href="/larecs/larecs/KernelContext" target="_blank"><code>KernelContext</code></a> for the matching rows.</p>
 <div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
 
 <div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="kn">from</span><span class="w"> </span><span class="nn">larecs</span><span class="w"> </span><span class="kn">import</span><span class="w"> </span><span class="p">(</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">ExecutionBackend</span><span class="p">,</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">World</span><span class="p">,</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">System</span><span class="p">,</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">SystemContext</span><span class="p">,</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">WorldAccessor</span><span class="p">,</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">KernelContext</span><span class="p">,</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">Components</span><span class="p">,</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">Resources</span><span class="p">,</span><span class="w">
@@ -1173,7 +1197,7 @@ system and is not registered with the scheduler.</p>
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">var</span><span class="w"> </span><span class="nv">delta</span><span class="p">:</span><span class="w"> </span><span class="nb">Float32</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="c1"># This kernel writes Position and reads Velocity for every matching entity.</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="c1"># Move.update invokes it through the system&#39;s SystemContext below.</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="c1"># Move.update invokes it through the system&#39;s WorldAccessor below.</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="n">comptime</span><span class="w"> </span><span class="n">move_resources</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Resources.read_write</span><span class="p">[</span><span class="n">Time</span><span class="p">]()</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="k">def</span><span class="w"> </span><span class="nf">move_entities</span><span class="p">(</span><span class="w">
@@ -1192,17 +1216,17 @@ system and is not registered with the scheduler.</p>
 </span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="k">struct</span><span class="w"> </span><span class="nc">Move</span><span class="p">(</span><span class="n">System</span><span class="p">):</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="c1"># This is executed once at the beginning</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">def</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="n">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">mut</span><span class="w"> </span><span class="n">context</span><span class="p">:</span><span class="w"> </span><span class="n">SystemContext</span><span class="p">[</span><span class="o">...</span><span class="p">])</span><span class="w"> </span><span class="n">raises</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">def</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="n">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">mut</span><span class="w"> </span><span class="n">context</span><span class="p">:</span><span class="w"> </span><span class="n">WorldAccessor</span><span class="p">[</span><span class="o">...</span><span class="p">])</span><span class="w"> </span><span class="n">raises</span><span class="p">:</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="c1"># We do not need to do anything here</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="k">pass</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="c1"># This is executed in each step</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">def</span><span class="w"> </span><span class="nf">update</span><span class="p">(</span><span class="n">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">mut</span><span class="w"> </span><span class="n">context</span><span class="p">:</span><span class="w"> </span><span class="n">SystemContext</span><span class="p">[</span><span class="o">...</span><span class="p">])</span><span class="w"> </span><span class="n">raises</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">def</span><span class="w"> </span><span class="nf">update</span><span class="p">(</span><span class="n">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">mut</span><span class="w"> </span><span class="n">context</span><span class="p">:</span><span class="w"> </span><span class="n">WorldAccessor</span><span class="p">[</span><span class="o">...</span><span class="p">])</span><span class="w"> </span><span class="n">raises</span><span class="p">:</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="c1"># Move all entities with a position and velocity</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="n">context.run</span><span class="p">[</span><span class="n">move_entities</span><span class="p">]()</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="c1"># This is executed at the end</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">def</span><span class="w"> </span><span class="nf">finalize</span><span class="p">(</span><span class="n">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">mut</span><span class="w"> </span><span class="n">context</span><span class="p">:</span><span class="w"> </span><span class="n">SystemContext</span><span class="p">[</span><span class="o">...</span><span class="p">])</span><span class="w"> </span><span class="n">raises</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">def</span><span class="w"> </span><span class="nf">finalize</span><span class="p">(</span><span class="n">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">mut</span><span class="w"> </span><span class="n">context</span><span class="p">:</span><span class="w"> </span><span class="n">WorldAccessor</span><span class="p">[</span><span class="o">...</span><span class="p">])</span><span class="w"> </span><span class="n">raises</span><span class="p">:</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="c1"># We do not need to do anything here</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="k">pass</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
   <button
@@ -1222,10 +1246,8 @@ same call, even for different components, is a compile error.</p>
   <p class="hx-flex hx-items-center hx-font-medium"><svg height=16px class="hx-inline-block hx-align-middle hx-mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>Note</p>
 
   <div class="hx-w-full hx-min-w-0 hx-leading-7">
-    <div class="hx-mt-6 hx-leading-7 first:hx-mt-0"><p><code>SystemContext[...]</code> uses <code>...</code> to let the compiler infer the context&rsquo;s
-world origin and component types from where the system is used, rather
-than spelling them out. The <code>world</code> field is a <code>Pointer</code>, so it must be
-dereferenced (<code>context.world[]</code>) to reach the world itself.</p></div>
+    <div class="hx-mt-6 hx-leading-7 first:hx-mt-0"><p><code>WorldAccessor[...]</code> uses <code>...</code> to let the compiler infer the context&rsquo;s
+world origin and component types from where the system is used.</p></div>
   </div>
 </div>
 <h2>Scheduler<span class="hx-absolute -hx-mt-20" id="scheduler"></span>
@@ -1247,18 +1269,18 @@ further systems for adding entities and logging their positions.</p>
 </span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="k">struct</span><span class="w"> </span><span class="nc">AddMovers</span><span class="p">[</span><span class="n">count</span><span class="p">:</span><span class="w"> </span><span class="nb">Int</span><span class="p">](</span><span class="n">System</span><span class="p">):</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="c1"># This is executed once at the beginning</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">def</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="n">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">mut</span><span class="w"> </span><span class="n">context</span><span class="p">:</span><span class="w"> </span><span class="n">SystemContext</span><span class="p">[</span><span class="o">...</span><span class="p">])</span><span class="w"> </span><span class="n">raises</span><span class="p">:</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="n">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">context.world</span><span class="p">[]</span><span class="o">.</span><span class="n">storage.add_entities</span><span class="p">(</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">def</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="n">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">mut</span><span class="w"> </span><span class="n">context</span><span class="p">:</span><span class="w"> </span><span class="n">WorldAccessor</span><span class="p">[</span><span class="o">...</span><span class="p">])</span><span class="w"> </span><span class="n">raises</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="n">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">context.add_entities</span><span class="p">(</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="n">Position</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="n">Velocity</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="n">count</span><span class="o">=</span><span class="n">Self.count</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="p">)</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="c1"># This is executed in each step</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">def</span><span class="w"> </span><span class="nf">update</span><span class="p">(</span><span class="n">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">mut</span><span class="w"> </span><span class="n">context</span><span class="p">:</span><span class="w"> </span><span class="n">SystemContext</span><span class="p">[</span><span class="o">...</span><span class="p">])</span><span class="w"> </span><span class="n">raises</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">def</span><span class="w"> </span><span class="nf">update</span><span class="p">(</span><span class="n">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">mut</span><span class="w"> </span><span class="n">context</span><span class="p">:</span><span class="w"> </span><span class="n">WorldAccessor</span><span class="p">[</span><span class="o">...</span><span class="p">])</span><span class="w"> </span><span class="n">raises</span><span class="p">:</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="c1"># We do not need to do anything here</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="k">pass</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="c1"># This is executed at the end</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">def</span><span class="w"> </span><span class="nf">finalize</span><span class="p">(</span><span class="n">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">mut</span><span class="w"> </span><span class="n">context</span><span class="p">:</span><span class="w"> </span><span class="n">SystemContext</span><span class="p">[</span><span class="o">...</span><span class="p">])</span><span class="w"> </span><span class="n">raises</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">def</span><span class="w"> </span><span class="nf">finalize</span><span class="p">(</span><span class="n">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">mut</span><span class="w"> </span><span class="n">context</span><span class="p">:</span><span class="w"> </span><span class="n">WorldAccessor</span><span class="p">[</span><span class="o">...</span><span class="p">])</span><span class="w"> </span><span class="n">raises</span><span class="p">:</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="c1"># We do not need to do anything here</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="k">pass</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
@@ -1270,25 +1292,25 @@ further systems for adding entities and logging their positions.</p>
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="n">out</span><span class="w"> </span><span class="bp">self</span><span class="p">):</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="bp">self</span><span class="o">.</span><span class="n">_logging_step</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">def</span><span class="w"> </span><span class="nf">_print_positions</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">mut</span><span class="w"> </span><span class="n">context</span><span class="p">:</span><span class="w"> </span><span class="n">SystemContext</span><span class="p">[</span><span class="o">...</span><span class="p">])</span><span class="w"> </span><span class="n">raises</span><span class="p">:</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="n">entity</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">context.world</span><span class="p">[]</span><span class="o">.</span><span class="n">storage.query</span><span class="p">[</span><span class="n">Components.read_write</span><span class="p">[</span><span class="n">Position</span><span class="p">,</span><span class="w"> </span><span class="n">Velocity</span><span class="p">]()]():</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">def</span><span class="w"> </span><span class="nf">_print_positions</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">mut</span><span class="w"> </span><span class="n">context</span><span class="p">:</span><span class="w"> </span><span class="n">WorldAccessor</span><span class="p">[</span><span class="o">...</span><span class="p">])</span><span class="w"> </span><span class="n">raises</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="n">entity</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">context.query</span><span class="p">[</span><span class="n">Components.read_write</span><span class="p">[</span><span class="n">Position</span><span class="p">,</span><span class="w"> </span><span class="n">Velocity</span><span class="p">]()]():</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="n">ref</span><span class="w"> </span><span class="n">pos</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">entity.get</span><span class="p">[</span><span class="n">Position</span><span class="p">]()</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;(&#34;</span><span class="p">,</span><span class="w"> </span><span class="n">pos.x</span><span class="p">,</span><span class="w"> </span><span class="s2">&#34;,&#34;</span><span class="p">,</span><span class="w"> </span><span class="n">pos.y</span><span class="p">,</span><span class="w"> </span><span class="s2">&#34;)&#34;</span><span class="p">)</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="c1"># This is executed once at the beginning</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">def</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="n">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">mut</span><span class="w"> </span><span class="n">context</span><span class="p">:</span><span class="w"> </span><span class="n">SystemContext</span><span class="p">[</span><span class="o">...</span><span class="p">])</span><span class="w"> </span><span class="n">raises</span><span class="p">:</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;Starting with&#34;</span><span class="p">,</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="n">context.world</span><span class="p">[]</span><span class="o">.</span><span class="n">storage.query</span><span class="p">[</span><span class="n">Components.read_write</span><span class="p">[</span><span class="n">Position</span><span class="p">,</span><span class="w"> </span><span class="n">Velocity</span><span class="p">]()]()),</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">def</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="n">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">mut</span><span class="w"> </span><span class="n">context</span><span class="p">:</span><span class="w"> </span><span class="n">WorldAccessor</span><span class="p">[</span><span class="o">...</span><span class="p">])</span><span class="w"> </span><span class="n">raises</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;Starting with&#34;</span><span class="p">,</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="n">context.query</span><span class="p">[</span><span class="n">Components.read_write</span><span class="p">[</span><span class="n">Position</span><span class="p">,</span><span class="w"> </span><span class="n">Velocity</span><span class="p">]()]()),</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">              </span><span class="s2">&#34;moving entities.&#34;</span><span class="p">)</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="c1"># This is executed in each step</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">def</span><span class="w"> </span><span class="nf">update</span><span class="p">(</span><span class="n">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">mut</span><span class="w"> </span><span class="n">context</span><span class="p">:</span><span class="w"> </span><span class="n">SystemContext</span><span class="p">[</span><span class="o">...</span><span class="p">])</span><span class="w"> </span><span class="n">raises</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">def</span><span class="w"> </span><span class="nf">update</span><span class="p">(</span><span class="n">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">mut</span><span class="w"> </span><span class="n">context</span><span class="p">:</span><span class="w"> </span><span class="n">WorldAccessor</span><span class="p">[</span><span class="o">...</span><span class="p">])</span><span class="w"> </span><span class="n">raises</span><span class="p">:</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="ow">not</span><span class="w"> </span><span class="bp">self</span><span class="o">.</span><span class="n">_logging_step</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="bp">self</span><span class="o">.</span><span class="n">interval</span><span class="p">:</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;Current Mover positions:&#34;</span><span class="p">)</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="bp">self</span><span class="o">.</span><span class="n">_print_positions</span><span class="p">(</span><span class="n">context</span><span class="p">)</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="bp">self</span><span class="o">.</span><span class="n">_logging_step</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="mi">1</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="c1"># This is executed at the end</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">def</span><span class="w"> </span><span class="nf">finalize</span><span class="p">(</span><span class="n">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">mut</span><span class="w"> </span><span class="n">context</span><span class="p">:</span><span class="w"> </span><span class="n">SystemContext</span><span class="p">[</span><span class="o">...</span><span class="p">])</span><span class="w"> </span><span class="n">raises</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">def</span><span class="w"> </span><span class="nf">finalize</span><span class="p">(</span><span class="n">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">mut</span><span class="w"> </span><span class="n">context</span><span class="p">:</span><span class="w"> </span><span class="n">WorldAccessor</span><span class="p">[</span><span class="o">...</span><span class="p">])</span><span class="w"> </span><span class="n">raises</span><span class="p">:</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;Final positions:&#34;</span><span class="p">)</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="bp">self</span><span class="o">.</span><span class="n">_print_positions</span><span class="p">(</span><span class="n">context</span><span class="p">)</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
   <button
@@ -1342,21 +1364,63 @@ Import the scheduler struct:</p>
 </div>
 <h2>Resources in kernels<span class="hx-absolute -hx-mt-20" id="resources-in-kernels"></span>
     <a href="#resources-in-kernels" class="subheading-anchor" aria-label="Permalink for this section"></a></h2><p>Systems may access the world&rsquo;s resource storage directly through
-<code>context.world[].resources</code>, for example when adding a resource during
+<code>context.resources()</code>, for example when adding a resource during
 <code>initialize</code>. The example above adds <code>Time</code> before <code>Move</code> runs and declares it
 in the kernel&rsquo;s <code>Resources.read_write[Time]()</code> list. See
 <a href="../resources#using-resources-in-kernels" >Resources</a> for the complete kernel
 API, missing-resource behavior, mutation semantics, and runnable examples.</p>
+<h2>Migrate standalone and scheduled code<span class="hx-absolute -hx-mt-20" id="migrate-standalone-and-scheduled-code"></span>
+    <a href="#migrate-standalone-and-scheduled-code" class="subheading-anchor" aria-label="Permalink for this section"></a></h2><table>
+  <thead>
+      <tr>
+          <th>Before</th>
+          <th>Use</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td><code>var context = SystemContext(world)</code> followed by <code>context.run[kernel]()</code></td>
+          <td><code>world.run[kernel]()</code></td>
+      </tr>
+      <tr>
+          <td><code>context.run(kernel)</code> on a standalone context</td>
+          <td><code>world.run(kernel)</code> for a host closure</td>
+      </tr>
+      <tr>
+          <td><code>World(execution_config=config)</code></td>
+          <td>Use <code>Scheduler(execution_config=config)</code> for scheduled kernels. Pass <code>execution_config=config</code> to each standalone threaded <code>world.run</code> call.</td>
+      </tr>
+      <tr>
+          <td><code>SystemContext(world, execution_config=config)</code></td>
+          <td>Pass <code>execution_config=config</code> to each threaded <code>world.run</code> call.</td>
+      </tr>
+      <tr>
+          <td><code>mut context: SystemContext[...]</code> in a system lifecycle method</td>
+          <td><code>mut context: WorldAccessor[...]</code></td>
+      </tr>
+      <tr>
+          <td><code>EntitySelection</code> in a type annotation</td>
+          <td><code>EntityBatch</code></td>
+      </tr>
+  </tbody>
+</table>
+<p>For standalone entity changes and queries, call the corresponding <code>World</code>
+methods. For standalone component access by entity handle, use
+<code>world.storage.get[T](entity)</code> or <code>world.storage.set(entity, ...)</code>. In scheduled
+code, use <code>context.query[filter]()</code> for read-only component access and
+<code>context.run</code> with a writable kernel filter for updates. Access resources
+through <code>world.resources</code> in standalone code and <code>context.resources()</code> in systems. See
+<a href="../adding_and_removing_entities" >Adding and removing entities</a> for batch
+lifetimes and <a href="../../design/decisions/0027-world-owned-execution-and-batches.md" >decision 0027</a>
+for the API change.</p>
 <h2>Threaded host execution (experimental)<span class="hx-absolute -hx-mt-20" id="threaded-host-execution-experimental"></span>
-    <a href="#threaded-host-execution-experimental" class="subheading-anchor" aria-label="Permalink for this section"></a></h2><p>Pass <code>execution_config=ThreadedExecutionConfig(...)</code> to <code>Scheduler</code> when you
-create it, including when you give it an existing world. To migrate a call to
-<code>World(execution_config=...)</code>, move the keyword argument to the scheduler or,
-for standalone runs like the example below, to <code>SystemContext</code>. Opt in to the
-threaded backend on each kernel call.</p>
+    <a href="#threaded-host-execution-experimental" class="subheading-anchor" aria-label="Permalink for this section"></a></h2><p>Select <code>ExecutionBackend.HOST_THREADED</code> on each threaded call. Pass
+<code>execution_config=ThreadedExecutionConfig(...)</code> to the scheduler for scheduled
+runs or to <a href="/larecs/larecs/World#run" target="_blank"><code>World.run</code></a> for one standalone invocation.</p>
 <div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
 
 <div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="kn">from</span><span class="w"> </span><span class="nn">larecs</span><span class="w"> </span><span class="kn">import</span><span class="w"> </span><span class="n">ExecutionBackend</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="kn">from</span><span class="w"> </span><span class="nn">larecs</span><span class="w"> </span><span class="kn">import</span><span class="w"> </span><span class="n">World</span><span class="p">,</span><span class="w"> </span><span class="n">SystemContext</span><span class="p">,</span><span class="w"> </span><span class="n">KernelContext</span><span class="p">,</span><span class="w"> </span><span class="n">Components</span><span class="p">,</span><span class="w"> </span><span class="n">ThreadedExecutionConfig</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="kn">from</span><span class="w"> </span><span class="nn">larecs</span><span class="w"> </span><span class="kn">import</span><span class="w"> </span><span class="n">World</span><span class="p">,</span><span class="w"> </span><span class="n">KernelContext</span><span class="p">,</span><span class="w"> </span><span class="n">Components</span><span class="p">,</span><span class="w"> </span><span class="n">ThreadedExecutionConfig</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="k">def</span><span class="w"> </span><span class="nf">increment_threaded</span><span class="p">(</span><span class="n">rows</span><span class="p">:</span><span class="w"> </span><span class="n">KernelContext</span><span class="p">[</span><span class="n">Components.read_write</span><span class="p">[</span><span class="nb">Int32</span><span class="p">]()]):</span><span class="w">
@@ -1377,11 +1441,10 @@ threaded backend on each kernel call.</p>
 </span></span></span><span class="line"><span class="cl"><span class="s2">    &#34;&#34;&#34;</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">var</span><span class="w"> </span><span class="nv">world</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">World</span><span class="p">[</span><span class="nb">Int32</span><span class="p">]()</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">world.storage.add_entities</span><span class="p">(</span><span class="nb">Int32</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="n">count</span><span class="o">=</span><span class="mi">65_536</span><span class="p">)</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">var</span><span class="w"> </span><span class="nv">context</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SystemContext</span><span class="p">(</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="n">world</span><span class="p">,</span><span class="w"> </span><span class="n">execution_config</span><span class="o">=</span><span class="n">ThreadedExecutionConfig</span><span class="p">(</span><span class="n">workers</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">world.run</span><span class="p">[</span><span class="n">increment_threaded</span><span class="p">,</span><span class="w"> </span><span class="n">backend</span><span class="o">=</span><span class="n">ExecutionBackend.HOST_THREADED</span><span class="p">](</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="n">execution_config</span><span class="o">=</span><span class="n">ThreadedExecutionConfig</span><span class="p">(</span><span class="n">workers</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="p">)</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">context.run</span><span class="p">[</span><span class="n">increment_threaded</span><span class="p">,</span><span class="w"> </span><span class="n">backend</span><span class="o">=</span><span class="n">ExecutionBackend.HOST_THREADED</span><span class="p">]()</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">context.run</span><span class="p">[</span><span class="n">increment_threaded</span><span class="p">]()</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">world.run</span><span class="p">[</span><span class="n">increment_threaded</span><span class="p">]()</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
   <button
     class="hextra-code-copy-btn hx-group/copybtn hx-transition-all active:hx-opacity-50 hx-bg-primary-700/5 hx-border hx-border-black/5 hx-text-gray-600 hover:hx-text-gray-900 hx-rounded-md hx-p-1.5 dark:hx-bg-primary-300/10 dark:hx-border-white/10 dark:hx-text-gray-400 dark:hover:hx-text-gray-50"
     title="Copy code"
@@ -1396,13 +1459,12 @@ worker, and a 65,536 matched-row cutoff. Custom construction requires <code>work
 <code>chunks_per_worker</code> and <code>min_parallel_rows</code> are optional. Worker and chunk counts
 must be positive, the cutoff nonnegative, and their product representable.
 <code>min_parallel_rows=0</code> disables the row cutoff. Invalid settings raise an error.
-Each scheduler passes its settings to the contexts it creates, and selections
-inherit the settings of their context. The budget limits tasks submitted to
-MAX&rsquo;s shared runtime.</p>
-<p>Both <code>SystemContext.run[kernel, backend=ExecutionBackend.HOST_THREADED]()</code> and
-<code>EntitySelection.run[kernel, backend=ExecutionBackend.HOST_THREADED]()</code> support the same engine. Each
-physical store or exact selected range is split independently, including
-partition/staging stores; selected gaps remain untouched. Workers claim jobs
+Scheduled accessors and the batches they return inherit the scheduler&rsquo;s settings.
+Batches returned by <code>World</code> use the library defaults. Pass <code>execution_config</code>
+to <code>EntityBatch.run</code> to override its settings for one call. The worker budget
+limits tasks submitted to MAX&rsquo;s shared runtime.</p>
+<p>The engine splits each physical store or exact batch range independently,
+including partition and staging stores. Rows outside the batch remain untouched. Workers claim jobs
 dynamically. Each row executes once, and the call joins all workers before
 returning. Systems and successive kernel calls retain their sequential order.</p>
 <p>Ordinary calls keep existing whole-range sequential behavior. Explicit threaded
@@ -1445,14 +1507,14 @@ Fractional quotas round down; a skip does not establish concurrency coverage.
 macOS arm64 validation and performance measurements remain pending, so this
 engine is experimental.</p>
 <h2>Capturing host kernels<span class="hx-absolute -hx-mt-20" id="capturing-host-kernels"></span>
-    <a href="#capturing-host-kernels" class="subheading-anchor" aria-label="Permalink for this section"></a></h2><p>Pass a closure as an argument to <code>context.run(kernel)</code> to borrow surrounding
+    <a href="#capturing-host-kernels" class="subheading-anchor" aria-label="Permalink for this section"></a></h2><p>Pass a closure as an argument to <code>world.run(kernel)</code> to borrow surrounding
 values on the host. Use <code>imm</code> for read-only captures and <code>mut</code> for values the
 kernel updates. Capturing kernels may also declare required resources.</p>
 <p>If Mojo 1.0 reports an invalid redefinition for two capturing kernels with
 different resource declarations, use distinct names for their context arguments.</p>
 <div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
 
-<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="kn">from</span><span class="w"> </span><span class="nn">larecs</span><span class="w"> </span><span class="kn">import</span><span class="w"> </span><span class="n">World</span><span class="p">,</span><span class="w"> </span><span class="n">SystemContext</span><span class="p">,</span><span class="w"> </span><span class="n">KernelContext</span><span class="p">,</span><span class="w"> </span><span class="n">Components</span><span class="p">,</span><span class="w"> </span><span class="n">Resources</span><span class="p">,</span><span class="w"> </span><span class="n">ResourceType</span><span class="w">
+<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="kn">from</span><span class="w"> </span><span class="nn">larecs</span><span class="w"> </span><span class="kn">import</span><span class="w"> </span><span class="n">World</span><span class="p">,</span><span class="w"> </span><span class="n">KernelContext</span><span class="p">,</span><span class="w"> </span><span class="n">Components</span><span class="p">,</span><span class="w"> </span><span class="n">Resources</span><span class="p">,</span><span class="w"> </span><span class="n">ResourceType</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="kn">from</span><span class="w"> </span><span class="nn">std.testing</span><span class="w"> </span><span class="kn">import</span><span class="w"> </span><span class="n">assert_equal</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="nd">@fieldwise_init</span><span class="w">
@@ -1478,8 +1540,7 @@ different resource declarations, use distinct names for their context arguments.
 </span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="n">row.get</span><span class="p">[</span><span class="nb">Int32</span><span class="p">]()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">row.get</span><span class="p">[</span><span class="nb">Int32</span><span class="p">]()</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">factor</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">rows.resources.get</span><span class="p">[</span><span class="n">Offset</span><span class="p">]()</span><span class="o">.</span><span class="n">value</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="n">visits</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="mi">1</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">var</span><span class="w"> </span><span class="nv">context</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SystemContext</span><span class="p">(</span><span class="n">world</span><span class="p">)</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">context.run</span><span class="p">(</span><span class="n">scale_rows</span><span class="p">)</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">world.run</span><span class="p">(</span><span class="n">scale_rows</span><span class="p">)</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">assert_equal</span><span class="p">(</span><span class="n">visits</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">assert_equal</span><span class="p">(</span><span class="n">world.storage.get</span><span class="p">[</span><span class="nb">Int32</span><span class="p">](</span><span class="n">entity</span><span class="p">),</span><span class="w"> </span><span class="mi">14</span><span class="p">)</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
   <button
@@ -1507,7 +1568,7 @@ The slot index is compile-time; two slots may have the same value type.</p>
 
 <div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="kn">from</span><span class="w"> </span><span class="nn">larecs</span><span class="w"> </span><span class="kn">import</span><span class="w"> </span><span class="p">(</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">ExecutionBackend</span><span class="p">,</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">World</span><span class="p">,</span><span class="w"> </span><span class="n">SystemContext</span><span class="p">,</span><span class="w"> </span><span class="n">KernelContext</span><span class="p">,</span><span class="w"> </span><span class="n">Components</span><span class="p">,</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">World</span><span class="p">,</span><span class="w"> </span><span class="n">KernelContext</span><span class="p">,</span><span class="w"> </span><span class="n">Components</span><span class="p">,</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">Captures</span><span class="p">,</span><span class="w"> </span><span class="n">ReadCapture</span><span class="p">,</span><span class="w"> </span><span class="n">MutCapture</span><span class="p">,</span><span class="w"> </span><span class="n">read_capture</span><span class="p">,</span><span class="w"> </span><span class="n">mut_capture</span><span class="p">,</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="p">)</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="kn">from</span><span class="w"> </span><span class="nn">std.gpu</span><span class="w"> </span><span class="kn">import</span><span class="w"> </span><span class="n">global_idx</span><span class="w">
@@ -1545,8 +1606,7 @@ The slot index is compile-time; two slots may have the same value type.</p>
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="k">var</span><span class="w"> </span><span class="nv">entity</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">world.storage.add_entity</span><span class="p">(</span><span class="nb">Int32</span><span class="p">(</span><span class="mi">4</span><span class="p">))</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="k">var</span><span class="w"> </span><span class="nv">factor</span><span class="p">:</span><span class="w"> </span><span class="nb">Int32</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">3</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="k">var</span><span class="w"> </span><span class="nv">processed</span><span class="p">:</span><span class="w"> </span><span class="nb">Int32</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="k">var</span><span class="w"> </span><span class="nv">context</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SystemContext</span><span class="p">(</span><span class="n">world</span><span class="p">)</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="n">context.run</span><span class="p">[</span><span class="n">scale</span><span class="p">,</span><span class="w"> </span><span class="n">backend</span><span class="o">=</span><span class="n">ExecutionBackend.DEVICE</span><span class="p">](</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="n">world.run</span><span class="p">[</span><span class="n">scale</span><span class="p">,</span><span class="w"> </span><span class="n">backend</span><span class="o">=</span><span class="n">ExecutionBackend.DEVICE</span><span class="p">](</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="n">read_capture</span><span class="p">(</span><span class="n">factor</span><span class="p">),</span><span class="w"> </span><span class="n">mut_capture</span><span class="p">(</span><span class="n">processed</span><span class="p">)</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="p">)</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="n">assert_equal</span><span class="p">(</span><span class="n">world.storage.get</span><span class="p">[</span><span class="nb">Int32</span><span class="p">](</span><span class="n">entity</span><span class="p">),</span><span class="w"> </span><span class="mi">12</span><span class="p">)</span><span class="w">
@@ -1589,10 +1649,10 @@ or once for the device launch gives the same total.</p>
 describes their execution and memory roles. Import the target enum with
 <code>from larecs import ExecutionBackend</code> and select <code>backend=ExecutionBackend.HOST</code>
 or <code>backend=ExecutionBackend.DEVICE</code>.</p>
-<p>The <code>SystemContext.run</code> call used by <code>Move</code> executes its kernel on the host by
+<p>The <code>WorldAccessor.run</code> call used by <code>Move</code> executes its kernel on the host by
 default. Pass <code>backend=ExecutionBackend.DEVICE</code> to run a compatible kernel on an
 accelerator. The same kernel function works on both targets unchanged; see the
-<a href="/larecs/larecs/SystemContext#run" target="_blank"><code>SystemContext.run</code></a> and <a href="/larecs/larecs/KernelContext" target="_blank"><code>KernelContext</code></a> API docs for
+<a href="/larecs/larecs/WorldAccessor#run" target="_blank"><code>WorldAccessor.run</code></a> and <a href="/larecs/larecs/KernelContext" target="_blank"><code>KernelContext</code></a> API docs for
 details. Device execution requires an available accelerator and the corresponding
 Mojo GPU toolchain. Selecting <code>DEVICE</code> raises an error when accelerator compilation
 support or a working world device context is unavailable, including for empty
@@ -1601,8 +1661,8 @@ matches. There is no automatic backend selection or host fallback.</p>
 The scalar-field <code>Position</code> and <code>Velocity</code> structs above meet these
 requirements. Pointers dereferenced on device must refer to device-accessible
 memory.</p>
-<p><code>backend</code> is a compile-time parameter on both <code>SystemContext.run</code> and
-<code>EntitySelection.run</code>. This specializes kernel compilation and transfer checks
+<p><code>backend</code> is a compile-time parameter on <code>World.run</code>, <code>WorldAccessor.run</code>,
+and <code>EntityBatch.run</code>. This specializes kernel compilation and transfer checks
 for the chosen target. Runtime choices require an explicit branch calling each
 specialization. Thin compile-time kernels support both targets; value-taking
 callables (including lexical closures) require <code>HOST</code>, checked at compile time.

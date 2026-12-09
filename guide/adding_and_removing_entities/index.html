@@ -11,53 +11,38 @@
 <link rel="apple-touch-icon" href="/larecs/apple-touch-icon.png" sizes="180x180" />
 <link fetchpriority="low" href="/larecs/site.webmanifest" rel="manifest" />
 <title>Adding and removing entities – Larecs🌲</title>
-  <meta name="description" content="Adding and removing individual entities is done via the add_entity and remove_entity methods of World.storage. Revisiting our earlier example of a world with Position and Velocity, this reads as follows:
-The examples in this chapter mutate a World directly to demonstrate its storage API. This is useful for setup and isolated changes. In application logic, these operations should generally be performed by a system through its SystemContext.
-# Add an entity and get its representation var entity = world.storage.add_entity() # Remove the entity world.storage.remove_entity(entity) Components can be added to the entities directly upon creation. For example, to create an entity with a position at (0, 0) and a velocity of (1, 0), we can do the following:" /><link rel="canonical" href="https://larecs.github.io/larecs/guide/adding_and_removing_entities/" itemprop="url" />
+  <meta name="description" content="Use World.add_entity to create an entity and get its handle. Pass that handle to World.remove_entity to delete it. Both calls require an unlocked world. In a system, call the same methods on the scheduler-provided WorldAccessor.
+var entity = world.add_entity() world.remove_entity(entity) Pass initial component values to create a populated entity:" /><link rel="canonical" href="https://larecs.github.io/larecs/guide/adding_and_removing_entities/" itemprop="url" />
 
 <meta property="og:title" content="Adding and removing entities" />
-<meta property="og:description" content="Adding and removing individual entities is done
-via the add_entity
-and remove_entity
-methods of World.storage.
-Revisiting our earlier example of a world with Position and
-Velocity, this reads as follows:
-The examples in this chapter mutate a World directly to demonstrate its
-storage API. This is useful for setup and isolated changes. In application
-logic, these operations should generally be performed by a
-system through its SystemContext.
+<meta property="og:description" content="Use World.add_entity to create an entity and get its handle. Pass
+that handle to World.remove_entity to delete it. Both calls require an
+unlocked world. In a system, call the same methods on the scheduler-provided
+WorldAccessor.
 
 
-    # Add an entity and get its representation
-    var entity = world.storage.add_entity()
-
-    # Remove the entity
-    world.storage.remove_entity(entity)
+    var entity = world.add_entity()
+    world.remove_entity(entity)
   
     
     
   
 
 
-Components can be added to the entities directly
-upon creation. For example, to create an entity
-with a position at (0, 0) and a velocity of (1, 0),
-we can do the following:" />
+Pass initial component values to create a populated entity:" />
 <meta property="og:type" content="article" />
 <meta property="og:url" content="https://larecs.github.io/larecs/guide/adding_and_removing_entities/" /><meta property="article:section" content="guide" />
 
 
 
   <meta itemprop="name" content="Adding and removing entities">
-  <meta itemprop="description" content="Adding and removing individual entities is done via the add_entity and remove_entity methods of World.storage. Revisiting our earlier example of a world with Position and Velocity, this reads as follows:
-The examples in this chapter mutate a World directly to demonstrate its storage API. This is useful for setup and isolated changes. In application logic, these operations should generally be performed by a system through its SystemContext.
-# Add an entity and get its representation var entity = world.storage.add_entity() # Remove the entity world.storage.remove_entity(entity) Components can be added to the entities directly upon creation. For example, to create an entity with a position at (0, 0) and a velocity of (1, 0), we can do the following:">
-  <meta itemprop="wordCount" content="500">
+  <meta itemprop="description" content="Use World.add_entity to create an entity and get its handle. Pass that handle to World.remove_entity to delete it. Both calls require an unlocked world. In a system, call the same methods on the scheduler-provided WorldAccessor.
+var entity = world.add_entity() world.remove_entity(entity) Pass initial component values to create a populated entity:">
+  <meta itemprop="wordCount" content="412">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Adding and removing entities">
-  <meta name="twitter:description" content="Adding and removing individual entities is done via the add_entity and remove_entity methods of World.storage. Revisiting our earlier example of a world with Position and Velocity, this reads as follows:
-The examples in this chapter mutate a World directly to demonstrate its storage API. This is useful for setup and isolated changes. In application logic, these operations should generally be performed by a system through its SystemContext.
-# Add an entity and get its representation var entity = world.storage.add_entity() # Remove the entity world.storage.remove_entity(entity) Components can be added to the entities directly upon creation. For example, to create an entity with a position at (0, 0) and a velocity of (1, 0), we can do the following:">
+  <meta name="twitter:description" content="Use World.add_entity to create an entity and get its handle. Pass that handle to World.remove_entity to delete it. Both calls require an unlocked world. In a system, call the same methods on the scheduler-provided WorldAccessor.
+var entity = world.add_entity() world.remove_entity(entity) Pass initial component values to create a populated entity:">
 
     <link rel="preload" href="/larecs/css/compiled/main.min.d13c9c12854b01b728255f63737aeb45ada9ad287eb5422a5bb2b71ec073a4b8.css" as="style" integrity="sha256-0TycEoVLAbcoJV9jc3rrRa2prSh&#43;tUIqW7K3HsBzpLg=" />
     <link href="/larecs/css/compiled/main.min.d13c9c12854b01b728255f63737aeb45ada9ad287eb5422a5bb2b71ec073a4b8.css" rel="stylesheet" integrity="sha256-0TycEoVLAbcoJV9jc3rrRa2prSh&#43;tUIqW7K3HsBzpLg=" />
@@ -400,6 +385,14 @@ The examples in this chapter mutate a World directly to demonstrate its storage 
             </li><li class="hx-flex hx-flex-col "><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
+    href="/larecs/larecs/EntityBatch/"
+    
+  >EntityBatch
+    </a>
+              
+            </li><li class="hx-flex hx-flex-col "><a
+    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
+      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
     href="/larecs/larecs/EntityError/"
     
   >EntityError
@@ -576,14 +569,6 @@ The examples in this chapter mutate a World directly to demonstrate its storage 
             </li><li class="hx-flex hx-flex-col "><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
-    href="/larecs/larecs/SystemContext/"
-    
-  >SystemContext
-    </a>
-              
-            </li><li class="hx-flex hx-flex-col "><a
-    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
-      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
     href="/larecs/larecs/ThreadedExecutionConfig/"
     
   >ThreadedExecutionConfig
@@ -611,6 +596,14 @@ The examples in this chapter mutate a World directly to demonstrate its storage 
     href="/larecs/larecs/World/"
     
   >World
+    </a>
+              
+            </li><li class="hx-flex hx-flex-col "><a
+    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
+      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
+    href="/larecs/larecs/WorldAccessor/"
+    
+  >WorldAccessor
     </a>
               
             </li><li class="hx-flex hx-flex-col "><a
@@ -832,6 +825,14 @@ The examples in this chapter mutate a World directly to demonstrate its storage 
             </li><li class="hx-flex hx-flex-col "><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
+    href="/larecs/larecs/EntityBatch/"
+    
+  >EntityBatch
+    </a>
+              
+            </li><li class="hx-flex hx-flex-col "><a
+    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
+      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
     href="/larecs/larecs/EntityError/"
     
   >EntityError
@@ -1008,14 +1009,6 @@ The examples in this chapter mutate a World directly to demonstrate its storage 
             </li><li class="hx-flex hx-flex-col "><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
-    href="/larecs/larecs/SystemContext/"
-    
-  >SystemContext
-    </a>
-              
-            </li><li class="hx-flex hx-flex-col "><a
-    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
-      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
     href="/larecs/larecs/ThreadedExecutionConfig/"
     
   >ThreadedExecutionConfig
@@ -1043,6 +1036,14 @@ The examples in this chapter mutate a World directly to demonstrate its storage 
     href="/larecs/larecs/World/"
     
   >World
+    </a>
+              
+            </li><li class="hx-flex hx-flex-col "><a
+    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
+      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
+    href="/larecs/larecs/WorldAccessor/"
+    
+  >WorldAccessor
     </a>
               
             </li><li class="hx-flex hx-flex-col "><a
@@ -1104,23 +1105,14 @@ The examples in this chapter mutate a World directly to demonstrate its storage 
 
         <div class="content">
           <h1>Adding and removing entities</h1>
-          <p>Adding and removing individual entities is done
-via the <a href="/larecs/larecs/HostStorage#add_entity" target="_blank"><code>add_entity</code></a>
-and <a href="/larecs/larecs/HostStorage#remove_entity" target="_blank"><code>remove_entity</code></a>
-methods of <a href="/larecs/larecs/World" target="_blank"><code>World.storage</code></a>.
-Revisiting our earlier example of a world with <code>Position</code> and
-<code>Velocity</code>, this reads as follows:</p>
-<p>The examples in this chapter mutate a <code>World</code> directly to demonstrate its
-storage API. This is useful for setup and isolated changes. In application
-logic, these operations should generally be performed by a
-<a href="../systems_scheduler" >system</a> through its <code>SystemContext</code>.</p>
+          <p>Use <a href="/larecs/larecs/World#add_entity" target="_blank"><code>World.add_entity</code></a> to create an entity and get its handle. Pass
+that handle to <a href="/larecs/larecs/World#remove_entity" target="_blank"><code>World.remove_entity</code></a> to delete it. Both calls require an
+unlocked world. In a system, call the same methods on the scheduler-provided
+<a href="/larecs/larecs/WorldAccessor" target="_blank"><code>WorldAccessor</code></a>.</p>
 <div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
 
-<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="w">    </span><span class="c1"># Add an entity and get its representation</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">var</span><span class="w"> </span><span class="nv">entity</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">world.storage.add_entity</span><span class="p">()</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="c1"># Remove the entity</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">world.storage.remove_entity</span><span class="p">(</span><span class="n">entity</span><span class="p">)</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
+<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="w">    </span><span class="k">var</span><span class="w"> </span><span class="nv">entity</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">world.add_entity</span><span class="p">()</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">world.remove_entity</span><span class="p">(</span><span class="n">entity</span><span class="p">)</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
   <button
     class="hextra-code-copy-btn hx-group/copybtn hx-transition-all active:hx-opacity-50 hx-bg-primary-700/5 hx-border hx-border-black/5 hx-text-gray-600 hover:hx-text-gray-900 hx-rounded-md hx-p-1.5 dark:hx-bg-primary-300/10 dark:hx-border-white/10 dark:hx-text-gray-400 dark:hover:hx-text-gray-50"
     title="Copy code"
@@ -1130,13 +1122,10 @@ logic, these operations should generally be performed by a
   </button>
 </div>
 </div>
-<p>Components can be added to the entities directly
-upon creation. For example, to create an entity
-with a position at (0, 0) and a velocity of (1, 0),
-we can do the following:</p>
+<p>Pass initial component values to create a populated entity:</p>
 <div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
 
-<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="w">    </span><span class="n">entity</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">world.storage.add_entity</span><span class="p">(</span><span class="n">Position</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="n">Velocity</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">))</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
+<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="w">    </span><span class="n">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">world.add_entity</span><span class="p">(</span><span class="n">Position</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="n">Velocity</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">))</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
   <button
     class="hextra-code-copy-btn hx-group/copybtn hx-transition-all active:hx-opacity-50 hx-bg-primary-700/5 hx-border hx-border-black/5 hx-text-gray-600 hover:hx-text-gray-900 hx-rounded-md hx-p-1.5 dark:hx-bg-primary-300/10 dark:hx-border-white/10 dark:hx-text-gray-400 dark:hover:hx-text-gray-50"
     title="Copy code"
@@ -1147,13 +1136,12 @@ we can do the following:</p>
 </div>
 </div>
 <h2>Batch addition<span class="hx-absolute -hx-mt-20" id="batch-addition"></span>
-    <a href="#batch-addition" class="subheading-anchor" aria-label="Permalink for this section"></a></h2><p>Systems create batches through <a href="/larecs/larecs/SystemContext#add_entities" target="_blank"><code>add_entities</code></a>.
-The result is a movable, noncopyable <a href="/larecs/larecs/EntitySelection" target="_blank"><code>EntitySelection</code></a> containing
+    <a href="#batch-addition" class="subheading-anchor" aria-label="Permalink for this section"></a></h2><p>Create multiple entities with <a href="/larecs/larecs/World#add_entities" target="_blank"><code>World.add_entities</code></a>.
+The result is a movable, noncopyable <a href="/larecs/larecs/EntityBatch" target="_blank"><code>EntityBatch</code></a> containing
 exactly the new rows and owning the world&rsquo;s structural-change lock:</p>
 <div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
 
-<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="w">    </span><span class="k">var</span><span class="w"> </span><span class="nv">context</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SystemContext</span><span class="p">(</span><span class="n">world</span><span class="p">)</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">var</span><span class="w"> </span><span class="nv">created</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">context.add_entities</span><span class="p">(</span><span class="w">
+<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="w">    </span><span class="k">var</span><span class="w"> </span><span class="nv">created</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">world.add_entities</span><span class="p">(</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="n">Position</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="n">Velocity</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="n">count</span><span class="o">=</span><span class="mi">10</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="p">)</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">created.run</span><span class="p">[</span><span class="n">place_batch</span><span class="p">]()</span><span class="w">
@@ -1171,7 +1159,7 @@ exactly the new rows and owning the world&rsquo;s structural-change lock:</p>
 or early return exits the block:</p>
 <div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
 
-<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="w">    </span><span class="k">with</span><span class="w"> </span><span class="n">context.add_entities</span><span class="p">(</span><span class="n">Position</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="n">count</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">selected</span><span class="p">:</span><span class="w">
+<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="w">    </span><span class="k">with</span><span class="w"> </span><span class="n">world.add_entities</span><span class="p">(</span><span class="n">Position</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="n">count</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">selected</span><span class="p">:</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="n">selected.add</span><span class="p">(</span><span class="n">Velocity</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">))</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="n">selected.run</span><span class="p">[</span><span class="n">place_batch</span><span class="p">]()</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="n">selected.run</span><span class="p">[</span><span class="n">place_batch</span><span class="p">]()</span><span class="w">
@@ -1185,19 +1173,19 @@ or early return exits the block:</p>
   </button>
 </div>
 </div>
-<p>For an existing selection, write <code>with selection^ as selected:</code> to transfer
-ownership into the manager. The bound selection cannot escape the block&rsquo;s
-manager. The manager retains the lock until exit, even if the bound selection
+<p>For an existing batch, write <code>with batch^ as selected:</code> to transfer
+ownership into the manager. The bound batch cannot escape the block&rsquo;s
+manager. The manager retains the lock until exit, even if the bound batch
 is consumed or explicitly released inside the block.</p>
 <div class="hx-overflow-x-auto hx-mt-6 hx-flex hx-flex-col hx-rounded-lg hx-border hx-py-4 hx-px-4 contrast-more:hx-border-current contrast-more:dark:hx-border-current hx-border-blue-200 hx-bg-blue-100 hx-text-blue-900 dark:hx-border-blue-200/30 dark:hx-bg-blue-900/30 dark:hx-text-blue-200">
   <p class="hx-flex hx-items-center hx-font-medium"><svg height=16px class="hx-inline-block hx-align-middle hx-mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>Note</p>
 
   <div class="hx-w-full hx-min-w-0 hx-leading-7">
-    <div class="hx-mt-6 hx-leading-7 first:hx-mt-0"><p>A selection can run kernels repeatedly. Component-changing methods update
+    <div class="hx-mt-6 hx-leading-7 first:hx-mt-0"><p>A batch can run kernels repeatedly. Component-changing methods update
 its membership in place and retain the same lock; they return nothing.
-Call <code>selection^.release()</code> when finished, or let it be destroyed. While it
+Call <code>batch^.release()</code> when finished, or let it be destroyed. While it
 lives, unrelated creation, deletion, and archetype changes are rejected.
-An empty selection is still locked and follows the same rule.</p></div>
+An empty batch is still locked and follows the same rule.</p></div>
   </div>
 </div>
 <p>The lower-level <code>HostStorage.add_entities</code> remains available for setup code,
@@ -1206,24 +1194,20 @@ and returns <code>iteration.LockedEntityRange</code> (also named by the
 records exact bounded batch rows, and supports <code>len</code>, <code>Bool</code>, iteration, and
 mutable <code>unsafe_get</code> access. Copies share membership metadata but retain
 independent cursor positions and structural locks; moves transfer the existing
-lock. Exhaustion, including an empty result, retains the lock until destruction.
-Use <code>SystemContext.add_entities</code> and a selection kernel for system logic; a
-storage range has no <code>.run</code>, <code>.add</code>, <code>.remove</code>, or <code>.release</code> method.</p>
+lock. Exhaustion, including an empty result, retains the lock until destruction.</p>
 <p>The beta concrete return type <code>LockedWorldEntityIterator</code> was renamed to
 <code>LockedEntityRange</code>; explicit <code>HostStorage.Iterator</code> specializations use
 <code>has_ranges=True</code> instead of <code>has_start_indices=True</code>. Inferred storage loops
-need no change. See <a href="../../design/decisions/0024-locked-storage-ranges.md" >decision 0022</a>.</p>
+need no change. See <a href="../../design/decisions/0024-locked-storage-ranges.md" >decision 0024</a>.</p>
 <h2>Batch removal<span class="hx-absolute -hx-mt-20" id="batch-removal"></span>
-    <a href="#batch-removal" class="subheading-anchor" aria-label="Permalink for this section"></a></h2><p>If we want to remove multiple entities at once,
-we need to characterize which entities we mean. To that
-end, we use queries, which characterize entities
-by their components. For example, removing all
-entities that have the component <code>Position</code>
-can be done with <a href="/larecs/larecs/HostStorage#remove_entities" target="_blank"><code>remove_entities</code></a> as follows:</p>
+    <a href="#batch-removal" class="subheading-anchor" aria-label="Permalink for this section"></a></h2><p>Use <a href="/larecs/larecs/EntityBatch#remove_entities" target="_blank"><code>remove_entities</code></a> to delete the
+batch&rsquo;s exact members. The batch must hold the world&rsquo;s only structural lock.
+A successful call empties the batch and retains the lock
+until release or scope exit.</p>
 <div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
 
-<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="w">    </span><span class="c1"># Remove all entities that have a Position component</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">world.storage.remove_entities</span><span class="p">[</span><span class="n">Components.read_write</span><span class="p">[</span><span class="n">Position</span><span class="p">]()]()</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
+<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="w">    </span><span class="k">with</span><span class="w"> </span><span class="n">world.add_entities</span><span class="p">(</span><span class="n">Position</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="n">count</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">temporary</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="n">temporary.remove_entities</span><span class="p">()</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
   <button
     class="hextra-code-copy-btn hx-group/copybtn hx-transition-all active:hx-opacity-50 hx-bg-primary-700/5 hx-border hx-border-black/5 hx-text-gray-600 hover:hx-text-gray-900 hx-rounded-md hx-p-1.5 dark:hx-bg-primary-300/10 dark:hx-border-white/10 dark:hx-text-gray-400 dark:hover:hx-text-gray-50"
     title="Copy code"
@@ -1233,7 +1217,22 @@ can be done with <a href="/larecs/larecs/HostStorage#remove_entities" target="_b
   </button>
 </div>
 </div>
-<p>More on queries can be found in the chapter <a href="../queries_iteration" >Queries and iteration</a>.</p>
+<p>Use <a href="/larecs/larecs/World#remove_entities" target="_blank"><code>World.remove_entities</code></a> to delete all
+entities matching a component filter. Release active queries and batches
+before the call. For example, delete all entities with <code>Position</code>:</p>
+<div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
+
+<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="w">    </span><span class="n">world.remove_entities</span><span class="p">[</span><span class="n">Components.read</span><span class="p">[</span><span class="n">Position</span><span class="p">]()]()</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
+  <button
+    class="hextra-code-copy-btn hx-group/copybtn hx-transition-all active:hx-opacity-50 hx-bg-primary-700/5 hx-border hx-border-black/5 hx-text-gray-600 hover:hx-text-gray-900 hx-rounded-md hx-p-1.5 dark:hx-bg-primary-300/10 dark:hx-border-white/10 dark:hx-text-gray-400 dark:hover:hx-text-gray-50"
+    title="Copy code"
+  >
+    <div class="copy-icon group-[.copied]/copybtn:hx-hidden hx-pointer-events-none hx-h-4 hx-w-4"></div>
+    <div class="success-icon hx-hidden group-[.copied]/copybtn:hx-block hx-pointer-events-none hx-h-4 hx-w-4"></div>
+  </button>
+</div>
+</div>
+<p>See <a href="../queries_iteration" >Queries and iteration</a> for filter syntax.</p>
 <div class="hx-overflow-x-auto hx-mt-6 hx-flex hx-flex-col hx-rounded-lg hx-border hx-py-4 hx-px-4 contrast-more:hx-border-current contrast-more:dark:hx-border-current hx-border-green-200 hx-bg-green-100 hx-text-green-900 dark:hx-border-green-200/30 dark:hx-bg-green-900/30 dark:hx-text-green-200">
   <p class="hx-flex hx-items-center hx-font-medium"><svg height=16px class="hx-inline-block hx-align-middle hx-mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>Tip</p>
 

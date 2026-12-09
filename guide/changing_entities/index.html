@@ -12,18 +12,17 @@
 <link fetchpriority="low" href="/larecs/site.webmanifest" rel="manifest" />
 <title>Changing entities – Larecs🌲</title>
   <meta name="description" content="Entities may be changed by altering the values / attributes of their components, adding new components, or removing existing components.
-This chapter uses the World API directly to demonstrate each operation. In application logic, systems are the principal place for these state changes. A system can access an individual entity through its SystemContext, while updates over all entities matching a filter belong in a kernel.
+Use World.storage for component access by entity handle in standalone code. In a system, use WorldAccessor.query[filter]() to read matching rows and run a kernel to write component values.
 Accessing and changing individual components The values of an entity’s component can be accessed and changed via the get method of World.storage." /><link rel="canonical" href="https://larecs.github.io/larecs/guide/changing_entities/" itemprop="url" />
 
 <meta property="og:title" content="Changing entities" />
 <meta property="og:description" content="Entities may be changed by altering the values / attributes
 of their components, adding new components, or removing
 existing components.
-This chapter uses the World API directly to demonstrate each operation. In
-application logic, systems are the principal place for
-these state changes. A system can access an individual entity through its
-SystemContext, while updates over all entities matching a filter belong in
-a kernel.
+Use World.storage for component access by entity handle in standalone code.
+In a system, use WorldAccessor.query[filter]() to
+read matching rows and run a kernel to
+write component values.
 Accessing and changing individual components
     The values of an entity&rsquo;s component can be
 accessed and changed via the get
@@ -35,13 +34,13 @@ method of World.storage." />
 
   <meta itemprop="name" content="Changing entities">
   <meta itemprop="description" content="Entities may be changed by altering the values / attributes of their components, adding new components, or removing existing components.
-This chapter uses the World API directly to demonstrate each operation. In application logic, systems are the principal place for these state changes. A system can access an individual entity through its SystemContext, while updates over all entities matching a filter belong in a kernel.
+Use World.storage for component access by entity handle in standalone code. In a system, use WorldAccessor.query[filter]() to read matching rows and run a kernel to write component values.
 Accessing and changing individual components The values of an entity’s component can be accessed and changed via the get method of World.storage.">
-  <meta itemprop="wordCount" content="669">
+  <meta itemprop="wordCount" content="711">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Changing entities">
   <meta name="twitter:description" content="Entities may be changed by altering the values / attributes of their components, adding new components, or removing existing components.
-This chapter uses the World API directly to demonstrate each operation. In application logic, systems are the principal place for these state changes. A system can access an individual entity through its SystemContext, while updates over all entities matching a filter belong in a kernel.
+Use World.storage for component access by entity handle in standalone code. In a system, use WorldAccessor.query[filter]() to read matching rows and run a kernel to write component values.
 Accessing and changing individual components The values of an entity’s component can be accessed and changed via the get method of World.storage.">
 
     <link rel="preload" href="/larecs/css/compiled/main.min.d13c9c12854b01b728255f63737aeb45ada9ad287eb5422a5bb2b71ec073a4b8.css" as="style" integrity="sha256-0TycEoVLAbcoJV9jc3rrRa2prSh&#43;tUIqW7K3HsBzpLg=" />
@@ -223,6 +222,12 @@ Accessing and changing individual components The values of an entity’s compone
                 class="hx-flex hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [word-break:break-word] hx-cursor-pointer [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] contrast-more:hx-border hx-gap-2 before:hx-opacity-25 before:hx-content-['#'] hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:hx-text-gray-900 contrast-more:dark:hx-text-gray-50 contrast-more:hx-border-transparent contrast-more:hover:hx-border-gray-900 contrast-more:dark:hover:hx-border-gray-50"
               >Adding and removing components</a>
             </li>
+          <li>
+              <a
+                href="#writing-components-in-a-system"
+                class="hx-flex hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [word-break:break-word] hx-cursor-pointer [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] contrast-more:hx-border hx-gap-2 before:hx-opacity-25 before:hx-content-['#'] hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:hx-text-gray-900 contrast-more:dark:hx-text-gray-50 contrast-more:hx-border-transparent contrast-more:hover:hx-border-gray-900 contrast-more:dark:hover:hx-border-gray-50"
+              >Writing components in a system</a>
+            </li>
           </ul>
   
               
@@ -386,6 +391,14 @@ Accessing and changing individual components The values of an entity’s compone
     href="/larecs/larecs/EntityAccessor/"
     
   >EntityAccessor
+    </a>
+              
+            </li><li class="hx-flex hx-flex-col "><a
+    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
+      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
+    href="/larecs/larecs/EntityBatch/"
+    
+  >EntityBatch
     </a>
               
             </li><li class="hx-flex hx-flex-col "><a
@@ -567,14 +580,6 @@ Accessing and changing individual components The values of an entity’s compone
             </li><li class="hx-flex hx-flex-col "><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
-    href="/larecs/larecs/SystemContext/"
-    
-  >SystemContext
-    </a>
-              
-            </li><li class="hx-flex hx-flex-col "><a
-    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
-      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
     href="/larecs/larecs/ThreadedExecutionConfig/"
     
   >ThreadedExecutionConfig
@@ -602,6 +607,14 @@ Accessing and changing individual components The values of an entity’s compone
     href="/larecs/larecs/World/"
     
   >World
+    </a>
+              
+            </li><li class="hx-flex hx-flex-col "><a
+    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
+      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
+    href="/larecs/larecs/WorldAccessor/"
+    
+  >WorldAccessor
     </a>
               
             </li><li class="hx-flex hx-flex-col "><a
@@ -823,6 +836,14 @@ Accessing and changing individual components The values of an entity’s compone
             </li><li class="hx-flex hx-flex-col "><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
+    href="/larecs/larecs/EntityBatch/"
+    
+  >EntityBatch
+    </a>
+              
+            </li><li class="hx-flex hx-flex-col "><a
+    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
+      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
     href="/larecs/larecs/EntityError/"
     
   >EntityError
@@ -999,14 +1020,6 @@ Accessing and changing individual components The values of an entity’s compone
             </li><li class="hx-flex hx-flex-col "><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
-    href="/larecs/larecs/SystemContext/"
-    
-  >SystemContext
-    </a>
-              
-            </li><li class="hx-flex hx-flex-col "><a
-    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
-      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
     href="/larecs/larecs/ThreadedExecutionConfig/"
     
   >ThreadedExecutionConfig
@@ -1034,6 +1047,14 @@ Accessing and changing individual components The values of an entity’s compone
     href="/larecs/larecs/World/"
     
   >World
+    </a>
+              
+            </li><li class="hx-flex hx-flex-col "><a
+    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
+      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
+    href="/larecs/larecs/WorldAccessor/"
+    
+  >WorldAccessor
     </a>
               
             </li><li class="hx-flex hx-flex-col "><a
@@ -1079,6 +1100,10 @@ Accessing and changing individual components The values of an entity’s compone
       <li class="hx-my-2 hx-scroll-my-6 hx-scroll-py-6">
         <a class="ltr:hx-pl-4 rtl:hx-pr-4 hx-inline-block hx-text-gray-500 hover:hx-text-gray-900 dark:hx-text-gray-400 dark:hover:hx-text-gray-300 contrast-more:hx-text-gray-900 contrast-more:hx-underline contrast-more:dark:hx-text-gray-50 hx-w-full hx-break-words" href="#batch-operations">Batch operations
         </a>
+      </li>
+      <li class="hx-my-2 hx-scroll-my-6 hx-scroll-py-6">
+        <a class="hx-font-semibold hx-inline-block hx-text-gray-500 hover:hx-text-gray-900 dark:hx-text-gray-400 dark:hover:hx-text-gray-300 contrast-more:hx-text-gray-900 contrast-more:hx-underline contrast-more:dark:hx-text-gray-50 hx-w-full hx-break-words" href="#writing-components-in-a-system">Writing components in a system
+        </a>
       </li></ul>
       <div class="hx-mt-8 hx-border-t hx-bg-white hx-pt-8 hx-shadow-[0_-12px_16px_white] dark:hx-bg-dark dark:hx-shadow-[0_-12px_16px_#111] hx-sticky hx-bottom-0 hx-flex hx-flex-col hx-items-start hx-gap-2 hx-pb-8 dark:hx-border-neutral-800 contrast-more:hx-border-t contrast-more:hx-border-neutral-400 contrast-more:hx-shadow-none contrast-more:dark:hx-border-neutral-400">
         <button aria-hidden="true" id="backToTop" onClick="scrollUp();" class="hx-transition-all hx-duration-75 hx-opacity-0 hx-text-xs hx-font-medium hx-text-gray-500 hover:hx-text-gray-900 dark:hx-text-gray-400 dark:hover:hx-text-gray-100 contrast-more:hx-text-gray-800 contrast-more:dark:hx-text-gray-50">
@@ -1106,11 +1131,10 @@ Accessing and changing individual components The values of an entity’s compone
           <p>Entities may be changed by altering the values / attributes
 of their components, adding new components, or removing
 existing components.</p>
-<p>This chapter uses the <code>World</code> API directly to demonstrate each operation. In
-application logic, <a href="../systems_scheduler" >systems</a> are the principal place for
-these state changes. A system can access an individual entity through its
-<code>SystemContext</code>, while updates over all entities matching a filter belong in
-a <a href="../queries_iteration#processing-components-with-kernels" >kernel</a>.</p>
+<p>Use <code>World.storage</code> for component access by entity handle in standalone code.
+In a <a href="../systems_scheduler" >system</a>, use <code>WorldAccessor.query[filter]()</code> to
+read matching rows and run a <a href="#writing-components-in-a-system" >kernel</a> to
+write component values.</p>
 <h2>Accessing and changing individual components<span class="hx-absolute -hx-mt-20" id="accessing-and-changing-individual-components"></span>
     <a href="#accessing-and-changing-individual-components" class="subheading-anchor" aria-label="Permalink for this section"></a></h2><p>The values of an entity&rsquo;s component can be
 accessed and changed via the <a href="/larecs/larecs/HostStorage#get" target="_blank"><code>get</code></a>
@@ -1268,14 +1292,14 @@ when working with large numbers of entities, as they minimize memory
 reorganization and improve cache locality.</p></div>
   </div>
 </div>
-<p>Use <a href="/larecs/larecs/SystemContext#add" target="_blank"><code>add</code></a>, <a href="/larecs/larecs/SystemContext#remove" target="_blank"><code>remove</code></a>,
-and <a href="/larecs/larecs/SystemContext#replace" target="_blank"><code>replace</code></a> for filtered batch changes.
-Each returns a locked selection containing only rows actually modified:</p>
+<p>Use <a href="/larecs/larecs/World#add" target="_blank"><code>World.add</code></a>, <a href="/larecs/larecs/World#remove" target="_blank"><code>World.remove</code></a>, and
+<a href="/larecs/larecs/World#replace" target="_blank"><code>World.replace</code></a> to change components on all matching entities. Each
+returns a locked batch containing exactly the modified rows. These methods are
+also available on <code>WorldAccessor</code>.</p>
 <div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
 
-<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="w">    </span><span class="k">var</span><span class="w"> </span><span class="nv">context</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SystemContext</span><span class="p">(</span><span class="n">world</span><span class="p">)</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">var</span><span class="w"> </span><span class="nv">created</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">context.add_entities</span><span class="p">(</span><span class="n">Position</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="n">count</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">created.add</span><span class="p">[</span><span class="w">
+<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="w">    </span><span class="n">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">world.add_entities</span><span class="p">(</span><span class="n">Position</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="n">count</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">var</span><span class="w"> </span><span class="nv">changed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">world.add</span><span class="p">[</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="n">Velocity</span><span class="p">,</span><span class="w"> </span><span class="nb">filter</span><span class="o">=</span><span class="n">Components.read_write</span><span class="p">[</span><span class="n">Position</span><span class="p">]</span><span class="o">.</span><span class="n">exclude</span><span class="p">[</span><span class="n">Velocity</span><span class="p">]()</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="p">](</span><span class="n">Velocity</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.5</span><span class="p">))</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
   <button
@@ -1287,13 +1311,12 @@ Each returns a locked selection containing only rows actually modified:</p>
   </button>
 </div>
 </div>
-<p>An omitted selection-operation filter means no restriction beyond the saved
-membership. A supplied filter is intersected with that membership; skipped
-rows are unchanged and leave the selection&rsquo;s updated membership. Kernel filter
-mismatches simply skip rows, but invalid component requests still raise.</p>
+<p>The returned batch supports further changes in place. A filter on a batch
+mutation narrows the batch to the modified rows. Without a filter, the mutation
+applies to the entire batch.</p>
 <div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
 
-<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="w">    </span><span class="n">created.remove</span><span class="p">[</span><span class="n">Velocity</span><span class="p">]()</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
+<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="w">    </span><span class="n">changed.remove</span><span class="p">[</span><span class="n">Velocity</span><span class="p">]()</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
   <button
     class="hextra-code-copy-btn hx-group/copybtn hx-transition-all active:hx-opacity-50 hx-bg-primary-700/5 hx-border hx-border-black/5 hx-text-gray-600 hover:hx-text-gray-900 hx-rounded-md hx-p-1.5 dark:hx-bg-primary-300/10 dark:hx-border-white/10 dark:hx-text-gray-400 dark:hover:hx-text-gray-50"
     title="Copy code"
@@ -1303,15 +1326,14 @@ mismatches simply skip rows, but invalid component requests still raise.</p>
   </button>
 </div>
 </div>
-<p>Selection replacement uses a compile-time <code>ComponentTypes</code> list for removed types;
-the replacement value types are inferred from the arguments. This direct form
-avoids an intermediate builder that would also need to own the lock.</p>
+<p>Pass the removed types as a compile-time <code>ComponentTypes</code> list. The replacement
+value types are inferred from the arguments.</p>
 <div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
 
-<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="w">    </span><span class="n">created.replace</span><span class="p">[</span><span class="w">
+<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="w">    </span><span class="n">changed.replace</span><span class="p">[</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="n">remove</span><span class="o">=</span><span class="n">ComponentTypes</span><span class="p">[</span><span class="n">Position</span><span class="p">](),</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="p">](</span><span class="n">Velocity</span><span class="p">(</span><span class="mf">2.0</span><span class="p">,</span><span class="w"> </span><span class="mf">2.0</span><span class="p">))</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">created</span><span class="o">^.</span><span class="n">release</span><span class="p">()</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">changed</span><span class="o">^.</span><span class="n">release</span><span class="p">()</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
   <button
     class="hextra-code-copy-btn hx-group/copybtn hx-transition-all active:hx-opacity-50 hx-bg-primary-700/5 hx-border hx-border-black/5 hx-text-gray-600 hover:hx-text-gray-900 hx-rounded-md hx-p-1.5 dark:hx-bg-primary-300/10 dark:hx-border-white/10 dark:hx-text-gray-400 dark:hover:hx-text-gray-50"
     title="Copy code"
@@ -1329,6 +1351,47 @@ avoids an intermediate builder that would also need to own the lock.</p>
 Validation errors preserve its membership and lock, so it can be used again.
 Release it explicitly when finished, or use a <code>with</code> block for cleanup.</p></div>
   </div>
+</div>
+<h2>Writing components in a system<span class="hx-absolute -hx-mt-20" id="writing-components-in-a-system"></span>
+    <a href="#writing-components-in-a-system" class="subheading-anchor" aria-label="Permalink for this section"></a></h2><p>Declare writable components in the kernel filter. The system invokes the
+kernel through its accessor, and matching rows expose mutable references
+for the declared components.</p>
+<div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
+
+<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="k">def</span><span class="w"> </span><span class="nf">advance_positions</span><span class="p">(</span><span class="n">rows</span><span class="p">:</span><span class="w"> </span><span class="n">KernelContext</span><span class="p">[</span><span class="n">Components.read_write</span><span class="p">[</span><span class="n">Position</span><span class="p">]()]):</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="n">row</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">rows</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="n">row.get</span><span class="p">[</span><span class="n">Position</span><span class="p">]()</span><span class="o">.</span><span class="n">x</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="mi">1</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="nd">@fieldwise_init</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="k">struct</span><span class="w"> </span><span class="nc">AdvancePositions</span><span class="p">(</span><span class="n">System</span><span class="p">):</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">def</span><span class="w"> </span><span class="nf">update</span><span class="p">(</span><span class="n">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">mut</span><span class="w"> </span><span class="n">context</span><span class="p">:</span><span class="w"> </span><span class="n">WorldAccessor</span><span class="p">[</span><span class="o">...</span><span class="p">])</span><span class="w"> </span><span class="n">raises</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="n">context.run</span><span class="p">[</span><span class="n">advance_positions</span><span class="p">]()</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
+  <button
+    class="hextra-code-copy-btn hx-group/copybtn hx-transition-all active:hx-opacity-50 hx-bg-primary-700/5 hx-border hx-border-black/5 hx-text-gray-600 hover:hx-text-gray-900 hx-rounded-md hx-p-1.5 dark:hx-bg-primary-300/10 dark:hx-border-white/10 dark:hx-text-gray-400 dark:hover:hx-text-gray-50"
+    title="Copy code"
+  >
+    <div class="copy-icon group-[.copied]/copybtn:hx-hidden hx-pointer-events-none hx-h-4 hx-w-4"></div>
+    <div class="success-icon hx-hidden group-[.copied]/copybtn:hx-block hx-pointer-events-none hx-h-4 hx-w-4"></div>
+  </button>
+</div>
+</div>
+<p>The scheduler calls the system, and the kernel updates the entity added here.</p>
+<div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
+
+<div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="w">    </span><span class="k">var</span><span class="w"> </span><span class="nv">moving</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">world.add_entity</span><span class="p">(</span><span class="n">Position</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">))</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">var</span><span class="w"> </span><span class="nv">scheduler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Scheduler</span><span class="p">[</span><span class="n">Position</span><span class="p">](</span><span class="n">world</span><span class="o">^</span><span class="p">)</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">scheduler.add_system</span><span class="p">(</span><span class="n">AdvancePositions</span><span class="p">())</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">scheduler.update</span><span class="p">()</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">assert_equal</span><span class="p">(</span><span class="n">scheduler.world.storage.get</span><span class="p">[</span><span class="n">Position</span><span class="p">](</span><span class="n">moving</span><span class="p">)</span><span class="o">.</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">)</span></span></span></code></pre></div></div><div class="hextra-code-copy-btn-container hx-opacity-0 hx-transition group-hover/code:hx-opacity-100 hx-flex hx-gap-1 hx-absolute hx-m-[11px] hx-right-0 hx-top-0">
+  <button
+    class="hextra-code-copy-btn hx-group/copybtn hx-transition-all active:hx-opacity-50 hx-bg-primary-700/5 hx-border hx-border-black/5 hx-text-gray-600 hover:hx-text-gray-900 hx-rounded-md hx-p-1.5 dark:hx-bg-primary-300/10 dark:hx-border-white/10 dark:hx-text-gray-400 dark:hover:hx-text-gray-50"
+    title="Copy code"
+  >
+    <div class="copy-icon group-[.copied]/copybtn:hx-hidden hx-pointer-events-none hx-h-4 hx-w-4"></div>
+    <div class="success-icon hx-hidden group-[.copied]/copybtn:hx-block hx-pointer-events-none hx-h-4 hx-w-4"></div>
+  </button>
+</div>
 </div>
 
         </div>
