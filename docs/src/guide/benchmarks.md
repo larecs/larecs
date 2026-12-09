@@ -637,6 +637,19 @@ not comparable cold-compilation measurements.
 Linux resource timings and cold compilation remain unmeasured. These focused
 manual cases do not enlarge the normal PR performance matrix.
 
+## Batch upsert
+
+`benchmark/set_or_add_benchmark.mojo` compares `World.set_or_add` with
+`World.add` and `World.replace`, and with the whole-archetype add and replace of
+`HostStorage`, at 1,024 and 65,536 entities. Each entity ends with the same
+values in every variant. The cases start with the written component missing on
+all entities, present on all, and present on half, where two archetypes merge
+into one. The add and replace variants replace first and then add.
+
+Only the operation and the release of its result are timed. Setup, value checks,
+and restoring the initial compositions are excluded, and the first cycle is
+warmup. The driver is manual and not part of the PR performance checks.
+
 ## Storage range migration
 
 The [#170 comparison](../../research/entity-range-migration.md) uses the
