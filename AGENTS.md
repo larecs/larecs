@@ -89,3 +89,17 @@ Use the `pr-description` skill to write or revise a description; `.github/pull_r
 - Generate API docs: `pixi run mojo doc -o docs/src/larecs.json src/larecs`
 - Benchmark commands, baseline selection, and regression thresholds:
   [benchmark guide](docs/src/guide/benchmarks.md).
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in GitHub Issues for `larecs/larecs`, managed with `gh`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default triage labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` at the root, decisions in `docs/design/decisions/`. See `docs/agents/domain.md`.
