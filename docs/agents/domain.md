@@ -5,9 +5,9 @@ How the engineering skills should consume this repo's domain documentation when 
 ## Before exploring, read these
 
 - **`GLOSSARY.md`** at the repo root.
-- **`docs/design/README.md`**: the design index. It lists every decision record with its status.
-- **`docs/design/requirements.md`**: the current accepted ECS contract.
-- **`docs/design/decisions/`**: the repo's ADRs. Read the records that touch the area you're about to work in. Treat `Accepted` records as binding, `Proposed` records as open, and `Superseded` or `Rejected` records as history; follow a superseded record to its replacement.
+- **`docs/adr/README.md`**: the decision index. It lists every record with its status and defines the record format.
+- **`docs/requirements.md`**: the current accepted ECS contract.
+- **`docs/adr/`**: the numbered decision records. Read the records that touch the area you're about to work in. Treat `accepted` records as binding, `proposed` records as open, and `superseded` or `rejected` records as history; follow a superseded record to its replacement.
 
 If a file doesn't exist, **proceed silently**. The `/domain-modeling` skill (reached via `/grill-with-docs` and `/improve-codebase-architecture`) adds glossary terms and decisions lazily when they actually get resolved.
 
@@ -16,11 +16,11 @@ If a file doesn't exist, **proceed silently**. The `/domain-modeling` skill (rea
 ```
 /
 ├── GLOSSARY.md
-├── docs/design/
-│   ├── README.md              ← index of decisions with status
-│   ├── requirements.md
-│   ├── architecture.md
-│   ├── decisions/
+├── docs/
+│   ├── requirements.md        ← accepted ECS contract
+│   ├── architecture.md        ← component map and execution terminology
+│   ├── adr/
+│   │   ├── README.md          ← decision index, format, and lifecycle
 │   │   ├── 0001-locked-entity-selections.md
 │   │   └── 0027-world-owned-execution-and-batches.md
 │   └── research/              ← evidence, not accepted requirements
@@ -29,7 +29,7 @@ If a file doesn't exist, **proceed silently**. The `/domain-modeling` skill (rea
 
 ## Recording decisions
 
-New decisions are numbered files in `docs/design/decisions/` following the status, context, decision, rationale, consequences, and evidence convention in `docs/design/README.md`. Mark unaccepted ideas `Proposed`. When an accepted choice changes, add a superseding record, update the index and requirements, and keep the earlier record.
+Follow the format in `docs/adr/README.md`, not the generic ADR template: YAML front matter with `id`, `title`, and `status`, then Context, Decision, Rationale, Consequences, and Evidence. Mark unaccepted ideas `proposed`. When an accepted choice changes, add a superseding record, set the old record's status to `superseded by NNNN`, update the index and requirements, and keep the earlier record.
 
 ## Use the glossary's vocabulary
 

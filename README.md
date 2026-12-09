@@ -55,9 +55,10 @@ To let VSCode and the language server know of Larecs🌲, include it as follows:
 Refer to the [API docs](https://larecs.github.io/larecs/) for details
 on how to use Larecs🌲.
 
-For contributors, [the design record](docs/design/README.md) collects the ECS
-requirements, architecture, and accepted decisions. It explains how to propose
-or supersede a decision. The [Larecs Releases project](https://github.com/orgs/larecs/projects/1)
+For contributors, the [ECS requirements](docs/requirements.md),
+[architecture](docs/architecture.md), and [decision records](docs/adr/README.md)
+form the design record. The decision index explains how to propose or supersede
+a decision. The [Larecs Releases project](https://github.com/orgs/larecs/projects/1)
 tracks planned work, and the [changelog](changelog.md) records completed changes.
 The [agent guidelines](AGENTS.md) apply to automated contributors.
 

@@ -45,10 +45,10 @@ Use the `pr-description` skill to write or revise a description; `.github/pull_r
 
 ## Design records
 
-- Read [the design index](docs/design/README.md) and relevant
-  [requirements](docs/design/requirements.md) and decisions before changing
+- Read [the decision index](docs/adr/README.md), relevant
+  [requirements](docs/requirements.md), and decisions before changing
   ECS behavior, ownership, storage, query, or execution semantics.
-- Record consequential new choices as numbered files in `docs/design/decisions/`
+- Record consequential new choices as numbered files in `docs/adr/`
   using the status, context, decision, rationale, consequences, and evidence
   convention in the index. Mark unaccepted ideas `Proposed`.
 - When an accepted choice changes, add a superseding decision and update the
@@ -102,4 +102,4 @@ The five default triage labels (`needs-triage`, `needs-info`, `ready-for-agent`,
 
 ### Domain docs
 
-Single-context: `GLOSSARY.md` at the root, decisions in `docs/design/decisions/`. See `docs/agents/domain.md`.
+Single-context: `GLOSSARY.md` at the root, decision records in `docs/adr/`. See `docs/agents/domain.md`.

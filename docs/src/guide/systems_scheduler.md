@@ -221,7 +221,7 @@ code, use `context.query[filter]()` for read-only component access and
 `context.run` with a writable kernel filter for updates. Access resources
 through `world.resources` in standalone code and `context.resources()` in systems. See
 [Adding and removing entities](../adding_and_removing_entities) for batch
-lifetimes and [decision 0027](../../design/decisions/0027-world-owned-execution-and-batches.md)
+lifetimes and [decision 0027](../../adr/0027-world-owned-execution-and-batches.md)
 for the API change.
 
 ## Threaded host execution (experimental)

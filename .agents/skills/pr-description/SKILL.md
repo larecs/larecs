@@ -43,5 +43,5 @@ Larecs execution and transfer APIs used CPU/GPU names for roles that may also ap
 
 ## Breaking change
 
-Rename the calls and types above; no compatibility aliases remain. See [decision 0015](https://github.com/larecs/larecs/blob/main/docs/design/decisions/0015-host-device-execution-terminology.md).
+Rename the calls and types above; no compatibility aliases remain. See [decision 0015](https://github.com/larecs/larecs/blob/main/docs/adr/0015-host-device-execution-terminology.md).
 ```
