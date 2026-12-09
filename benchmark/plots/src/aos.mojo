@@ -232,10 +232,9 @@ def benchmark[
     components_exp: Int
 ](rounds: Int, entities: Int) raises -> BenchResult:
     var w1 = create_ecs_world[components_exp](entities)
-    var context = lx.SystemContext(w1)
     var start_ecs = perf_counter_ns()
     for _ in range(rounds):
-        context.run[move_entities]()
+        w1.run[move_entities]()
     var dur_ecs = Float64(perf_counter_ns() - start_ecs) / Float64(
         entities * rounds
     )

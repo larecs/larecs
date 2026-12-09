@@ -1,4 +1,4 @@
-"""Focused CPU dispatch benchmark for both SystemContext.run overloads.
+"""Focused CPU dispatch benchmark for both World.run overloads.
 
 Build with `pixi run mojo build --lld-path /usr/bin/ld -I src
 benchmark/cpu_system_benchmark.mojo -o /tmp/larecs-cpu-system`, then run the
@@ -9,7 +9,7 @@ component iteration, for seven independently timed batches after warmup.
 from std.benchmark import keep
 from std.time import perf_counter_ns
 from std.testing import assert_equal
-from larecs import Filter, KernelContext, SystemContext, World
+from larecs import Filter, KernelContext, World
 
 
 @fieldwise_init
@@ -56,7 +56,6 @@ def measure[archetypes: Int, rows: Int, use_closure: Bool]() raises:
     comptime if archetypes > 2:
         for _ in world.storage.add_entities(Value(0), Tag[1](0), count=rows):
             pass
-    var context = SystemContext(world)
     var delta = 1
 
     def captured(context: KernelContext[FILTER]) {imm delta}:
@@ -73,9 +72,9 @@ def measure[archetypes: Int, rows: Int, use_closure: Bool]() raises:
         var start = perf_counter_ns()
         for _ in range(iterations):
             comptime if use_closure:
-                context.run(captured)
+                world.run(captured)
             else:
-                context.run[increment]()
+                world.run[increment]()
         var elapsed = perf_counter_ns() - start
         keep(world)
         if batch > 0:

@@ -14,7 +14,6 @@ from std.utils import StaticTuple
 from larecs import (
     ExecutionBackend,
     World,
-    SystemContext,
     KernelContext,
     Filter,
     Resources,
@@ -52,8 +51,7 @@ def test_kernel_context_required_resources_on_device() raises:
     world.resources.add(Scale(3))
     _ = world.storage.add_entities(Int32(1), count=5)
 
-    var context = SystemContext(world)
-    context.run[scale_entities, backend=ExecutionBackend.DEVICE]()
+    world.run[scale_entities, backend=ExecutionBackend.DEVICE]()
 
     var total: Int32 = 0
     for entity in world.storage.query[Filter().read_write[Int32]()]():
@@ -90,8 +88,7 @@ def test_kernel_context_resource_mutation_is_copied_back_to_host() raises:
     world.resources.add(Scale(3))
     _ = world.storage.add_entities(Int32(1), count=5)
 
-    var context = SystemContext(world)
-    context.run[overwrite_scale, backend=ExecutionBackend.DEVICE]()
+    world.run[overwrite_scale, backend=ExecutionBackend.DEVICE]()
 
     assert_equal(world.resources.get[Scale]().value, 42)
 
@@ -137,8 +134,7 @@ def test_gpu_kernel_local_captures() raises:
     world.resources.add(Scale(3))
     # More than one block, with a partially populated final block.
     _ = world.storage.add_entities(Int32(2), count=37)
-    var context = SystemContext(world)
-    context.run[update_with_local_captures, backend=ExecutionBackend.DEVICE]()
+    world.run[update_with_local_captures, backend=ExecutionBackend.DEVICE]()
     for entity in world.storage.query[Filter().read_write[Int32]()]():
         assert_equal(entity.get[Int32](), 7)
 
@@ -177,13 +173,8 @@ def _check_declared_scale[backend: ExecutionBackend]() raises:
     var world = World[Int32]()
     world.resources.add(DeclaredScale(StaticTuple[Int32, 4](3)))
     _ = world.storage.add_entities(Int32(1), count=257)
-    var context = SystemContext(
-        world,
-        execution_config=ThreadedExecutionConfig(
-            workers=4, min_parallel_rows=0
-        ),
-    )
-    context.run[apply_declared_scale, backend=backend]()
+    var config = ThreadedExecutionConfig(workers=4, min_parallel_rows=0)
+    world.run[apply_declared_scale, backend=backend](execution_config=config)
     for entity in world.storage.query[Filter().read_write[Int32]()]():
         assert_equal(entity.get[Int32](), 7)
 

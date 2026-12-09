@@ -16,7 +16,7 @@ from larecs import (
     World,
     Scheduler,
     System,
-    SystemContext,
+    WorldAccessor,
     KernelContext,
     Components,
 )
@@ -55,7 +55,7 @@ def move(context: KernelContext[move_filter]):
 # Systems are the principal place for application logic that mutates ECS state.
 @fieldwise_init
 struct Move(System):
-    def update(mut self, mut context: SystemContext[...]) raises:
+    def update(mut self, mut context: WorldAccessor[...]) raises:
         context.run[move]()
 
 
@@ -131,7 +131,8 @@ Exports:
  - resource.ResourceType
  - scheduler.Scheduler
  - system.System
- - system.SystemContext
+ - system.WorldAccessor
+ - system.EntityBatch
  - system.KernelContext
  - types.ComponentId
  - spatial.SpatialClassifier
@@ -158,7 +159,7 @@ from .resource import Resources, ResourceSpec, ResourceStorage, ResourceType
 from .entity import Entity
 from .lock import LockGuard, LockManager
 from .filter import Components, Filter, BitMaskFilter
-from .system import System, SystemContext, KernelContext, EntitySelection
+from .system import System, WorldAccessor, KernelContext, EntityBatch
 from .entity import EntityRange
 from .scheduler import Scheduler
 

@@ -4,7 +4,6 @@ from std.testing import assert_equal, assert_false
 from larecs import (
     ExecutionBackend,
     World,
-    SystemContext,
     KernelContext,
     Filter,
     Resources,
@@ -81,8 +80,7 @@ struct ProbeAdapter[operation: String](ResourceAdapter):
         elif Self.operation == "replace":
             source.world[] = ProbeWorld()
         elif Self.operation == "nested":
-            var nested = SystemContext(source.world[])
-            nested.run[plain]()
+            source.world[].run[plain]()
         elif Self.operation == "structural":
             _ = source.world[].storage.add_entity(Int32(99))
         return {
@@ -163,13 +161,9 @@ def run_probe[operation: String](mut world: ProbeWorld) raises:
     Raises:
         Error: If probe binding or dispatch fails.
     """
-    var context = SystemContext(
-        world,
-        execution_config=ThreadedExecutionConfig(
-            workers=4, min_parallel_rows=0
-        ),
+    world.run[kernel[operation], backend=ExecutionBackend.HOST_THREADED](
+        execution_config=ThreadedExecutionConfig(workers=4, min_parallel_rows=0)
     )
-    context.run[kernel[operation], backend=ExecutionBackend.HOST_THREADED]()
 
 
 def check_rejected_preparation[operation: String]() raises:

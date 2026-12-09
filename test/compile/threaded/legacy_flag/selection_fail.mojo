@@ -3,7 +3,6 @@
 
 from larecs import (
     World,
-    SystemContext,
     KernelContext,
     Filter,
     Resources,
@@ -20,7 +19,6 @@ def kernel(
 def main() raises:
     """Instantiates the operation checked by this fixture."""
     var world = World[Int32]()
-    var context = SystemContext(world)
     var value = Int32(1)
-    var selection = context._empty_selection()
+    var selection = world._empty_batch()
     selection.run[kernel, threaded=True]()

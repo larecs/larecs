@@ -211,5 +211,4 @@ pipeline creation. It is not part of the per-PR CPU benchmark checks.
 - The GPU cost kernel is a worst case with no other work; application costs
   were not measured.
 - Strong compare-exchange, ordered read-modify-write, and guards remain
-  unsupported on Apple and are tracked in the
-  [roadmap](../../roadmap.md#kernel-memory-synchronization).
+  unsupported on Apple.

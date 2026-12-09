@@ -3,7 +3,7 @@
 from std.testing import *
 
 from larecs.world import World
-from larecs.system import SystemContext, KernelContext
+from larecs.system import KernelContext
 from larecs.error import ComponentError
 from larecs.entity import Entity
 from larecs.component import ComponentType
@@ -37,8 +37,7 @@ def test_add_entities() raises:
     var pos = Position(1.0, 2.0)
     var vel = Velocity(0.1, 0.2)
     var i = 0
-    var context = SystemContext(world)
-    var created = context.add_entities(pos, vel, count=23)
+    var created = world.add_entities(pos, vel, count=23)
 
     var valid = True
 

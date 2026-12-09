@@ -8,7 +8,9 @@ from std.testing import assert_equal, TestSuite
 from larecs import (
     ExecutionBackend,
     World,
-    SystemContext,
+    WorldAccessor,
+    Scheduler,
+    System,
     KernelContext,
     Filter,
     Captures,
@@ -66,8 +68,7 @@ def check_capture_round_trip[on_device: Bool]() raises:
     var entity = world.storage.add_entity(Int32(4))
     var factor: Int32 = 3
     var result: Int32 = 7
-    var context = SystemContext(world)
-    context.run[
+    world.run[
         scale_and_record,
         backend=(
             ExecutionBackend.DEVICE if on_device else ExecutionBackend.HOST
@@ -76,6 +77,120 @@ def check_capture_round_trip[on_device: Bool]() raises:
     assert_equal(factor, 3)
     assert_equal(world.storage.get[Int32](entity), 12)
     assert_equal(result, 8)
+
+
+struct ScheduledCapture[backend: ExecutionBackend](System):
+    """Runs the capture kernel with scheduler-owned world access."""
+
+    def __init__(out self):
+        """Creates the stateless capture system."""
+        pass
+
+    def update(mut self, mut context: WorldAccessor[...]) raises:
+        """Checks explicit bindings before and after the synchronous run.
+
+        Args:
+            context: Scheduler-provided world access.
+
+        Raises:
+            Error: If dispatch or a capture assertion fails.
+        """
+        var factor: Int32 = 3
+        var processed: Int32 = 7
+        context.run[scale_and_record, backend=Self.backend](
+            read_capture(factor), mut_capture(processed)
+        )
+        assert_equal(factor, 3)
+        assert_equal(processed, 8)
+
+
+def check_scheduled_capture[backend: ExecutionBackend]() raises:
+    """Checks component and capture copy-back through the scheduler.
+
+    Parameters:
+        backend: Host or device execution target for the scheduled kernel.
+
+    Raises:
+        Error: If setup, dispatch, or a copy-back assertion fails.
+    """
+    var world = World[Int32]()
+    world.resources.add(CaptureBias(2))
+    var entity = world.add_entity(Int32(4))
+    var scheduler = Scheduler[Int32](world^)
+    scheduler.add_system(ScheduledCapture[backend]())
+    scheduler.update()
+    assert_equal(scheduler.world.storage.get[Int32](entity), 20)
+
+
+def test_scheduled_capture_bindings() raises:
+    """Checks scheduled bindings on the host and available accelerator.
+
+    Raises:
+        Error: If a scheduled capture test fails.
+    """
+    check_scheduled_capture[ExecutionBackend.HOST]()
+    comptime if has_accelerator():
+        check_scheduled_capture[ExecutionBackend.DEVICE]()
+
+
+struct ScheduledClosureCapture(System):
+    """Exercises lexical and explicit captures in a scheduled host closure."""
+
+    def __init__(out self):
+        """Creates the stateless capture system."""
+        pass
+
+    def update(mut self, mut context: WorldAccessor[...]) raises:
+        """Checks copy-back before the scheduled update returns.
+
+        Args:
+            context: World access supplied by the scheduler.
+
+        Raises:
+            Error: If the kernel or an assertion fails.
+        """
+        var extra = Int32(5)
+        var factor = Int32(3)
+        var processed = Int32(7)
+
+        def scale(
+            kernel: KernelContext[
+                Filter().read_write[Int32](),
+                Resources.read[CaptureBias](),
+                captures=captures,
+            ],
+        ) {imm extra}:
+            """Scales each row and increments the explicitly bound count.
+
+            Args:
+                kernel: Matching rows, declared resource, and capture bindings.
+            """
+            var multiplier = (
+                extra
+                + kernel.resources.get[CaptureBias]().value
+                + kernel.capture.get[0]()
+            )
+            for entity in kernel:
+                entity.get[Int32]() *= multiplier
+                kernel.capture.get[1]() += 1
+
+        context.run(scale, read_capture(factor), mut_capture(processed))
+        assert_equal(processed, 8)
+
+
+def test_scheduled_closure_capture_bindings() raises:
+    """Checks component writes and explicit copy-back through an accessor.
+
+    Raises:
+        Error: If scheduling, execution, or an assertion fails.
+    """
+    var world = World[Int32]()
+    world.resources.add(CaptureBias(2))
+    var entity = world.add_entity(Int32(4))
+    var scheduler = Scheduler[Int32](world^)
+    scheduler.add_system(ScheduledClosureCapture())
+    scheduler.update()
+    assert_equal(scheduler.world.storage.get[Int32](entity), 40)
 
 
 def test_cpu_capture_bindings() raises:
@@ -110,22 +225,19 @@ def check_repeated_and_empty_bindings[on_device: Bool]() raises:
     world.resources.add(CaptureBias(1))
     var factor: Int32 = 2
     var processed: Int32 = 9
-    var context = SystemContext(world)
-    context.run[
+    world.run[
         scale_and_record,
         backend=(
             ExecutionBackend.DEVICE if on_device else ExecutionBackend.HOST
         ),
     ](read_capture(factor), mut_capture(processed))
     assert_equal(processed, 9)
-    # Re-borrow the world after the first context's last use.
     for i in range(37):
         if i % 2:
             _ = world.storage.add_entity(Int32(i + 1))
         else:
             _ = world.storage.add_entity(Int32(i + 1), Float32(0))
-    var populated_context = SystemContext(world)
-    populated_context.run[
+    world.run[
         scale_and_record,
         backend=(
             ExecutionBackend.DEVICE if on_device else ExecutionBackend.HOST
@@ -133,7 +245,7 @@ def check_repeated_and_empty_bindings[on_device: Bool]() raises:
     ](read_capture(factor), mut_capture(processed))
     assert_equal(processed, 46)
     factor = 4
-    populated_context.run[
+    world.run[
         scale_and_record,
         backend=(
             ExecutionBackend.DEVICE if on_device else ExecutionBackend.HOST
@@ -193,8 +305,7 @@ def test_gpu_plain_struct_capture() raises:
     var world = World[Int32]()
     _ = world.storage.add_entity(Int32(0))
     var value = CaptureBias(7)
-    var context = SystemContext(world)
-    context.run[update_struct_capture, backend=ExecutionBackend.DEVICE](
+    world.run[update_struct_capture, backend=ExecutionBackend.DEVICE](
         mut_capture(value)
     )
     assert_equal(value.value, 12)

@@ -314,7 +314,7 @@ Before implementation ships, validate confinement in the current Mojo
 origin system and publish a CPU/NVIDIA/AMD/Apple capability matrix from compile
 probes and actual hardware runs. Start with the specified 32-bit atomic operations,
 then single-value guards, fixed arrays, and frozen dictionary values. Concurrent
-dictionary topology requires a subsequent design. Keep priorities in the roadmap.
+dictionary topology requires a subsequent design. Track priorities in GitHub issues.
 
 Validation must cover reader coexistence, reader/writer and writer/writer
 exclusion, publication visibility, exact atomic totals, contention outcomes,
@@ -383,5 +383,4 @@ Report sidecar setup and transfer costs separately and in complete execution.
 - [NVIDIA advanced kernel programming](https://docs.nvidia.com/cuda/cuda-programming-guide/03-advanced/advanced-kernel-programming.html)
   documents scheduling-related lock deadlock hazards. The portable nonblocking
   policy above is a Larecs design inference, not a claim about all GPU hardware.
-- Binding/collection implementation and GPU hardware evidence remain pending; see the
-  [synchronization roadmap](../../roadmap.md#kernel-memory-synchronization).
+- Binding and collection implementation and GPU hardware evidence remain pending.

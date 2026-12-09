@@ -10,7 +10,6 @@ from larecs import (
     World,
     Filter,
     SpatialClassifier,
-    SystemContext,
     KernelContext,
 )
 from larecs.entity import EntityAccessor
@@ -84,9 +83,8 @@ def _check_execution[on_device: Bool, selected: Bool = False]() raises:
     world.maintain_spatial()
     var index = world.storage._entity_locations[a.get_id()].archetype_index
     assert_equal(world.storage._archetypes[index].get_entity(0), b)
-    var context = SystemContext(world)
     comptime if selected:
-        var selection = context._select[Filter().read_write[Payload]()]()
+        var selection = world._select[Filter().read_write[Payload]()]()
         selection.run[
             update,
             backend=(
@@ -95,23 +93,21 @@ def _check_execution[on_device: Bool, selected: Bool = False]() raises:
         ]()
         selection^.release()
     else:
-        context.run[
+        world.run[
             update,
             backend=(
                 ExecutionBackend.DEVICE if on_device else ExecutionBackend.HOST
             ),
         ]()
     # Read through queries so the test cannot mask missing copy-back invalidation.
-    for row in context.world[].storage.query[
-        Filter().read[Position, Payload]()
-    ]():
+    for row in world.query[Filter().read[Position, Payload]()]():
         var expected = Int32(7 if row.get_entity() == a else 9)
         assert_equal(row.get[Position]().value, expected)
-    assert_equal(context.world[].storage._archetypes[index].get_entity(0), b)
-    context.world[].maintain_spatial()
-    assert_equal(context.world[].storage._archetypes[index].get_entity(0), a)
+    assert_equal(world.storage._archetypes[index].get_entity(0), b)
+    world.maintain_spatial()
+    assert_equal(world.storage._archetypes[index].get_entity(0), a)
     comptime if selected:
-        var selection = context._select[Filter().read_write[Payload]()]()
+        var selection = world._select[Filter().read_write[Payload]()]()
         selection.run[
             update,
             backend=(
@@ -120,22 +116,20 @@ def _check_execution[on_device: Bool, selected: Bool = False]() raises:
         ]()
         selection^.release()
     else:
-        context.run[
+        world.run[
             update,
             backend=(
                 ExecutionBackend.DEVICE if on_device else ExecutionBackend.HOST
             ),
         ]()
-    assert_equal(context.world[].storage.get[Position](a).value, 3)
-    assert_equal(context.world[].storage.get[Payload](a).value, 32)
-    assert_equal(context.world[].storage.get[Position](b).value, 1)
-    assert_equal(context.world[].storage.get[Payload](b).value, 12)
-    for row in context.world[].storage.query[
-        Filter().read[Position]().exclude[Payload]()
-    ]():
+    assert_equal(world.storage.get[Position](a).value, 3)
+    assert_equal(world.storage.get[Payload](a).value, 32)
+    assert_equal(world.storage.get[Position](b).value, 1)
+    assert_equal(world.storage.get[Payload](b).value, 12)
+    for row in world.query[Filter().read[Position]().exclude[Payload]()]():
         assert_equal(row.get_entity(), untouched)
         assert_equal(row.get[Position]().value, Int32(0))
-    assert_false(context.world[].storage.is_locked())
+    assert_false(world.storage.is_locked())
 
 
 def test_cpu_execution_after_spatial_maintenance() raises:
@@ -185,10 +179,9 @@ def _check_partition_execution[on_device: Bool, selected: Bool]() raises:
         Policy(), partitioned=True
     )
     world.maintain_spatial()
-    var context = SystemContext(world)
     for frame in range(2):
         comptime if selected:
-            var selection = context.select_cluster[
+            var selection = world.select_cluster[
                 Filter().read_write[Payload]()
             ](UInt64(1 if frame == 0 else 9))
             assert_equal(len(selection), 300)
@@ -200,15 +193,13 @@ def _check_partition_execution[on_device: Bool, selected: Bool]() raises:
             ]()
             selection^.release()
         else:
-            context.run[
+            world.run[
                 update,
                 backend=(
                     ExecutionBackend.DEVICE if on_device else ExecutionBackend.HOST
                 ),
             ]()
-        for row in context.world[].storage.query[
-            Filter().read[Position, Payload]()
-        ]():
+        for row in world.query[Filter().read[Position, Payload]()]():
             var i = Int(row.get_entity().get_id()) - 1
             var affected = i % 3 == 1 if selected else True
             assert_equal(
@@ -220,24 +211,22 @@ def _check_partition_execution[on_device: Bool, selected: Bool]() raises:
                 Int32(10 - i % 3 if frame == 0 and affected else i % 3),
             )
         assert_equal(
-            len(context.world[].storage._spatial_dirty),
+            len(world.storage._spatial_dirty),
             300 if selected else 901,
         )
-        context.world[].maintain_spatial()
-        for row in context.world[].storage.query[Filter().read[Position]()]():
-            var location = context.world[].storage._entity_locations[
+        world.maintain_spatial()
+        for row in world.query[Filter().read[Position]()]():
+            var location = world.storage._entity_locations[
                 row.get_entity().get_id()
             ]
-            ref block = context.world[].storage._archetypes[
-                location.archetype_index
-            ]
+            ref block = world.storage._archetypes[location.archetype_index]
             assert_equal(
                 block.get_entity(location.entity_index), row.get_entity()
             )
             assert_equal(
                 block._partition_key.value(), UInt64(row.get[Position]().value)
             )
-    assert_false(context.world[].storage.is_locked())
+    assert_false(world.storage.is_locked())
 
 
 def test_partition_cpu_and_gpu_execution() raises:

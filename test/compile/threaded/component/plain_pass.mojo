@@ -4,7 +4,6 @@
 from larecs import (
     ExecutionBackend,
     World,
-    SystemContext,
     KernelContext,
     Filter,
     Resources,
@@ -21,7 +20,6 @@ def kernel(
 def main() raises:
     """Instantiates threaded runs over a pointer-free trivial component."""
     var world = World[Int32]()
-    var context = SystemContext(world)
-    context.run[kernel, backend=ExecutionBackend.HOST_THREADED]()
-    var selection = context._empty_selection()
+    world.run[kernel, backend=ExecutionBackend.HOST_THREADED]()
+    var selection = world._empty_batch()
     selection.run[kernel, backend=ExecutionBackend.HOST_THREADED]()

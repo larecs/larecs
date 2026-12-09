@@ -8,11 +8,10 @@ Entities may be changed by altering the values / attributes
 of their components, adding new components, or removing
 existing components.
 
-This chapter uses the `World` API directly to demonstrate each operation. In
-application logic, [systems](../systems_scheduler) are the principal place for
-these state changes. A system can access an individual entity through its
-`SystemContext`, while updates over all entities matching a filter belong in
-a [kernel](../queries_iteration#processing-components-with-kernels).
+Use `World.storage` for component access by entity handle in standalone code.
+In a [system](../systems_scheduler), use `WorldAccessor.query[filter]()` to
+read matching rows and run a [kernel](#writing-components-in-a-system) to
+write component values.
 
 ## Accessing and changing individual components
 
@@ -21,7 +20,7 @@ accessed and changed via the {{< api HostStorage.get get >}}
 method of {{< api World World.storage >}}.
 
 ```mojo {doctest="guide_change_entities" global=true hide=true}
-from larecs import World, Entity, Components, ComponentTypes, SystemContext
+from larecs import World, Entity, Components, ComponentTypes
 from std.testing import *
 
 @fieldwise_init
@@ -149,39 +148,80 @@ individual operations on each entity.
 > when working with large numbers of entities, as they minimize memory
 > reorganization and improve cache locality.
 
-Use {{< api SystemContext.add add >}}, {{< api SystemContext.remove remove >}},
-and {{< api SystemContext.replace replace >}} for filtered batch changes.
-Each returns a locked selection containing only rows actually modified:
+Use {{< api World.add >}}, {{< api World.remove >}}, and
+{{< api World.replace >}} to change components on all matching entities. Each
+returns a locked batch containing exactly the modified rows. These methods are
+also available on `WorldAccessor`.
 
 ```mojo {doctest="guide_change_entities" global=true}
-    var context = SystemContext(world)
-    var created = context.add_entities(Position(0, 0), count=10)
-    created.add[
+    _ = world.add_entities(Position(0, 0), count=10)
+    var changed = world.add[
         Velocity, filter=Components.read_write[Position].exclude[Velocity]()
     ](Velocity(1.0, 0.5))
 ```
 
-An omitted selection-operation filter means no restriction beyond the saved
-membership. A supplied filter is intersected with that membership; skipped
-rows are unchanged and leave the selection's updated membership. Kernel filter
-mismatches simply skip rows, but invalid component requests still raise.
+The returned batch supports further changes in place. A filter on a batch
+mutation narrows the batch to the modified rows. Without a filter, the mutation
+applies to the entire batch.
 
 ```mojo {doctest="guide_change_entities" global=true}
-    created.remove[Velocity]()
+    changed.remove[Velocity]()
 ```
 
-Selection replacement uses a compile-time `ComponentTypes` list for removed types;
-the replacement value types are inferred from the arguments. This direct form
-avoids an intermediate builder that would also need to own the lock.
+Pass the removed types as a compile-time `ComponentTypes` list. The replacement
+value types are inferred from the arguments.
 
 ```mojo {doctest="guide_change_entities" global=true}
-    created.replace[
+    changed.replace[
         remove=ComponentTypes[Position](),
     ](Velocity(2.0, 2.0))
-    created^.release()
+    changed^.release()
 ```
 
 > [!Important]
 > Selection component-changing calls mutate the same object and return nothing.
 > Validation errors preserve its membership and lock, so it can be used again.
 > Release it explicitly when finished, or use a `with` block for cleanup.
+
+## Writing components in a system
+
+Declare writable components in the kernel filter. The system invokes the
+kernel through its accessor, and matching rows expose mutable references
+for the declared components.
+
+```mojo {doctest="guide_system_component_writes" global=true hide=true}
+from larecs import Components, KernelContext, Scheduler, System, World, WorldAccessor
+from std.testing import assert_equal
+
+@fieldwise_init
+struct Position(Copyable, Movable):
+    var x: Float64
+    var y: Float64
+```
+
+```mojo {doctest="guide_system_component_writes" global=true}
+def advance_positions(rows: KernelContext[Components.read_write[Position]()]):
+    for row in rows:
+        row.get[Position]().x += 1
+
+
+@fieldwise_init
+struct AdvancePositions(System):
+    def update(mut self, mut context: WorldAccessor[...]) raises:
+        context.run[advance_positions]()
+```
+
+The scheduler calls the system, and the kernel updates the entity added here.
+
+```mojo {doctest="guide_system_component_writes" global=true hide=true}
+def main() raises:
+    var world = World[Position]()
+```
+
+```mojo {doctest="guide_system_component_writes" global=true}
+    var moving = world.add_entity(Position(5, 0))
+    var scheduler = Scheduler[Position](world^)
+    scheduler.add_system(AdvancePositions())
+    scheduler.update()
+    assert_equal(scheduler.world.storage.get[Position](moving).x, 6)
+```

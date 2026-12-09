@@ -117,7 +117,7 @@ dispatch need compile probes before acceptance.
 Validate no lost/duplicated work, queue saturation, publication, retry exhaustion,
 partial-error cleanup, reference confinement, and unchanged CPU/GPU results.
 Measure contention and complete execution including queue setup and retry passes.
-Keep planned work in the [roadmap](../../roadmap.md#kernel-memory-synchronization).
+Keep planned work in the [GitHub issue tracker](https://github.com/larecs/larecs/issues).
 
 ## Evidence
 

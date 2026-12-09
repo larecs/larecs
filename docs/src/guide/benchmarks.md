@@ -7,7 +7,12 @@ weight = 100
 The focused `entity_selection_benchmark.mojo` workload compares ordinary
 full-world host execution with contiguous and disjoint 64-row selections in a
 100,000-row world, a selected add/remove chain, and selected device execution when
-an accelerator is available. On the Apple Metal development host used for the
+an accelerator is available. The contiguous host case also runs a lexical
+closure and verifies its invocation count and changed rows after timing.
+The deletion cases time one removal of 64
+contiguous or alternating rows. They build the world and batch before timing,
+then verify the deleted handles and a surviving row after timing.
+On the Apple Metal development host used for the
 1.0.0b2 work, one bounded run measured approximately 0.0253 ms for the 100k-row
 host path, 0.0000664 ms for the contiguous selection, 0.000556 ms for 64 disjoint
 single-row ranges, 0.00727 ms for the add/remove chain, and 0.379 ms for the device
@@ -48,7 +53,8 @@ add or update representative benchmarks using these criteria:
   outside the timer, and consume results to prevent dead-code elimination.
 - Build each timing binary once, then run it repeatedly. Compare the same current
   driver against baseline and current libraries on the same runner with matching
-  compiler versions and optimization settings. Use optimized builds without
+  compiler versions and optimization settings. Pin a compatible driver when
+  reproducing a historical comparison. Use optimized builds without
   debug info, sanitizers, or tracing. Run builds and measurements sequentially,
   with no competing benchmark jobs, and report compilation separately.
 - Warm both binaries, alternate baseline/current order, and use repeated paired
@@ -64,12 +70,13 @@ add or update representative benchmarks using these criteria:
   incomplete reports, build failures, and correctness failures must fail checks.
   Update this guide when changing cases, timing boundaries, sampling, or baseline
   selection. Record hardware, compiler, method, and limitations with performance
-  claims; track unmeasured benefits and remaining work in the roadmap.
+  claims. Track unmeasured benefits and remaining work in [GitHub issues](https://github.com/larecs/larecs/issues).
 
 ## Threaded host execution
 
 `benchmark/threaded_execution.mojo` measures the implemented public
-`SystemContext.run[kernel, backend=ExecutionBackend.HOST_THREADED]()` against unchanged sequential calls.
+`World.run[kernel, backend=ExecutionBackend.HOST_THREADED](execution_config=config)`
+against sequential calls.
 Both worlds have identical initial rows, arithmetic, and layout. The driver
 covers 1/2/4 worker tasks, one/four stores, balanced and seven-to-one skewed
 stores, 1,024–1,048,576 total rows, and increments or 32 dependent arithmetic
@@ -150,7 +157,7 @@ pixi run mojo build -I src benchmark/synchronization_benchmark.mojo -o /tmp/lare
 Report compilation time separately from execution and retain hardware/compiler
 details with timing claims. Concurrent compound access and exact atomic totals
 are correctness checks in `test/synchronization_test.mojo`; contended performance
-and complete binding/transfer measurements remain roadmap work.
+and complete binding and transfer measurements are still pending.
 
 ## Shared host execution comparison
 
@@ -165,7 +172,7 @@ These cases remain manual benchmarks; they are not added to the small PR suite.
 On Apple M4, macOS 27.0.1, Mojo 1.0.0 (`ed45d567`), the shared host setup refactor
 in `1cd32ba` was compared with `688fb670c87ced6b08c920e2c3527a1890218c6f`
 using the **same updated driver** and compiler environment. Build one optimized
-binary against an isolated baseline checkout and one against the current source, without
+binary against the baseline and one against the refactor, without
 `-g`, sanitizers, or tracing. Warm each once, then alternate baseline/current
 order across five paired samples with no concurrent builds or benchmark jobs.
 The driver uses fixed iterations: 100 full-world calls, 1,000 multi-archetype
@@ -191,13 +198,20 @@ took 1.36 seconds with local compiler caches populated. These build times are no
 measurements and establish no compilation speedup. Linux operation timings
 remain unmeasured locally.
 
-Reproduce with the current driver against both libraries:
+To reproduce the historical comparison, run these commands from the repository
+root. Both builds use the driver and benchmark support files from the refactor
+revision.
 
 ```sh
-pixi run mojo build -I /path/to/baseline/src benchmark/entity_selection_benchmark.mojo -o /tmp/larecs-selection-base
-pixi run mojo build -I src benchmark/entity_selection_benchmark.mojo -o /tmp/larecs-selection-current
-/tmp/larecs-selection-base
-/tmp/larecs-selection-current
+selection_comparison=$(mktemp -d)
+mkdir "$selection_comparison/base" "$selection_comparison/refactor"
+git archive 688fb670c87ced6b08c920e2c3527a1890218c6f src | tar -xf - -C "$selection_comparison/base"
+git archive 1cd32bab1656d59e4b99a83d18fe0550a27e920a src benchmark | tar -xf - -C "$selection_comparison/refactor"
+selection_driver="$selection_comparison/refactor/benchmark/entity_selection_benchmark.mojo"
+pixi run mojo build -I "$selection_comparison/base/src" "$selection_driver" -o "$selection_comparison/base-run"
+pixi run mojo build -I "$selection_comparison/refactor/src" "$selection_driver" -o "$selection_comparison/refactor-run"
+"$selection_comparison/base-run"
+"$selection_comparison/refactor-run"
 ```
 
 ## Versus Array of Structs
@@ -432,7 +446,7 @@ differences on this desktop runner do not establish a scan improvement.
 Maintenance and fully moving frame results favor growable stores here, but
 singleton clusters still have separate allocations and substantial traversal
 overhead. This is CPU-only synthetic evidence; macOS, GPU, application, peak
-memory, and additional component-width comparisons remain on the roadmap.
+memory, and additional component-width comparisons remain unmeasured.
 Local raw reports are retained under `output/performance/growable_clusters/`.
 
 ### Historical bounded-block comparison on macOS
@@ -500,7 +514,7 @@ The current layout retains key copying and directory scans but removes
 cross-block compaction; destination growth can still relocate existing columns.
 Cluster selection scans metadata. Application workloads,
 other component widths, structural-heavy frames, Linux comparative timings,
-process/peak memory, and device timings remain on the roadmap. GPU functional
+process and peak memory, and device timings remain unmeasured. GPU functional
 integration ran on the actual local accelerator; it is separate evidence from
 these CPU performance measurements.
 

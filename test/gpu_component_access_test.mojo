@@ -6,9 +6,9 @@
 # `-g`. See "Known issues" in AGENTS.md for the full writeup.
 
 # Covers `Filter.read`/`Filter.write`, the per-component access modes that
-# let `SystemContext.run`'s device path skip an upload or download direction
-# it doesn't need (see `Filter.read_write`'s docstring and `SystemContext.run`
-# in src/larecs/system.mojo). `EntityAccessor.get`/`set` reject the wrong
+# let `World.run`'s device path skip an upload or download direction
+# it doesn't need (see `Filter.read_write`'s docstring and `World.run`
+# in src/larecs/world.mojo). `EntityAccessor.get`/`set` reject the wrong
 # direction at compile time, so the behavior worth testing at runtime is
 # what `run` transfers: a write-only component must still end up correct on
 # the host despite skipping its upload, a read-only component must still
@@ -18,7 +18,7 @@
 from std.sys import has_accelerator
 from std.testing import *
 
-from larecs import ExecutionBackend, World, SystemContext, KernelContext, Filter
+from larecs import ExecutionBackend, World, KernelContext, Filter
 
 
 # An ordinary Copyable scalar-field component supports raw column transfers.
@@ -70,8 +70,7 @@ def test_gpu_write_only_component_downloads_without_a_prior_upload() raises:
     var b = world.storage.add_entity(Value(-7), Doubled(0))
     var c = world.storage.add_entity(Value(999), Doubled(0))
 
-    var context = SystemContext(world)
-    context.run[fill_value, backend=ExecutionBackend.DEVICE]()
+    world.run[fill_value, backend=ExecutionBackend.DEVICE]()
 
     assert_equal(world.storage.get[Value](a).v, 10)
     assert_equal(world.storage.get[Value](b).v, 10)
@@ -99,17 +98,15 @@ def test_gpu_read_only_component_uploads_latest_host_state() raises:
     var a = world.storage.add_entity(Value(1), Doubled(0))
     var b = world.storage.add_entity(Value(2), Doubled(0))
 
-    var context = SystemContext(world)
-
     # Give `Value` a device column with stale data, mimicking a world whose
     # device storage was already used by an earlier system this frame.
-    context.run[fill_value, backend=ExecutionBackend.DEVICE]()
+    world.run[fill_value, backend=ExecutionBackend.DEVICE]()
     assert_equal(world.storage.get[Value](a).v, 10)
 
     # Bypass the kernel entirely -- host and device now disagree about `a`.
     world.storage.get[Value](a) = Value(21)
 
-    context.run[double_value, backend=ExecutionBackend.DEVICE]()
+    world.run[double_value, backend=ExecutionBackend.DEVICE]()
 
     assert_equal(world.storage.get[Doubled](a).v, 42)
     assert_equal(world.storage.get[Doubled](b).v, 20)
@@ -135,8 +132,7 @@ def test_gpu_include_still_reads_and_writes_both_directions() raises:
     var a = world.storage.add_entity(Value(1), Doubled(1))
     var b = world.storage.add_entity(Value(5), Doubled(5))
 
-    var context = SystemContext(world)
-    context.run[bump_both, backend=ExecutionBackend.DEVICE]()
+    world.run[bump_both, backend=ExecutionBackend.DEVICE]()
 
     assert_equal(world.storage.get[Value](a).v, 2)
     assert_equal(world.storage.get[Doubled](a).v, 3)

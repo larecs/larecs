@@ -7,16 +7,17 @@ the API in application code.
 
 | Layer                                           | Responsibility                                                                                     | Implementation                                                                        |
 | ----------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `World`                                         | Owns the ECS state and declares its possible component types.                                      | `src/larecs/world.mojo`                                                               |
+| `World`                                         | Owns ECS state, entity operations, and whole-world execution.                                      | `src/larecs/world.mojo`                                                               |
 | `HostStorage`, archetypes, and entity locations | Store component columns by archetype and maintain entity-to-row lookup through structural changes. | `src/larecs/host_storage.mojo`, `src/larecs/archetype.mojo`, `src/larecs/entity.mojo` |
 | Queries and filters                             | Select matching archetypes/rows for read-only iteration and kernel access declarations.            | `src/larecs/iteration.mojo`, `src/larecs/filter.mojo`                                 |
-| `SystemContext`, `KernelContext`, scheduler     | Run ordered application logic and filtered host/device kernels.                                        | `src/larecs/system.mojo`, `src/larecs/scheduler.mojo`                                 |
+| `WorldAccessor`, `KernelContext`, scheduler     | Run ordered application logic and filtered host/device kernels.                                        | `src/larecs/system.mojo`, `src/larecs/scheduler.mojo`                                 |
 | Resources and device storage                    | Bind declared resource data and transfer supported component/resource values for device execution.    | `src/larecs/resource.mojo`, `src/larecs/device_storage.mojo`                          |
 
-Queries borrow matching rows under a structural lock. A system can also obtain
-an exact-row [`EntitySelection`](decisions/0001-locked-entity-selections.md)
-after a batch mutation; that selection owns one lock and can perform further
-in-place changes or execute kernels on its current rows. The lock protects
+Queries borrow matching rows under a structural lock. `World` and the
+scheduler-provided `WorldAccessor` return an exact-row
+[`EntityBatch`](decisions/0027-world-owned-execution-and-batches.md) after batch
+creation, filtered component mutations, or cluster lookup. Each batch owns one
+lock and can perform in-place changes or execute kernels on its current rows. The lock protects
 structural validity, while component read/write access is declared by the
 filter. Host and device execution share this public model. The device path
 [packs selected spans](decisions/0002-gpu-system-execution.md) into device
@@ -48,7 +49,7 @@ maintenance live on `World`; `spatial.mojo` builds keys and permutations before
 cluster-local partitions as an undecided alternative, and
 [decision 0007](decisions/0007-special-cluster-component.md) records the rejected
 special built-in placement component proposal. Track implementation in the
-[roadmap](../roadmap.md#spatial-component-locality).
+[spatial layout issue](https://github.com/larecs/larecs/issues/355).
 
 ## Opt-in partition placement
 

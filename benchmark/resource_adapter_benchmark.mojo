@@ -15,7 +15,6 @@ from larecs import (
     ExecutionBackend,
     BufferResource,
     World,
-    SystemContext,
     KernelContext,
     Resources,
     Filter,
@@ -55,8 +54,7 @@ def adapter[device: Bool, growing: Bool]() raises:
     world.resources.add(Samples(samples^))
     for _ in world.storage.add_entities(Int32(0), count=512):
         pass
-    var context = SystemContext(world)
-    context.run[
+    world.run[
         adapted,
         backend=(ExecutionBackend.DEVICE if device else ExecutionBackend.HOST),
     ]()
@@ -66,7 +64,7 @@ def adapter[device: Bool, growing: Bool]() raises:
         source.samples[0] = Int32(1 + i % 2)
         comptime if growing:
             source.samples.append(1)
-        context.run[
+        world.run[
             adapted,
             backend=(
                 ExecutionBackend.DEVICE if device else ExecutionBackend.HOST
@@ -108,14 +106,13 @@ def repeated[reuse: Bool]() raises:
     for _ in world.storage.add_entities(Int32(0), count=512):
         pass
     world.reuse_device_copies(reuse)
-    var context = SystemContext(world)
-    context.run[written, backend=ExecutionBackend.DEVICE]()
+    world.run[written, backend=ExecutionBackend.DEVICE]()
     var bytes = 0
     var start = perf_counter_ns()
     for i in range(updates):
         world.resources.get[Samples]().samples[0] = Int32(i)
         for _ in range(runs):
-            context.run[written, backend=ExecutionBackend.DEVICE]()
+            world.run[written, backend=ExecutionBackend.DEVICE]()
             bytes += world._last_device_upload.bytes
     var elapsed = Float64(perf_counter_ns() - start) / Float64(updates)
     check(world, Int32(updates - 1))

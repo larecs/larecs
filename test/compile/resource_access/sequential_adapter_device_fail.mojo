@@ -2,7 +2,6 @@
 
 from larecs import (
     World,
-    SystemContext,
     KernelContext,
     Filter,
     Resources,
@@ -22,5 +21,4 @@ def bad(
 def main() raises:
     """Instantiates the operation checked by this fixture."""
     var world = World[Int32]()
-    var context = SystemContext(world)
-    context.run[bad, backend=ExecutionBackend.DEVICE]()
+    world.run[bad, backend=ExecutionBackend.DEVICE]()

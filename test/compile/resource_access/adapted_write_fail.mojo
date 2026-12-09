@@ -1,6 +1,6 @@
 # COMPILE-FAIL: DevicePassableResource mutable access requires Adapter.supports_mutation
 
-from larecs import World, SystemContext, KernelContext, Filter, Resources
+from larecs import World, KernelContext, Filter, Resources
 from utils.resource_access_fixtures import Samples
 
 
@@ -16,5 +16,4 @@ def bad(
 def main() raises:
     """Instantiates the operation checked by this fixture."""
     var world = World[Int32]()
-    var context = SystemContext(world)
-    context.run[bad]()
+    world.run[bad]()

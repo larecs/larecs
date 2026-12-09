@@ -11,7 +11,6 @@ from std.sys import has_accelerator
 from larecs import (
     ExecutionBackend,
     World,
-    SystemContext,
     KernelContext,
     Filter,
     Resources,
@@ -83,16 +82,15 @@ def ordinary[device: Bool, resource: Bool]() raises:
     world.resources.add(Scale(1))
     for _ in world.storage.add_entities(Int32(0), count=512):
         pass
-    var context = SystemContext(world)
     comptime if resource:
-        context.run[
+        world.run[
             plain,
             backend=(
                 ExecutionBackend.DEVICE if device else ExecutionBackend.HOST
             ),
         ]()
     else:
-        context.run[
+        world.run[
             control,
             backend=(
                 ExecutionBackend.DEVICE if device else ExecutionBackend.HOST
@@ -101,14 +99,14 @@ def ordinary[device: Bool, resource: Bool]() raises:
     var start = perf_counter_ns()
     for _ in range(iterations):
         comptime if resource:
-            context.run[
+            world.run[
                 plain,
                 backend=(
                     ExecutionBackend.DEVICE if device else ExecutionBackend.HOST
                 ),
             ]()
         else:
-            context.run[
+            world.run[
                 control,
                 backend=(
                     ExecutionBackend.DEVICE if device else ExecutionBackend.HOST

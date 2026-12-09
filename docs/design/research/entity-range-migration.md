@@ -29,7 +29,6 @@ snapshots before every sample found concurrent compiler/test jobs from sibling
 worktrees. The unchanged single-entity control also varied materially. The large
 batch difference cannot be attributed to this refactor from these samples;
 repeat isolated measurements before drawing a regression or speedup conclusion.
-The [roadmap](../../roadmap.md) retains that measurement work.
 
 | Workload | Baseline median ns/call | Revised median ns/call |
 | --- | ---: | ---: |

@@ -1,6 +1,6 @@
 # COMPILE-FAIL: ExecutionBackend
 
-from larecs import ExecutionBackend, World, SystemContext, KernelContext, Filter
+from larecs import ExecutionBackend, World, KernelContext, Filter
 
 
 def kernel(rows: KernelContext[Filter().read_write[Int32]()]):
@@ -11,5 +11,4 @@ def kernel(rows: KernelContext[Filter().read_write[Int32]()]):
 def main() raises:
     """Instantiates the operation checked by this fixture."""
     var world = World[Int32]()
-    var context = SystemContext(world)
-    context.run[kernel, backend=True]()
+    world.run[kernel, backend=True]()

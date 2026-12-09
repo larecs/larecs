@@ -10,7 +10,7 @@ from .resource import ResourceStorage
 from .world import World
 from .system import (
     System,
-    SystemContext,
+    WorldAccessor,
     _initialize_system,
     _update_system,
     _finalize_system,
@@ -31,7 +31,7 @@ struct Scheduler[*ComponentTypes: ComponentType](Copyable):
     Example:
 
     ```mojo {doctest="scheduler" global=true hide=true}
-    from larecs import World, Scheduler, System, SystemContext, KernelContext, Filter
+    from larecs import World, Scheduler, System, WorldAccessor, KernelContext, Filter
 
     @fieldwise_init
     struct Position(Copyable, Movable):
@@ -60,19 +60,19 @@ struct Scheduler[*ComponentTypes: ComponentType](Copyable):
         var internal_variable: Int
 
         # This is executed once at the beginning
-        def initialize(mut self, mut context: SystemContext[...]) raises:
-            _ = context.world[].storage.add_entities(
+        def initialize(mut self, mut context: WorldAccessor[...]) raises:
+            _ = context.add_entities(
                 Position(0.0, 0.0), Velocity(1.0, 1.0), count=10
             )
 
         # This is executed in each step
-        def update(mut self, mut context: SystemContext[...]) raises:
+        def update(mut self, mut context: WorldAccessor[...]) raises:
             context.run[move_entities]()
 
         # This is executed at the end
-        def finalize(mut self, mut context: SystemContext[...]) raises:
+        def finalize(mut self, mut context: WorldAccessor[...]) raises:
             print("Final positions")
-            for entity in context.world[].storage.query[Filter().read_write[Position]()]():
+            for entity in context.query[Filter().read_write[Position]()]():
                 print(entity.get[Position]().x, entity.get[Position]().y)
     ```
 
@@ -89,7 +89,7 @@ struct Scheduler[*ComponentTypes: ComponentType](Copyable):
     comptime World = World[*Self.ComponentTypes]
     """The world type used by the scheduler."""
 
-    comptime SystemContext = SystemContext[
+    comptime WorldAccessor = WorldAccessor[
         MutUntrackedOrigin, *Self.ComponentTypes
     ]
     """The system context type used by the scheduler.
@@ -105,7 +105,7 @@ struct Scheduler[*ComponentTypes: ComponentType](Copyable):
     """
 
     comptime FunctionType = def(
-        mut system: UnsafeBox, mut context: Self.SystemContext
+        mut system: UnsafeBox, mut context: Self.WorldAccessor
     ) thin raises
     """The type of system functions."""
 
@@ -215,8 +215,9 @@ struct Scheduler[*ComponentTypes: ComponentType](Copyable):
             var world_ptr = Pointer(to=self.world).unsafe_origin_cast[
                 MutUntrackedOrigin
             ]()
-            var context = Self.SystemContext(
-                world_ptr[], execution_config=self._execution_config
+            var context = Self.WorldAccessor.__init__[True](
+                _world=world_ptr,
+                execution_config=self._execution_config,
             )
             for ref system_info in self._systems:
                 system_info[Self._initialize_index](
@@ -237,8 +238,9 @@ struct Scheduler[*ComponentTypes: ComponentType](Copyable):
             var world_ptr = Pointer(to=self.world).unsafe_origin_cast[
                 MutUntrackedOrigin
             ]()
-            var context = Self.SystemContext(
-                world_ptr[], execution_config=self._execution_config
+            var context = Self.WorldAccessor.__init__[True](
+                _world=world_ptr,
+                execution_config=self._execution_config,
             )
             for _ in range(steps):
                 for ref system_info in self._systems:
@@ -257,8 +259,9 @@ struct Scheduler[*ComponentTypes: ComponentType](Copyable):
             var world_ptr = Pointer(to=self.world).unsafe_origin_cast[
                 MutUntrackedOrigin
             ]()
-            var context = Self.SystemContext(
-                world_ptr[], execution_config=self._execution_config
+            var context = Self.WorldAccessor.__init__[True](
+                _world=world_ptr,
+                execution_config=self._execution_config,
             )
             for ref system_info in self._systems:
                 system_info[Self._finalize_index](

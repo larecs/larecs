@@ -8,7 +8,6 @@ from larecs import (
     Filter,
     KernelContext,
     ResourceSpec,
-    SystemContext,
     World,
 )
 from larecs.component import ComponentType, constrain_device_safe_components
@@ -69,12 +68,11 @@ def check_device_eligibility[
 
     comptime if has_accelerator():
         var world = World[Int32, Value]()
-        var context = SystemContext(world)
         comptime if selection:
-            var entities = context.add_entities(sample, count=1)
+            var entities = world.add_entities(sample, count=1)
             entities.run[kernel, backend=ExecutionBackend.DEVICE]()
         else:
-            context.run[kernel, backend=ExecutionBackend.DEVICE]()
+            world.run[kernel, backend=ExecutionBackend.DEVICE]()
     elif resource:
         comptime assert constrain_device_safe_resources[
             Value

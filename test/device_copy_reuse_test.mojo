@@ -10,7 +10,6 @@ from std.testing import *
 from larecs import (
     ExecutionBackend,
     World,
-    SystemContext,
     KernelContext,
     Filter,
     Resources,
@@ -274,8 +273,7 @@ def _run_sum(mut world: World[Int32]) raises -> Int:
     Returns:
         Bytes uploaded by the invocation.
     """
-    var context = SystemContext(world)
-    context.run[sum_kernel, backend=ExecutionBackend.DEVICE]()
+    world.run[sum_kernel, backend=ExecutionBackend.DEVICE]()
     return world._last_device_upload.bytes
 
 
@@ -304,13 +302,12 @@ def test_revisions_advance_on_mutating_access() raises:
     assert_true(_revision[Counter](world) > _revision[Offset](world))
     revision = _revision[Offset](world)
 
-    var context = SystemContext(world)
-    context.run[host_read_offset]()
+    world.run[host_read_offset]()
     assert_equal(_revision[Offset](world), revision)
-    context.run[host_write_offset]()
+    world.run[host_write_offset]()
     assert_true(_revision[Offset](world) > revision)
     revision = _revision[Offset](world)
-    context.run[host_read_write_offset]()
+    world.run[host_read_write_offset]()
     assert_true(_revision[Offset](world) > revision)
     assert_equal(world.resources.read[Offset]().value, 21)
 
@@ -423,12 +420,10 @@ def _mutate[path: Int](mut world: World[Int32]) raises -> Int32:
         world.resources.get[Samples]() = _samples(7)
         return 17
     elif path == 5:
-        var context = SystemContext(world)
-        context.run[host_write_offset]()
+        world.run[host_write_offset]()
         return 21
     elif path == 6:
-        var context = SystemContext(world)
-        context.run[host_read_write_offset]()
+        world.run[host_read_write_offset]()
         return 12
     elif path == 7:
         world.resources.remove[Offset]()
@@ -483,12 +478,11 @@ def test_device_writes_stamp_copies() raises:
         world.resources.add(Counter(0))
         _ = world.storage.add_entities(Int32(0), count=5)
         world.reuse_device_copies(True)
-        var context = SystemContext(world)
         var revision = _revision[Counter](world)
-        context.run[count_kernel, backend=ExecutionBackend.DEVICE]()
+        world.run[count_kernel, backend=ExecutionBackend.DEVICE]()
         assert_equal(world._last_device_upload.bytes, size_of[Int32]())
         assert_true(_revision[Counter](world) > revision)
-        context.run[count_kernel, backend=ExecutionBackend.DEVICE]()
+        world.run[count_kernel, backend=ExecutionBackend.DEVICE]()
         assert_equal(world._last_device_upload.bytes, 0)
         assert_equal(world.resources.read[Counter]().value, 2)
         _check_rows(world, 2)
@@ -529,18 +523,17 @@ def test_failure_after_upload_reuploads() raises:
         world.resources.add(Flaky([Int32(3)], False))
         _ = world.storage.add_entities(Int32(0), count=5)
         world.reuse_device_copies(True)
-        var context = SystemContext(world)
-        context.run[flaky_kernel, backend=ExecutionBackend.DEVICE]()
+        world.run[flaky_kernel, backend=ExecutionBackend.DEVICE]()
         _check_rows(world, 3)
         var flaky = Pointer(to=world.resources.get[Flaky]())
         flaky[].fail = True
         world.resources.invalidate_device[Flaky]()
         with assert_raises():
-            context.run[flaky_kernel, backend=ExecutionBackend.DEVICE]()
+            world.run[flaky_kernel, backend=ExecutionBackend.DEVICE]()
         assert_false(world.resources._poisoned)
         flaky[].fail = False
         flaky[].samples[0] = 4
-        context.run[flaky_kernel, backend=ExecutionBackend.DEVICE]()
+        world.run[flaky_kernel, backend=ExecutionBackend.DEVICE]()
         assert_true(world._last_device_upload.bytes > 0)
         _check_rows(world, 4)
 
@@ -570,8 +563,7 @@ def test_empty_device_runs_clear_upload_stats() raises:
     comptime if has_accelerator():
         var world = _world()
         assert_true(_run_sum(world) > 0)
-        var context = SystemContext(world)
-        var selection = context._empty_selection()
+        var selection = world._empty_batch()
         selection.run[sum_kernel, backend=ExecutionBackend.DEVICE]()
         selection^.release()
         assert_equal(world._last_device_upload, _TransferStats())

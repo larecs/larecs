@@ -470,7 +470,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         traversal position and acquires a distinct lock that is released
         independently. Copying aborts if no lock is available. Component
         values are read-only through this iterator; mutate components from
-        inside a system instead, via [..system.SystemContext.run].
+        inside a system instead, via [..system.WorldAccessor.run].
 
         The yielded [..archetype.ArchetypeRowAccessor]'s `get[T]()` is
         checked at compile time against `filter`: `T` must be included by
@@ -874,44 +874,61 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         self.assert_alive(entity)
 
         with Zone(function_name="HostStorage.remove_entity(entity: Entity)"):
-            var entity_loc = self._entity_locations[entity.get_id()]
-            ref old_archetype = self._archetypes.unsafe_get(
-                entity_loc.archetype_index
+            self._remove_entity_at(self._entity_locations[entity.get_id()])
+
+    def _remove_entity_at(mut self, location: EntityLocation):
+        """Deletes a live row and repairs the location of its swapped survivor.
+
+        Args:
+            location: Current location of the row to delete.
+        """
+        ref archetype = self._archetypes.unsafe_get(location.archetype_index)
+        var entity = archetype.get_entity(location.entity_index)
+        var swapped = archetype.remove(location.entity_index)
+
+        try:
+            self._entity_pool.recycle(entity)
+        except:
+            assert_unreachable(
+                "A live archetype row cannot contain a zero Entity"
             )
 
-            # if self._listener != nil:
-            #     var oldRel *Id
-            #     if old_archetype.HasRelationComponent:
-            #         oldRel = &old_archetype.RelationComponent
+        if swapped:
+            var survivor = archetype.get_entity(location.entity_index)
+            self._entity_locations[
+                survivor.get_id()
+            ].entity_index = location.entity_index
 
-            #     var oldIds []Id
-            #     if len(old_archetype.node.Ids) > 0:
-            #         oldIds = old_archetype.node.Ids
+    def _remove_entities_in_ranges(
+        mut self, ranges: List[EntityRange], manager_address: Int, lock: Int
+    ) raises LarecsError:
+        """Deletes exact rows under a selection's structural lock.
 
-            #     var bits = subscription(false, true, false, len(oldIds) > 0, oldRel != nil, oldRel != nil)
-            #     var trigger = self._listener.Subscriptions() & bits
-            #     if trigger != 0 && subscribes(trigger, nil, &old_archetype.Mask, self._listener.Components(), oldRel, nil):
-            #         var lock = self.lock()
-            #         self._listener.Notify(self, EntityEventEntity: entity, Removed: old_archetype.Mask, RemovedIDs: oldIds, OldRelation: oldRel, OldTarget: old_archetype.RelationTarget, EventTypes: bits)
-            #         self.unlock(lock)
+        Args:
+            ranges: Selected row ranges to delete.
+            manager_address: Address of the owning selection's lock manager.
+            lock: The owning selection's active lock bit.
 
-            var swapped = old_archetype.remove(entity_loc.entity_index)
+        Raises:
+            LarecsError: If authorization fails or any range is invalid.
+        """
+        self._assert_selection_authorized(manager_address, lock)
+        var ordered_ranges = self._validated_entity_ranges(ranges)
+        if not ordered_ranges:
+            return
 
-            try:
-                self._entity_pool.recycle(entity)
-            except:
-                assert_unreachable(
-                    "Zero Entity should never be handed via public API. So it"
-                    " should never be recycled here!"
+        self.invalidate_spatial()
+        for range_index in range(len(ordered_ranges) - 1, -1, -1):
+            var selected = ordered_ranges[range_index]
+            # Swap-removal only pulls from the tail, so pending lower rows stay put.
+            for row in range(
+                selected.first_row + selected.row_count - 1,
+                selected.first_row - 1,
+                -1,
+            ):
+                self._remove_entity_at(
+                    EntityLocation(row, selected.archetype_index)
                 )
-
-            if swapped:
-                var swap_entity = old_archetype.get_entity(
-                    entity_loc.entity_index
-                )
-                self._entity_locations[
-                    swap_entity.get_id()
-                ].entity_index = entity_loc.entity_index
 
     @always_inline
     def remove_entities[filter: Filter](mut self) raises LarecsError:
@@ -1809,6 +1826,45 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         self._entity_locations[entity.get_id()] = result
         return result
 
+    def _validated_entity_ranges(
+        self, ranges: List[EntityRange]
+    ) raises LarecsError -> List[EntityRange]:
+        """Returns a sorted copy of valid, nonoverlapping entity ranges.
+
+        Args:
+            ranges: Row ranges to validate against the current archetypes.
+
+        Raises:
+            LarecsError: If a range is out of bounds or overlaps another range.
+
+        Returns:
+            The ranges ordered by archetype and first row.
+        """
+        var ordered_ranges = ranges.copy()
+        _sort_entity_ranges(ordered_ranges)
+        for range_index in range(len(ordered_ranges)):
+            var selected_range = ordered_ranges[range_index]
+            if (
+                selected_range.archetype_index < 0
+                or selected_range.archetype_index >= len(self._archetypes)
+                or selected_range.first_row < 0
+                or selected_range.row_count < 0
+                or selected_range.row_count
+                > len(self._archetypes[selected_range.archetype_index])
+                - selected_range.first_row
+            ):
+                raise LarecsError(UnknownError())
+
+            if range_index > 0:
+                var prior = ordered_ranges[range_index - 1]
+                if (
+                    prior.archetype_index == selected_range.archetype_index
+                    and prior.first_row + prior.row_count
+                    > selected_range.first_row
+                ):
+                    raise LarecsError(UnknownError())
+        return ordered_ranges^
+
     def _batch_remove_and_add_ranges[
         *Ts: ComponentType,
         rem_size: Int = 0,
@@ -1874,29 +1930,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         var add_mask = BitMask(runtime_add_ids)
         var remove_mask = BitMask(runtime_remove_ids)
 
-        var ordered_ranges = ranges.copy()
-        _sort_entity_ranges(ordered_ranges)
-        for range_index in range(len(ordered_ranges)):
-            var selected_range = ordered_ranges[range_index]
-            if (
-                selected_range.archetype_index < 0
-                or selected_range.archetype_index >= len(self._archetypes)
-                or selected_range.first_row < 0
-                or selected_range.row_count < 0
-                or selected_range.first_row + selected_range.row_count
-                > len(self._archetypes[selected_range.archetype_index])
-            ):
-                raise LarecsError(UnknownError())
-
-            if range_index > 0:
-                var prior = ordered_ranges[range_index - 1]
-                if (
-                    prior.archetype_index == selected_range.archetype_index
-                    and prior.first_row + prior.row_count
-                    > selected_range.first_row
-                ):
-                    raise LarecsError(UnknownError())
-
+        for selected_range in self._validated_entity_ranges(ranges):
             ref archetype = self._archetypes.unsafe_get(
                 selected_range.archetype_index
             )

@@ -1,6 +1,6 @@
 # COMPILE-FAIL: cannot use a dynamic value in a parameter list
 
-from larecs import ExecutionBackend, World, SystemContext, KernelContext, Filter
+from larecs import ExecutionBackend, World, KernelContext, Filter
 
 
 def kernel(rows: KernelContext[Filter().read_write[Int32]()]):
@@ -11,7 +11,6 @@ def kernel(rows: KernelContext[Filter().read_write[Int32]()]):
 def main() raises:
     """Instantiates the operation checked by this fixture."""
     var world = World[Int32]()
-    var context = SystemContext(world)
-    var selection = context._empty_selection()
+    var selection = world._empty_batch()
     var backend = ExecutionBackend.HOST
     selection.run[kernel, backend=backend]()

@@ -9,7 +9,6 @@ from std.testing import assert_equal, assert_false
 from larecs import (
     ExecutionBackend,
     World,
-    SystemContext,
     KernelContext,
     Filter,
     Resources,
@@ -159,12 +158,11 @@ def main() raises:
     var world = World[Int32]()
     world.resources.add(Samples([Int32(1), Int32(2), Int32(3), Int32(9)], 2, 2))
     _ = world.storage.add_entities(Int32(1), count=37)
-    var context = SystemContext(world)
-    context.run[sample_kernel]()
+    world.run[sample_kernel]()
     check_components(world, 10)
-    context.run[sample_kernel, backend=ExecutionBackend.DEVICE]()
+    world.run[sample_kernel, backend=ExecutionBackend.DEVICE]()
     check_components(world, 19)
-    context.run[sample_kernel]()
+    world.run[sample_kernel]()
     check_components(world, 28)
     assert_equal(world.resources.get[Samples]().values[3], 9)
     print("PASS: source-oriented grid view and identical host/GPU/host kernel")

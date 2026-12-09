@@ -144,7 +144,6 @@ remains an undecided alternative. A special placement component is rejected in
   [entity locations/accessors](../../../src/larecs/entity.mojo).
 - Existing mask matching and access declarations: [filters](../../../src/larecs/filter.mojo).
 - Lock and exact-range contract: [decision 0001](0001-locked-entity-selections.md).
-- Implementation and validation work: [roadmap](../../roadmap.md#spatial-component-locality).
 - [Decision 0009](0009-typed-row-permutation-foundation.md) implements the internal
   typed permutation foundation with lock/location and lifecycle tests and a
   movement-only benchmark. [Decision 0010](0010-spatial-classifier-maintenance.md)

@@ -6,11 +6,11 @@ from std.sys import has_accelerator
 
 from custom_benchmark import DefaultBench
 from larecs import (
+    Entity,
     ExecutionBackend,
     EntityRange,
     Filter,
     KernelContext,
-    SystemContext,
     World,
 )
 
@@ -69,12 +69,11 @@ def _bench_full_world(mut bencher: Bencher):
     try:
         var world = World[Value, SelectedTag]()
         _populate(world)
-        var context = SystemContext(world)
 
-        def run_once() {mut context}:
+        def run_once() {mut world}:
             """Runs one full-world CPU pass."""
             try:
-                context.run[increment]()
+                world.run[increment]()
             except e:
                 print(e)
                 abort("Entity selection benchmark workload failed")
@@ -120,7 +119,6 @@ def _bench_many_archetypes[closure: Bool](mut bencher: Bencher):
                 pass
         for _ in world.storage.add_entities(Value(0.0), count=512):
             pass
-        var context = SystemContext(world)
         var calls = 0
 
         def lexical_kernel(
@@ -134,14 +132,14 @@ def _bench_many_archetypes[closure: Bool](mut bencher: Bencher):
             calls += 1
             increment(rows)
 
-        def run_once() {mut context, imm lexical_kernel}:
+        def run_once() {mut world, imm lexical_kernel}:
             """Runs one filtered host invocation, aborting on unexpected failure.
             """
             try:
                 comptime if closure:
-                    context.run(lexical_kernel)
+                    world.run(lexical_kernel)
                 else:
-                    context.run[increment]()
+                    world.run[increment]()
             except e:
                 print(e)
                 abort("Multi-archetype host benchmark workload failed")
@@ -167,37 +165,78 @@ def _bench_many_archetypes[closure: Bool](mut bencher: Bencher):
         abort("Multi-archetype host benchmark setup failed")
 
 
-def _bench_contiguous_selection[on_device: Bool](mut bencher: Bencher):
+def _bench_contiguous_selection[
+    on_device: Bool, closure: Bool = False
+](mut bencher: Bencher):
     """Measures repeated execution on one small contiguous selection.
 
     Parameters:
         on_device: Whether to execute on the accelerator.
+        closure: Whether to run a host kernel with a lexical capture.
 
     Args:
         bencher: Benchmark driver.
 
+    Constraints:
+        Lexical closures run on the host.
     """
+    comptime assert not (
+        on_device and closure
+    ), "Lexical closures run on the host"
     try:
         var world = World[Value, SelectedTag]()
         _populate(world)
-        var context = SystemContext(world)
-        var selection = context.add_entities(Value(1.0), count=SELECTION_SIZE)
+        var selection = world.add_entities(Value(1.0), count=SELECTION_SIZE)
 
-        def run_once() {mut selection}:
+        var calls = 0
+
+        def lexical_kernel(
+            rows: KernelContext[Filter().read_write[Value]()],
+        ) {mut calls}:
+            """Increments each row and counts the invocation.
+
+            Args:
+                rows: The single selected range.
+            """
+            calls += 1
+            increment(rows)
+
+        def run_once() {mut selection, imm lexical_kernel}:
             """Runs one pass over the contiguous selection."""
             try:
-                selection.run[
-                    increment,
-                    backend=(
-                        ExecutionBackend.DEVICE if on_device else ExecutionBackend.HOST
-                    ),
-                ]()
+                comptime if closure:
+                    selection.run(lexical_kernel)
+                else:
+                    selection.run[
+                        increment,
+                        backend=(
+                            ExecutionBackend.DEVICE if on_device else ExecutionBackend.HOST
+                        ),
+                    ]()
                 keep(len(selection))
             except e:
                 print(e)
                 abort("Entity selection benchmark workload failed")
 
         bencher.iter(run_once)
+        comptime if closure:
+            if calls != bencher.num_iters:
+                abort("Contiguous closure benchmark visit count failed")
+            selection^.release()
+            var updated = 0
+            for row in world.query[Filter().read[Value]()]():
+                var value = row.get[Value]().value
+                if value == Float32(calls + 1):
+                    updated += 1
+                elif value != 0:
+                    abort(
+                        "Contiguous closure benchmark changed an unselected row"
+                    )
+            if updated != SELECTION_SIZE:
+                abort(
+                    "Contiguous closure benchmark updated an unexpected number"
+                    " of rows"
+                )
     except e:
         print(e)
         abort("Entity selection benchmark setup failed")
@@ -212,8 +251,7 @@ def _bench_disjoint_selection(mut bencher: Bencher):
     try:
         var world = World[Value, SelectedTag]()
         _populate(world)
-        var context = SystemContext(world)
-        var selection = context._empty_selection()
+        var selection = world._empty_batch()
         for i in range(SELECTION_SIZE):
             selection._ranges.append(EntityRange(1, i * 2, 1))
 
@@ -242,8 +280,7 @@ def _bench_selected_mutation_chain(mut bencher: Bencher):
     try:
         var world = World[Value, SelectedTag]()
         _populate(world)
-        var context = SystemContext(world)
-        var selection = context.add_entities(Value(1.0), count=SELECTION_SIZE)
+        var selection = world.add_entities(Value(1.0), count=SELECTION_SIZE)
 
         def run_once() {mut selection}:
             """Adds and removes the tag on the small selection once."""
@@ -270,8 +307,7 @@ def _bench_large_disjoint_mutation(mut bencher: Bencher):
     try:
         var world = World[Value, SelectedTag]()
         _populate(world)
-        var context = SystemContext(world)
-        var selection = context._empty_selection()
+        var selection = world._empty_batch()
         for i in range(512):
             selection._ranges.append(EntityRange(1, (511 - i) * 2, 1))
 
@@ -286,6 +322,57 @@ def _bench_large_disjoint_mutation(mut bencher: Bencher):
                 abort("Entity selection benchmark workload failed")
 
         bencher.iter(run_once)
+    except e:
+        print(e)
+        abort("Entity selection benchmark setup failed")
+
+
+def _bench_selection_deletion[disjoint: Bool](mut bencher: Bencher):
+    """Measures deletion of a small subset of a large archetype.
+
+    Parameters:
+        disjoint: Select alternating rows instead of one contiguous range.
+
+    Args:
+        bencher: Benchmark driver.
+    """
+    try:
+        var world = World[Value, SelectedTag]()
+        _populate(world)
+        var selected = world._empty_batch()
+        var deleted = List[Entity](capacity=SELECTION_SIZE)
+        ref archetype = world.storage._archetypes[1]
+        var survivor = archetype.get_entity(WORLD_SIZE - 1)
+        comptime if disjoint:
+            for i in range(SELECTION_SIZE):
+                selected._ranges.append(EntityRange(1, i * 2, 1))
+                deleted.append(archetype.get_entity(i * 2))
+        else:
+            selected._ranges.append(EntityRange(1, 0, SELECTION_SIZE))
+            for i in range(SELECTION_SIZE):
+                deleted.append(archetype.get_entity(i))
+
+        def run_once() {mut selected}:
+            """Deletes the selected rows once."""
+            try:
+                selected.remove_entities()
+            except e:
+                print(e)
+                abort("Entity selection benchmark workload failed")
+
+        bencher.iter(run_once)
+        if len(selected) != 0:
+            abort("Deletion left a nonempty selection")
+        selected^.release()
+        for entity in deleted:
+            if world.storage.is_alive(entity):
+                abort("A selected entity survived deletion")
+        if (
+            len(world) != WORLD_SIZE - SELECTION_SIZE
+            or world.storage.get[Value](survivor).value != 0.0
+        ):
+            abort("Deletion did not preserve the expected survivors")
+        keep(len(world))
     except e:
         print(e)
         abort("Entity selection benchmark setup failed")
@@ -321,6 +408,11 @@ def run_all_entity_selection_benchmarks(mut bench: Bench) raises:
         fixed_iterations=10_000,
     )
     bench.bench_function(
+        _bench_contiguous_selection[False, closure=True],
+        BenchId("selection cpu, 64 of 100k contiguous closure"),
+        fixed_iterations=10_000,
+    )
+    bench.bench_function(
         _bench_disjoint_selection,
         BenchId("selection cpu, 64 of 100k disjoint"),
         fixed_iterations=1_000,
@@ -333,6 +425,16 @@ def run_all_entity_selection_benchmarks(mut bench: Bench) raises:
     bench.bench_function(
         _bench_large_disjoint_mutation,
         BenchId("selection cpu, 512 disjoint add/remove first pass"),
+        fixed_iterations=1,
+    )
+    bench.bench_function(
+        _bench_selection_deletion[False],
+        BenchId("selection delete, 64 of 100k contiguous"),
+        fixed_iterations=1,
+    )
+    bench.bench_function(
+        _bench_selection_deletion[True],
+        BenchId("selection delete, 64 of 100k disjoint"),
         fixed_iterations=1,
     )
     comptime if has_accelerator():

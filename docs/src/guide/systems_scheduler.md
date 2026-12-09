@@ -24,19 +24,17 @@ It can also override the default no-op
 {{< api System.finalize finalize >}} methods, which run before and after the
 update loop.
 
-Each lifecycle method receives a {{< api SystemContext >}}. Its `world` field
-provides access to entities, components, and resources for individual or
-structural changes. For component processing across every entity matching a
-filter, the system calls {{< api SystemContext.run >}} with a kernel. A kernel
-is a function that receives a {{< api KernelContext >}}; it is not itself a
-system and is not registered with the scheduler.
+Each lifecycle method receives a {{< api WorldAccessor >}} from the scheduler.
+It exposes the world's entity operations, queries, and resources. The system
+calls {{< api WorldAccessor.run >}} to delegate a kernel to the world. The kernel
+receives a {{< api KernelContext >}} for the matching rows.
 
 ```mojo {doctest="guide_systems_scheduler" global=true}
 from larecs import (
     ExecutionBackend,
     World,
     System,
-    SystemContext,
+    WorldAccessor,
     KernelContext,
     Components,
     Resources,
@@ -48,7 +46,7 @@ struct Time(ResourceType, TrivialRegisterPassable):
     var delta: Float32
 
 # This kernel writes Position and reads Velocity for every matching entity.
-# Move.update invokes it through the system's SystemContext below.
+# Move.update invokes it through the system's WorldAccessor below.
 comptime move_resources = Resources.read_write[Time]()
 
 def move_entities(
@@ -67,17 +65,17 @@ def move_entities(
 struct Move(System):
 
     # This is executed once at the beginning
-    def initialize(mut self, mut context: SystemContext[...]) raises:
+    def initialize(mut self, mut context: WorldAccessor[...]) raises:
         # We do not need to do anything here
         pass
 
     # This is executed in each step
-    def update(mut self, mut context: SystemContext[...]) raises:
+    def update(mut self, mut context: WorldAccessor[...]) raises:
         # Move all entities with a position and velocity
         context.run[move_entities]()
 
     # This is executed at the end
-    def finalize(mut self, mut context: SystemContext[...]) raises:
+    def finalize(mut self, mut context: WorldAccessor[...]) raises:
         # We do not need to do anything here
         pass
 ```
@@ -88,10 +86,8 @@ one kernel context share an origin, so passing two of them mutably into the
 same call, even for different components, is a compile error.
 
 > [!Note]
-> `SystemContext[...]` uses `...` to let the compiler infer the context's
-> world origin and component types from where the system is used, rather
-> than spelling them out. The `world` field is a `Pointer`, so it must be
-> dereferenced (`context.world[]`) to reach the world itself.
+> `WorldAccessor[...]` uses `...` to let the compiler infer the context's
+> world origin and component types from where the system is used.
 
 ## Scheduler
 
@@ -126,18 +122,18 @@ struct Velocity(Copyable):
 struct AddMovers[count: Int](System):
 
     # This is executed once at the beginning
-    def initialize(mut self, mut context: SystemContext[...]) raises:
-        _ = context.world[].storage.add_entities(
+    def initialize(mut self, mut context: WorldAccessor[...]) raises:
+        _ = context.add_entities(
             Position(0, 0), Velocity(1, 0), count=Self.count
         )
 
     # This is executed in each step
-    def update(mut self, mut context: SystemContext[...]) raises:
+    def update(mut self, mut context: WorldAccessor[...]) raises:
         # We do not need to do anything here
         pass
 
     # This is executed at the end
-    def finalize(mut self, mut context: SystemContext[...]) raises:
+    def finalize(mut self, mut context: WorldAccessor[...]) raises:
         # We do not need to do anything here
         pass
 
@@ -149,25 +145,25 @@ struct Logger[interval: Int](System):
     def __init__(out self):
         self._logging_step = 0
 
-    def _print_positions(self, mut context: SystemContext[...]) raises:
-        for entity in context.world[].storage.query[Components.read_write[Position, Velocity]()]():
+    def _print_positions(self, mut context: WorldAccessor[...]) raises:
+        for entity in context.query[Components.read_write[Position, Velocity]()]():
             ref pos = entity.get[Position]()
             print("(", pos.x, ",", pos.y, ")")
 
     # This is executed once at the beginning
-    def initialize(mut self, mut context: SystemContext[...]) raises:
-        print("Starting with", len(context.world[].storage.query[Components.read_write[Position, Velocity]()]()),
+    def initialize(mut self, mut context: WorldAccessor[...]) raises:
+        print("Starting with", len(context.query[Components.read_write[Position, Velocity]()]()),
               "moving entities.")
 
     # This is executed in each step
-    def update(mut self, mut context: SystemContext[...]) raises:
+    def update(mut self, mut context: WorldAccessor[...]) raises:
         if not self._logging_step % self.interval:
             print("Current Mover positions:")
             self._print_positions(context)
         self._logging_step += 1
 
     # This is executed at the end
-    def finalize(mut self, mut context: SystemContext[...]) raises:
+    def finalize(mut self, mut context: WorldAccessor[...]) raises:
         print("Final positions:")
         self._print_positions(context)
 ```
@@ -201,23 +197,42 @@ def main() raises:
 ## Resources in kernels
 
 Systems may access the world's resource storage directly through
-`context.world[].resources`, for example when adding a resource during
+`context.resources()`, for example when adding a resource during
 `initialize`. The example above adds `Time` before `Move` runs and declares it
 in the kernel's `Resources.read_write[Time]()` list. See
 [Resources](../resources#using-resources-in-kernels) for the complete kernel
 API, missing-resource behavior, mutation semantics, and runnable examples.
 
+## Migrate standalone and scheduled code
+
+| Before | Use |
+| --- | --- |
+| `var context = SystemContext(world)` followed by `context.run[kernel]()` | `world.run[kernel]()` |
+| `context.run(kernel)` on a standalone context | `world.run(kernel)` for a host closure |
+| `World(execution_config=config)` | Use `Scheduler(execution_config=config)` for scheduled kernels. Pass `execution_config=config` to each standalone threaded `world.run` call. |
+| `SystemContext(world, execution_config=config)` | Pass `execution_config=config` to each threaded `world.run` call. |
+| `mut context: SystemContext[...]` in a system lifecycle method | `mut context: WorldAccessor[...]` |
+| `EntitySelection` in a type annotation | `EntityBatch` |
+
+For standalone entity changes and queries, call the corresponding `World`
+methods. For standalone component access by entity handle, use
+`world.storage.get[T](entity)` or `world.storage.set(entity, ...)`. In scheduled
+code, use `context.query[filter]()` for read-only component access and
+`context.run` with a writable kernel filter for updates. Access resources
+through `world.resources` in standalone code and `context.resources()` in systems. See
+[Adding and removing entities](../adding_and_removing_entities) for batch
+lifetimes and [decision 0027](../../design/decisions/0027-world-owned-execution-and-batches.md)
+for the API change.
+
 ## Threaded host execution (experimental)
 
-Pass `execution_config=ThreadedExecutionConfig(...)` to `Scheduler` when you
-create it, including when you give it an existing world. To migrate a call to
-`World(execution_config=...)`, move the keyword argument to the scheduler or,
-for standalone runs like the example below, to `SystemContext`. Opt in to the
-threaded backend on each kernel call.
+Select `ExecutionBackend.HOST_THREADED` on each threaded call. Pass
+`execution_config=ThreadedExecutionConfig(...)` to the scheduler for scheduled
+runs or to {{< api World.run >}} for one standalone invocation.
 
 ```mojo {doctest="guide_threaded_execution" global=true}
 from larecs import ExecutionBackend
-from larecs import World, SystemContext, KernelContext, Components, ThreadedExecutionConfig
+from larecs import World, KernelContext, Components, ThreadedExecutionConfig
 
 
 def increment_threaded(rows: KernelContext[Components.read_write[Int32]()]):
@@ -238,11 +253,10 @@ def threaded_example() raises:
     """
     var world = World[Int32]()
     _ = world.storage.add_entities(Int32(0), count=65_536)
-    var context = SystemContext(
-        world, execution_config=ThreadedExecutionConfig(workers=4)
+    world.run[increment_threaded, backend=ExecutionBackend.HOST_THREADED](
+        execution_config=ThreadedExecutionConfig(workers=4)
     )
-    context.run[increment_threaded, backend=ExecutionBackend.HOST_THREADED]()
-    context.run[increment_threaded]()
+    world.run[increment_threaded]()
 ```
 
 ```mojo {doctest="guide_threaded_execution" hide=true global=true}
@@ -260,14 +274,13 @@ worker, and a 65,536 matched-row cutoff. Custom construction requires `workers`;
 `chunks_per_worker` and `min_parallel_rows` are optional. Worker and chunk counts
 must be positive, the cutoff nonnegative, and their product representable.
 `min_parallel_rows=0` disables the row cutoff. Invalid settings raise an error.
-Each scheduler passes its settings to the contexts it creates, and selections
-inherit the settings of their context. The budget limits tasks submitted to
-MAX's shared runtime.
+Scheduled accessors and the batches they return inherit the scheduler's settings.
+Batches returned by `World` use the library defaults. Pass `execution_config`
+to `EntityBatch.run` to override its settings for one call. The worker budget
+limits tasks submitted to MAX's shared runtime.
 
-Both `SystemContext.run[kernel, backend=ExecutionBackend.HOST_THREADED]()` and
-`EntitySelection.run[kernel, backend=ExecutionBackend.HOST_THREADED]()` support the same engine. Each
-physical store or exact selected range is split independently, including
-partition/staging stores; selected gaps remain untouched. Workers claim jobs
+The engine splits each physical store or exact batch range independently,
+including partition and staging stores. Rows outside the batch remain untouched. Workers claim jobs
 dynamically. Each row executes once, and the call joins all workers before
 returning. Systems and successive kernel calls retain their sequential order.
 
@@ -317,7 +330,7 @@ engine is experimental.
 
 ## Capturing host kernels
 
-Pass a closure as an argument to `context.run(kernel)` to borrow surrounding
+Pass a closure as an argument to `world.run(kernel)` to borrow surrounding
 values on the host. Use `imm` for read-only captures and `mut` for values the
 kernel updates. Capturing kernels may also declare required resources.
 
@@ -325,7 +338,7 @@ If Mojo 1.0 reports an invalid redefinition for two capturing kernels with
 different resource declarations, use distinct names for their context arguments.
 
 ```mojo {doctest="guide_cpu_captures" global=true}
-from larecs import World, SystemContext, KernelContext, Components, Resources, ResourceType
+from larecs import World, KernelContext, Components, Resources, ResourceType
 from std.testing import assert_equal
 
 @fieldwise_init
@@ -351,8 +364,7 @@ def main() raises:
             row.get[Int32]() = row.get[Int32]() * factor + rows.resources.get[Offset]().value
             visits += 1
 
-    var context = SystemContext(world)
-    context.run(scale_rows)
+    world.run(scale_rows)
     assert_equal(visits, 1)
     assert_equal(world.storage.get[Int32](entity), 14)
 ```
@@ -380,7 +392,7 @@ The slot index is compile-time; two slots may have the same value type.
 ```mojo {doctest="guide_gpu_captures" global=true}
 from larecs import (
     ExecutionBackend,
-    World, SystemContext, KernelContext, Components,
+    World, KernelContext, Components,
     Captures, ReadCapture, MutCapture, read_capture, mut_capture,
 )
 from std.gpu import global_idx
@@ -418,8 +430,7 @@ def main() raises:
         var entity = world.storage.add_entity(Int32(4))
         var factor: Int32 = 3
         var processed: Int32 = 0
-        var context = SystemContext(world)
-        context.run[scale, backend=ExecutionBackend.DEVICE](
+        world.run[scale, backend=ExecutionBackend.DEVICE](
             read_capture(factor), mut_capture(processed)
         )
         assert_equal(world.storage.get[Int32](entity), 12)
@@ -461,10 +472,10 @@ describes their execution and memory roles. Import the target enum with
 `from larecs import ExecutionBackend` and select `backend=ExecutionBackend.HOST`
 or `backend=ExecutionBackend.DEVICE`.
 
-The `SystemContext.run` call used by `Move` executes its kernel on the host by
+The `WorldAccessor.run` call used by `Move` executes its kernel on the host by
 default. Pass `backend=ExecutionBackend.DEVICE` to run a compatible kernel on an
 accelerator. The same kernel function works on both targets unchanged; see the
-{{< api SystemContext.run >}} and {{< api KernelContext >}} API docs for
+{{< api WorldAccessor.run >}} and {{< api KernelContext >}} API docs for
 details. Device execution requires an available accelerator and the corresponding
 Mojo GPU toolchain. Selecting `DEVICE` raises an error when accelerator compilation
 support or a working world device context is unavailable, including for empty
@@ -475,8 +486,8 @@ The scalar-field `Position` and `Velocity` structs above meet these
 requirements. Pointers dereferenced on device must refer to device-accessible
 memory.
 
-`backend` is a compile-time parameter on both `SystemContext.run` and
-`EntitySelection.run`. This specializes kernel compilation and transfer checks
+`backend` is a compile-time parameter on `World.run`, `WorldAccessor.run`,
+and `EntityBatch.run`. This specializes kernel compilation and transfer checks
 for the chosen target. Runtime choices require an explicit branch calling each
 specialization. Thin compile-time kernels support both targets; value-taking
 callables (including lexical closures) require `HOST`, checked at compile time.

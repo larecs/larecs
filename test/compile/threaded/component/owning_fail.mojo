@@ -4,7 +4,6 @@
 from larecs import (
     ExecutionBackend,
     World,
-    SystemContext,
     KernelContext,
     Filter,
     Resources,
@@ -22,6 +21,5 @@ def kernel(
 def main() raises:
     """Instantiates the operation checked by this fixture."""
     var world = World[Owner]()
-    var context = SystemContext(world)
     var value = Int32(1)
-    context.run[kernel, backend=ExecutionBackend.HOST_THREADED]()
+    world.run[kernel, backend=ExecutionBackend.HOST_THREADED]()

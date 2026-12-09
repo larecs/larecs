@@ -13,7 +13,7 @@ currently such an experimental API.
 - High performance due to archetypes and Mojo's compile-time programming
 - Compile-time checks thanks to usage of parameters
 - Native support for [resources](https://mlange-42.github.io/arche/guide/resources/) and scheduling
-- Systems can run their component-processing kernels on the host or (experimentally) on an accelerator device via `SystemContext.run(..., backend=ExecutionBackend.DEVICE)`
+- Systems can run their component-processing kernels on the host or (experimentally) on an accelerator device via `WorldAccessor.run(..., backend=ExecutionBackend.DEVICE)`
 - Tested and benchmarked
 - More features coming soon...
 
@@ -56,11 +56,10 @@ Refer to the [API docs](https://larecs.github.io/larecs/) for details
 on how to use Larecs🌲.
 
 For contributors, [the design record](docs/design/README.md) collects the ECS
-requirements, architecture, and accepted decisions. Start there before changing
-behavior; it also explains how to propose or supersede a decision. The
-[roadmap](docs/roadmap.md) tracks upcoming work by priority, and the
-[changelog](changelog.md) records completed changes. The
-[agent guidelines](AGENTS.md) apply to automated contributors.
+requirements, architecture, and accepted decisions. It explains how to propose
+or supersede a decision. The [Larecs Releases project](https://github.com/orgs/larecs/projects/1)
+tracks planned work, and the [changelog](changelog.md) records completed changes.
+The [agent guidelines](AGENTS.md) apply to automated contributors.
 
 Below there is a simple example covering the most important functionality.
 Have a look at the `examples` subdirectory for more elaborate examples.
@@ -74,7 +73,7 @@ from larecs import (
     World,
     Scheduler,
     System,
-    SystemContext,
+    WorldAccessor,
     KernelContext,
     Components,
 )
@@ -113,7 +112,7 @@ def move(context: KernelContext[move_filter]):
 # Put state-changing application logic in a system
 @fieldwise_init
 struct Move(System):
-    def update(mut self, mut context: SystemContext[...]) raises:
+    def update(mut self, mut context: WorldAccessor[...]) raises:
         context.run[move]()
 
 
@@ -228,12 +227,6 @@ Heap-allocated (non-trivial) components for host-only use are permitted by
 the type system, but are a comparatively new and lightly-exercised path
 compared to trivial components; as with resources, using heap-allocated
 data in the ECS should generally be avoided unless you need it.
-
-## Roadmap
-
-See the [roadmap](docs/roadmap.md) for work planned for the next release,
-lower-priority work, and ideas without a release target. Completed work is
-recorded in the [changelog](changelog.md).
 
 ## License
 

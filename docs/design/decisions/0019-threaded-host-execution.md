@@ -184,4 +184,4 @@ host jobs. Existing sequential invocation boundaries remain unchanged.
 - [Grid-stride iteration](0003-grid-stride-entity-iteration.md),
   [kernel synchronization](0016-kernel-memory-synchronization.md), and
   [portable resource adapters](0018-portable-resource-adapters.md).
-- [Current requirements](../requirements.md) and [roadmap](../../roadmap.md).
+- [Current requirements](../requirements.md) and [GitHub issues](https://github.com/larecs/larecs/issues).

@@ -1,6 +1,6 @@
 # COMPILE-PASS
 
-from larecs import World, SystemContext, KernelContext, Filter, Resources
+from larecs import World, KernelContext, Filter, Resources
 from larecs.resource import _validate_resource_spec
 from utils.resource_access_fixtures import Counter, Plain, Samples
 
@@ -55,9 +55,8 @@ def main() raises:
     """
     _validate_resource_spec[Resources.read[Plain]().read[Samples](), True]()
     var world = World[Int32]()
-    var context = SystemContext(world)
-    context.run[read_plain]()
-    context.run[write_plain]()
-    context.run[update_plain]()
-    context.run[read_samples]()
-    context.run[update_counter]()
+    world.run[read_plain]()
+    world.run[write_plain]()
+    world.run[update_plain]()
+    world.run[read_samples]()
+    world.run[update_counter]()

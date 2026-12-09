@@ -262,8 +262,6 @@ These are recommendations based on the evidence above, not new accepted requirem
    `syncwarp` is a portable memory-publication primitive, or interpret device-wide
    state as a promise of lock ownership or scheduling progress.
 
-The validation backlog remains in the
-[single roadmap](../../roadmap.md#kernel-memory-synchronization). Implementation of
-decision 0016 must pass release-specific compile probes, origin-confinement
+Implementation of decision 0016 must pass release-specific compile probes, origin-confinement
 experiments, concurrency tests, and actual CPU/NVIDIA/AMD/Apple evidence for each
 claimed backend. None of the source inventories by itself establishes those results.

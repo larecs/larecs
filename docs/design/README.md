@@ -3,7 +3,7 @@
 This directory is the source of truth for **accepted ECS requirements and design
 decisions**. It explains why an API or invariant exists. The public
 [`docs/src/guide/`](../src/guide/) teaches users how to use the library;
-the [roadmap](../roadmap.md) tracks unfinished work by priority, and the
+the [Larecs Releases project](https://github.com/orgs/larecs/projects/1) tracks planned work, and the
 [changelog](../../changelog.md) records completed release history.
 
 Start with [requirements](requirements.md) for the current contract and
@@ -12,7 +12,7 @@ decision record before changing an established behavior:
 
 | Decision                                                        | Status                          | Subject                                                                  |
 | --------------------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------ |
-| [0001](decisions/0001-locked-entity-selections.md)              | Accepted                        | Locked entity selections and exact-range execution                       |
+| [0001](decisions/0001-locked-entity-selections.md)              | Superseded by 0026              | Locked entity selections and exact-range execution                       |
 | [0002](decisions/0002-gpu-system-execution.md)                  | Accepted                        | Device system execution and transfer boundaries                             |
 | [0003](decisions/0003-grid-stride-entity-iteration.md)          | Accepted                        | Host/device grid-stride entity iteration                                     |
 | [0004](decisions/0004-scoped-selection-errors.md)               | Accepted                        | Error propagation across scoped selection mutation and execution         |
@@ -36,6 +36,8 @@ decision record before changing an established behavior:
 | [0023](decisions/0023-explicit-execution-backend.md) | Accepted | Compile-time explicit host/device targets without automatic fallback |
 | [0024](decisions/0024-locked-storage-ranges.md) | Accepted | Locked storage ranges, bounded batch membership, and independent shared-metadata cursors |
 | [0025](decisions/0025-strict-kernel-component-borrows.md) | Accepted | One shared, tracked origin for all component references from a kernel context |
+| [0026](decisions/0026-system-entity-deletion.md) | Superseded by 0027 | Entity deletion and spatial maintenance through system APIs |
+| [0027](decisions/0027-world-owned-execution-and-batches.md) | Accepted, implemented | World-owned execution and entity batches |
 
 ## Research evidence
 
@@ -95,7 +97,7 @@ imply support for additional accelerator backends.
    decision changes, add a new record and set the old record's `status` to
    `superseded by NNNN`, replacing `NNNN` with the new decision's four-digit ID;
    retain its history and link to the replacement in the body or index.
-5. Put unfinished tasks in the [roadmap](../roadmap.md). Keep detailed
+5. Put unfinished tasks in [GitHub issues](https://github.com/larecs/larecs/issues). Keep detailed
    implementation evidence in tests, benchmarks, or change history and link it
    from a decision when useful; it is not the sole statement of the contract.
 
@@ -111,7 +113,7 @@ is a human-readable summary and must agree with the front matter.
 | `title`         | Yes             | Decision title without the number; matches the document heading.                                                                  |
 | `status`        | Yes             | `proposed`, `accepted`, `rejected`, `deprecated`, or `superseded by NNNN`. See the lifecycle meanings below. |
 | `status_notes`  | No              | Qualifications such as experimental scope, implementation gaps, or validation evidence. Use a YAML block scalar for longer notes. |
-| `planning`      | No              | `unplanned` when explicitly recorded as such. Omission makes no planning claim; use the roadmap for actual priorities and tasks.  |
+| `planning`      | No              | `unplanned` when explicitly recorded as such. Omission makes no planning claim; use GitHub issues and project metadata for priorities and tasks.  |
 
 - `proposed`: an alternative under consideration that has not been accepted or
   rejected. This includes undecided and unplanned alternatives.

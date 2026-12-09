@@ -21,7 +21,6 @@ from std.testing import (
 from larecs import (
     ExecutionBackend,
     World,
-    SystemContext,
     KernelContext,
     Filter,
     Resources,
@@ -158,10 +157,9 @@ def test_write_resets_and_read_write_preserves() raises:
     var world = _world()
     world.resources.add(Scatter(4, 64))
     _populate(world, 30, 4)
-    var context = SystemContext(world)
-    context.run[scatter_write]()
+    world.run[scatter_write]()
     _check_cells(world.resources.read[Scatter](), 0, 30, 4)
-    context.run[scatter_append]()
+    world.run[scatter_append]()
     ref grid = world.resources.read[Scatter]()
     var total = Int32(0)
     for cell in range(4):
@@ -172,7 +170,7 @@ def test_write_resets_and_read_write_preserves() raises:
         for value in expected:
             total += value
     assert_equal(grid.total(), total)
-    context.run[scatter_write]()
+    world.run[scatter_write]()
     _check_cells(world.resources.read[Scatter](), 0, 30, 4)
     assert_equal(world.resources.read[Scatter]().prepared, 3)
     assert_equal(world.resources.read[Scatter]().finalized, 3)
@@ -187,9 +185,8 @@ def test_read_view_sees_published_output() raises:
     var world = _world()
     world.resources.add(Scatter(3, 64))
     _populate(world, 20, 3)
-    var context = SystemContext(world)
-    context.run[scatter_write]()
-    context.run[scatter_read]()
+    world.run[scatter_write]()
+    world.run[scatter_read]()
     for entity in world.storage.query[Filter().read[Cell, Seen]()]():
         var cell = Int(entity.get[Cell]().index)
         assert_equal(
@@ -209,8 +206,7 @@ def test_colliding_writers_reserve_distinct_slots() raises:
     var world = _world()
     world.resources.add(Scatter(1, 200))
     _populate(world, 200, 1)
-    var context = SystemContext(world)
-    context.run[scatter_write]()
+    world.run[scatter_write]()
     _check_cells(world.resources.read[Scatter](), 0, 200, 1)
     assert_equal(world.resources.read[Scatter]().count(0), 200)
 
@@ -224,8 +220,7 @@ def test_capacity_overflow_reporting() raises:
     var world = _world()
     world.resources.add(Scatter(2, 5))
     _populate(world, 30, 2)
-    var context = SystemContext(world)
-    context.run[scatter_write]()
+    world.run[scatter_write]()
     ref grid = world.resources.read[Scatter]()
     assert_equal(grid.count(0), 5)
     assert_equal(grid.count(1), 5)
@@ -241,12 +236,12 @@ def test_capacity_overflow_reporting() raises:
 
     world.resources.get[Scatter]().strict = True
     with assert_raises(contains="Scatter capacity exceeded: 20 dropped"):
-        context.run[scatter_write]()
+        world.run[scatter_write]()
     # Outputs stay published, finalization ran once, and the lease ended.
     assert_equal(world.resources.read[Scatter]().dropped(), 20)
     assert_equal(world.resources.read[Scatter]().finalized, 2)
     world.resources.get[Scatter]() = Scatter(2, 64, strict=True)
-    context.run[scatter_write]()
+    world.run[scatter_write]()
     _check_cells(world.resources.read[Scatter](), 0, 30, 2)
 
 
@@ -260,22 +255,19 @@ def test_empty_query_prepares_and_finalizes() raises:
     world.resources.add(Scatter(2, 8))
     world.resources.get[Scatter]().counts[0] = 3
     world.resources.get[Scatter]().stats[0] = 9
-    var context = SystemContext(
-        world,
-        execution_config=ThreadedExecutionConfig(
-            workers=4, min_parallel_rows=0
-        ),
-    )
-    context.run[scatter_append]()
+    var config = ThreadedExecutionConfig(workers=4, min_parallel_rows=0)
+    world.run[scatter_append]()
     assert_equal(world.resources.read[Scatter]().count(0), 3)
     assert_equal(world.resources.read[Scatter]().total(), 9)
-    context.run[scatter_write]()
+    world.run[scatter_write]()
     assert_equal(world.resources.read[Scatter]().count(0), 0)
     assert_equal(world.resources.read[Scatter]().total(), 0)
     world.resources.get[Scatter]().stats[0] = 9
-    context.run[scatter_write, backend=ExecutionBackend.HOST_THREADED]()
+    world.run[scatter_write, backend=ExecutionBackend.HOST_THREADED](
+        execution_config=config
+    )
     assert_equal(world.resources.read[Scatter]().total(), 0)
-    var selection = context._empty_selection()
+    var selection = world._empty_batch()
     world.resources.get[Scatter]().stats[0] = 9
     selection.run[scatter_write]()
     selection^.release()
@@ -293,9 +285,8 @@ def test_multiple_archetypes_and_repeated_runs() raises:
     var world = _world()
     world.resources.add(Scatter(5, 64))
     _populate(world, 90, 5)
-    var context = SystemContext(world)
     for run in range(3):
-        context.run[scatter_write]()
+        world.run[scatter_write]()
         _check_cells(world.resources.read[Scatter](), 0, 90, 5)
         assert_equal(world.resources.read[Scatter]().prepared, run + 1)
         assert_equal(world.resources.read[Scatter]().finalized, run + 1)
@@ -311,18 +302,19 @@ def test_threaded_writers() raises:
         var world = _world()
         world.resources.add(Scatter(3, 512))
         _populate(world, 600, 3)
-        var context = SystemContext(
-            world,
-            execution_config=ThreadedExecutionConfig(
-                workers=workers, min_parallel_rows=0
-            ),
+        var config = ThreadedExecutionConfig(
+            workers=workers, min_parallel_rows=0
         )
         for run in range(2):
-            context.run[scatter_write, backend=ExecutionBackend.HOST_THREADED]()
+            world.run[scatter_write, backend=ExecutionBackend.HOST_THREADED](
+                execution_config=config
+            )
             _check_cells(world.resources.read[Scatter](), 0, 600, 3)
             assert_equal(world.resources.read[Scatter]().prepared, run + 1)
             assert_equal(world.resources.read[Scatter]().finalized, run + 1)
-        context.run[scatter_append, backend=ExecutionBackend.HOST_THREADED]()
+        world.run[scatter_append, backend=ExecutionBackend.HOST_THREADED](
+            execution_config=config
+        )
         assert_equal(world.resources.read[Scatter]().count(0), 400)
         assert_false(world._execution_active)
         assert_false(world.storage.is_locked())
@@ -337,13 +329,10 @@ def test_threaded_overflow() raises:
     var world = _world()
     world.resources.add(Scatter(2, 100))
     _populate(world, 600, 2)
-    var context = SystemContext(
-        world,
-        execution_config=ThreadedExecutionConfig(
-            workers=4, min_parallel_rows=0
-        ),
+    var config = ThreadedExecutionConfig(workers=4, min_parallel_rows=0)
+    world.run[scatter_write, backend=ExecutionBackend.HOST_THREADED](
+        execution_config=config
     )
-    context.run[scatter_write, backend=ExecutionBackend.HOST_THREADED]()
     ref grid = world.resources.read[Scatter]()
     assert_equal(grid.count(0), 100)
     assert_equal(grid.count(1), 100)
@@ -364,7 +353,6 @@ def test_closure_and_selection_paths() raises:
     var world = _world()
     world.resources.add(Scatter(2, 64))
     _populate(world, 12, 2)
-    var context = SystemContext(world)
     var calls = 0
 
     def capture_write(
@@ -375,10 +363,10 @@ def test_closure_and_selection_paths() raises:
         for entity in rows:
             _ = grid.insert(Int(entity.get[Cell]().index), entity.get[Int32]())
 
-    context.run(capture_write)
+    world.run(capture_write)
     assert_equal(calls, 3)
     _check_cells(world.resources.read[Scatter](), 0, 12, 2)
-    with context.add_entities(Cell(0), Int32(100), count=4) as selection:
+    with world.add_entities(Cell(0), Int32(100), count=4) as selection:
         selection.run[scatter_write]()
     ref grid = world.resources.read[Scatter]()
     assert_equal(
@@ -530,8 +518,7 @@ def test_sequential_only_adapter() raises:
     var world = _world()
     world.resources.add(HostCounter(2))
     _populate(world, 9, 1)
-    var context = SystemContext(world)
-    context.run[count_rows]()
+    world.run[count_rows]()
     assert_equal(world.resources.read[HostCounter]().value, 11)
 
 
@@ -544,17 +531,16 @@ def test_invocation_cleanup() raises:
     var world = _world()
     world.resources.add(Scatter(2, 8))
     _populate(world, 4, 2)
-    var context = SystemContext(world)
     world.resources.get[Scatter]().counts.append(0)
     with assert_raises(contains="Scatter buffers do not match dimensions"):
-        context.run[scatter_write]()
+        world.run[scatter_write]()
     assert_equal(world.resources.read[Scatter]().prepared, 0)
     _ = world.resources.get[Scatter]().counts.pop()
     var before = world.resources._revision(reflect[Scatter].name())
-    context.run[scatter_write]()
+    world.run[scatter_write]()
     assert_true(world.resources._revision(reflect[Scatter].name()) > before)
     before = world.resources._revision(reflect[Scatter].name())
-    context.run[scatter_read]()
+    world.run[scatter_read]()
     assert_equal(world.resources._revision(reflect[Scatter].name()), before)
     assert_equal(len(world.resources._leases), 0)
 
@@ -568,32 +554,27 @@ def test_all_finalizers_run_after_error() raises:
     comptime for mode in range(2):
         comptime threaded = mode == 1
         var world = pair_world(32)
-        var context = SystemContext(
-            world,
-            execution_config=ThreadedExecutionConfig(
-                workers=4, min_parallel_rows=0
-            ),
-        )
+        var config = ThreadedExecutionConfig(workers=4, min_parallel_rows=0)
         for run in range(2):
             with assert_raises(
                 contains="Scatter capacity exceeded: 31 dropped"
             ):
-                context.run[
+                world.run[
                     write_pair,
                     backend=(
                         ExecutionBackend.HOST_THREADED if threaded else ExecutionBackend.HOST
                     ),
-                ]()
+                ](execution_config=config)
             check_pair(world, 32, run + 1)
         # Reuse after a failure also verifies that invocation leases ended.
-        with context.add_entities(Int32(7), count=8) as selection:
+        with world.add_entities(Int32(7), count=8) as selection:
             with assert_raises(contains="Scatter capacity exceeded: 7 dropped"):
                 selection.run[
                     write_pair,
                     backend=(
                         ExecutionBackend.HOST_THREADED if threaded else ExecutionBackend.HOST
                     ),
-                ]()
+                ](execution_config=config)
         check_pair(world, 8, 3)
 
 
@@ -604,7 +585,6 @@ def test_closure_finalizers_run_after_error() raises:
         Error: If closure finalization or first-error propagation differs.
     """
     var world = pair_world(32)
-    var context = SystemContext(world)
     var calls = 0
 
     def write(
@@ -619,7 +599,7 @@ def test_closure_finalizers_run_after_error() raises:
         write_pair(pair_rows)
 
     with assert_raises(contains="Scatter capacity exceeded: 31 dropped"):
-        context.run(write)
+        world.run(write)
     assert_equal(calls, 1)
     check_pair(world, 32, 1)
 
@@ -633,20 +613,15 @@ def test_empty_finalizers_run_after_error() raises:
     comptime for mode in range(2):
         var world = pair_world(0)
         seed_pair(world)
-        var context = SystemContext(
-            world,
-            execution_config=ThreadedExecutionConfig(
-                workers=4, min_parallel_rows=0
-            ),
-        )
+        var config = ThreadedExecutionConfig(workers=4, min_parallel_rows=0)
         with assert_raises(contains="Scatter capacity exceeded: 31 dropped"):
-            context.run[
+            world.run[
                 preserve_pair,
                 backend=(
                     ExecutionBackend.HOST_THREADED if mode
                     == 1 else ExecutionBackend.HOST
                 ),
-            ]()
+            ](execution_config=config)
         check_pair(world, 32, 1)
 
 

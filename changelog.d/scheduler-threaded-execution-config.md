@@ -1,6 +1,7 @@
 ### Breaking changes
 
-- Pass `execution_config=...` to `Scheduler` or to a standalone
-  `SystemContext`. `World` no longer accepts the argument or exposes
-  `execution_config()`. Selections inherit the settings from their context.
-  ([#341](https://github.com/larecs/larecs/pull/341))
+- Migrate `World(execution_config=config)` to `Scheduler(execution_config=config)`
+  for scheduled runs or pass `execution_config=config` to `World.run` for each
+  standalone threaded invocation. Batches created through
+  the scheduler's accessor inherit its settings and accept a per-call override.
+  ([#341](https://github.com/larecs/larecs/pull/341), [#349](https://github.com/larecs/larecs/pull/349))

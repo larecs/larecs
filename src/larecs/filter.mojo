@@ -66,7 +66,7 @@ struct Filter[
     """Returns a Filter also including the given component types, accessible only for reading.
 
     `EntityAccessor.get` returns an immutable reference for these
-    components; `EntityAccessor.set` is a compile error. `SystemContext.run`'s
+    components; `EntityAccessor.set` is a compile error. `WorldAccessor.run`'s
     device path uploads these components before the kernel runs but does not
     download them afterward, since a read-only kernel cannot have changed
     them.
@@ -89,7 +89,7 @@ struct Filter[
 
     `EntityAccessor.set` overwrites these components; `EntityAccessor.get`
     is a compile error, since a write-only component's prior value is
-    never uploaded to the kernel. `SystemContext.run`'s device path downloads
+    never uploaded to the kernel. `WorldAccessor.run`'s device path downloads
     these components after the kernel runs but does not upload them
     beforehand, since a write-only kernel never reads their prior value.
 

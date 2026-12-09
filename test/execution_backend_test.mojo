@@ -5,7 +5,7 @@
 from std.sys import has_accelerator
 from std.sys.info import is_gpu
 from std.testing import assert_equal, assert_true, TestSuite
-from larecs import ExecutionBackend, World, SystemContext, KernelContext, Filter
+from larecs import ExecutionBackend, World, KernelContext, Filter
 
 
 def identify(rows: KernelContext[Filter().read_write[Int32]()]):
@@ -33,14 +33,13 @@ def check_dispatch[backend: ExecutionBackend, selected: Bool]() raises:
     """
     var world = World[Int32]()
     var untouched = world.storage.add_entity(Int32(0))
-    var context = SystemContext(world)
     comptime if selected:
-        var selection = context.add_entities(Int32(1), count=3)
+        var selection = world.add_entities(Int32(1), count=3)
         selection.run[identify, backend=backend]()
         selection^.release()
     else:
-        _ = context.add_entities(Int32(1), count=3)
-        context.run[identify, backend=backend]()
+        _ = world.add_entities(Int32(1), count=3)
+        world.run[identify, backend=backend]()
     var expected = Int32(3)
     comptime if backend == ExecutionBackend.DEVICE:
         expected = 7
@@ -78,8 +77,7 @@ def test_default_and_callable_host() raises:
     """
     var world = World[Int32]()
     var entity = world.storage.add_entity(Int32(0))
-    var context = SystemContext(world)
-    context.run[identify]()
+    world.run[identify]()
     assert_equal(world.storage.get[Int32](entity), 3)
     var calls = 0
 
@@ -92,8 +90,8 @@ def test_default_and_callable_host() raises:
         calls += 1
         identify(rows)
 
-    context.run[backend=ExecutionBackend.HOST](callable)
-    var selection = context.add_entities(Int32(0), count=2)
+    world.run[backend=ExecutionBackend.HOST](callable)
+    var selection = world.add_entities(Int32(0), count=2)
     selection.run[identify]()
     selection.run[backend=ExecutionBackend.HOST](callable)
     selection^.release()
@@ -109,10 +107,9 @@ def test_unavailable_device() raises:
     var world = World[Int32]()
     var entity = world.storage.add_entity(Int32(0))
     world._device_storage = None
-    var context = SystemContext(world)
     var rejected = False
     try:
-        context.run[identify, backend=ExecutionBackend.DEVICE]()
+        world.run[identify, backend=ExecutionBackend.DEVICE]()
     except e:
         rejected = True
         comptime if has_accelerator():
@@ -120,7 +117,7 @@ def test_unavailable_device() raises:
         else:
             assert_true("requires accelerator support" in String(e))
     assert_true(rejected)
-    var selection = context._empty_selection()
+    var selection = world._empty_batch()
     rejected = False
     try:
         selection.run[identify, backend=ExecutionBackend.DEVICE]()
@@ -130,7 +127,7 @@ def test_unavailable_device() raises:
     assert_true(rejected)
     selection^.release()
     assert_equal(world.storage.get[Int32](entity), 0)
-    context.run[identify, backend=ExecutionBackend.HOST]()
+    world.run[identify, backend=ExecutionBackend.HOST]()
     assert_equal(world.storage.get[Int32](entity), 3)
 
 

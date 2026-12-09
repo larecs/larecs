@@ -1,12 +1,11 @@
 # COMPILE-PASS
 
-from larecs import World, SystemContext, EntitySelection
+from larecs import World, EntityBatch
 
 
-def bad(mut world: World[Int]) raises -> EntitySelection[origin_of(world), Int]:
+def bad(mut world: World[Int]) raises -> EntityBatch[origin_of(world), Int]:
     """Returns the range used to check its origin."""
-    var context = SystemContext(world)
-    return context.add_entities(1, count=2)
+    return world.add_entities(1, count=2)
 
 
 def main() raises:

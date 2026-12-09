@@ -6,7 +6,6 @@ from larecs import (
     Filter,
     KernelContext,
     MutCapture,
-    SystemContext,
     World,
     mut_capture,
 )
@@ -44,9 +43,8 @@ def main() raises:
         Error: If host dispatch fails.
     """
     var world = World[Int32]()
-    var context = SystemContext(world)
     var first = Int32(0)
     var second = Int32(1)
-    context.run[update_distinct_captures, backend=ExecutionBackend.HOST](
+    world.run[update_distinct_captures, backend=ExecutionBackend.HOST](
         mut_capture(first), mut_capture(second)
     )
