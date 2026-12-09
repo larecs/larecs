@@ -24,9 +24,9 @@ decision record before changing an established behavior:
 | [0008](0008-dirty-entity-spatial-classification.md)   | Accepted                       | Deferred classification of dirty entities at explicit boundaries |
 | [0009](0009-typed-row-permutation-foundation.md) | Accepted | Internal typed row permutation and movement error guarantees |
 | [0010](0010-spatial-classifier-maintenance.md) | Superseded by 0012 | Owned spatial classifiers, checked keys, and explicit full-scan maintenance |
-| [0012](0012-deferred-spatial-maintenance.md) | Accepted | Deferred dirty classification, conservative invalidation, and full-rebuild fallback |
+| [0012](0012-deferred-spatial-maintenance.md) | Accepted; API names superseded by 0028 | Deferred dirty classification, conservative invalidation, and full-rebuild fallback |
 | [0013](0013-cluster-local-partition-blocks.md) | Superseded by 0014 | Opt-in bounded partition blocks, staging, reclamation, and exact cluster selections |
-| [0014](0014-growable-cluster-stores.md) | Accepted | One growable store per logical cluster without a chunk-size limit |
+| [0014](0014-growable-cluster-stores.md) | Accepted; API names superseded by 0028 | One growable store per logical cluster without a chunk-size limit |
 | [0015](0015-host-device-execution-terminology.md) | Superseded by 0023 | Host/device execution terminology and beta API renames |
 | [0016](0016-kernel-memory-synchronization.md) | Accepted; partially implemented | Common CPU/GPU API using 32-bit atomics and nonblocking reader/writer guards |
 | [0017](0017-deferred-kernel-access.md) | Proposed | Common host/device scoped operations with executor-managed access retries |
@@ -40,6 +40,7 @@ decision record before changing an established behavior:
 | [0025](0025-strict-kernel-component-borrows.md) | Accepted | One shared, tracked origin for all component references from a kernel context |
 | [0026](0026-system-entity-deletion.md) | Superseded by 0027 | Entity deletion and spatial maintenance through system APIs |
 | [0027](0027-world-owned-execution-and-batches.md) | Accepted, implemented | World-owned execution and entity batches |
+| [0028](0028-row-layout-policies.md) | Accepted, implemented | Row layout policies with compile-time `REORDER` and `PARTITION` modes replace spatial classifiers |
 
 ## Research evidence
 
