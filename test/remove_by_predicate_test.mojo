@@ -14,12 +14,15 @@ from larecs import (
     Entity,
     EntityAccessor,
     Filter,
+    PredicateContext,
+    Resources,
     Scheduler,
     System,
     World,
     WorldAccessor,
 )
 from larecs.error import WorldError
+from larecs.experimental import Captures, ReadCapture, read_capture
 
 from utils.component_lifecycle import LifecycleCounters, TrackedComponent
 
@@ -45,9 +48,18 @@ struct Payload(Copyable, Movable):
     var values: List[Int]
 
 
+@fieldwise_init
+struct Threshold(Copyable, Movable):
+    """Resource holding the lowest health that survives."""
+
+    var value: Int
+
+
 comptime TestWorld = World[Health, Mark, Payload]
 comptime health_filter = Filter().read[Health]()
 comptime unmarked_filter = Filter().read[Health]().exclude[Mark]()
+comptime threshold_resource = Resources.read[Threshold]()
+comptime threshold_captures = Captures[ReadCapture[Int32]]()
 
 
 def odd_health(row: EntityAccessor[health_filter]) -> Bool:
@@ -298,6 +310,177 @@ def test_world_accessor_forwards() raises:
     scheduler.add_system(RemoveOdd())
     scheduler.update()
     assert_equal(len(scheduler.world), 3)
+
+
+def below_resource(
+    row: EntityAccessor[health_filter],
+    context: PredicateContext[threshold_resource],
+) -> Bool:
+    """Selects health below the threshold resource.
+
+    Args:
+        row: Read-only view of one entity matched by the filter.
+        context: Shared values of the removal call.
+
+    Returns:
+        Whether the entity is below the threshold.
+    """
+    return row.get[Health]().value < context.resources.get[Threshold]().value
+
+
+def below_capture(
+    row: EntityAccessor[health_filter],
+    context: PredicateContext[captures=threshold_captures],
+) -> Bool:
+    """Selects health below the captured threshold.
+
+    Args:
+        row: Read-only view of one entity matched by the filter.
+        context: Shared values of the removal call.
+
+    Returns:
+        Whether the entity is below the threshold.
+    """
+    return row.get[Health]().value < Int(context.capture.get[0]())
+
+
+def outside_range(
+    row: EntityAccessor[health_filter],
+    context: PredicateContext[threshold_resource, threshold_captures],
+) -> Bool:
+    """Selects health outside the resource and capture bounds.
+
+    Args:
+        row: Read-only view of one entity matched by the filter.
+        context: Shared values of the removal call.
+
+    Returns:
+        Whether the health is below the resource or at least the capture.
+    """
+    var value = row.get[Health]().value
+    return value < context.resources.get[Threshold]().value or value >= Int(
+        context.capture.get[0]()
+    )
+
+
+def _health_world() raises -> TestWorld:
+    """Creates health values 0 to 9 spread over two archetypes.
+
+    Returns:
+        The populated world.
+    """
+    var world = TestWorld()
+    for i in range(10):
+        if i % 2 == 0:
+            _ = world.add_entity(Health(i))
+        else:
+            _ = world.add_entity(Health(i), Mark(i))
+    return world^
+
+
+def _remaining_health(mut world: TestWorld) raises -> Int:
+    """Sums the health of all living entities.
+
+    Args:
+        world: The world to scan.
+
+    Returns:
+        The sum of all health values.
+    """
+    var total = 0
+    for row in world.query[health_filter]():
+        total += row.get[Health]().value
+    return total
+
+
+def test_predicate_reads_a_resource() raises:
+    """Each call reads the resource's current value."""
+    var world = _health_world()
+    world.resources.add(Threshold(3))
+    world.remove_entities[health_filter, below_resource]()
+    assert_equal(len(world), 7)
+    assert_equal(_remaining_health(world), 42)
+
+    world.resources.set(Threshold(8))
+    world.remove_entities[health_filter, below_resource]()
+    assert_equal(len(world), 2)
+    assert_equal(_remaining_health(world), 17)
+
+
+def test_predicate_reads_a_capture() raises:
+    """Each call reads the value bound for it."""
+    var world = _health_world()
+    var threshold = Int32(3)
+    world.remove_entities[health_filter, below_capture](read_capture(threshold))
+    assert_equal(len(world), 7)
+    threshold = 8
+    world.remove_entities[health_filter, below_capture](read_capture(threshold))
+    assert_equal(len(world), 2)
+    assert_equal(_remaining_health(world), 17)
+
+
+def test_predicate_reads_a_resource_and_a_capture() raises:
+    """One predicate combines both kinds of shared value."""
+    var world = _health_world()
+    world.resources.add(Threshold(3))
+    var upper = Int32(7)
+    world.remove_entities[health_filter, outside_range](read_capture(upper))
+    assert_equal(len(world), 4)
+    assert_equal(_remaining_health(world), 18)
+
+
+def test_missing_resource_raises_and_keeps_entities() raises:
+    """A missing resource is reported before any entity is removed."""
+    var world = _health_world()
+    with assert_raises():
+        world.remove_entities[health_filter, below_resource]()
+    assert_equal(len(world), 10)
+
+
+def test_locked_world_with_context_raises() raises:
+    """The lock check also applies to predicates with shared values."""
+    var world = _health_world()
+    world.resources.add(Threshold(100))
+    with world.add_entities(Health(0), count=0) as batch:
+        with assert_raises(contains=String(WorldError.world_is_locked)):
+            world.remove_entities[health_filter, below_resource]()
+        assert_equal(len(batch), 0)
+    assert_equal(len(world), 10)
+    # The failed call released its resource lease.
+    world.remove_entities[health_filter, below_resource]()
+    assert_equal(len(world), 0)
+
+
+struct RemoveOutside(System):
+    """System removing entities outside bounds through its accessor."""
+
+    def __init__(out self):
+        """Creates the stateless system."""
+        pass
+
+    def update(mut self, mut context: WorldAccessor[...]) raises:
+        """Removes entities using a resource and a captured bound.
+
+        Args:
+            context: Scheduler-provided world access.
+
+        Raises:
+            Error: If removal fails.
+        """
+        var upper = Int32(7)
+        context.remove_entities[health_filter, outside_range](
+            read_capture(upper)
+        )
+
+
+def test_world_accessor_forwards_context() raises:
+    """The accessor forwards resources and captures."""
+    var world = _health_world()
+    world.resources.add(Threshold(3))
+    var scheduler = Scheduler[Health, Mark, Payload](world^)
+    scheduler.add_system(RemoveOutside())
+    scheduler.update()
+    assert_equal(len(scheduler.world), 4)
 
 
 def main() raises:

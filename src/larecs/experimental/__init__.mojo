@@ -5,8 +5,8 @@ versioning guarantee of the root `larecs` package.
 
 ## Kernel captures
 
-Kernel captures bind host-local values to a kernel invocation. They are
-experimental for two reasons:
+Kernel captures bind host-local values to a kernel invocation or a removal
+predicate. They are experimental for two reasons:
 
 - Capture bindings, like component and resource references, carry origins that
   the compiler does not track as disjoint. Mutable captures can therefore alias

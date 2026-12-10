@@ -50,6 +50,7 @@ from .system import (
     EntityBatch,
     HostKernelContext,
     KernelContext,
+    PredicateContext,
     ResourceAccessor,
     _bind_host_resources,
     _commit_device_columns,
@@ -58,6 +59,7 @@ from .system import (
     _run_threaded,
     _stage_device_columns,
     _validate_backend,
+    _validate_predicate_context,
 )
 
 
@@ -649,6 +651,72 @@ struct World[*component_types: ComponentType](Copyable, Sized):
             ```
         """
         self.storage.remove_entities[filter, Predicate]()
+
+    def remove_entities[
+        required_resources: ResourceSpec,
+        captures: Captures,
+        //,
+        filter: Filter,
+        Predicate: def(
+            EntityAccessor[filter],
+            PredicateContext[required_resources, captures],
+        ) thin -> Bool,
+        *Bindings: CaptureBindingType,
+    ](mut self, *bindings: *Bindings) raises:
+        """Deletes matching entities using a predicate that reads shared values.
+
+        Behaves like the predicate overload without a context. The predicate
+        additionally reads the resources and captures that its
+        `PredicateContext` declares. Compute a value that all entities compare
+        against once, before the call, and share it this way.
+
+        Parameters:
+            required_resources: Read-only resources the predicate declares.
+            captures: Read-only captures the predicate declares.
+            filter: Component filter selecting the candidate entities.
+            Predicate: Returns `True` for each entity to delete.
+            Bindings: The inferred types of the supplied capture bindings.
+
+        Args:
+            bindings: One `larecs.experimental.read_capture` per declared
+                capture.
+
+        Raises:
+            Error: If the world is structurally locked or unusable, or a
+                declared resource is missing. No entity is deleted.
+
+        Constraints:
+            Resources and captures must be declared read-only, and the bindings
+            must match the declared captures.
+
+        Examples:
+            ```mojo
+            comptime season = Resources.read[Threshold]()
+
+            def starved(
+                tree: EntityAccessor[trees], context: PredicateContext[season]
+            ) -> Bool:
+                var threshold = context.resources.get[Threshold]().value
+                return tree.get[Nutrition]().value < threshold
+
+            world.remove_entities[trees, starved]()
+            ```
+        """
+        _validate_predicate_context[required_resources, captures]()
+        self._check_execution()
+        var host_captures = _bind_captures[captures](*bindings)
+        var resource_binding = _bind_host_resources[required_resources](
+            self.resources
+        )
+        var context = PredicateContext[required_resources, captures](
+            host_captures^,
+            ResourceAccessor[required_resources](
+                resource_binding.pointers.copy()
+            ),
+        )
+        self.storage._remove_entities_where[filter, Predicate](context)
+        resource_binding.finalize()
+        resource_binding.release()
 
     def add[
         world_origin: MutOrigin, //, *Ts: ComponentType, filter: Filter

@@ -1235,6 +1235,69 @@ struct KernelContext[
 
 
 @fieldwise_init
+struct PredicateContext[
+    required_resources: ResourceSpec = ResourceSpec[](),
+    captures: Captures = Captures[](),
+](Copyable):
+    """Shared values that every call of a removal predicate can read.
+
+    A predicate takes this as its second argument to read resources or captured
+    host values, with the same accessors as `KernelContext`.
+
+    Parameters:
+        required_resources: Resources the predicate reads, declared with
+            `Resources.read`.
+        captures: Captures the predicate reads, declared with
+            `larecs.experimental.ReadCapture`. Captures are experimental.
+
+    Examples:
+        ```mojo
+        comptime season = Resources.read[Threshold]()
+
+        def starved(
+            tree: EntityAccessor[trees], context: PredicateContext[season]
+        ) -> Bool:
+            var threshold = context.resources.get[Threshold]().value
+            return tree.get[Nutrition]().value < threshold
+
+        world.remove_entities[trees, starved]()
+        ```
+    """
+
+    var capture: CaptureAccessor[Self.captures]
+    """Explicitly bound host-local values, all read-only."""
+
+    var resources: ResourceAccessor[Self.required_resources]
+    """Accessor for the declared resources, all read-only."""
+
+
+def _validate_predicate_context[
+    required_resources: ResourceSpec, captures: Captures
+]():
+    """Rejects declarations that would let a removal predicate write.
+
+    Parameters:
+        required_resources: Resources declared by the predicate.
+        captures: Captures declared by the predicate.
+
+    Constraints:
+        Every resource and capture must be declared read-only.
+    """
+    comptime for i in range(len(required_resources)):
+        comptime assert (
+            required_resources._mode[required_resources.ResourceTypes[i]] == 1
+        ), (
+            "Removal predicates can only read resources; declare them with"
+            " Resources.read"
+        )
+    comptime for i in range(len(captures)):
+        comptime assert not captures.Specs[i].writable, (
+            "Removal predicates can only read captures; declare them with"
+            " ReadCapture"
+        )
+
+
+@fieldwise_init
 struct HostKernelContext[
     filter: Filter,
     required_resources: ResourceSpec = ResourceSpec[](),
@@ -1570,6 +1633,44 @@ struct WorldAccessor[
             LarecsError: If the world is structurally locked.
         """
         self._world[].remove_entities[filter, Predicate]()
+
+    def remove_entities[
+        required_resources: ResourceSpec,
+        captures: Captures,
+        //,
+        filter: Filter,
+        Predicate: def(
+            EntityAccessor[filter],
+            PredicateContext[required_resources, captures],
+        ) thin -> Bool,
+        *Bindings: CaptureBindingType,
+    ](mut self, *bindings: *Bindings) raises:
+        """Deletes matching entities using a predicate that reads shared values.
+
+        Behaves like the predicate overload without a context. The predicate
+        additionally reads the resources and captures that its
+        `PredicateContext` declares.
+
+        Parameters:
+            required_resources: Read-only resources the predicate declares.
+            captures: Read-only captures the predicate declares.
+            filter: Component filter selecting the candidate entities.
+            Predicate: Returns `True` for each entity to delete.
+            Bindings: The inferred types of the supplied capture bindings.
+
+        Args:
+            bindings: One `larecs.experimental.read_capture` per declared
+                capture.
+
+        Raises:
+            Error: If the world is structurally locked or unusable, or a
+                declared resource is missing. No entity is deleted.
+
+        Constraints:
+            Resources and captures must be declared read-only, and the bindings
+            must match the declared captures.
+        """
+        self._world[].remove_entities[filter, Predicate](*bindings)
 
     def maintain_row_layout(mut self) raises LarecsError:
         """Computes keys and groups eligible rows using the world's row layout policy.
