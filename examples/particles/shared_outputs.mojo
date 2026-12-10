@@ -13,7 +13,6 @@ from larecs import (
     WorldAccessor,
     World,
 )
-from std.atomic import Ordering
 from std.testing import assert_false, assert_true
 from larecs import AtomicValue, Synchronized
 
@@ -94,9 +93,7 @@ struct Move(System):
         """
         context.run[move]()
         var total = Displacement(0, 0)
-        for particle in context.query[
-            Components.read[Displacement]()
-        ]():
+        for particle in context.query[Components.read[Displacement]()]():
             ref value = particle.get[Displacement]()
             total.x += value.x
             total.y += value.y
@@ -106,38 +103,48 @@ struct Move(System):
 
 # endregion reduction
 # region primitives
+@fieldwise_init
+struct Progress(Movable):
+    """Snapshot of the completed and remaining work."""
+
+    var completed: UInt32
+    var remaining: UInt32
+
+
 def check_primitives() raises:
-    """Checks target-local host primitives independently of ECS bindings.
+    """Counts completed batches and publishes a consistent progress snapshot.
 
     Raises:
-        Error: If an atomic or guard check fails.
+        Error: If the count or snapshot differs from the expected result.
     """
-    var counter = AtomicValue[UInt32](0)
-    var updates = counter.write_view()
-    assert_equal(updates.fetch_add(1), UInt32(0))
-    var result = updates.compare_exchange(1, 5)
-    assert_true(result.exchanged)
-    assert_equal(result.observed, UInt32(1))
-    updates.store[Ordering.RELEASE](7)
-    assert_equal(updates.load[Ordering.ACQUIRE](), UInt32(7))
+    var completed = AtomicValue[UInt32](0)
+    var counter = completed.write_view()
+    # Two callers can claim distinct completion numbers with one operation each.
+    assert_equal(counter.fetch_add(1), UInt32(0))
+    assert_equal(counter.fetch_add(1), UInt32(1))
 
-    var state = Synchronized[UInt32](10)
-    var access = state.write_view()
-    var attempt = access.try_read()
-    assert_true(attempt.is_acquired())
-    var reader = attempt^.take()
-    assert_equal(reader.value(), UInt32(10))
+    var progress = Synchronized(Progress(completed=0, remaining=2))
+    var access = progress.write_view()
+    var read_attempt = access.try_read()
+    assert_true(read_attempt.is_acquired())
+    var reader = read_attempt^.take()
+    assert_equal(reader.value().remaining, UInt32(2))
+
+    # While the reader holds its snapshot, defer the update.
     assert_false(access.try_write().is_acquired())
     reader^.release()
+
     var write_attempt = access.try_write()
     assert_true(write_attempt.is_acquired())
     var writer = write_attempt^.take()
-    writer.value() += 5
+    writer.value() = Progress(completed=counter.load(), remaining=0)
     writer^.release()
-    var read_attempt = access.try_read()
-    assert_true(read_attempt.is_acquired())
-    var after = read_attempt^.take()
-    assert_equal(after.value(), UInt32(15))
+
+    var final_attempt = access.try_read()
+    assert_true(final_attempt.is_acquired())
+    var snapshot = final_attempt^.take()
+    assert_equal(snapshot.value().completed, UInt32(2))
+    assert_equal(snapshot.value().remaining, UInt32(0))
 
 
 # endregion primitives

@@ -16,7 +16,7 @@ code and checks the result.
 `context.add_entities` creates three particles and returns a batch of
 exactly those three. Inside the `with` block, `selected.add`, `selected.run`,
 and other batch methods act on those particles only. After the block,
-`remove_entities` deletes every particle with a `Position` and no `Velocity`.
+`remove_entities` deletes the stationary particles selected by the predicate below.
 
 ## Values versus structure
 
@@ -24,7 +24,8 @@ Assigning `position.x` in a kernel changes a value. Creating or deleting an
 entity, or adding or removing a component type, changes the world's
 *structure*. A structural change can move rows in memory. After one, discard
 component references and row accessors, and look components up again by
-entity handle.
+entity handle. Kernels cannot change structure because their row ranges and
+component references would become invalid during iteration.
 
 ## Select exactly the entities you change
 
@@ -33,7 +34,8 @@ These operations on `World` and `WorldAccessor` return an `EntityBatch`:
 - {{< api WorldAccessor.add_entities >}} selects exactly the new entities.
 - {{< api WorldAccessor.add >}}, {{< api WorldAccessor.remove >}}, and
   {{< api WorldAccessor.replace >}} select the entities that match the filter
-  you pass.
+  you pass. {{< api World.set_or_add >}} also returns those rows after overwriting
+  present components and adding missing ones.
 
 A batch keeps its members when their components change. Its `add`,
 `remove`, and `replace` methods change the members' components in place and
@@ -48,7 +50,8 @@ documents every batch method.
 
 A batch holds a structural lock until it is released. While any lock is
 held, unrelated entity creation, entity deletion, and component additions or
-removals raise a locked-world error.
+removals raise a locked-world error because moving rows would invalidate the
+active query or batch.
 
 - Use `with` so the lock ends when the block ends, including on an error or an
   early return.
@@ -75,6 +78,19 @@ Batches are movable but not copyable.
 To delete only a batch's members, call {{< api EntityBatch.remove_entities >}}.
 The batch must hold the world's only structural lock. It becomes empty and
 retains that lock until release.
+
+### Remove entities by component value
+
+Pass a non-capturing, non-raising predicate as the second compile-time
+argument to `remove_entities`. In the example, `stationary` selects particles
+with a position and no velocity, and `is_outside` chooses those left of the
+origin.
+
+{{< example file="particles/lifecycle.mojo" region="predicate" >}}
+
+The filter declares what the predicate can read. Larecs evaluates all matches
+before moving rows, so each predicate sees the original components. Do not rely
+on the order predicates run.
 
 ## Create entities outside a system
 

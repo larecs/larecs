@@ -61,6 +61,14 @@ moves to the storage for its new composition.
 {{< api Replacer.by >}} supplies the components to add. The entity moves to its
 new storage once. A separate `remove` followed by `add` moves it twice.
 
+## Set or add components when composition is unknown
+
+{{< example file="particles/single_entity.mojo" region="upsert" >}}
+
+{{< api World.set_or_add >}} overwrites the marker's existing position and adds
+its missing velocity. Both forms require an unlocked world because adding a
+component can move rows. Use the filtered form to update multiple entities.
+
 ## Failure behavior
 
 {{< example file="particles/single_entity.mojo" region="failures" >}}
@@ -69,7 +77,7 @@ new storage once. A separate `remove` followed by `add` moves it twice.
 | --- | --- |
 | The entity was removed | Every operation on its handle raises. |
 | `get`, `set`, or `remove` names a component the entity lacks | The call raises. |
-| `add` names a component the entity already has | The call raises. |
+| `add` names a component the entity already has | The call raises and names the component. Use `set_or_add` if either composition is valid. |
 | A query or entity batch holds a structural lock | `add`, `remove`, and `replace` raise; release the query or close the `with` block first. |
 
 ## Run the complete program

@@ -31,38 +31,38 @@ once, as in `Components.read_write[Position].read[Velocity]()`:
 | `exclude[T]` | Entities without `T` | None |
 | {{< api Filter.exclusive "exclusive" >}} | Only entities without further components | Unchanged |
 
-The kernel's {{< api KernelContext >}} exposes only the declared access.
-Calling `get` on a component the filter does not guarantee, or writing through
-`read` access, fails to compile. All component references from one kernel context share
-one origin, so passing two of them mutably into the same call, even for
-different components, also fails to compile. Copy one value first or update the
-components in separate statements. {{< api Resources >}} declares resource access
-separately; see [Share values with resources](../shared_resources).
+Selectors combine their access. For example, `Components.read[T].write[T]()`
+grants the same access as `Components.read_write[T]()`. Use `includes[T]()`
+and `excludes[T]()` to test membership. Both return `Bool`.
+A type both included and excluded can never match, so the compiler rejects it.
+
+The {{< api KernelContext >}} only has columns named in the filter. You
+cannot use `has` to access an undeclared component from a kernel. Use a
+separate filter for the case where that component is present. Larecs uses
+the declarations to prepare the columns and to decide what travels between
+host and device. {{< api Resources >}} declares [resource access](../shared_resources)
+separately.
+
+All component references from a kernel context share an origin. Passing two
+of them mutably to one function fails the borrow check. Copy a value first
+or update the components in separate statements.
 
 ## How often a kernel runs
 
-On the host, {{< api WorldAccessor.run >}} calls the kernel once for each
-non-empty matching *physical store*: a group of rows with the same components.
-One logical archetype can have several physical stores. Put per-entity work
-inside the `for` loop over the context. With no matching entities, the kernel
-body never runs. All calls finish before `run` returns, so the next system sees
-the results.
+Put per-entity work inside the loop over the context. The backend decides how
+to split the rows across invocations, so work outside the loop may run more
+than once. An empty match runs no kernel. The call finishes before
+`run` returns.
 
 ## Write values without reading them
 
 {{< example file="particles/lifecycle.mojo" region="write_only" >}}
 
-{{< api Filter.write >}}
-permits {{< api EntityAccessor.set >}} and rejects `get`. Set the component on
-every row the kernel visits; a later kernel can then read it.
-[Create and remove particles](../../start/growing_simulation) runs this kernel
-before movement.
-
-For device execution, the access mode decides the transfers: read access
-uploads values, write access downloads results, and read-write access does
-both. Write-only values are not uploaded. See
-[Run kernels on threads and devices](../execution_backends#let-the-filter-decide-what-moves)
-for target limits.
+{{< api Filter.write >}} allows {{< api EntityAccessor.set >}}. On the host,
+an unwritten row keeps its existing value. On a device, the old value is
+not uploaded for a write-only column. The device buffer is still copied back,
+so an unwritten row can receive stale or uninitialized data. Write every row,
+or declare `read_write` if some rows must keep their old values.
 
 ## Order systems and steps
 
@@ -86,8 +86,10 @@ inspects the marker before it starts the scheduler:
 
 Each query row is an {{< api ArchetypeRowAccessor >}}, not an entity handle.
 `get` reads a component the filter guarantees, and `get_entity` returns the
-entity's handle. A query is read-only, even when its filter uses `read_write`; use
-a kernel to change values. `exclusive()` restricts a query to entities with
+entity's handle. A query borrows the rows immutably, so use a kernel to change
+values. A mutable host row accessor still enforces the declared directions
+for included components. For a component outside a host row's filter, use
+`has[T]()` before `unsafe_get[T]()`. `exclusive()` restricts a query to entities with
 exactly the listed components, so the last assertion counts only `marker`.
 
 A live query holds a structural lock until it ends;
@@ -115,6 +117,9 @@ race-free.
 batches.
 
 ## Migrate standalone and scheduled code
+
+Replace `HostStorage.apply` with a kernel and call `world.run[kernel]()`.
+A kernel declares the component access that the old batch callback performed.
 
 | Earlier API | Current API |
 | --- | --- |

@@ -95,6 +95,12 @@ def main() raises:
     assert_almost_equal(world.storage.get[Frozen](walker).speed, 2)
     # endregion replace
 
+    # region upsert
+    world.set_or_add(marker, Position(3, 3), Velocity(0, 1))
+    assert_true(world.storage.has[Velocity](marker))
+    world.storage.remove[Velocity](marker)
+    # endregion upsert
+
     # region failures
     with assert_raises():
         world.storage.set(marker, Velocity(1, 1))

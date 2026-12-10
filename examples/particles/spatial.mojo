@@ -14,7 +14,7 @@ from larecs import (
     World,
 )
 from std.testing import assert_raises
-from larecs import SpatialClassifier, grid_cell, morton_key_3d
+from larecs import RowLayoutMode, RowLayoutPolicy, grid_cell, morton_key_3d
 from larecs.entity import EntityAccessor
 
 
@@ -72,13 +72,16 @@ comptime spatial_filter = Components.read[Position].exclude[Int32]()
 
 
 @fieldwise_init
-struct Grid(SpatialClassifier):
+struct Grid[layout_mode: RowLayoutMode = RowLayoutMode.ORDERING](
+    RowLayoutPolicy
+):
     """Classifies eligible particles by a bounded planar Morton cell."""
 
+    comptime mode = Self.layout_mode
     comptime Accessor = EntityAccessor[spatial_filter]
     var cell_size: Float64
 
-    def classify(self, entity: Self.Accessor) raises -> UInt64:
+    def row_layout_key(self, entity: Self.Accessor) raises -> UInt64:
         """Reads only the declared position input.
 
         Args:
@@ -113,16 +116,16 @@ struct Move(System):
             Error: If execution or maintenance fails.
         """
         context.run[move]()
-        context.maintain_spatial()
+        context.maintain_row_layout()
 
 
 # endregion system
 # region registration
-def run_stage[partitioned: Bool]() raises:
+def run_stage[mode: RowLayoutMode]() raises:
     """Checks the same identities and values under both placement policies.
 
     Parameters:
-        partitioned: Choose growable cluster stores instead of row ordering.
+        mode: Row ordering or grouping into cluster stores.
 
     Raises:
         Error: If classification, selection, movement, or checks fail.
@@ -132,16 +135,14 @@ def run_stage[partitioned: Bool]() raises:
     var walker = world.storage.add_entity(Position(0.5, 0), Velocity(1, 0))
     var climber = world.storage.add_entity(Position(1.5, 0), Velocity(0, 2))
     var excluded = world.storage.add_entity(Position(-1, 0), Int32(1))
-    world.register_spatial_classifier[spatial_filter](
-        Grid(cell_size=1), partitioned=partitioned
-    )
-    world.maintain_spatial()
+    world.register_row_layout[spatial_filter](Grid[mode](cell_size=1))
+    world.maintain_row_layout()
     assert_equal(world.storage.read[Position](walker).x, 0.5)
     assert_equal(world.storage.read[Position](excluded).x, -1)
     # endregion registration
 
     # region cluster
-    comptime if partitioned:
+    comptime if mode == RowLayoutMode.GROUPING:
         # New rows are visible to ordinary execution while still staged.
         var staged = world.storage.add_entity(Position(0.25, 0))
         assert_equal(len(world.storage.query[Components.read[Position]()]()), 4)
@@ -149,7 +150,7 @@ def run_stage[partitioned: Bool]() raises:
             _ = world.select_cluster[Components.read[Position]()](
                 morton_key_3d(0, 0)
             )
-        world.maintain_spatial()
+        world.maintain_row_layout()
         var selected = world.select_cluster[Components.read[Position]()](
             morton_key_3d(0, 0)
         )
@@ -159,7 +160,7 @@ def run_stage[partitioned: Bool]() raises:
         selected.run[move]()  # only walker has Velocity
         assert_equal(len(selected), 2)  # membership stays fixed after the write
         selected^.release()
-        world.maintain_spatial()
+        world.maintain_row_layout()
         assert_equal(world.storage.read[Position](walker).x, 1.5)
         assert_equal(world.storage.read[Position](staged).x, 0.25)
     # endregion cluster
@@ -170,7 +171,7 @@ def run_stage[partitioned: Bool]() raises:
     assert_equal(scheduler.world.storage.read[Position](climber).y, 2)
     assert_equal(
         scheduler.world.storage.read[Position](walker).x,
-        Float32(2.5) if partitioned else Float32(1.5),
+        Float32(2.5) if mode == RowLayoutMode.GROUPING else Float32(1.5),
     )
 
 
@@ -186,8 +187,8 @@ def main() raises:
         _ = grid_cell(1048576, 1)
     with assert_raises():
         _ = morton_key_3d(0, -1048577)
-    run_stage[False]()
-    run_stage[True]()
+    run_stage[RowLayoutMode.ORDERING]()
+    run_stage[RowLayoutMode.GROUPING]()
     print("PASS: row ordering, partition staging, exact selections, and bounds")
 
 

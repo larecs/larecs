@@ -23,7 +23,7 @@ Start with [Update entities with systems and kernels](../systems_kernels) and
 | Accessed components | Any `ComponentType`, including owning ones | Pointer-free values that own no memory | Trivially copyable and trivially deletable values |
 | Ordinary resources | Any declared access | `read` only, pointer-free values | `read` or `read_write`, pointer-free values |
 | Owning resource data | Ordinary resource | [Portable resource](../shared_resources#read-owning-data-on-any-target) | Portable resource |
-| Explicit captures | Read and mutable slots | Rejected | Read and mutable slots |
+| Explicit captures | Read and mutable bindings | Rejected | Read and mutable bindings |
 | Kernel invocations | One per matching physical store | One per kernel chunk | One launch over all matching rows |
 
 A *thin kernel* is a named `def` function that `run` receives as a compile-time
@@ -175,7 +175,7 @@ offset in the packed rows.
 
 Give the kernel a step-local scale and get a particle count back without storing
 either value as a resource. Use a lexical closure when the kernel runs
-sequentially on the host, and explicit capture slots when it must also run on a
+sequentially on the host, and named captures when it must also run on a
 device. Threaded execution accepts neither; pass its inputs through read-only
 resources or components.
 
@@ -196,34 +196,25 @@ matching physical store, and `visits` increases once per row.
 The extra `Int32` component gives `climber` its own physical store, so `move`
 runs twice and `visits` counts rows across both calls.
 
-### Declare explicit slots for a thin kernel
+### Bind named captures to a thin kernel
 
-A thin kernel declares ordered *capture slots* with {{< api Captures >}}. The
-system binds a local value to each slot when it calls `run`, on the host or on a
-device.
+Import `Captures`, `ReadCapture`, `MutCapture`, `read_capture`, and `mut_capture`
+from {{< repo src/larecs/experimental/__init__.mojo larecs.experimental >}}.
+These APIs are experimental. A declaration gives each capture a name and a type.
 
 {{< example file="particles/captures.mojo" region="kernel" >}}
 
-Slot 0 is a {{< api ReadCapture >}} input; `get[0]()` returns its value. Slot 1
-is a {{< api MutCapture >}} output. Every invocation, and on a device every
-thread, sees the same output value, so only one writer may update it:
-
-- On the host, each invocation covers one physical store and adds its own row
-  count, `context.length`. Sequential invocations never overlap.
-- On a device, `comptime if is_gpu()` compiles a branch in which only the thread
-  with global index zero adds the packed row count.
-
-A thread-zero branch is not a barrier; it works here only because no thread
-reads another thread's result.
+`scale` is read-only and `processed` is mutable. All invocations share
+`processed`. Sequential host invocations can each add their count. On the
+device, only the thread with global index zero writes, so there is no race.
 
 {{< example file="particles/captures.mojo" region="system" >}}
 
-{{< api read_capture >}} and {{< api mut_capture >}} borrow `scale` and
-`processed` until `run` returns, in the declared slot order. On a device, Larecs
-uploads every binding on each call and copies the mutable slot back before `run`
-returns, so `processed` holds 37 at the assertion. A capture lives for one call;
-a value that persists between steps or owns memory belongs in a
-[resource](../shared_resources).
+A binding's name matches its declaration, so the bindings can appear in either
+order. Use distinct values for mutable bindings because the compiler does not
+prove that they refer to separate storage. Larecs borrows the values for one
+call. On a device it uploads the bindings and copies mutable values back before
+`run` returns.
 
 ## Reuse unchanged device copies
 
@@ -315,9 +306,9 @@ the host ran.
 | Compile error: every accessed component type must be device-safe | Give the component trivial copy and destruction, for example by conforming to `TrivialRegisterPassable`. Only accessed components are checked. |
 | Compile error: device resources require pointer-free trivial plain values | The resource owns memory. Use a portable resource. |
 | Compile error: device write-only resources are unsupported | Declare an ordinary device resource with `read` or `read_write`. |
-| Compile error for a lexical closure with `DEVICE` or `HOST_THREADED` | Lexical closures run only sequentially on the host. Use explicit capture slots for a device. |
-| Compile error on the capture slot count, type, or mutability | Bind one value per slot in declaration order, with the declared type. One local cannot be bound read-only and mutably in the same call. |
-| Wrong result from a mutable capture slot | The slot provides no synchronization. Use one writer, or [per-particle output](../shared_resources#coordinate-shared-writes). |
+| Compile error for a lexical closure with `DEVICE` or `HOST_THREADED` | Lexical closures run only sequentially on the host. Use named captures for a device. |
+| Compile error on a capture binding | Supply one binding per declared name with the matching type and mutability. |
+| Wrong result from a mutable capture | The binding provides no synchronization. Use one writer, or [per-particle output](../shared_resources#coordinate-shared-writes). |
 | The device reads old values with reuse enabled | A write went through a reference kept from before a run, or a raw pointer. Reacquire references with `get` after each run, or invalidate the copy. |
 | `run` raises about a missing resource, even with no matching rows | Add every declared resource during setup. |
 | No speedup | Dispatch, transfers, and preparation cost time. Measure complete steps before you keep a target or change the threaded cutoff. |

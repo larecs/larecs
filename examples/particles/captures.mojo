@@ -19,7 +19,13 @@ from larecs import (
 from std.sys import has_accelerator
 from std.gpu import global_idx
 from std.sys.info import is_gpu
-from larecs import Captures, ReadCapture, MutCapture, read_capture, mut_capture
+from larecs.experimental import (
+    Captures,
+    ReadCapture,
+    MutCapture,
+    read_capture,
+    mut_capture,
+)
 
 
 # region model
@@ -52,17 +58,19 @@ struct Time(ResourceType):
 # region kernel
 comptime move_filter = Components.read_write[Position].read[Velocity]()
 comptime move_resources = Resources.read[Time]()
-comptime locals_spec = Captures[ReadCapture[Float32], MutCapture[Int32]]()
+comptime locals_spec = Captures[
+    ReadCapture["scale", Float32], MutCapture["processed", Int32]
+]()
 
 
 def move(context: KernelContext[move_filter, move_resources, locals_spec]):
     """Moves particles and records the processed count with a single writer.
 
     Args:
-        context: Rows, time, and ordered scale/count capture slots.
+        context: Rows, time, and named scale and count captures.
     """
     ref time = context.resources.get[Time]()
-    var scale = context.capture.get[0]()
+    var scale = context.capture.get["scale"]()
     for particle in context:
         ref position = particle.get[Position]()
         ref velocity = particle.get[Velocity]()
@@ -72,7 +80,7 @@ def move(context: KernelContext[move_filter, move_resources, locals_spec]):
     comptime if is_gpu():
         if global_idx.x != 0:
             return
-    context.capture.get[1]() += context.length
+    context.capture.get["processed"]() += context.length
 
 
 # endregion kernel
@@ -93,7 +101,7 @@ struct Move[backend: ExecutionBackend](System):
         var scale: Float32 = 2
         var processed: Int32 = 0
         context.run[move, backend=Self.backend](
-            read_capture(scale), mut_capture(processed)
+            read_capture["scale"](scale), mut_capture["processed"](processed)
         )
         assert_equal(scale, 2)
         assert_equal(processed, 37)
@@ -115,7 +123,7 @@ def run_stage[backend: ExecutionBackend]() raises:
     var scale: Float32 = 2
     var processed: Int32 = 9
     world.run[move, backend=backend](
-        read_capture(scale), mut_capture(processed)
+        read_capture["scale"](scale), mut_capture["processed"](processed)
     )
     assert_equal(processed, 9)
     _ = world.storage.add_entities(Position(0, 0), Velocity(1, 2), count=18)

@@ -59,8 +59,9 @@ block ends, also on an error.
 
 After the block,
 {{< api WorldAccessor.remove_entities "context.remove_entities" >}}
-deletes every entity that has a `Position` and no `Velocity`. In this world,
-that is `marker`. `Spawn` leaves `update` empty because it does all its work
+deletes stationary particles left of the origin. In this world, only `marker`
+matches. The [predicate example](../../guide/structural_changes#remove-entities-by-component-value)
+shows how the filter and predicate work together. `Spawn` leaves `update` empty because it does all its work
 once.
 
 ## Inspect the world before it starts

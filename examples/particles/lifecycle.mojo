@@ -10,6 +10,7 @@ from std.testing import assert_almost_equal, assert_equal
 
 from larecs import (
     Components,
+    EntityAccessor,
     KernelContext,
     Resources,
     Scheduler,
@@ -93,6 +94,25 @@ def reset_position(context: KernelContext[Components.write[Position]()]):
 # endregion write_only
 
 
+# region predicate
+comptime stationary = Components.read[Position].exclude[Velocity]()
+
+
+def is_outside(row: EntityAccessor[stationary]) -> Bool:
+    """Tests whether a stationary particle is left of the simulation origin.
+
+    Args:
+        row: A stationary particle's read-only components.
+
+    Returns:
+        True if the particle's x coordinate is negative.
+    """
+    return row.get[Position]().x < 0
+
+
+# endregion predicate
+
+
 # region lifecycle
 @fieldwise_init
 struct Spawn(System):
@@ -111,9 +131,7 @@ struct Spawn(System):
             selected.add(Velocity(1, 0))
             selected.run[reset_position]()
             selected.run[move]()
-        context.remove_entities[
-            Components.read_write[Position].exclude[Velocity]()
-        ]()
+        context.remove_entities[stationary, is_outside]()
 
     def update(mut self, mut context: WorldAccessor[...]) raises:
         """Leaves creation to initialization.
@@ -163,18 +181,14 @@ def main() raises:
     # endregion world
 
     # region inspection
-    var query = world.query[
-        Components.read[Position].exclude[Velocity]()
-    ]()
+    var query = world.query[Components.read[Position].exclude[Velocity]()]()
     var query_copy = query.copy()
     for row in query^:
         assert_almost_equal(row.get[Position]().x, -3.0)
         assert_equal(row.get_entity(), marker)
     for _ in query_copy^:
         pass
-    assert_equal(
-        len(world.query[Components.read[Position].exclusive()]()), 1
-    )
+    assert_equal(len(world.query[Components.read[Position].exclusive()]()), 1)
     # endregion inspection
 
     # region scheduler

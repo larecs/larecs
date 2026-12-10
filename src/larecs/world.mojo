@@ -634,15 +634,8 @@ struct World[*component_types: ComponentType](Copyable, Sized):
         Raises:
             LarecsError: If the world is structurally locked.
 
-        Examples:
-            ```mojo
-            comptime living = Components.read[Health]()
-
-            def is_dead(tree: EntityAccessor[living]) -> Bool:
-                return tree.get[Health]().value <= 0
-
-            world.remove_entities[living, is_dead]()
-            ```
+        For example, `world.remove_entities[living, is_dead]()` deletes
+        entities matched by `living` for which `is_dead` returns `True`.
         """
         self.storage.remove_entities[filter, Predicate]()
 

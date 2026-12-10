@@ -1122,18 +1122,20 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         Example:
 
         ```mojo {doctest="remove_entities" global=true hide=true}
-        from larecs import World, Filter
-        from testing import assert_equal, assert_false
+        from larecs import World, Components
+        from std.testing import assert_equal
         ```
 
-        ```mojo {doctest="remove_entities"}
-        world = World[Float32, Float64]()
-        _ = world.storage.add_entity(Float32(0))
-        _ = world.storage.add_entity(Float32(0), Float64(0))
-        _ = world.storage.add_entity(Float64(0))
+        ```mojo {doctest="remove_entities" global=true}
+        def main() raises:
+            var world = World[Float32, Float64]()
+            _ = world.storage.add_entity(Float32(0))
+            _ = world.storage.add_entity(Float32(0), Float64(0))
+            _ = world.storage.add_entity(Float64(0))
 
-        # Remove all entities with a Float32 component.
-        world.storage.remove_entities[Components.read_write[Float32]()]()
+            # Remove all entities with a Float32 component.
+            world.storage.remove_entities[Components.read_write[Float32]()]()
+            assert_equal(len(world), 1)
         ```
 
         Args:
@@ -1410,8 +1412,10 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
 
         **Example:**
 
-        ```mojo {doctest="add_query_comps" global=true}
+        ```mojo {doctest="add_components" global=true hide=true}
         from larecs import World, Components
+        from std.testing import assert_equal
+        ```
 
         ```mojo {doctest="add_components" global=true}
         @fieldwise_init
@@ -1428,16 +1432,19 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
             var world = World[Position, Velocity]()
             _ = world.storage.add_entities(Position(0, 0), count=100)
 
-        for entity in world.storage.add[
-            Velocity,
-            filter=Components.read_write[Position].exclude[Velocity](),
-        ](
-            Velocity(0.5, -0.5),
-        ):
-            velocity = entity.unsafe_get[Velocity]()
-            position = entity.unsafe_get[Position]()
-            entity.set[Position](Position(position.x + velocity.x, position.y + velocity.y))
-            entity.set[Velocity](Velocity(velocity.x - 0.05, velocity.y - 0.05))
+            for entity in world.storage.add[
+                Velocity,
+                filter=Components.read_write[Position].exclude[Velocity](),
+            ](
+                Velocity(0.5, -0.5),
+            ):
+                ref position = entity.unsafe_get[Position]()
+                ref velocity = entity.unsafe_get[Velocity]()
+                position.x += velocity.dx
+                position.y += velocity.dy
+            assert_equal(
+                len(world.storage.query[Components.read_write[Velocity]()]()), 100
+            )
         ```
 
         Parameters:
@@ -1555,8 +1562,10 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
 
         Example:
 
-        ```mojo {doctest="remove_query_comps" global=true}
+        ```mojo {doctest="remove_components" global=true hide=true}
         from larecs import World, Components
+        from std.testing import assert_false
+        ```
 
         ```mojo {doctest="remove_components" global=true}
         @fieldwise_init
@@ -1575,10 +1584,10 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
                 Position(0, 0), Velocity(1, 0), count=100
             )
 
-        for entity in world.storage.remove[
-            Velocity, filter=Components.read_write[Position, Velocity]()
-        ]():
-            position = entity.unsafe_get[Position]()
+            for entity in world.storage.remove[
+                Velocity, filter=Components.read_write[Position, Velocity]()
+            ]():
+                assert_false(entity.has[Velocity]())
         ```
 
         Parameters:

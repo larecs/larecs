@@ -170,26 +170,23 @@ components, then combine them in a later `run`.
 
 ### Update data you own with atomic or guarded values
 
-Larecs does not bind synchronization primitives to kernels. These primitives
-work on storage you own, outside the world:
+Use these primitives on storage you own outside the world. The example uses
+one atomic counter for completed batches and a guarded snapshot for two
+fields that readers need to see together.
 
 {{< example file="particles/shared_outputs.mojo" region="primitives" >}}
 
-- {{< api AtomicValue >}} owns a `UInt32` or `Int32` scalar, and
-  {{< api AtomicView >}} borrows it. `fetch_add` returns the previous value.
-  `compare_exchange` reports whether it exchanged and which value it observed.
-  Operations use relaxed ordering unless you pass an ordering, such as
-  `store[Ordering.RELEASE]` and `load[Ordering.ACQUIRE]`, at compile time.
-- {{< api Synchronized >}} owns guarded data, and {{< api SyncView >}} borrows
-  it. `try_read` and `try_write` make one attempt and never wait. Check
-  {{< api TryAccess.is_acquired is_acquired >}} before you consume the attempt
-  with `take`. Several readers may hold the value at once; a writer excludes
-  everyone else. The guard releases at scope exit or through `release`.
+{{< api AtomicValue >}} supports `UInt32` and `Int32` because Larecs limits the
+portable host and device API to 32-bit integer atomics. `fetch_add` increments
+and returns the previous value in one operation, so callers get distinct
+completion numbers. Relaxed ordering is enough for the counter itself. To
+publish other memory through an atomic flag, use a release store and a matching
+acquire load where the target supports them.
 
-A false `is_acquired` means *Busy*: the single attempt met a conflicting guard,
-a state that changed during the attempt, or the maximum reader count. Larecs
-does not retry. Record the unfinished work for a later pass, or skip the update
-only if your application can lose it.
+{{< api Synchronized >}} guards the snapshot. A reader sees both fields under
+one guard. An update that meets a reader returns Busy immediately, so the
+caller can defer it. Check `is_acquired` before taking the guard. Scope exit or
+`release` frees the guard and lets another caller proceed.
 
 ## Run the programs
 
