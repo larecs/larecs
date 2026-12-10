@@ -172,9 +172,7 @@ Pass the removed types as a compile-time `ComponentTypes` list. The replacement
 value types are inferred from the arguments.
 
 ```mojo {doctest="guide_change_entities" global=true}
-    changed.replace[
-        remove=ComponentTypes[Position](),
-    ](Velocity(2.0, 2.0))
+    changed.replace[ComponentTypes[Position]()](Velocity(2.0, 2.0))
     changed^.release()
 ```
 

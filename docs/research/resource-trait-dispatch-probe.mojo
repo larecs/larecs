@@ -142,9 +142,7 @@ struct ProbeRegistry(Copyable, Movable):
                 value: Source transferred into actual ResourceStorage.
             """
             self.tags[String(reflect[Ts[idx]].name())] = adapter_tag(value)
-            self.resources._set[add_if_not_found=True](
-                reflect[Ts[idx]].name(), value^
-            )
+            self.resources._set[True](reflect[Ts[idx]].name(), value^)
 
         values^.consume_elements[take]()
 

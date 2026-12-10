@@ -702,7 +702,7 @@ struct World[*component_types: ComponentType](Copyable, Sized):
             Component types within each removed or added list must be distinct.
         """
         batch = self._select[filter]()
-        batch.replace[remove=remove](*components)
+        batch.replace[remove](*components)
 
     def run[
         filter: Filter,

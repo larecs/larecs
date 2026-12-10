@@ -758,10 +758,9 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
             if count == 0:
                 try:
                     iterator = {
-                        Self.ArchetypeIterator[
-                            origin_of(self._archetypes),
-                            has_exclude_mask=False,
-                        ](Pointer(to=self._archetypes), []),
+                        Self.ArchetypeIterator[origin_of(self._archetypes)](
+                            Pointer(to=self._archetypes), []
+                        ),
                         Pointer(to=self._locks),
                         [],
                     }
@@ -802,10 +801,9 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
 
             try:
                 iterator = {
-                    Self.ArchetypeIterator[
-                        origin_of(self._archetypes),
-                        has_exclude_mask=False,
-                    ](Pointer(to=self._archetypes), [archetype_index]),
+                    Self.ArchetypeIterator[origin_of(self._archetypes)](
+                        Pointer(to=self._archetypes), [archetype_index]
+                    ),
                     Pointer(to=self._locks),
                     [
                         EntityRange(
@@ -2503,7 +2501,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         include_mask: BitMask,
         exclude_mask: StaticOptional[BitMask, has_exclude_mask] = None,
         out iterator: Self.ArchetypeIterator[
-            origin_of(self._archetypes), has_exclude_mask=has_exclude_mask
+            origin_of(self._archetypes), has_exclude_mask
         ],
     ):
         """

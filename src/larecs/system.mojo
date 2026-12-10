@@ -1273,7 +1273,7 @@ struct HostKernelContext[
     var thread_count: Int32
     """Number of threads participating in the launch."""
     comptime Columns = Array[
-        DevicePointer[mut=True, dtype=DType.uint8, origin=MutUntrackedOrigin],
+        DevicePointer[mut=True, DType.uint8, MutUntrackedOrigin],
         len(Self.filter),
     ]
     """The type of the per-component device pointer array."""
@@ -1281,7 +1281,7 @@ struct HostKernelContext[
     """Device pointers to each included component's column, indexed by position in ``filter``."""
 
     comptime ResourceBuffers = Array[
-        DevicePointer[mut=True, dtype=DType.uint8, origin=MutUntrackedOrigin],
+        DevicePointer[mut=True, DType.uint8, MutUntrackedOrigin],
         len(Self.required_resources),
     ]
     """The type of the per-resource device pointer array."""
@@ -1289,7 +1289,7 @@ struct HostKernelContext[
     """Device pointers to each required resource's buffer, indexed by position in ``required_resources``."""
 
     comptime CaptureBuffers = Array[
-        DevicePointer[mut=True, dtype=DType.uint8, origin=MutUntrackedOrigin],
+        DevicePointer[mut=True, DType.uint8, MutUntrackedOrigin],
         len(Self.captures),
     ]
     var _capture_pointers: Self.CaptureBuffers
@@ -1329,17 +1329,13 @@ struct HostKernelContext[
 
     def _to_device_type[
         Encoder: DeviceTypeEncoder
-    ](
-        self,
-        mut encoder: Encoder,
-        target: Pointer[mut=True, T=NoneType, origin=_],
-    ):
+    ](self, mut encoder: Encoder, target: Pointer[mut=True, NoneType, _]):
         """Encodes device buffers as their device-side pointer fields."""
         with Zone(
             function_name=(
                 "HostKernelContext._to_device_type[Encoder:"
                 " DeviceTypeEncoder](mut encoder: Encoder, target:"
-                " Pointer[mut=True, T=NoneType, origin=_])"
+                " Pointer[mut=True, NoneType, _])"
             )
         ):
             var dst = target.unsafe_bitcast[Self.device_type]()

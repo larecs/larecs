@@ -174,7 +174,7 @@ def test_failed_selection_mutations_preserve_membership_and_lock() raises:
     assert_equal(len(selection), 2)
     raised = False
     try:
-        selection.replace[remove=ComponentTypes[Tag]()](Counter(9))
+        selection.replace[ComponentTypes[Tag]()](Counter(9))
     except:
         raised = True
     assert_true(raised)
@@ -202,7 +202,7 @@ def test_create_add_replace_remove_chain() raises:
     assert_equal(len(selection), 4)
     selection.add(Tag(7))
     assert_equal(len(selection), 4)
-    selection.replace[remove=ComponentTypes[Counter]()](Counter(9))
+    selection.replace[ComponentTypes[Counter]()](Counter(9))
     assert_equal(len(selection), 4)
     selection.remove[Tag]()
     assert_equal(len(selection), 4)
@@ -541,8 +541,8 @@ def test_world_replace_across_archetypes_and_empty_results() raises:
     var first = world.storage.add_entity(Counter(1))
     var second = world.storage.add_entity(Counter(2), Tag(2))
     var replaced = world.replace[
-        remove=ComponentTypes[Counter](),
-        filter=Filter().read_write[Counter](),
+        ComponentTypes[Counter](),
+        Filter().read_write[Counter](),
     ](Counter(7))
     assert_equal(len(replaced), 2)
     replaced.remove[Tag, filter=Filter().read_write[Tag]().exclude[Counter]()]()
@@ -583,7 +583,7 @@ def test_selection_runs_after_mutations_without_resources() raises:
     selection.run[increment_selected_without_resources]()
     selection.remove[Tag]()
     selection.run[increment_selected_without_resources]()
-    selection.replace[remove=ComponentTypes[Counter]()](Counter(10))
+    selection.replace[ComponentTypes[Counter]()](Counter(10))
     selection.run[increment_selected_without_resources]()
     selection^.release()
     assert_false(world.storage.is_locked())

@@ -242,7 +242,7 @@ def test_cluster_selection_exact_chains_locks_and_existing_destination() raises:
     selected.add[Tag, filter=Filter().exclude[Tag]()](Tag(10))
     assert_equal(len(selected), 11)
     selected.run[bump]()
-    selected.replace[remove=ComponentTypes[Tag]()](Tag(20))
+    selected.replace[ComponentTypes[Tag]()](Tag(20))
     selected.run[bump]()
     selected^.release()
     for row in world.query[Filter().read[Int, Tag]()]():
