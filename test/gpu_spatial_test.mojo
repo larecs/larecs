@@ -8,7 +8,7 @@ from std.testing import assert_equal, assert_false, TestSuite
 from larecs import (
     ExecutionBackend,
     World,
-    Filter,
+    Components,
     RowLayoutPolicy,
     RowLayoutMode,
     KernelContext,
@@ -217,7 +217,7 @@ def _check_partition_execution[on_device: Bool, selected: Bool]() raises:
             300 if selected else 901,
         )
         world.maintain_row_layout()
-        for row in world.query[Filter().read[Position]()]():
+        for row in world.query[Components.read[Position]()]():
             var location = world.storage._entity_locations[
                 row.get_entity().get_id()
             ]

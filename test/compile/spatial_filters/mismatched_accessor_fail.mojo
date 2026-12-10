@@ -1,6 +1,6 @@
 # COMPILE-FAIL: Policy Accessor must match its registration filter
 
-from larecs import World, Filter, RowLayoutPolicy, RowLayoutMode
+from larecs import World, Components, Filter, RowLayoutPolicy, RowLayoutMode
 from larecs.entity import EntityAccessor
 
 
@@ -32,4 +32,4 @@ def main() raises:
         Error: If world setup or registration fails at runtime.
     """
     var world = World[Int]()
-    world.register_row_layout[Filter().read[Int]()](Policy())
+    world.register_row_layout[Components.read[Int]()](Policy())

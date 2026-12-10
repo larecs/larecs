@@ -9,7 +9,7 @@ from larecs import (
     EntityRange,
     World,
     Entity,
-    Filter,
+    Components,
     RowLayoutPolicy,
     RowLayoutMode,
     KernelContext,
@@ -205,7 +205,7 @@ struct Policy(RowLayoutPolicy):
     """Keys rows by their integer."""
 
     comptime mode = RowLayoutMode.GROUPING
-    comptime Accessor = EntityAccessor[Filter().read[Int32]()]
+    comptime Accessor = EntityAccessor[Components.read[Int32]()]
 
     def row_layout_key(self, entity: Self.Accessor) raises -> UInt64:
         """Returns the integer as cluster key.
@@ -251,7 +251,7 @@ def test_store_identity_across_moves_and_reclamation() raises:
     var world = TestWorld()
     for i in range(9):
         _ = world.storage.add_entity(Int32(i % 3), Float32(1))
-    world.register_row_layout[Filter().read[Int32]()](Policy())
+    world.register_row_layout[Components.read[Int32]()](Policy())
     world.maintain_row_layout()
     var before = _incarnations(world)
     assert_equal(len(before), 3)

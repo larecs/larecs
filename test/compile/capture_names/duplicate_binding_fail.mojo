@@ -1,6 +1,6 @@
 # COMPILE-FAIL: Capture 'factor' is bound more than once
 
-from larecs import Filter, KernelContext, World
+from larecs import Components, KernelContext, World
 from larecs.experimental import (
     Captures,
     ReadCapture,
@@ -12,7 +12,7 @@ from larecs.experimental import (
 
 def kernel(
     context: KernelContext[
-        Filter().read_write[Int32](),
+        Components.read_write[Int32](),
         captures=Captures[
             ReadCapture["factor", Int32],
             MutCapture["total", Int32],

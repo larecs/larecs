@@ -13,7 +13,7 @@ from std.testing import (
 from larecs import (
     Entity,
     EntityAccessor,
-    Filter,
+    Components,
     Scheduler,
     System,
     World,
@@ -46,8 +46,8 @@ struct Payload(Copyable, Movable):
 
 
 comptime TestWorld = World[Health, Mark, Payload]
-comptime health_filter = Filter().read[Health]()
-comptime unmarked_filter = Filter().read[Health]().exclude[Mark]()
+comptime health_filter = Components.read[Health]()
+comptime unmarked_filter = Components.read[Health].exclude[Mark]()
 
 
 def odd_health(row: EntityAccessor[health_filter]) -> Bool:

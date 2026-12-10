@@ -12,7 +12,7 @@ from larecs import (
     Scheduler,
     System,
     KernelContext,
-    Filter,
+    Components,
     Resources,
     ResourceType,
 )
@@ -288,7 +288,7 @@ def test_gpu_repeated_and_empty_bindings() raises:
 
 def update_struct_capture(
     context: KernelContext[
-        Filter().read_write[Int32](),
+        Components.read_write[Int32](),
         captures=Captures[MutCapture["bias", CaptureBias]](),
     ]
 ):
@@ -333,7 +333,9 @@ comptime subtrahend_first = Captures[
 
 
 def subtract_minuend_first(
-    context: KernelContext[Filter().read_write[Int32](), captures=minuend_first]
+    context: KernelContext[
+        Components.read_write[Int32](), captures=minuend_first
+    ]
 ):
     """Subtracts two captures of one type, declared minuend first.
 
@@ -350,7 +352,7 @@ def subtract_minuend_first(
 
 def subtract_subtrahend_first(
     context: KernelContext[
-        Filter().read_write[Int32](), captures=subtrahend_first
+        Components.read_write[Int32](), captures=subtrahend_first
     ]
 ):
     """Subtracts two captures of one type, declared subtrahend first.

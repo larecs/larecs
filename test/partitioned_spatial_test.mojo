@@ -15,7 +15,7 @@ from larecs import (
     Scheduler,
     System,
     Entity,
-    Filter,
+    Components,
     RowLayoutPolicy,
     RowLayoutMode,
     KernelContext,
@@ -44,7 +44,7 @@ struct Policy(RowLayoutPolicy):
     """Key by integer input; negative inputs exercise failure recovery."""
 
     comptime mode = RowLayoutMode.GROUPING
-    comptime Accessor = EntityAccessor[Filter().read[Int]()]
+    comptime Accessor = EntityAccessor[Components.read[Int]()]
 
     def row_layout_key(self, entity: Self.Accessor) raises -> UInt64:
         """Return the exact nonnegative input key.
@@ -81,7 +81,7 @@ struct EditCluster(System):
             Error: If an operation or assertion fails.
         """
         context.maintain_row_layout()
-        comptime tagged = Filter().read[Tag]()
+        comptime tagged = Components.read[Tag]()
         with context.select_cluster[tagged](UInt64(1)) as batch:
             assert_equal(len(batch), 1)
             with assert_raises():
@@ -106,7 +106,7 @@ def test_scheduled_cluster_and_filtered_batches() raises:
     _ = world.add_entity(1, Tag(7))
     _ = world.add_entity(1)
     _ = world.add_entity(2)
-    world.register_row_layout[Filter().read[Int]()](Policy())
+    world.register_row_layout[Components.read[Int]()](Policy())
     var scheduler = Scheduler[Int, Tag](world^)
     scheduler.add_system(EditCluster())
     scheduler.update()
@@ -133,7 +133,7 @@ def prepare() raises -> TestWorld:
             _ = world.storage.add_entity(i % 3, Heap([i + 1]), Tag(1))
         else:
             _ = world.storage.add_entity(i % 3, Heap([i + 1]))
-    world.register_row_layout[Filter().read[Int]()](Policy())
+    world.register_row_layout[Components.read[Int]()](Policy())
     world.maintain_row_layout()
     return world^
 
@@ -233,7 +233,7 @@ def test_cluster_selection_exact_chains_locks_and_existing_destination() raises:
     assert_equal(len(selected), 22)
     with assert_raises():
         world.maintain_row_layout()
-    var query = world.query[Filter().read[Int]()]()
+    var query = world.query[Components.read[Int]()]()
     with assert_raises():
         selected.remove[Tag, filter=Components.read_write[Tag]()]()
     _ = query^
@@ -346,9 +346,9 @@ def test_registration_validation_and_unclassified_rows() raises:
     var world = TestWorld()
     var unrelated = world.storage.add_entity(Heap([1]))
     _ = world.storage.add_entity(1, Heap([2]))
-    world.register_row_layout[Filter().read[Int]()](Policy())
+    world.register_row_layout[Components.read[Int]()](Policy())
     with assert_raises(contains="already registered"):
-        world.register_row_layout[Filter().read[Int]()](Policy())
+        world.register_row_layout[Components.read[Int]()](Policy())
     world.maintain_row_layout()
     var location = world.storage._entity_locations[unrelated.get_id()]
     assert_false(
@@ -372,7 +372,7 @@ def test_partition_lifetimes_without_copy_or_early_destruction() raises:
     var world = World[Int, TrackedComponent]()
     for i in range(25):
         _ = world.storage.add_entity(i % 3, counters.component())
-    world.register_row_layout[Filter().read[Int]()](Policy())
+    world.register_row_layout[Components.read[Int]()](Policy())
     var copies = counters.copy_counter()
     var deletes = counters.del_counter()
     world.maintain_row_layout()
@@ -476,7 +476,7 @@ def test_single_cluster_growth_through_staging_movement_and_copy() raises:
         Error: If cluster uniqueness, payloads, or membership fail.
     """
     var world = TestWorld()
-    world.register_row_layout[Filter().read[Int]()](Policy())
+    world.register_row_layout[Components.read[Int]()](Policy())
     var original_store = -1
     for phase in range(4):
         for _ in range(300):

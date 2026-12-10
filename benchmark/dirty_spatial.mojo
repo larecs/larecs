@@ -5,7 +5,7 @@ from std.time import perf_counter_ns
 from std.testing import assert_equal, assert_true
 from larecs import (
     Entity,
-    Filter,
+    Components,
     RowLayoutPolicy,
     RowLayoutMode,
     World,
@@ -19,7 +19,7 @@ struct Policy(RowLayoutPolicy):
     """Computes a multidimensional key from the application cell input."""
 
     comptime mode = RowLayoutMode.ORDERING
-    comptime Accessor = EntityAccessor[Filter().read[Int]()]
+    comptime Accessor = EntityAccessor[Components.read[Int]()]
 
     def row_layout_key(self, entity: Self.Accessor) raises -> UInt64:
         """Encodes the current cell.
@@ -60,7 +60,7 @@ def prepare(rows: Int, group: Int, stride: Int) raises -> SpatialWorld:
         _ = world.storage.add_entity(
             (logical // group) * stride, Payload(row + 1)
         )
-    world.register_row_layout[Filter().read[Int]()](Policy())
+    world.register_row_layout[Components.read[Int]()](Policy())
     world.maintain_row_layout()
     return world^
 

@@ -7,7 +7,7 @@ from std.testing import assert_equal, assert_true
 from larecs import (
     World,
     Entity,
-    Filter,
+    Components,
     RowLayoutPolicy,
     RowLayoutMode,
     KernelContext,
@@ -28,7 +28,7 @@ struct Policy[layout_mode: RowLayoutMode = RowLayoutMode.ORDERING](
     """Use the exact application cell identity as the cluster key."""
 
     comptime mode = Self.layout_mode
-    comptime Accessor = EntityAccessor[Filter().read[Int]()]
+    comptime Accessor = EntityAccessor[Components.read[Int]()]
 
     def row_layout_key(self, entity: Self.Accessor) raises -> UInt64:
         """Return the current cell key.
@@ -95,7 +95,7 @@ def prepare[
         else:
             _ = world.storage.add_entity(key, Payload(i + 1))
     world.resources.add(ScanSum(0))
-    world.register_row_layout[Filter().read[Int]()](Policy[layout_mode]())
+    world.register_row_layout[Components.read[Int]()](Policy[layout_mode]())
     world.maintain_row_layout()
     return world^
 

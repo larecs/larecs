@@ -392,7 +392,7 @@ struct RangeClusterPolicy(RowLayoutPolicy):
     """Groups integer rows into separate physical stores."""
 
     comptime mode = RowLayoutMode.GROUPING
-    comptime Accessor = EntityAccessor[Filter().read[Int]()]
+    comptime Accessor = EntityAccessor[Components.read[Int]()]
 
     def row_layout_key(self, row: Self.Accessor) -> UInt64:
         """Returns the row's cluster key.
@@ -415,7 +415,7 @@ def test_batch_ranges_coalesce_multiple_physical_sources() raises:
     var world = World[Int, Float32]()
     for i in range(6):
         _ = world.storage.add_entity(i % 3)
-    world.register_row_layout[Filter().read[Int]()](RangeClusterPolicy())
+    world.register_row_layout[Components.read[Int]()](RangeClusterPolicy())
     world.maintain_row_layout()
     var control = world.storage.add_entity(9, Float32(7))
     var changed = world.storage.add[

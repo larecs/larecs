@@ -8,7 +8,7 @@ from larecs.error import ComponentError
 from larecs.entity import Entity
 from larecs.component import ComponentType
 from larecs.resource import ResourceType
-from larecs.filter import Filter
+from larecs.filter import Components
 
 from larecs.test_utils import *
 
@@ -713,7 +713,7 @@ def test_world_resource_access() raises:
 
 
 def advance_positions(
-    context: KernelContext[Filter().read_write[Position]().read[Velocity]()],
+    context: KernelContext[Components.read_write[Position].read[Velocity]()],
 ):
     """Moves each position by its velocity.
 
@@ -747,7 +747,7 @@ def test_world_run_updates_components() raises:
     world.run[advance_positions]()
 
     var count = 0
-    for entity in world.storage.query[Filter().read[Position, Velocity]()]():
+    for entity in world.storage.query[Components.read[Position, Velocity]()]():
         assert_equal(entity.get[Position]().x, new_pos.x)
         assert_equal(entity.get[Position]().y, new_pos.y)
         count += 1
