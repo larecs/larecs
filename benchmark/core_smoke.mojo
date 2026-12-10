@@ -2,7 +2,7 @@
 
 from std.benchmark import keep
 from std.time import perf_counter_ns
-from larecs import Entity, Filter, KernelContext, World
+from larecs import Components, Entity, KernelContext, World
 
 
 @fieldwise_init
@@ -19,7 +19,7 @@ struct Tag(Copyable, Movable):
     var value: Int
 
 
-def increment(context: KernelContext[Filter().read_write[Value]()]):
+def increment(context: KernelContext[Components.read_write[Value]()]):
     """Increments each matched row once.
 
     Args:
@@ -70,7 +70,7 @@ def measure_reads[query: Bool](rows: Int) raises:
         var start = perf_counter_ns()
         for _ in range(frames):
             comptime if query:
-                for row in world.storage.query[Filter().read[Value]()]():
+                for row in world.storage.query[Components.read[Value]()]():
                     checksum += row.get[Value]().value
                     visited += 1
             else:
@@ -119,7 +119,7 @@ def measure_execution(rows: Int) raises:
             break
         frames *= 2
     var visited = 0
-    for row in world.storage.query[Filter().read[Value]()]():
+    for row in world.storage.query[Components.read[Value]()]():
         if row.get[Value]().value != total_frames:
             raise Error("Core full-world execution mismatch")
         visited += 1
@@ -170,7 +170,7 @@ def measure_selection[mutation: Bool](rows: Int) raises:
     var expected = 1
     comptime if not mutation:
         expected += total_frames
-    for row in world.storage.query[Filter().read[Value]()]():
+    for row in world.storage.query[Components.read[Value]()]():
         var value = row.get[Value]().value
         if value == expected:
             selected_count += 1
@@ -181,7 +181,7 @@ def measure_selection[mutation: Bool](rows: Int) raises:
     for entity in entities:
         if world.storage.get[Value](entity).value != 0:
             raise Error("Core selection touched background rows")
-    for _ in world.storage.query[Filter().read[Tag]()]():
+    for _ in world.storage.query[Components.read[Tag]()]():
         raise Error("Core selection retained removed tag")
     comptime if mutation:
         report("selected_mutation", rows, elapsed, frames)
@@ -204,7 +204,7 @@ def measure_batch(rows: Int) raises:
     for row in world.storage.add_entities(Value(7), count=rows):
         if row.unsafe_get[Value]().value != 7:
             raise Error("Core batch payload mismatch")
-    world.storage.remove_entities[Filter().read_write[Value]()]()
+    world.storage.remove_entities[Components.read_write[Value]()]()
     var frames = 8
     var elapsed: Int
     while True:
@@ -212,7 +212,7 @@ def measure_batch(rows: Int) raises:
         for _ in range(frames):
             _ = world.storage.add_entities(Value(7), count=rows)
             keep(len(world))
-            world.storage.remove_entities[Filter().read_write[Value]()]()
+            world.storage.remove_entities[Components.read_write[Value]()]()
         elapsed = Int(perf_counter_ns() - start)
         if len(world) != 1 or world.storage.get[Tag](control).value != 9:
             raise Error("Core batch removal/control mismatch")
@@ -226,7 +226,7 @@ def measure_batch(rows: Int) raises:
         visited += 1
     if visited != rows:
         raise Error("Core recycled batch membership mismatch")
-    world.storage.remove_entities[Filter().read_write[Value]()]()
+    world.storage.remove_entities[Components.read_write[Value]()]()
     report("batch_cycle", rows, elapsed, frames)
 
 

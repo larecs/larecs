@@ -153,6 +153,26 @@ def base_revision(explicit):
     return "HEAD"
 
 
+def legacy_driver(source):
+    """Translate the driver to the spatial classifier API of older baselines.
+
+    Args:
+        source: Driver source written against row layout policies.
+
+    Returns:
+        Source using the earlier names, with the layout mode declaration removed.
+    """
+    for new, old in (
+        ("RowLayoutPolicy", "SpatialClassifier"),
+        ("row_layout_key", "classify"),
+        ("register_row_layout", "register_spatial_classifier"),
+        ("maintain_row_layout", "maintain_spatial"),
+    ):
+        source = source.replace(new, old)
+    source = re.sub(r"^ *comptime mode = RowLayoutMode\.\w+\n", "", source, flags=re.M)
+    return source.replace(", RowLayoutMode", "")
+
+
 class Runner:
     """Run bounded sequential commands and preserve diagnostics on failure."""
 
@@ -476,10 +496,18 @@ def execute(args, report, runner):
             print(f"A case is critical if it slows down by more than {(RATIO_LIMIT - 1) * 100:.0f}% "
                   f"and {ABSOLUTE_LIMIT_NS} ns in at least four of five pairs and in the paired "
                   "medians, in both rounds.", flush=True)
-            for label, source, binary in zip(("base", "head"),
-                                            (source_root / "src", ROOT / "src"), binaries):
+            driver = ROOT / suite.driver
+            base_driver = driver
+            if name == "spatial" and not (source_root / "src/larecs/row_layout.mojo").exists():
+                base_driver = scratch / "spatial_smoke_base.mojo"
+                base_driver.write_text(legacy_driver(driver.read_text()))
+                evidence["base_driver_sha256"] = hashlib.sha256(base_driver.read_bytes()).hexdigest()
+            for label, source, binary, program in zip(
+                ("base", "head"), (source_root / "src", ROOT / "src"),
+                binaries, (base_driver, driver),
+            ):
                 before = time.monotonic()
-                runner.run("mojo", "build", "-I", source, ROOT / suite.driver,
+                runner.run("mojo", "build", "-I", source, program,
                            "-o", binary, timeout=180)
                 evidence["compile_seconds"][label] = time.monotonic() - before
             before = time.monotonic()
