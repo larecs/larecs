@@ -674,19 +674,19 @@ struct World[*component_types: ComponentType](Copyable, Sized):
         world_origin: MutOrigin,
         //,
         remove: ComponentTypes,
-        filter: Filter,
+        matching: Filter,
         *AddTs: ComponentType,
     ](
         ref[world_origin] self,
         *components: *AddTs,
         out batch: EntityBatch[world_origin, *Self.component_types],
     ) raises LarecsError:
-        """Replaces components on all rows matching ``filter``.
+        """Replaces components on all rows matching the ``matching`` filter.
 
         Parameters:
             world_origin: Origin of the world borrowed by the batch.
             remove: Component types to remove.
-            filter: Compile-time operation filter.
+            matching: Compile-time operation filter.
             AddTs: Inferred replacement component types.
 
         Args:
@@ -701,7 +701,7 @@ struct World[*component_types: ComponentType](Copyable, Sized):
         Constraints:
             Component types within each removed or added list must be distinct.
         """
-        batch = self._select[filter]()
+        batch = self._select[matching]()
         batch.replace[remove](*components)
 
     def run[

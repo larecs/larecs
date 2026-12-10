@@ -542,15 +542,20 @@ def test_world_replace_across_archetypes_and_empty_results() raises:
     var second = world.storage.add_entity(Counter(2), Tag(2))
     var replaced = world.replace[
         ComponentTypes[Counter](),
-        Filter().read_write[Counter](),
+        matching=Filter().read_write[Counter](),
     ](Counter(7))
     assert_equal(len(replaced), 2)
+    replaced.replace[
+        ComponentTypes[Counter](),
+        matching=Filter().read_write[Tag](),
+    ](Counter(8))
+    assert_equal(len(replaced), 1)
     replaced.remove[Tag, filter=Filter().read_write[Tag]().exclude[Counter]()]()
     assert_equal(len(replaced), 0)
     assert_true(replaced._is_world_locked())
     replaced^.release()
     assert_equal(world.storage.get[Counter](first).value, 7)
-    assert_equal(world.storage.get[Counter](second).value, 7)
+    assert_equal(world.storage.get[Counter](second).value, 8)
 
 
 def test_selection_context_manager() raises:

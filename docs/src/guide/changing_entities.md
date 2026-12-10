@@ -169,7 +169,10 @@ applies to the entire batch.
 ```
 
 Pass the removed types as a compile-time `ComponentTypes` list. The replacement
-value types are inferred from the arguments.
+value types are inferred from the arguments. To filter a `replace` call, pass
+the filter as `matching=`, as in
+`world.replace[ComponentTypes[Position](), matching=moving](Velocity(2.0, 2.0))`.
+`add` and `remove` take `filter=`.
 
 ```mojo {doctest="guide_change_entities" global=true}
     changed.replace[ComponentTypes[Position]()](Velocity(2.0, 2.0))

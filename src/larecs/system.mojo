@@ -864,14 +864,14 @@ struct EntityBatch[
 
     def replace[
         remove: ComponentTypes,
-        filter: Filter = Filter(),
+        matching: Filter = Filter(),
         *AddTs: ComponentType,
     ](mut self, *components: *AddTs) raises LarecsError:
         """Replaces components on selected rows matching an optional filter.
 
         Parameters:
             remove: Component types to remove before adding replacements.
-            filter: Additional filter intersected with this selection.
+            matching: Additional filter intersected with this selection.
             AddTs: Inferred component types to add.
 
         Args:
@@ -900,7 +900,7 @@ struct EntityBatch[
             ],
         ](
             self._ranges,
-            self._world[].storage.filter[filter](),
+            self._world[].storage.filter[matching](),
             Int(Pointer(to=self._world[].storage._locks)),
             self._active_lock(),
             *components,
@@ -1613,18 +1613,18 @@ struct WorldAccessor[
 
     def replace[
         remove: ComponentTypes,
-        filter: Filter,
+        matching: Filter,
         *AddTs: ComponentType,
     ](
         mut self,
         *components: *AddTs,
         out batch: EntityBatch[Self.world_origin, *Self.WorldTs],
     ) raises LarecsError:
-        """Replaces components on all rows matching ``filter``.
+        """Replaces components on all rows matching the ``matching`` filter.
 
         Parameters:
             remove: Component types to remove.
-            filter: Compile-time operation filter.
+            matching: Compile-time operation filter.
             AddTs: Inferred replacement component types.
 
         Args:
@@ -1636,7 +1636,7 @@ struct WorldAccessor[
         Returns:
             A locked batch containing exactly the modified rows.
         """
-        batch = self._world[].replace[remove, filter](*components)
+        batch = self._world[].replace[remove, matching=matching](*components)
         batch._execution_config = self._execution_config.copy()
 
     def run[
