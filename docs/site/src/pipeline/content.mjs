@@ -162,14 +162,11 @@ export class Documentation {
     }
   }
   declaration(item) {
-    let exact = item.signature || '';
-    if (item.kind === 'alias' && item.value !== 'fn_literal') exact += (item.type ? ': ' + item.type : '') + ' = ' + (item.value || '');
-    if (!exact) return '';
-    const readable = exact.replace(/\s+where \(eq .*$/, '').replace(/: (\w+)\[[a-z_]\w*\.\w+[^\[\]]*\]/g, ': $1');
-    const formatted = formatDeclaration(readable);
-    let text = declaration(formatted);
-    if (exact !== formatted) text += '\n<details class="api-exact"><summary>Exact declaration</summary>\n' + declaration(exact) + '\n</details>\n';
-    return text;
+    let signature = item.signature || '';
+    if (item.kind === 'alias' && item.value !== 'fn_literal') signature += (item.type ? ': ' + item.type : '') + ' = ' + (item.value || '');
+    if (!signature) return '';
+    const readable = signature.replace(/\s+where \(eq .*$/, '').replace(/: (\w+)\[[a-z_]\w*\.\w+[^\[\]]*\]/g, ': $1');
+    return declaration(formatDeclaration(readable));
   }
   values(values, context) {
     return values.map((value) => '- <strong class="api-name">' + escapeHtml(value.name) + '</strong>'

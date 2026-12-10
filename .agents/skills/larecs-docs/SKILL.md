@@ -129,8 +129,8 @@ primitives only), exports from the `larecs` root, and performance claims
 
 Follow the docstring template in
 `docs/development.md#coding-standards`. The summary line and contract
-render visibly; the readable declaration hides `mojo doc`'s `where` clauses
-and keeps the exact one collapsed (`docs/site/src/pipeline/content.mjs`). For
+render visibly. Each overload shows one readable declaration
+(`docs/site/src/pipeline/content.mjs`). For
 a primary method, the description covers common call forms, execution or invocation behavior,
 access rules, empty or failure behavior, and how its overloads differ.
 

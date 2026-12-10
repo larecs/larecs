@@ -60,7 +60,6 @@
 }
 .sl-markdown-content .api-source a { color: var(--sl-color-gray-3); text-decoration: none; }
 .sl-markdown-content .api-source a:hover { color: var(--sl-color-white); }
-.sl-markdown-content .api-exact summary { font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); }
 
 /* Member entries in the API table of contents render as code chips. */
 :root:has(.api-declaration) starlight-toc ul ul a span,

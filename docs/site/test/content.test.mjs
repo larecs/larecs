@@ -74,7 +74,8 @@ test('real BitMaskFilter constructor links expanded public aliases without repla
   const rendered = docs.contract(constructor, 'filter.BitMaskFilter', 'fixture');
   assert.ok(rendered.includes('<strong class="api-name">include</strong> (<code') && rendered.includes('<strong class="api-name">exclude</strong> (<code'));
   assert.equal((rendered.match(/larecs\/bitmask\/#BitMask/g) || []).length, 2);
-  assert.ok(rendered.includes(constructor.signature));
+  assert.equal((rendered.match(/class="api-declaration"/g) || []).length, 1);
+  assert.ok(decode(rendered).includes('def __init__('));
 });
 test('nested callable types, aliases, Self and references link only owned types', () => {
   const expression = 'def(List[larecs.entity.Entity], KernelContext[filter]) -> Optional[Entity]';

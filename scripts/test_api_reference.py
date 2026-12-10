@@ -53,28 +53,21 @@ class ReferenceTests(unittest.TestCase):
             subprocess.run(command, cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
 
     def test_rendered_contracts_and_sources(self):
-        """Keep constraints, exact overloads and pinned source links visible."""
+        """Show readable overloads, contracts, and pinned source links."""
         data = json.loads((ROOT / "docs/site/data/api.json").read_text())
         html = (ROOT / "docs/site/public/larecs/system/WorldAccessor/index.html").read_text()
         self.assertIn("Raises", html)
-        self.assertIn("Exact declaration", html)
+        self.assertNotIn("Exact declaration", html)
         self.assertIn('id="run-0"', html)
         self.assertIn('id="run-1"', html)
         self.assertIn(f"/blob/{data['revision']}/src/larecs/system.mojo", html)
         legacy = (ROOT / "docs/site/public/larecs/SystemContext/index.html").read_text()
         self.assertIn("/larecs/system/WorldAccessor/", legacy)
         self.assertTrue(Page(html).ids)
-        declaration = json.loads((ROOT / "docs/src/larecs.json").read_text())["decl"]
-        module = next(m for m in declaration["modules"] if m["name"] == "system")
-        context = next(s for s in module["structs"] if s["name"] == "WorldAccessor")
-        run = next(f for f in context["functions"] if f["name"] == "run")
         text = "".join(SitePage(html).text)
-        self.assertIn(run["overloads"][1]["signature"], text)
-        module = next(m for m in declaration["modules"] if m["name"] == "filter")
-        filter_type = next(s for s in module["structs"] if s["name"] == "Filter")
-        get_mask = next(f for f in filter_type["functions"] if f["name"] == "get_bitmask_filter")
+        self.assertEqual(text.count("def run["), 2)
         filter_html = (ROOT / "docs/site/public/larecs/filter/Filter/index.html").read_text()
-        self.assertIn(get_mask["overloads"][0]["signature"], ''.join(SitePage(filter_html).text))
+        self.assertIn("def get_bitmask_filter[", "".join(SitePage(filter_html).text))
         resources = (ROOT / "docs/site/public/larecs/resource/ResourceStorage/index.html").read_text()
         self.assertIn("Note:", resources)
         self.assertIn("re-obtain it", resources)
