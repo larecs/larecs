@@ -668,7 +668,9 @@ struct World[*component_types: ComponentType](Copyable, Sized):
         Behaves like the predicate overload without a context. The predicate
         additionally reads the resources and captures that its
         `PredicateContext` declares. Compute a value that all entities compare
-        against once, before the call, and share it this way.
+        against once, before the call, and share it this way. Because it binds
+        resources like `World.run`, it also rejects a world that is executing
+        or unusable after an unconfirmed device completion.
 
         Parameters:
             required_resources: Read-only resources the predicate declares.

@@ -1072,9 +1072,7 @@ struct ResourceAccessor[resources: ResourceSpec](Copyable):
             T must be declared with read or read_write access.
         """
         comptime id = Self.resources.index_of[T]()
-        comptime assert (
-            id != -1
-        ), "T must be part of the kernel's required_resources"
+        comptime assert id != -1, "T must be declared in required_resources"
         comptime assert (
             Self.resources._mode[T] != 2
         ), "Write-only resources provide set, not get"
@@ -1103,9 +1101,7 @@ struct ResourceAccessor[resources: ResourceSpec](Copyable):
             T must be declared; mutable access requires adapter support.
         """
         comptime id = Self.resources.index_of[T]()
-        comptime assert (
-            id != -1
-        ), "T must be part of the kernel's required_resources"
+        comptime assert id != -1, "T must be declared in required_resources"
         comptime assert (
             Self.resources._mode[T] == 1 or T.Adapter.supports_mutation
         ), (
@@ -1132,9 +1128,7 @@ struct ResourceAccessor[resources: ResourceSpec](Copyable):
             and cannot be replaced from a kernel.
         """
         comptime id = Self.resources.index_of[T]()
-        comptime assert (
-            id != -1
-        ), "T must be part of the kernel's required_resources"
+        comptime assert id != -1, "T must be declared in required_resources"
         comptime assert not conforms_to(
             T, DevicePassableResource
         ), "DevicePassableResource kernels write through views, not set"

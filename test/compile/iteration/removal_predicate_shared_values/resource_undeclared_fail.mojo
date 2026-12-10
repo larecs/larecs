@@ -1,4 +1,4 @@
-# COMPILE-FAIL: T must be part of the kernel's required_resources
+# COMPILE-FAIL: T must be declared in required_resources
 
 from larecs import (
     EntityAccessor,

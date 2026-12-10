@@ -63,7 +63,9 @@ moves that leave the store dense.
 
 Predicates cannot write resources or captures, so they cannot count or report
 what they remove. With a context, the call raises `Error` rather than
-`LarecsError`, as `World.run` does. Predicates share the kernels' capture
+`LarecsError`, because it binds resources and checks that the world is not
+executing or unusable the way `World.run` does, and both report untyped
+errors. Predicates share the kernels' capture
 accessor, so a change to capture access applies to both. The call allocates one
 row index per removed entity. Components are moved row by row; processing one
 column at a time remains unmeasured.
