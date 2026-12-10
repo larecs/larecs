@@ -9,14 +9,14 @@ from larecs import (
 from larecs.experimental import Captures, ReadCapture, read_capture
 
 comptime filter = Filter().read[Int]()
-comptime shared = Captures[ReadCapture[Int]]()
+comptime shared = Captures[ReadCapture["limit", Int]]()
 
 
 def predicate(
     row: EntityAccessor[filter], context: PredicateContext[captures=shared]
 ) -> Bool:
     """Reads a declared capture."""
-    return context.capture.get[0]() > 0
+    return context.capture.get["limit"]() > 0
 
 
 def main() raises:
@@ -24,4 +24,4 @@ def main() raises:
     var world = World[Int]()
     _ = world.add_entity(1)
     var limit = 1
-    world.remove_entities[filter, predicate](read_capture(limit))
+    world.remove_entities[filter, predicate](read_capture["limit"](limit))

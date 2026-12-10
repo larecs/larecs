@@ -59,7 +59,7 @@ comptime TestWorld = World[Health, Mark, Payload]
 comptime health_filter = Filter().read[Health]()
 comptime unmarked_filter = Filter().read[Health]().exclude[Mark]()
 comptime threshold_resource = Resources.read[Threshold]()
-comptime threshold_captures = Captures[ReadCapture[Int32]]()
+comptime threshold_captures = Captures[ReadCapture["threshold", Int32]]()
 
 
 def odd_health(row: EntityAccessor[health_filter]) -> Bool:
@@ -341,7 +341,7 @@ def below_capture(
     Returns:
         Whether the entity is below the threshold.
     """
-    return row.get[Health]().value < Int(context.capture.get[0]())
+    return row.get[Health]().value < Int(context.capture.get["threshold"]())
 
 
 def outside_range(
@@ -359,7 +359,7 @@ def outside_range(
     """
     var value = row.get[Health]().value
     return value < context.resources.get[Threshold]().value or value >= Int(
-        context.capture.get[0]()
+        context.capture.get["threshold"]()
     )
 
 
@@ -411,10 +411,14 @@ def test_predicate_reads_a_capture() raises:
     """Each call reads the value bound for it."""
     var world = _health_world()
     var threshold = Int32(3)
-    world.remove_entities[health_filter, below_capture](read_capture(threshold))
+    world.remove_entities[health_filter, below_capture](
+        read_capture["threshold"](threshold)
+    )
     assert_equal(len(world), 7)
     threshold = 8
-    world.remove_entities[health_filter, below_capture](read_capture(threshold))
+    world.remove_entities[health_filter, below_capture](
+        read_capture["threshold"](threshold)
+    )
     assert_equal(len(world), 2)
     assert_equal(_remaining_health(world), 17)
 
@@ -424,7 +428,9 @@ def test_predicate_reads_a_resource_and_a_capture() raises:
     var world = _health_world()
     world.resources.add(Threshold(3))
     var upper = Int32(7)
-    world.remove_entities[health_filter, outside_range](read_capture(upper))
+    world.remove_entities[health_filter, outside_range](
+        read_capture["threshold"](upper)
+    )
     assert_equal(len(world), 4)
     assert_equal(_remaining_health(world), 18)
 
@@ -469,7 +475,7 @@ struct RemoveOutside(System):
         """
         var upper = Int32(7)
         context.remove_entities[health_filter, outside_range](
-            read_capture(upper)
+            read_capture["threshold"](upper)
         )
 
 
