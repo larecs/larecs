@@ -79,6 +79,41 @@ def is_dead(tree: EntityAccessor[trees]) -> Bool:
     return tree.get[Tree]().dead
 
 
+def add_tree[layout: Int](mut world: Forest, number: Int, dead: Bool) raises:
+    """Adds one tree to the archetype that the layout assigns to its number.
+
+    Parameters:
+        layout: `NARROW`, `WIDE`, or `MIXED`.
+
+    Args:
+        world: The forest to add to.
+        number: Identity of the tree, also stored in its payload columns.
+        dead: Mortality flag of the tree.
+
+    Raises:
+        Error: If entity creation fails.
+    """
+    var tree = Tree(dead, number)
+    var position = Position(Float64(number), 0)
+    var biomass = Biomass(SIMD[DType.float64, 8](Float64(number)))
+
+    comptime if layout == NARROW:
+        _ = world.add_entity(tree^)
+    elif layout == WIDE:
+        _ = world.add_entity(tree^, position^, biomass^)
+    else:
+        # MIXED: consecutive trees cycle through four archetypes.
+        var archetype = number % 4
+        if archetype == 0:
+            _ = world.add_entity(tree^)
+        elif archetype == 1:
+            _ = world.add_entity(tree^, position^)
+        elif archetype == 2:
+            _ = world.add_entity(tree^, biomass^)
+        else:
+            _ = world.add_entity(tree^, position^, biomass^)
+
+
 def build[layout: Int](flags: List[Bool]) raises -> Forest:
     """Creates one forest with the given mortality flags.
 
@@ -96,18 +131,7 @@ def build[layout: Int](flags: List[Bool]) raises -> Forest:
     """
     var world = Forest()
     for i in range(len(flags)):
-        var tree = Tree(flags[i], i)
-        var position = Position(Float64(i), 0)
-        var biomass = Biomass(SIMD[DType.float64, 8](Float64(i)))
-        var kind = i % 4 if layout == MIXED else (3 if layout == WIDE else 0)
-        if kind == 0:
-            _ = world.add_entity(tree^)
-        elif kind == 1:
-            _ = world.add_entity(tree^, position^)
-        elif kind == 2:
-            _ = world.add_entity(tree^, biomass^)
-        else:
-            _ = world.add_entity(tree^, position^, biomass^)
+        add_tree[layout](world, i, flags[i])
     return world^
 
 
@@ -250,9 +274,13 @@ def compare[layout: Int](size: Int, mortality: Float64) raises:
                 if round:
                     tag.append(elapsed)
 
-    var name = "mixed" if layout == MIXED else (
-        "wide" if layout == WIDE else "narrow"
-    )
+    var name: String
+    comptime if layout == NARROW:
+        name = "narrow"
+    elif layout == WIDE:
+        name = "wide"
+    else:
+        name = "mixed"
     print(
         name,
         size,
