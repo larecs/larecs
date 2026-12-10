@@ -1,13 +1,13 @@
 # COMPILE-FAIL: Row layout policy filters must be read-only
 
-from larecs import World, Filter, RowLayoutPolicy, RowLayoutMode
+from larecs import World, Components, RowLayoutPolicy, RowLayoutMode
 from larecs.entity import EntityAccessor
 
 
 @fieldwise_init
 struct Policy(RowLayoutPolicy):
     comptime mode = RowLayoutMode.ORDERING
-    comptime Accessor = EntityAccessor[Filter().read_write[Int]()]
+    comptime Accessor = EntityAccessor[Components.read_write[Int]()]
 
     def row_layout_key(self, entity: Self.Accessor) raises -> UInt64:
         """Supplies a constant key for compile-time registration checks.
@@ -32,4 +32,4 @@ def main() raises:
         Error: If world setup or registration fails at runtime.
     """
     var world = World[Int]()
-    world.register_row_layout[Filter().read_write[Int]()](Policy())
+    world.register_row_layout[Components.read_write[Int]()](Policy())

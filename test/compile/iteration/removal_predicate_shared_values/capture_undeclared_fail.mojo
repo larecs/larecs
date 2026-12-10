@@ -2,13 +2,13 @@
 
 from larecs import (
     EntityAccessor,
-    Filter,
+    Components,
     PredicateContext,
     World,
 )
 from larecs.experimental import Captures, ReadCapture, read_capture
 
-comptime filter = Filter().read[Int]()
+comptime filter = Components.read[Int]()
 comptime shared = Captures[ReadCapture["limit", Int]]()
 
 

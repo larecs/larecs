@@ -112,7 +112,7 @@ def prevent_inlining_set_5_comp() raises:
 
 
 def exp_exp_position(
-    context: KernelContext[Filter().read_write[Position]()],
+    context: KernelContext[Components.read_write[Position]()],
 ):
     """Applies `exp(1 - exp(x))` to both coordinates of each position.
 

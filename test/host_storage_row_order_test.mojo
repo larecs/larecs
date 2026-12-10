@@ -149,7 +149,7 @@ struct DescendingSpatialPolicy(RowLayoutPolicy):
     """
 
     comptime mode = RowLayoutMode.ORDERING
-    comptime Accessor = EntityAccessor[Filter().read[Int]()]
+    comptime Accessor = EntityAccessor[Components.read[Int]()]
 
     def row_layout_key(self, entity: Self.Accessor) raises -> UInt64:
         """Computes a descending key for the test's nonnegative rows.
@@ -178,7 +178,7 @@ def test_spatial_maintenance_preserves_component_lifetimes() raises:
     var entities = List[Entity]()
     for row in range(3):
         entities.append(world.storage.add_entity(counters.component(), row))
-    world.register_row_layout[Filter().read[Int]()](DescendingSpatialPolicy())
+    world.register_row_layout[Components.read[Int]()](DescendingSpatialPolicy())
     var copies = counters.copy_counter()
     var moves = counters.move_counter()
     var deletes = counters.del_counter()

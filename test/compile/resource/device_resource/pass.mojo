@@ -13,7 +13,7 @@ def main() raises:
     """
     check_device_eligibility[
         Float32,
-        Filter().read_write[Int32](),
+        Components.read_write[Int32](),
         Resources.read_write[Float32](),
         resource=True,
     ](Float32(0))

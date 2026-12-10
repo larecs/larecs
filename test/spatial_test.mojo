@@ -11,6 +11,7 @@ from std.testing import (
 )
 from larecs import (
     World,
+    Components,
     Filter,
     RowLayoutPolicy,
     RowLayoutMode,
@@ -201,7 +202,9 @@ struct RecordingPolicy(RowLayoutPolicy):
         return morton_key_3d(grid_cell(entity.get[Position]().x, 1), 0)
 
 
-def reverse_positions(context: KernelContext[Filter().read_write[Position]()]):
+def reverse_positions(
+    context: KernelContext[Components.read_write[Position]()],
+):
     """Changes policy inputs without requesting maintenance.
 
     Args:
@@ -387,7 +390,7 @@ struct UnsignedPolicy(RowLayoutPolicy):
     """Uses the entire unsigned key range without spatial encoding."""
 
     comptime mode = RowLayoutMode.ORDERING
-    comptime Accessor = EntityAccessor[Filter().read[UInt64]()]
+    comptime Accessor = EntityAccessor[Components.read[UInt64]()]
 
     def row_layout_key(self, entity: Self.Accessor) raises -> UInt64:
         """Returns an application key directly.
@@ -414,7 +417,7 @@ def test_full_unsigned_key_order() raises:
     var world = World[UInt64]()
     for key in [(UInt64(0) - 1), UInt64(0), UInt64(1) << 63, UInt64(7)]:
         _ = world.storage.add_entity(key)
-    world.register_row_layout[Filter().read[UInt64]()](UnsignedPolicy())
+    world.register_row_layout[Components.read[UInt64]()](UnsignedPolicy())
     world.maintain_row_layout()
     var expected = [UInt64(0), UInt64(7), UInt64(1) << 63, (UInt64(0) - 1)]
     var index = 0
@@ -601,7 +604,7 @@ def test_explicit_raw_write_invalidation_and_key_rebuild() raises:
     assert_equal(calls, 5)
 
 
-def read_positions(kernel: KernelContext[Filter().read[Position]()]):
+def read_positions(kernel: KernelContext[Components.read[Position]()]):
     """Declares immutable access to policy inputs.
 
     Args:
@@ -658,7 +661,7 @@ def test_readonly_kernels_and_exact_selected_writes() raises:
 
 
 def reset_position_x(
-    context: KernelContext[Filter().read_write[Position]()],
+    context: KernelContext[Components.read_write[Position]()],
 ):
     """Mutates a component through a host kernel.
 
@@ -720,7 +723,7 @@ def test_bulk_selected_replacement_and_kernel_invalidation() raises:
     selected_for_deletion^.release()
     world.maintain_row_layout()
     assert_equal(calls, 16)
-    world.remove_entities[Filter().read[Position]()]()
+    world.remove_entities[Components.read[Position]()]()
     world.maintain_row_layout()
     world.maintain_row_layout()
     assert_equal(calls, 16)

@@ -544,7 +544,7 @@ def test_world_replace_across_archetypes_and_empty_results() raises:
     var second = world.storage.add_entity(Counter(2), Tag(2))
     var replaced = world.replace[
         ComponentTypes[Counter](),
-        matching=Filter().read_write[Counter](),
+        matching=Components.read_write[Counter](),
     ](Counter(7))
     assert_equal(len(replaced), 2)
     replaced.replace[

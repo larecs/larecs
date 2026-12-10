@@ -399,7 +399,7 @@ struct Policy[layout_mode: RowLayoutMode = RowLayoutMode.ORDERING](
     """Groups rows by their integer component modulo three."""
 
     comptime mode = Self.layout_mode
-    comptime Accessor = EntityAccessor[Filter().read[Int32]()]
+    comptime Accessor = EntityAccessor[Components.read[Int32]()]
 
     def row_layout_key(self, row: Self.Accessor) raises -> UInt64:
         """Returns a bounded cluster key.
@@ -413,7 +413,7 @@ struct Policy[layout_mode: RowLayoutMode = RowLayoutMode.ORDERING](
         return UInt64(row.get[Int32]() % 3)
 
 
-def increment(rows: KernelContext[Filter().read_write[Int32]()]):
+def increment(rows: KernelContext[Components.read_write[Int32]()]):
     """Updates policy input to exercise caller-side row layout invalidation.
 
     Args:
@@ -433,7 +433,7 @@ def test_partition_staging_and_cluster_selection() raises:
     var entities = List[Entity]()
     for i in range(97):
         entities.append(world.storage.add_entity(Int32(i)))
-    world.register_row_layout[Filter().read[Int32]()](
+    world.register_row_layout[Components.read[Int32]()](
         Policy[RowLayoutMode.GROUPING]()
     )
     world.maintain_row_layout()
@@ -467,7 +467,7 @@ def test_failed_context_preparation_preserves_spatial_state() raises:
     var world = World[Int32, Float32]()
     _ = world.storage.add_entity(Int32(1))
     var damaged = world.storage.add_entity(Int32(2), Float32(0))
-    world.register_row_layout[Filter().read[Int32]()](Policy())
+    world.register_row_layout[Components.read[Int32]()](Policy())
     world.maintain_row_layout()
     var index = world.storage._entity_locations[
         damaged.get_id()

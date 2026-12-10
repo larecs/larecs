@@ -12,6 +12,7 @@ from std.testing import (
 
 from larecs import (
     Entity,
+    Components,
     Filter,
     Scheduler,
     RowLayoutMode,
@@ -53,7 +54,7 @@ struct ByPosition(RowLayoutPolicy):
     """Groups entities by their position value."""
 
     comptime mode = RowLayoutMode.GROUPING
-    comptime Accessor = EntityAccessor[Filter().read[Position]()]
+    comptime Accessor = EntityAccessor[Components.read[Position]()]
 
     def row_layout_key(self, entity: Self.Accessor) raises -> UInt64:
         """Returns the position as the cluster key.
@@ -88,7 +89,7 @@ struct Upsert(System):
         """
         var entity = context.add_entity(Position(1))
         context.set_or_add(entity, Position(2), Velocity(3))
-        with context.set_or_add[Filter().read[Position]()](
+        with context.set_or_add[Components.read[Position]()](
             Velocity(4)
         ) as batch:
             assert_equal(len(batch), 1)
@@ -139,7 +140,7 @@ def prepare_clusters() raises -> World[Position, Velocity, Trail]:
     _ = world.add_entity(Position(1), Velocity(0))
     _ = world.add_entity(Position(1), Velocity(0))
     _ = world.add_entity(Position(2))
-    world.register_row_layout[Filter().read[Position]()](ByPosition())
+    world.register_row_layout[Components.read[Position]()](ByPosition())
     world.maintain_row_layout()
     return world^
 
@@ -256,7 +257,7 @@ def test_batch_merges_source_into_matched_target() raises:
         entities.append(world.add_entity(Position(i), Velocity(-1)))
     var unmatched = world.add_entity(Trail([7]))
 
-    var batch = world.set_or_add[Filter().read[Position]()](Velocity(10))
+    var batch = world.set_or_add[Components.read[Position]()](Velocity(10))
     assert_equal(len(batch), 5)
     # Mutating the batch reaches exactly its member rows, each of them once.
     batch.add(Trail([8]))
@@ -286,7 +287,7 @@ def test_batch_merges_sources_into_new_target() raises:
     for i in range(4, 6):
         entities.append(world.add_entity(Position(i), Trail([-1])))
 
-    var batch = world.set_or_add[Filter().read[Position]()](
+    var batch = world.set_or_add[Components.read[Position]()](
         Velocity(10), Trail([20, 21])
     )
     assert_equal(len(batch), 6)
@@ -308,7 +309,7 @@ def test_batch_keeps_unmatched_rows_of_the_target() raises:
     var first = world.add_entity(Position(1))
     var second = world.add_entity(Position(2))
 
-    var batch = world.set_or_add[Filter().read[Position]().exclude[Velocity]()](
+    var batch = world.set_or_add[Components.read[Position].exclude[Velocity]()](
         Velocity(10)
     )
     assert_equal(len(batch), 2)
@@ -352,7 +353,7 @@ def test_batch_without_matches_returns_an_empty_locked_batch() raises:
     var world = World[Position, Velocity, Trail]()
     var entity = world.add_entity(Position(1))
 
-    var batch = world.set_or_add[Filter().read[Trail]()](Velocity(2))
+    var batch = world.set_or_add[Components.read[Trail]()](Velocity(2))
     assert_equal(len(batch), 0)
     assert_true(world.storage.is_locked())
     batch^.release()
@@ -365,7 +366,7 @@ def test_upserting_no_components_changes_nothing() raises:
     """Both forms leave rows and row layout state alone without components."""
     var world = prepare_clusters()
     var entity = Entity()
-    for row in world.query[Filter().read[Position]().exclude[Velocity]()]():
+    for row in world.query[Components.read[Position].exclude[Velocity]()]():
         entity = row.get_entity()
     var location = world.storage._entity_locations[entity.get_id()]
 
@@ -391,14 +392,14 @@ def test_overwrites_of_other_components_keep_clusters_clean() raises:
     """Without a moved row or a row layout input there is nothing to rebuild."""
     var world = prepare_clusters()
 
-    var batch = world.set_or_add[Filter().read[Velocity]()](Velocity(7))
+    var batch = world.set_or_add[Components.read[Velocity]()](Velocity(7))
     assert_equal(len(batch), 2)
     batch^.release()
     # Selecting a cluster raises while any maintenance is pending.
     var cluster = world.select_cluster(UInt64(1))
     assert_equal(len(cluster), 2)
     var entity = Entity()
-    for row in world.query[Filter().read[Velocity]()]():
+    for row in world.query[Components.read[Velocity]()]():
         entity = row.get_entity()
     cluster^.release()
 
@@ -411,7 +412,7 @@ def test_overwrites_of_row_layout_inputs_mark_only_written_rows() raises:
     """An in-place write marks its rows instead of requesting a full rebuild."""
     var world = prepare_clusters()
 
-    var batch = world.set_or_add[Filter().read[Velocity]()](Position(3))
+    var batch = world.set_or_add[Components.read[Velocity]()](Position(3))
     batch^.release()
     assert_false(world.storage._row_layout_full)
     assert_equal(len(world.storage._row_layout_dirty), 2)
@@ -420,7 +421,7 @@ def test_overwrites_of_row_layout_inputs_mark_only_written_rows() raises:
         assert_equal(len(cluster), 2)
 
     var entity = Entity()
-    for row in world.query[Filter().read[Velocity]()]():
+    for row in world.query[Components.read[Velocity]()]():
         entity = row.get_entity()
     world.set_or_add(entity, Position(4))
     assert_false(world.storage._row_layout_full)
@@ -447,7 +448,7 @@ def test_batch_holds_the_world_lock_while_writing() raises:
     # Once for a row that moves, then for a row that is overwritten.
     for _ in range(2):
         copied_while_locked = False
-        var batch = world.set_or_add[Filter().read[Position]()](probe)
+        var batch = world.set_or_add[Components.read[Position]()](probe)
         batch^.release()
         assert_true(copied_while_locked)
 
@@ -474,10 +475,10 @@ def test_batch_merges_cluster_stores_and_requests_new_keys() raises:
         entities.append(
             world.add_entity(Position(i % 2), Trail([i]), Velocity(-1))
         )
-    world.register_row_layout[Filter().read[Position]()](ByPosition())
+    world.register_row_layout[Components.read[Position]()](ByPosition())
     world.maintain_row_layout()
 
-    var batch = world.set_or_add[Filter().read[Position]()](Velocity(10))
+    var batch = world.set_or_add[Components.read[Position]()](Velocity(10))
     assert_equal(len(batch), 8)
     batch^.release()
 
@@ -492,7 +493,7 @@ def test_batch_merges_cluster_stores_and_requests_new_keys() raises:
         assert_equal(len(cluster), 4)
 
     # An overwrite that moves no row still has to recompute its keys.
-    var overwritten = world.set_or_add[Filter().read[Position]()](Position(5))
+    var overwritten = world.set_or_add[Components.read[Position]()](Position(5))
     overwritten^.release()
     world.maintain_row_layout()
     with world.select_cluster(UInt64(5)) as cluster:
@@ -512,7 +513,9 @@ def test_systems_upsert_through_the_world_accessor() raises:
     assert_equal(len(scheduler.world), 1)
     assert_false(scheduler.world.storage.is_locked())
     var velocities = List[Int]()
-    for entity in scheduler.world.query[Filter().read[Position, Velocity]()]():
+    for entity in scheduler.world.query[
+        Components.read[Position, Velocity]()
+    ]():
         assert_equal(entity.get[Position]().value, 2)
         velocities.append(entity.get[Velocity]().value)
     assert_equal(velocities, [4])
