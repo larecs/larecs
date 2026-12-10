@@ -116,6 +116,11 @@ before the call. For example, delete all entities with `Position`:
 
 See [Queries and iteration](../queries_iteration) for filter syntax.
 
+> [!Tip]
+> Adding and removing many components in one go is significantly
+> more efficient than adding and removing components
+> one by one.
+
 ## Removal by value
 
 Pass a filter and a predicate to {{< api World.remove_entities >}} to delete
@@ -123,6 +128,14 @@ the matching entities for which the predicate returns `True`. Use this when a
 component value, rather than the set of components, decides which entities go.
 In a system, call the same method on the scheduler-provided
 {{< api WorldAccessor >}}.
+
+> [!Tip]
+> Use `remove_entities[filter, predicate]()` when you delete many entities at
+> once. It determines all results first and then compacts each archetype with
+> the fewest row moves that leave it dense. Collecting IDs for
+> {{< api World.remove_entity >}}, or tagging entities for filtered removal,
+> is slower; the [removal benchmark](../benchmarks#removal-by-predicate)
+> compares the three.
 
 The predicate is a function that takes an `EntityAccessor` for the filter and
 returns `Bool`. Here it removes the entities that have left a field:
@@ -166,8 +179,3 @@ The call evaluates all matching entities before it removes the first one.
 Removed IDs are recycled and the remaining handles stay valid. Like other
 structural changes, it raises if a query or batch holds a structural lock, and
 kernels cannot call it.
-
-> [!Tip]
-> Adding and removing many components in one go is significantly
-> more efficient than adding and removing components
-> one by one.
