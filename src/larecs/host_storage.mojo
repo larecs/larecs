@@ -531,7 +531,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         """
         with Zone(
             function_name=(
-                "Components._get_archetype_index[size: Int](components:"
+                "Components._get_archetype_index[size: Int, //](components:"
                 " Array[ComponentId, size], start_node_index: Int)"
             )
         ):

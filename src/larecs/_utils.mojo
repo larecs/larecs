@@ -53,8 +53,9 @@ def concatenate_arrays[
     with Zone(
         function_name=(
             "_utils.concatenate_arrays[ElementType: Copyable, a_size: Int,"
-            " b_size: Int](a: Array[ElementType, a_size], b: Array[ElementType,"
-            " b_size], out result: Array[ElementType, a_size + b_size])"
+            " b_size: Int, //](a: Array[ElementType, a_size], b:"
+            " Array[ElementType, b_size], out result: Array[ElementType, a_size"
+            " + b_size])"
         )
     ):
         result = {uninitialized = True}

@@ -180,7 +180,7 @@ struct BitMaskGraph[
 
     @always_inline
     def get_node_index[
-        size: Int
+        size: Int, //
     ](
         mut self,
         different_bits: Array[Int, size],
@@ -203,7 +203,7 @@ struct BitMaskGraph[
         """
         with Zone(
             function_name=(
-                "BitMaskGraph.get_node_index[size: Int](different_bits:"
+                "BitMaskGraph.get_node_index[size: Int, //](different_bits:"
                 " Array[Int, size], start_node_index: Int)"
             )
         ):
