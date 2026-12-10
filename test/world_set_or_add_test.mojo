@@ -88,7 +88,7 @@ struct Upsert(System):
         """
         var entity = context.add_entity(Position(1))
         context.set_or_add(entity, Position(2), Velocity(3))
-        with context.set_or_add[filter=Filter().read[Position]()](
+        with context.set_or_add[Filter().read[Position]()](
             Velocity(4)
         ) as batch:
             assert_equal(len(batch), 1)
@@ -256,7 +256,7 @@ def test_batch_merges_source_into_matched_target() raises:
         entities.append(world.add_entity(Position(i), Velocity(-1)))
     var unmatched = world.add_entity(Trail([7]))
 
-    var batch = world.set_or_add[filter=Filter().read[Position]()](Velocity(10))
+    var batch = world.set_or_add[Filter().read[Position]()](Velocity(10))
     assert_equal(len(batch), 5)
     # Mutating the batch reaches exactly its member rows, each of them once.
     batch.add(Trail([8]))
@@ -286,7 +286,7 @@ def test_batch_merges_sources_into_new_target() raises:
     for i in range(4, 6):
         entities.append(world.add_entity(Position(i), Trail([-1])))
 
-    var batch = world.set_or_add[filter=Filter().read[Position]()](
+    var batch = world.set_or_add[Filter().read[Position]()](
         Velocity(10), Trail([20, 21])
     )
     assert_equal(len(batch), 6)
@@ -308,9 +308,9 @@ def test_batch_keeps_unmatched_rows_of_the_target() raises:
     var first = world.add_entity(Position(1))
     var second = world.add_entity(Position(2))
 
-    var batch = world.set_or_add[
-        filter=Filter().read[Position]().exclude[Velocity]()
-    ](Velocity(10))
+    var batch = world.set_or_add[Filter().read[Position]().exclude[Velocity]()](
+        Velocity(10)
+    )
     assert_equal(len(batch), 2)
     batch.remove[Velocity]()
     batch^.release()
@@ -334,7 +334,7 @@ def test_batch_destroys_each_replaced_value_once() raises:
     var new_copies = new.copy_counter()
     var new_dels = new.del_counter()
 
-    var batch = world.set_or_add[filter=Filter()](value, Position(1))
+    var batch = world.set_or_add[Filter()](value, Position(1))
     assert_equal(len(batch), 2)
     batch^.release()
 
@@ -352,7 +352,7 @@ def test_batch_without_matches_returns_an_empty_locked_batch() raises:
     var world = World[Position, Velocity, Trail]()
     var entity = world.add_entity(Position(1))
 
-    var batch = world.set_or_add[filter=Filter().read[Trail]()](Velocity(2))
+    var batch = world.set_or_add[Filter().read[Trail]()](Velocity(2))
     assert_equal(len(batch), 0)
     assert_true(world.storage.is_locked())
     batch^.release()
@@ -370,7 +370,7 @@ def test_upserting_no_components_changes_nothing() raises:
     var location = world.storage._entity_locations[entity.get_id()]
 
     world.set_or_add(entity)
-    with world.set_or_add[filter=Filter()]() as batch:
+    with world.set_or_add[Filter()]() as batch:
         assert_equal(len(batch), 0)
         assert_true(world.storage.is_locked())
 
@@ -383,7 +383,7 @@ def test_upserting_no_components_changes_nothing() raises:
 
     var query = world.query[Filter()]()
     with assert_raises(contains=WorldError.world_is_locked.msg()):
-        _ = world.set_or_add[filter=Filter()]()
+        _ = world.set_or_add[Filter()]()
     _ = query^
 
 
@@ -391,7 +391,7 @@ def test_overwrites_of_other_components_keep_clusters_clean() raises:
     """Without a moved row or a row layout input there is nothing to rebuild."""
     var world = prepare_clusters()
 
-    var batch = world.set_or_add[filter=Filter().read[Velocity]()](Velocity(7))
+    var batch = world.set_or_add[Filter().read[Velocity]()](Velocity(7))
     assert_equal(len(batch), 2)
     batch^.release()
     # Selecting a cluster raises while any maintenance is pending.
@@ -411,7 +411,7 @@ def test_overwrites_of_row_layout_inputs_mark_only_written_rows() raises:
     """An in-place write marks its rows instead of requesting a full rebuild."""
     var world = prepare_clusters()
 
-    var batch = world.set_or_add[filter=Filter().read[Velocity]()](Position(3))
+    var batch = world.set_or_add[Filter().read[Velocity]()](Position(3))
     batch^.release()
     assert_false(world.storage._row_layout_full)
     assert_equal(len(world.storage._row_layout_dirty), 2)
@@ -447,7 +447,7 @@ def test_batch_holds_the_world_lock_while_writing() raises:
     # Once for a row that moves, then for a row that is overwritten.
     for _ in range(2):
         copied_while_locked = False
-        var batch = world.set_or_add[filter=Filter().read[Position]()](probe)
+        var batch = world.set_or_add[Filter().read[Position]()](probe)
         batch^.release()
         assert_true(copied_while_locked)
 
@@ -459,7 +459,7 @@ def test_batch_on_locked_world_raises_like_add() raises:
 
     var query = world.query[Filter()]()
     with assert_raises(contains=WorldError.world_is_locked.msg()):
-        _ = world.set_or_add[filter=Filter()](Velocity(2))
+        _ = world.set_or_add[Filter()](Velocity(2))
     _ = query^
 
     assert_false(world.storage.has[Velocity](entity))
@@ -477,7 +477,7 @@ def test_batch_merges_cluster_stores_and_requests_new_keys() raises:
     world.register_row_layout[Filter().read[Position]()](ByPosition())
     world.maintain_row_layout()
 
-    var batch = world.set_or_add[filter=Filter().read[Position]()](Velocity(10))
+    var batch = world.set_or_add[Filter().read[Position]()](Velocity(10))
     assert_equal(len(batch), 8)
     batch^.release()
 
@@ -492,9 +492,7 @@ def test_batch_merges_cluster_stores_and_requests_new_keys() raises:
         assert_equal(len(cluster), 4)
 
     # An overwrite that moves no row still has to recompute its keys.
-    var overwritten = world.set_or_add[filter=Filter().read[Position]()](
-        Position(5)
-    )
+    var overwritten = world.set_or_add[Filter().read[Position]()](Position(5))
     overwritten^.release()
     world.maintain_row_layout()
     with world.select_cluster(UInt64(5)) as cluster:

@@ -204,7 +204,7 @@ Entities with different compositions can end up in the same one. This form is
 also available on `WorldAccessor`; a batch has no `set_or_add` of its own.
 
 ```mojo {doctest="guide_change_entities" global=true}
-    var written = world.set_or_add[filter=Components.read_write[Position]()](
+    var written = world.set_or_add[Components.read_write[Position]()](
         Velocity(0.5, 0.5)
     )
     written^.release()

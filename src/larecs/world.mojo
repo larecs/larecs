@@ -834,7 +834,7 @@ struct World[*component_types: ComponentType](Copyable, Sized):
         self.storage._set_or_add(entity, *components^)
 
     def set_or_add[
-        world_origin: MutOrigin, //, *Ts: ComponentType, filter: Filter
+        world_origin: MutOrigin, //, filter: Filter, *Ts: ComponentType
     ](
         ref[world_origin] self,
         *components: *Ts,
@@ -849,8 +849,8 @@ struct World[*component_types: ComponentType](Copyable, Sized):
 
         Parameters:
             world_origin: Origin of the world borrowed by the batch.
-            Ts: Distinct component types declared by the world.
             filter: Compile-time operation filter.
+            Ts: Distinct component types declared by the world.
 
         Args:
             components: Values copied into every matching row.

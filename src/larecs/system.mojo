@@ -1771,7 +1771,7 @@ struct WorldAccessor[
         self._world[].set_or_add(entity, *components^)
 
     def set_or_add[
-        *Ts: ComponentType, filter: Filter
+        filter: Filter, *Ts: ComponentType
     ](
         mut self,
         *components: *Ts,
@@ -1780,8 +1780,8 @@ struct WorldAccessor[
         """Writes components to all rows matching ``filter``, adding missing ones.
 
         Parameters:
-            Ts: Distinct component types declared by the world.
             filter: Compile-time operation filter.
+            Ts: Distinct component types declared by the world.
 
         Args:
             components: Values copied into every matching row.
@@ -1793,7 +1793,7 @@ struct WorldAccessor[
             A locked batch containing exactly the matching entities, or an
             empty one when no components are given.
         """
-        batch = self._world[].set_or_add[*Ts, filter=filter](*components)
+        batch = self._world[].set_or_add[filter, *Ts](*components)
         batch._execution_config = self._execution_config.copy()
 
     def run[

@@ -37,7 +37,7 @@ def apply_operation[
     comptime having = Filter().read[Int, Float64]()
     comptime lacking = Filter().read[Int]().exclude[Float64]()
     comptime if operation == SET_OR_ADD:
-        _ = world.set_or_add[filter=Filter().read[Int]()](Float64(2))
+        _ = world.set_or_add[Filter().read[Int]()](Float64(2))
     else:
         # Replacing first keeps the added rows out of the replacement.
         if present > 0:
