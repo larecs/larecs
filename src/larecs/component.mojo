@@ -214,8 +214,8 @@ struct ComponentManager[
             Ts: The component types to check.
 
         Constraints:
-            Every type must be registered. The error names the first type
-            that is not.
+            Every type must be registered. The error names an unregistered
+            type.
         """
         comptime for i in range(len(Ts)):
             comptime assert Self.contains_components[Ts[i]](), String(
@@ -234,8 +234,8 @@ struct ComponentManager[
             Ts: The component types to check.
 
         Constraints:
-            The types must be pair-wise different. The error names the first
-            type that is repeated.
+            The types must be pair-wise different. The error names a repeated
+            type.
         """
         # Search for the repeated type only once the list is known to have one.
         comptime if not _TypeChecks[*Ts].unique[by_name=True]():
