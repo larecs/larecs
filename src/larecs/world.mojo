@@ -925,6 +925,8 @@ def _run_thin[
 
 
 def _run_closure[
+    Invoke: def[origin: MutOrigin, //](Pointer[NoneType, origin]) -> None,
+    //,
     filter: Filter,
     required_resources: ResourceSpec,
     captures: Captures,
@@ -932,7 +934,6 @@ def _run_closure[
     world_types: ComponentTypes,
     backend: ExecutionBackend,
     selected: Bool,
-    Invoke: def[origin: MutOrigin, //](Pointer[NoneType, origin]) -> None,
 ](
     mut world: World[*world_types.ComponentTypes],
     *bindings: *Bindings,
@@ -942,6 +943,7 @@ def _run_closure[
     """Binds a value-taking closure for synchronous host dispatch.
 
     Parameters:
+        Invoke: Adapter for the caller's typed closure.
         filter: Component access declarations and matching constraints.
         required_resources: Resources available to the kernel.
         captures: Explicit capture slots available to the closure.
@@ -949,7 +951,6 @@ def _run_closure[
         world_types: Component types supported by the world.
         backend: Requested execution target.
         selected: Whether to restrict execution to the supplied ranges.
-        Invoke: Adapter for the caller's typed closure.
 
     Args:
         world: World whose rows and resources the kernel uses.
@@ -977,11 +978,12 @@ def _run_closure[
 
 
 def _run_host[
+    Invoke: def[origin: MutOrigin, //](Pointer[NoneType, origin]) -> None,
+    //,
     filter: Filter,
     required_resources: ResourceSpec,
     captures: Captures,
     selected: Bool,
-    Invoke: def[origin: MutOrigin, //](Pointer[NoneType, origin]) -> None,
     *WorldTs: ComponentType,
 ](
     mut world: World[*WorldTs],
@@ -992,11 +994,11 @@ def _run_host[
     """Runs a synchronous host kernel once per matching nonempty range.
 
     Parameters:
+        Invoke: Adapter for the erased temporary host context.
         filter: Component access declarations and matching constraints.
         required_resources: Resources available to the kernel.
         captures: Explicit capture slots available to the kernel.
         selected: Whether to restrict execution to the supplied ranges.
-        Invoke: Adapter for the erased temporary host context.
         WorldTs: Component types supported by the world.
 
     Args:

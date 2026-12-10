@@ -30,7 +30,7 @@ def assert_unreachable[
 
 @always_inline
 def concatenate_arrays[
-    ElementType: Copyable, a_size: Int, b_size: Int
+    ElementType: Copyable, a_size: Int, b_size: Int, //
 ](
     a: Array[ElementType, a_size],
     b: Array[ElementType, b_size],

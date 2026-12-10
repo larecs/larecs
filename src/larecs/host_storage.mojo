@@ -507,7 +507,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
 
     @always_inline
     def _get_archetype_index[
-        size: Int
+        size: Int, //
     ](
         mut self,
         components: Array[ComponentId, size],
@@ -2149,9 +2149,9 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
                     var old_archetype_idx = self._entity_locations[
                         old_archetype1.get_entity(0).get_id()
                     ].archetype_index
-                    var new_archetype_idx = self._get_archetype_index[
-                        add_size + rem_size
-                    ](materialize[component_ids](), old_node_index)
+                    var new_archetype_idx = self._get_archetype_index(
+                        materialize[component_ids](), old_node_index
+                    )
 
                     # We need to update the pointer to the old archetype, because the `self._archetypes` list may have been
                     # resized during the call to `_get_archetype_index`.

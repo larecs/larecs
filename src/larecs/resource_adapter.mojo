@@ -367,7 +367,7 @@ struct ResourceDeviceCache(Movable):
         )
 
     def _upload[
-        mut: Bool, origin: Origin[mut=mut], //, T: Copyable & Deinitable
+        mut: Bool, origin: Origin[mut=mut], T: Copyable & Deinitable, //
     ](mut self, slot: Int, samples: Span[T, origin]) raises -> Int:
         """Snapshots and uploads samples, returning the device address.
 
@@ -429,7 +429,7 @@ struct ResourceDeviceCache(Movable):
         return self._buffers[slot]
 
     def _descriptor[
-        T: TrivialRegisterPassable
+        T: TrivialRegisterPassable, //
     ](mut self, view: T) raises -> DeviceBuffer[DType.uint8]:
         """Uploads one invocation's view into the reserved descriptor allocation.
 
