@@ -230,7 +230,7 @@ struct EntityAccessor[
 ](Copyable):
     """Non-owning accessor for a single entity.
 
-    Kernels, spatial classifiers, and removal predicates receive this type.
+    Kernels, row layout policies, and removal predicates receive this type.
     Its filter declares which components it reads and writes.
 
     All component references share `origin`, so the borrow checker rejects

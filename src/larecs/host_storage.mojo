@@ -1007,7 +1007,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
 
             if not spans:
                 return
-            self.invalidate_spatial()
+            self.invalidate_row_layout()
 
             for span in spans:
                 var length = len(
