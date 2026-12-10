@@ -6,15 +6,17 @@ from max.gpu.host import DeviceContext, DeviceBuffer
 from ..resource_adapter import _TransferFrame
 
 
-# The type of `capture.get[name]()` must be known to parse the kernel body.
-# Mojo 1.0 does not call functions such as string equality there, and leaves
-# the equality of two differently parameterized types unresolved, so names are
-# compared with the compiler's own string comparison.
-#
-# `#kgen.param.expr` is internal to the compiler and may change without notice.
-# On every Mojo upgrade, check that it still works, and whether
-# `StringLiteral[a]() == StringLiteral[b]()` now resolves while parsing. If it
-# does, use that supported comparison instead.
+# RAW-MLIR[capture-name-equality]: `#kgen.param.expr<eq, a, b>` compares
+# two compile-time strings while the kernel body is parsed. Capture names are
+# carried as `!kgen.string`, the raw string inside `StringLiteral`.
+# Why not Mojo: the type of `capture.get[name]()` must be known to parse the
+# kernel body. Mojo 1.0 does not call functions such as string equality there
+# and leaves the equality of two differently parameterized `StringLiteral`
+# types unresolved. A trait member or reducer parameter that accepts any name
+# cannot be typed as `StringLiteral`, because each name is its own type.
+# Reevaluate: on every Mojo upgrade. Replace this when
+# `StringLiteral[a]() == StringLiteral[b]()` resolves while parsing, or when
+# compile-time strings get a single value type usable as a parameter.
 comptime _same_name[
     a: __mlir_type.`!kgen.string`, b: __mlir_type.`!kgen.string`
 ] = Bool(
@@ -26,6 +28,7 @@ comptime _same_name[
 trait CaptureSpec:
     """Describes a capture's name, value type, and access convention."""
 
+    # RAW-MLIR[capture-spec-name-string]: see RAW-MLIR[capture-name-equality].
     comptime name_value: __mlir_type.`!kgen.string`
     """The compile-time string of the capture's name, `name.value`."""
     comptime ValueType: Copyable
@@ -123,6 +126,7 @@ struct DuplicateCaptureName[name: StringLiteral](CaptureSpec, Copyable):
     """True, so a write reports the type instead of immutability."""
 
 
+# RAW-MLIR[capture-name-count]: see RAW-MLIR[capture-name-equality].
 comptime _count_name[
     name: __mlir_type.`!kgen.string`, Prev: Int, Spec: CaptureSpec
 ] = Prev + (1 if _same_name[Spec.name_value, name] else 0)
@@ -135,6 +139,7 @@ Parameters:
 """
 
 
+# RAW-MLIR[capture-name-slot-search]: see RAW-MLIR[capture-name-equality].
 comptime _find_slot[
     name: __mlir_type.`!kgen.string`, Prev: Int, Spec: CaptureSpec
 ] = Prev if Prev >= 0 else (
@@ -156,6 +161,8 @@ Parameters:
 trait CaptureBindingType(Copyable):
     """A host borrow retained throughout a synchronous kernel invocation."""
 
+    # RAW-MLIR[capture-binding-name-string]:
+    # see RAW-MLIR[capture-name-equality].
     comptime name_value: __mlir_type.`!kgen.string`
     """The compile-time string of the bound capture's name, `name.value`."""
     comptime ValueType: Copyable
@@ -316,6 +323,7 @@ struct CaptureAccessor[captures: Captures](Copyable):
         )
 
 
+# RAW-MLIR[capture-binding-index]: see RAW-MLIR[capture-name-equality].
 def _binding_index[
     name: __mlir_type.`!kgen.string`, *Bindings: CaptureBindingType
 ]() -> Int:
