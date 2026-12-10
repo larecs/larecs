@@ -20,16 +20,16 @@ operation per composition.
 entities matching a compile-time filter. Present components are overwritten and
 missing ones are added.
 
-`set_or_add` requires an unlocked world, even when no entity moves. Its spatial
+`set_or_add` requires an unlocked world, even when no entity moves. Its row layout
 effect depends on what it does. A call that moves a row requests a full rebuild,
 like other structural changes. A call that only overwrites present components
-marks the written rows' classifier inputs, like `set`, and leaves other spatial
-state clean. A row whose composition does not change stays in its current
+marks the written rows' row layout inputs, like `set`, and leaves other row
+layout state clean. A row whose composition does not change stays in its current
 physical store.
 
 The filtered form returns a locked `EntityBatch` of exactly the matching
 entities, including those that did not move. It locks the world before writing.
-With no component values it changes no entity or spatial state and returns an
+With no component values it changes no entity or row layout state and returns an
 empty batch. `EntityBatch` and kernels have no upsert.
 
 Unlike filtered `add`, `remove`, and `replace`, several source archetypes can
@@ -40,7 +40,7 @@ first, then appends whole source stores to their destinations.
 
 Requiring an unlocked world gives lock errors that do not depend on the
 composition of the matched entities. Overwrites move nothing, so rebuilding all
-spatial keys for them would cost more than the equivalent setters. Moving whole
+row layout keys for them would cost more than the equivalent setters. Moving whole
 stores avoids per-row location lookups. Overwriting before appending keeps each
 entity in the result once when a destination also matches the filter.
 
@@ -55,6 +55,6 @@ archetype is not preserved.
 
 [Issue #137](https://github.com/larecs/larecs/issues/137) states the contract.
 The [upsert tests](../../test/world_set_or_add_test.mojo) cover merging,
-locations, lifetimes, locks, and partitioned stores. The
+locations, lifetimes, locks, and grouped stores. The
 [benchmark driver](../../benchmark/set_or_add_benchmark.mojo) compares the
 filtered form with batch add and replace.

@@ -775,7 +775,7 @@ struct World[*component_types: ComponentType](Copyable, Sized):
         Each matching entity gets the given values: present components are
         overwritten and missing ones are added. Entities from different
         archetypes can end up in the same archetype. Without component
-        values, no entity or spatial state changes.
+        values, no entity or row layout state changes.
 
         Parameters:
             world_origin: Origin of the world borrowed by the batch.
