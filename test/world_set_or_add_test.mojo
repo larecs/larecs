@@ -14,7 +14,8 @@ from larecs import (
     Entity,
     Filter,
     Scheduler,
-    SpatialClassifier,
+    RowLayoutMode,
+    RowLayoutPolicy,
     System,
     World,
     WorldAccessor,
@@ -48,12 +49,13 @@ struct Trail(Copyable, Movable):
 
 
 @fieldwise_init
-struct ByPosition(SpatialClassifier):
-    """Clusters entities by their position value."""
+struct ByPosition(RowLayoutPolicy):
+    """Groups entities by their position value."""
 
+    comptime mode = RowLayoutMode.GROUPING
     comptime Accessor = EntityAccessor[Filter().read[Position]()]
 
-    def classify(self, entity: Self.Accessor) raises -> UInt64:
+    def row_layout_key(self, entity: Self.Accessor) raises -> UInt64:
         """Returns the position as the cluster key.
 
         Args:
@@ -124,7 +126,7 @@ struct LockProbe(Copyable, Movable):
 
 
 def prepare_clusters() raises -> World[Position, Velocity, Trail]:
-    """Builds a maintained partitioned world clustered by position.
+    """Builds a maintained grouped world keyed by position.
 
     Raises:
         Error: If setup or maintenance fails.
@@ -137,10 +139,8 @@ def prepare_clusters() raises -> World[Position, Velocity, Trail]:
     _ = world.add_entity(Position(1), Velocity(0))
     _ = world.add_entity(Position(1), Velocity(0))
     _ = world.add_entity(Position(2))
-    world.register_spatial_classifier[Filter().read[Position]()](
-        ByPosition(), partitioned=True
-    )
-    world.maintain_spatial()
+    world.register_row_layout[Filter().read[Position]()](ByPosition())
+    world.maintain_row_layout()
     return world^
 
 
@@ -362,7 +362,7 @@ def test_batch_without_matches_returns_an_empty_locked_batch() raises:
 
 
 def test_upserting_no_components_changes_nothing() raises:
-    """Both forms leave rows and spatial state alone without components."""
+    """Both forms leave rows and row layout state alone without components."""
     var world = prepare_clusters()
     var entity = Entity()
     for row in world.query[Filter().read[Position]().exclude[Velocity]()]():
@@ -388,7 +388,7 @@ def test_upserting_no_components_changes_nothing() raises:
 
 
 def test_overwrites_of_other_components_keep_clusters_clean() raises:
-    """Without a moved row or a classifier input there is nothing to rebuild."""
+    """Without a moved row or a row layout input there is nothing to rebuild."""
     var world = prepare_clusters()
 
     var batch = world.set_or_add[filter=Filter().read[Velocity]()](Velocity(7))
@@ -407,15 +407,15 @@ def test_overwrites_of_other_components_keep_clusters_clean() raises:
         assert_equal(len(unchanged), 2)
 
 
-def test_overwrites_of_classifier_inputs_mark_only_written_rows() raises:
+def test_overwrites_of_row_layout_inputs_mark_only_written_rows() raises:
     """An in-place write marks its rows instead of requesting a full rebuild."""
     var world = prepare_clusters()
 
     var batch = world.set_or_add[filter=Filter().read[Velocity]()](Position(3))
     batch^.release()
-    assert_false(world.storage._spatial_full)
-    assert_equal(len(world.storage._spatial_dirty), 2)
-    world.maintain_spatial()
+    assert_false(world.storage._row_layout_full)
+    assert_equal(len(world.storage._row_layout_dirty), 2)
+    world.maintain_row_layout()
     with world.select_cluster(UInt64(3)) as cluster:
         assert_equal(len(cluster), 2)
 
@@ -423,9 +423,9 @@ def test_overwrites_of_classifier_inputs_mark_only_written_rows() raises:
     for row in world.query[Filter().read[Velocity]()]():
         entity = row.get_entity()
     world.set_or_add(entity, Position(4))
-    assert_false(world.storage._spatial_full)
-    assert_equal(len(world.storage._spatial_dirty), 1)
-    world.maintain_spatial()
+    assert_false(world.storage._row_layout_full)
+    assert_equal(len(world.storage._row_layout_dirty), 1)
+    world.maintain_row_layout()
     with world.select_cluster(UInt64(4)) as cluster:
         assert_equal(len(cluster), 1)
 
@@ -465,8 +465,8 @@ def test_batch_on_locked_world_raises_like_add() raises:
     assert_false(world.storage.has[Velocity](entity))
 
 
-def test_batch_merges_cluster_stores_and_requests_reclassification() raises:
-    """Partitioned rows keep their values and are classified again."""
+def test_batch_merges_cluster_stores_and_requests_new_keys() raises:
+    """Grouped rows keep their values and get new keys."""
     var world = World[Position, Velocity, Trail]()
     var entities = List[Entity]()
     for i in range(4):
@@ -474,10 +474,8 @@ def test_batch_merges_cluster_stores_and_requests_reclassification() raises:
         entities.append(
             world.add_entity(Position(i % 2), Trail([i]), Velocity(-1))
         )
-    world.register_spatial_classifier[Filter().read[Position]()](
-        ByPosition(), partitioned=True
-    )
-    world.maintain_spatial()
+    world.register_row_layout[Filter().read[Position]()](ByPosition())
+    world.maintain_row_layout()
 
     var batch = world.set_or_add[filter=Filter().read[Position]()](Velocity(10))
     assert_equal(len(batch), 8)
@@ -489,20 +487,20 @@ def test_batch_merges_cluster_stores_and_requests_reclassification() raises:
         assert_equal(world.storage.read[Position](entity).value, (i // 2) % 2)
         assert_equal(world.storage.read[Trail](entity).values, [i // 2])
         assert_equal(world.storage.read[Velocity](entity).value, 10)
-    world.maintain_spatial()
+    world.maintain_row_layout()
     with world.select_cluster(UInt64(1)) as cluster:
         assert_equal(len(cluster), 4)
 
-    # An overwrite that moves no row still has to reclassify its inputs.
+    # An overwrite that moves no row still has to recompute its keys.
     var overwritten = world.set_or_add[filter=Filter().read[Position]()](
         Position(5)
     )
     overwritten^.release()
-    world.maintain_spatial()
+    world.maintain_row_layout()
     with world.select_cluster(UInt64(5)) as cluster:
         assert_equal(len(cluster), 8)
     world.set_or_add(entities[0], Position(6))
-    world.maintain_spatial()
+    world.maintain_row_layout()
     with world.select_cluster(UInt64(6)) as cluster:
         assert_equal(len(cluster), 1)
 

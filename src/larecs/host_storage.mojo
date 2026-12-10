@@ -1890,12 +1890,8 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
                 " var *components: *Ts)"
             )
         ):
-            comptime assert Self.component_manager.contains_components[
-                *Ts
-            ](), "One or more component types not in component manager"
-            comptime assert constrain_components_unique[
-                *Ts
-            ](), "Duplicate component types in set_or_add are not allowed."
+            Self.component_manager.assert_valid_components[*Ts]()
+            Self.component_manager.assert_unique_components[*Ts]()
 
             self._assert_unlocked()
             self.assert_alive(entity)
@@ -1917,11 +1913,11 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
                     archetype.set_components[*Ts](
                         entity_loc.entity_index, *components^
                     )
-                    self._mark_spatial_write[*Ts](entity)
+                    self._mark_row_layout_write[*Ts](entity)
                     return
 
                 var old_node_index = archetype.get_node_index()
-                self.invalidate_spatial()
+                self.invalidate_row_layout()
                 var new_archetype_idx = self._get_union_archetype_index(
                     materialize[ids](), old_node_index
                 )
@@ -2561,12 +2557,8 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
                 " *Ts)"
             )
         ):
-            comptime assert Self.component_manager.contains_components[
-                *Ts
-            ](), "One or more component types not in component manager"
-            comptime assert constrain_components_unique[
-                *Ts
-            ](), "Duplicate component types in set_or_add are not allowed."
+            Self.component_manager.assert_valid_components[*Ts]()
+            Self.component_manager.assert_unique_components[*Ts]()
 
             self._assert_selection_authorized(manager_address, lock)
             changed_ranges = List[EntityRange]()
@@ -2590,7 +2582,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
                 # Moved rows need a full rebuild. Without any, marking the
                 # overwritten rows is enough.
                 if len(moving) > 0:
-                    self.invalidate_spatial()
+                    self.invalidate_row_layout()
 
                 # Overwrite the stores that keep their rows before any rows
                 # arrive in them, so that no entity is counted twice.
@@ -2602,9 +2594,9 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
                             0, len(archetype), components[i]
                         )
                     changed_ranges.append(EntityRange(index, 0, len(archetype)))
-                    if self._spatial_enabled and not self._spatial_full:
+                    if self._row_layout_enabled and not self._row_layout_full:
                         for row in range(len(archetype)):
-                            self._mark_spatial_write[*Ts](
+                            self._mark_row_layout_write[*Ts](
                                 self._archetypes[index].get_entity(row)
                             )
 
