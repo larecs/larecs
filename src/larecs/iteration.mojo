@@ -225,7 +225,7 @@ struct EntityAccessorIterator[filter: Filter, origin: MutOrigin](
     each row is written by at most one concurrent thread.
 
     Parameters:
-        filter: The comptime [..filter.Filter] describing the accessed components.
+        filter: The comptime [Filter] describing the accessed components.
         origin: The origin of the kernel context the yielded accessors borrow.
     """
 
@@ -301,7 +301,7 @@ struct _ArchetypeEntityIterator[
             iterator are mutable.
         archetype_origin: The origin of the archetype pointer.
         ComponentTypes: The types of the components.
-        filter: The compile-time [..filter.Filter] the yielded row
+        filter: The compile-time [Filter] the yielded row
             accessors are created with, if any.
     """
 
@@ -390,7 +390,7 @@ struct _ArchetypeEntityIterator[
             StopIteration: If there are no more entities to iterate.
 
         Returns:
-            An [..archetype.ArchetypeRowAccessor] to the entity.
+            An [ArchetypeRowAccessor] to the entity.
         """
         with Zone(
             function_name=(
@@ -419,7 +419,7 @@ struct LockedEntityRange[
 
     Returned by queries and low-level batch mutations. Query access is
     read-only; mutation results permit mutable setup access. System logic uses
-    [..system.EntityBatch.run] instead. Explicit range metadata and query
+    [EntityBatch.run] instead. Explicit range metadata and query
     archetype indices are immutable and shared across cursor copies.
 
     Acquires the lock before initializing traversal and releases it on
@@ -438,7 +438,7 @@ struct LockedEntityRange[
         archetype_list_origin: The origin of the world's archetypes.
         lock_origin: The origin of the world's lock manager.
         ComponentTypes: The world's component types.
-        row_filter: The compile-time [..filter.Filter] the yielded row
+        row_filter: The compile-time [Filter] the yielded row
             accessors are created with, if any. Named distinctly from
             the runtime `filter: BitMaskFilter` argument below, which
             selects archetypes rather than typing the accessor.
@@ -613,7 +613,7 @@ struct _EntityRangeCursor[
         archetype_list_mutability: Whether the reference to the archetypes is mutable.
         archetype_list_origin: The origin of the archetypes.
         ComponentTypes: The types of the components.
-        row_filter: The compile-time [..filter.Filter] the yielded row
+        row_filter: The compile-time [Filter] the yielded row
             accessors are created with, if any. Named distinctly from
             the runtime `filter: BitMaskFilter` argument below, which
             selects archetypes rather than typing the accessor.
@@ -748,7 +748,7 @@ struct _EntityRangeCursor[
             StopIteration: If there are no more entities to iterate.
 
         Returns:
-            An [..archetype.ArchetypeRowAccessor] to the entity.
+            An [ArchetypeRowAccessor] to the entity.
         """
 
         # Implementation note:

@@ -6,6 +6,7 @@ from std.testing import assert_almost_equal, assert_equal
 from larecs import (
     ExecutionBackend,
     Components,
+    EntityAccessor,
     KernelContext,
     Resources,
     Scheduler,
@@ -15,7 +16,6 @@ from larecs import (
 )
 from std.testing import assert_raises
 from larecs import RowLayoutMode, RowLayoutPolicy, grid_cell, morton_key_3d
-from larecs.entity import EntityAccessor
 
 
 # region model

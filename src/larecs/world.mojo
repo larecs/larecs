@@ -1,7 +1,7 @@
 """The central entry point tying entities, components, and resources together.
 
-Provides `World`, which owns a [..host_storage.HostStorage], a
-[..device_storage.DeviceComponentStorage], and a [..resource.ResourceStorage].
+Provides `World`, which owns a [HostStorage], a
+[..device_storage.DeviceComponentStorage], and a [ResourceStorage].
 """
 
 from std.sys import has_accelerator
@@ -77,7 +77,7 @@ struct World[*component_types: ComponentType](Copyable, Sized):
     comptime HostStorage = HostStorage[*Self.component_types]
     """The host storage type used by the world."""
     var storage: Self.HostStorage
-    """[..host_storage.HostStorage Component Storage] associated with the world."""
+    """[HostStorage Component Storage] associated with the world."""
 
     comptime DeviceComponentStorage = DeviceComponentStorage[
         *Self.component_types
@@ -96,7 +96,7 @@ struct World[*component_types: ComponentType](Copyable, Sized):
     """Uploads queued by the latest device invocation, for tests and benchmarks."""
 
     var resources: ResourceStorage  # The resources of the world.
-    """[..resource.ResourceStorage Resource Storage] associated with the world."""
+    """[ResourceStorage Resource Storage] associated with the world."""
 
     var _row_layout_policy: Optional[UnsafeBox]
     """Owned optional row layout policy; ordinary operations do not consult it."""
@@ -290,7 +290,7 @@ struct World[*component_types: ComponentType](Copyable, Sized):
         Returns a bitmask filter for querying entities matching the given filter criteria.
 
         Note:
-            The only use case for this is to create a [..filter.Filter] at comptime, materialize it to make runtime mutations
+            The only use case for this is to create a [Filter] at comptime, materialize it to make runtime mutations
             and then use it for some ECS operation.
 
         Parameters:

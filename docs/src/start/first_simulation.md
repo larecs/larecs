@@ -30,31 +30,31 @@ It prints `All particles reached their expected positions.`
 
 ## Describe particles with components
 
-An *entity* is a particle's identity: a handle with no data of its own.
-*Components* are the data you attach to an entity. A particle has a position
+An _entity_ is a particle's identity: a handle with no data of its own.
+_Components_ are the data you attach to an entity. A particle has a position
 and a velocity:
 
 {{< example file="particles/movement.mojo" region="components" >}}
 
 Components are ordinary structs. `@fieldwise_init` generates the constructor
 `Position(x, y)`. Both structs conform to Larecs’s
-{{< api component.ComponentType >}} constraint, which requires copyable,
+{{< api ComponentType >}} constraint, which requires copyable,
 destructible values. Each component type appears at most once per entity.
 
 ## Share the step length as a resource
 
 Every particle moves for the same amount of simulated time per step. Data that
 exists once for the whole simulation, rather than once per entity, is a
-*resource*:
+_resource_:
 
 {{< example file="particles/movement.mojo" region="time" >}}
 
-`Time` conforms to {{< api resource.ResourceType >}}, the constraint for values
+`Time` conforms to {{< api ResourceType >}}, the constraint for values
 stored as resources.
 
 ## Write the movement kernel
 
-A *kernel* is a function that Larecs calls with a {{< api KernelContext >}}.
+A _kernel_ is a function that Larecs calls with a {{< api KernelContext >}}.
 Iterating the context visits every entity that matches the kernel's filter:
 
 {{< example file="particles/movement.mojo" region="kernel" >}}
@@ -75,7 +75,7 @@ only the resources it declares.
 
 ## Run the kernel from a system
 
-A *system* holds application logic and runs once per simulation step. `Move`
+A _system_ holds application logic and runs once per simulation step. `Move`
 runs the kernel:
 
 {{< example file="particles/movement.mojo" region="system" >}}
@@ -134,10 +134,10 @@ KernelContext for it and calls move once on the host thread. The context visits
 walker and then climber. The Position-only store gets no context and no
 call.](/images/host-execution.svg)
 
-*One `context.run[move]()` call. Larecs keeps entities with the same set of
+_One `context.run[move]()` call. Larecs keeps entities with the same set of
 components together in one store. The filter decides which stores `move` sees:
 the store with `Position` and `Velocity` gets a `KernelContext`, and `move`
-visits its rows in order. The store without `Velocity` is skipped entirely.*
+visits its rows in order. The store without `Velocity` is skipped entirely._
 
 On the host, `context.run[move]()` calls `move` once for each non-empty store
 that matches the filter, one after the other, and returns when all calls have

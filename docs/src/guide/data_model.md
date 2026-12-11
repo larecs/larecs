@@ -20,7 +20,7 @@ components and returns its handle.
 ## Define components
 
 A component is a struct that conforms to
-{{< api component.ComponentType >}}, which requires `Copyable` and
+{{< api ComponentType >}}, which requires `Copyable` and
 `Deinitable`. Use `ComponentType` to name this constraint in your type declaration. An entity holds at most one
 value of each component type.
 

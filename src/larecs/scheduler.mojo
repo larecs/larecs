@@ -1,6 +1,6 @@
 """Execution of systems against a world.
 
-Provides `Scheduler`, which owns a world and runs registered [..system.System]
+Provides `Scheduler`, which owns a world and runs registered [System]
 implementations through their initialize/update/finalize lifecycle.
 """
 
@@ -25,7 +25,7 @@ struct Scheduler[*ComponentTypes: ComponentType](Copyable):
     """
     Manages the execution of systems in a world.
 
-    The systems must implement [..system.System].
+    The systems must implement [System].
     Usage example:
 
     Example:

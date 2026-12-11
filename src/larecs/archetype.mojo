@@ -78,7 +78,7 @@ struct ArchetypeRowAccessor[
         archetype_mutability: Whether the reference to the list is mutable.
         archetype_origin: The lifetime of the List.
         ComponentTypes: The types of the components.
-        filter: The compile-time [..filter.Filter] this accessor was
+        filter: The compile-time [Filter] this accessor was
             created with, if any. When a component is included by
             `filter`, `get[T]()` accesses it with a compile-time
             guarantee that it exists, instead of `unsafe_get[T]()`'s
@@ -164,7 +164,7 @@ struct ArchetypeRowAccessor[
             (via `Filter.write` or `Filter.read_write`).
 
         Constraints:
-            `T` must be included by the [..filter.Filter] this accessor
+            `T` must be included by the [Filter] this accessor
             was created with and declared readable (via `Filter.read` or
             `Filter.read_write`), as `EntityAccessor.get` requires. Every
             archetype an accessor with that filter can be created for is
@@ -232,7 +232,7 @@ struct ArchetypeRowAccessor[
         self, var *components: *Ts
     ) raises LarecsError where Self.archetype_origin.mut:
         """
-        Overwrites components for an [..entity.Entity], using the given content.
+        Overwrites components for an [Entity], using the given content.
 
         Parameters:
             Ts:        The types of the components.
@@ -244,7 +244,7 @@ struct ArchetypeRowAccessor[
             LarecsError: If the entity's archetype does not contain one of the components.
 
         Constraints:
-            A component that the accessor's [..filter.Filter] includes must
+            A component that the accessor's [Filter] includes must
             be declared writable (via `Filter.write` or `Filter.read_write`).
             Components the filter does not include are not checked, like
             `unsafe_get`.
@@ -277,7 +277,7 @@ struct ArchetypeRowAccessor[
     @always_inline
     def has[T: ComponentType](self) -> Bool:
         """
-        Returns whether an [..entity.Entity] has a given component.
+        Returns whether an [Entity] has a given component.
 
         Parameters:
             T: The type of the component.
@@ -1672,7 +1672,7 @@ struct Archetype[
         """Returns an accessor for the entity at the given index.
 
         Parameters:
-            filter: The compile-time [..filter.Filter] the accessor is
+            filter: The compile-time [Filter] the accessor is
                 created with, if any. See `ArchetypeRowAccessor`'s
                 `filter` parameter.
 

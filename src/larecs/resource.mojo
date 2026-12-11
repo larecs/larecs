@@ -38,7 +38,7 @@ comptime DeviceResourceType = TrivialRegisterPassable
 
 Ordinary device eligibility is checked recursively by
 [.constrain_device_safe_resources]. Owning sources instead opt into
-[..resource_adapter.DevicePassableResource] with access-selected kernel views.
+[DevicePassableResource] with access-selected kernel views.
 """
 
 

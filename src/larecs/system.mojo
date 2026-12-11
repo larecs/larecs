@@ -1022,7 +1022,7 @@ struct ResourceAccessor[resources: ResourceSpec](Copyable):
     """Points to the resource buffers required by a kernel, indexed by
     position in ``resources``.
 
-    Backed by plain byte pointers rather than a [..resource.ResourceStorage]
+    Backed by plain byte pointers rather than a [ResourceStorage]
     reference, so the same representation works both for host kernels
     (pointers into host resource storage) and device kernels (pointers into
     device buffers uploaded for the call) -- mirroring how ``KernelContext``
@@ -1147,7 +1147,7 @@ struct KernelContext[
     """Component columns, resources, and row/thread counts available to a kernel body.
 
     Parameters:
-        filter: The comptime [..filter.Filter] describing the accessed components.
+        filter: The comptime [Filter] describing the accessed components.
         required_resources: Compile-time resources the kernel may access.
         captures: Named read-only and mutable host-local captures.
     """
@@ -1335,7 +1335,7 @@ struct HostKernelContext[
     """Device-passable view of the component columns used by a kernel.
 
     Parameters:
-        filter: The comptime [..filter.Filter] describing the accessed components.
+        filter: The comptime [Filter] describing the accessed components.
         required_resources: Compile-time resources the kernel may access.
         captures: Named read-only and mutable host-local captures.
     """
