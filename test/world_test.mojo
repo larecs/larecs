@@ -726,7 +726,7 @@ def test_world_apply() raises:
         pos2.y += vel2.dy
 
     world.storage.apply[
-        filter=Filter().read_write[Position, Velocity](), unroll_factor=3
+        Filter().read_write[Position, Velocity](), unroll_factor=3
     ](operation)
 
     for entity in world.storage.query[

@@ -406,7 +406,7 @@ struct ResourceStorage(Copyable, Movable, Sized):
             def take_resource[
                 idx: Int
             ](var resource: Ts[idx]) capturing -> None:
-                self._set[add_if_not_found=add_if_not_found](
+                self._set[add_if_not_found](
                     reflect[Ts[idx]].name(),
                     resource^,
                 )

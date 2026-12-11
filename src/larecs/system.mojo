@@ -864,14 +864,14 @@ struct EntityBatch[
 
     def replace[
         remove: ComponentTypes,
-        filter: Filter = Filter(),
+        matching: Filter = Filter(),
         *AddTs: ComponentType,
     ](mut self, *components: *AddTs) raises LarecsError:
         """Replaces components on selected rows matching an optional filter.
 
         Parameters:
             remove: Component types to remove before adding replacements.
-            filter: Additional filter intersected with this selection.
+            matching: Additional filter intersected with this selection.
             AddTs: Inferred component types to add.
 
         Args:
@@ -900,7 +900,7 @@ struct EntityBatch[
             ],
         ](
             self._ranges,
-            self._world[].storage.filter[filter](),
+            self._world[].storage.filter[matching](),
             Int(Pointer(to=self._world[].storage._locks)),
             self._active_lock(),
             *components,
@@ -1273,7 +1273,7 @@ struct HostKernelContext[
     var thread_count: Int32
     """Number of threads participating in the launch."""
     comptime Columns = Array[
-        DevicePointer[mut=True, dtype=DType.uint8, origin=MutUntrackedOrigin],
+        DevicePointer[mut=True, DType.uint8, MutUntrackedOrigin],
         len(Self.filter),
     ]
     """The type of the per-component device pointer array."""
@@ -1281,7 +1281,7 @@ struct HostKernelContext[
     """Device pointers to each included component's column, indexed by position in ``filter``."""
 
     comptime ResourceBuffers = Array[
-        DevicePointer[mut=True, dtype=DType.uint8, origin=MutUntrackedOrigin],
+        DevicePointer[mut=True, DType.uint8, MutUntrackedOrigin],
         len(Self.required_resources),
     ]
     """The type of the per-resource device pointer array."""
@@ -1289,7 +1289,7 @@ struct HostKernelContext[
     """Device pointers to each required resource's buffer, indexed by position in ``required_resources``."""
 
     comptime CaptureBuffers = Array[
-        DevicePointer[mut=True, dtype=DType.uint8, origin=MutUntrackedOrigin],
+        DevicePointer[mut=True, DType.uint8, MutUntrackedOrigin],
         len(Self.captures),
     ]
     var _capture_pointers: Self.CaptureBuffers
@@ -1329,17 +1329,13 @@ struct HostKernelContext[
 
     def _to_device_type[
         Encoder: DeviceTypeEncoder
-    ](
-        self,
-        mut encoder: Encoder,
-        target: Pointer[mut=True, T=NoneType, origin=_],
-    ):
+    ](self, mut encoder: Encoder, target: Pointer[mut=True, NoneType, _]):
         """Encodes device buffers as their device-side pointer fields."""
         with Zone(
             function_name=(
                 "HostKernelContext._to_device_type[Encoder:"
                 " DeviceTypeEncoder](mut encoder: Encoder, target:"
-                " Pointer[mut=True, T=NoneType, origin=_])"
+                " Pointer[mut=True, NoneType, _])"
             )
         ):
             var dst = target.unsafe_bitcast[Self.device_type]()
@@ -1617,18 +1613,18 @@ struct WorldAccessor[
 
     def replace[
         remove: ComponentTypes,
-        filter: Filter,
+        matching: Filter,
         *AddTs: ComponentType,
     ](
         mut self,
         *components: *AddTs,
         out batch: EntityBatch[Self.world_origin, *Self.WorldTs],
     ) raises LarecsError:
-        """Replaces components on all rows matching ``filter``.
+        """Replaces components on all rows matching the ``matching`` filter.
 
         Parameters:
             remove: Component types to remove.
-            filter: Compile-time operation filter.
+            matching: Compile-time operation filter.
             AddTs: Inferred replacement component types.
 
         Args:
@@ -1640,7 +1636,7 @@ struct WorldAccessor[
         Returns:
             A locked batch containing exactly the modified rows.
         """
-        batch = self._world[].replace[remove, filter](*components)
+        batch = self._world[].replace[remove, matching=matching](*components)
         batch._execution_config = self._execution_config.copy()
 
     def run[

@@ -88,7 +88,9 @@ struct EditCluster(System):
         comptime untagged = Filter().read[Int]().exclude[Tag]()
         with context.add[Tag, filter=untagged](Tag(8)) as batch:
             assert_equal(len(batch), 2)
-        with context.replace[ComponentTypes[Tag](), tagged](Tag(9)) as batch:
+        with context.replace[ComponentTypes[Tag](), matching=tagged](
+            Tag(9)
+        ) as batch:
             assert_equal(len(batch), 3)
         with context.remove[Tag, filter=tagged]() as batch:
             assert_equal(len(batch), 3)
@@ -242,7 +244,7 @@ def test_cluster_selection_exact_chains_locks_and_existing_destination() raises:
     selected.add[Tag, filter=Filter().exclude[Tag]()](Tag(10))
     assert_equal(len(selected), 11)
     selected.run[bump]()
-    selected.replace[remove=ComponentTypes[Tag]()](Tag(20))
+    selected.replace[ComponentTypes[Tag]()](Tag(20))
     selected.run[bump]()
     selected^.release()
     for row in world.query[Filter().read[Int, Tag]()]():

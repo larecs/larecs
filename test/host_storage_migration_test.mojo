@@ -207,7 +207,7 @@ def test_selection_replacement_uses_migration_lifecycle() raises:
     var world = World[TrackedComponent, Int]()
     var selection = world.add_entities(old.component(), count=2)
     var baseline = old.del_counter()
-    selection.replace[remove=ComponentTypes[TrackedComponent]()](
+    selection.replace[ComponentTypes[TrackedComponent]()](
         replacement.component(), Int(7)
     )
     assert_equal(old.del_counter() - baseline, 2)

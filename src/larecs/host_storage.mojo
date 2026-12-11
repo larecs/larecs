@@ -507,7 +507,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
 
     @always_inline
     def _get_archetype_index[
-        size: Int
+        size: Int, //
     ](
         mut self,
         components: Array[ComponentId, size],
@@ -531,7 +531,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         """
         with Zone(
             function_name=(
-                "Components._get_archetype_index[size: Int](components:"
+                "Components._get_archetype_index[size: Int, //](components:"
                 " Array[ComponentId, size], start_node_index: Int)"
             )
         ):
@@ -758,10 +758,9 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
             if count == 0:
                 try:
                     iterator = {
-                        Self.ArchetypeIterator[
-                            origin_of(self._archetypes),
-                            has_exclude_mask=False,
-                        ](Pointer(to=self._archetypes), []),
+                        Self.ArchetypeIterator[origin_of(self._archetypes)](
+                            Pointer(to=self._archetypes), []
+                        ),
                         Pointer(to=self._locks),
                         [],
                     }
@@ -802,10 +801,9 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
 
             try:
                 iterator = {
-                    Self.ArchetypeIterator[
-                        origin_of(self._archetypes),
-                        has_exclude_mask=False,
-                    ](Pointer(to=self._archetypes), [archetype_index]),
+                    Self.ArchetypeIterator[origin_of(self._archetypes)](
+                        Pointer(to=self._archetypes), [archetype_index]
+                    ),
                     Pointer(to=self._locks),
                     [
                         EntityRange(
@@ -2149,9 +2147,9 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
                     var old_archetype_idx = self._entity_locations[
                         old_archetype1.get_entity(0).get_id()
                     ].archetype_index
-                    var new_archetype_idx = self._get_archetype_index[
-                        add_size + rem_size
-                    ](materialize[component_ids](), old_node_index)
+                    var new_archetype_idx = self._get_archetype_index(
+                        materialize[component_ids](), old_node_index
+                    )
 
                     # We need to update the pointer to the old archetype, because the `self._archetypes` list may have been
                     # resized during the call to `_get_archetype_index`.
@@ -2503,7 +2501,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         include_mask: BitMask,
         exclude_mask: StaticOptional[BitMask, has_exclude_mask] = None,
         out iterator: Self.ArchetypeIterator[
-            origin_of(self._archetypes), has_exclude_mask=has_exclude_mask
+            origin_of(self._archetypes), has_exclude_mask
         ],
     ):
         """

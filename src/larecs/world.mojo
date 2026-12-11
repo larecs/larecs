@@ -674,19 +674,19 @@ struct World[*component_types: ComponentType](Copyable, Sized):
         world_origin: MutOrigin,
         //,
         remove: ComponentTypes,
-        filter: Filter,
+        matching: Filter,
         *AddTs: ComponentType,
     ](
         ref[world_origin] self,
         *components: *AddTs,
         out batch: EntityBatch[world_origin, *Self.component_types],
     ) raises LarecsError:
-        """Replaces components on all rows matching ``filter``.
+        """Replaces components on all rows matching the ``matching`` filter.
 
         Parameters:
             world_origin: Origin of the world borrowed by the batch.
             remove: Component types to remove.
-            filter: Compile-time operation filter.
+            matching: Compile-time operation filter.
             AddTs: Inferred replacement component types.
 
         Args:
@@ -701,8 +701,8 @@ struct World[*component_types: ComponentType](Copyable, Sized):
         Constraints:
             Component types within each removed or added list must be distinct.
         """
-        batch = self._select[filter]()
-        batch.replace[remove=remove](*components)
+        batch = self._select[matching]()
+        batch.replace[remove](*components)
 
     def run[
         filter: Filter,
@@ -925,6 +925,8 @@ def _run_thin[
 
 
 def _run_closure[
+    Invoke: def[origin: MutOrigin, //](Pointer[NoneType, origin]) -> None,
+    //,
     filter: Filter,
     required_resources: ResourceSpec,
     captures: Captures,
@@ -932,7 +934,6 @@ def _run_closure[
     world_types: ComponentTypes,
     backend: ExecutionBackend,
     selected: Bool,
-    Invoke: def[origin: MutOrigin, //](Pointer[NoneType, origin]) -> None,
 ](
     mut world: World[*world_types.ComponentTypes],
     *bindings: *Bindings,
@@ -942,6 +943,7 @@ def _run_closure[
     """Binds a value-taking closure for synchronous host dispatch.
 
     Parameters:
+        Invoke: Adapter for the caller's typed closure.
         filter: Component access declarations and matching constraints.
         required_resources: Resources available to the kernel.
         captures: Explicit capture slots available to the closure.
@@ -949,7 +951,6 @@ def _run_closure[
         world_types: Component types supported by the world.
         backend: Requested execution target.
         selected: Whether to restrict execution to the supplied ranges.
-        Invoke: Adapter for the caller's typed closure.
 
     Args:
         world: World whose rows and resources the kernel uses.
@@ -977,11 +978,12 @@ def _run_closure[
 
 
 def _run_host[
+    Invoke: def[origin: MutOrigin, //](Pointer[NoneType, origin]) -> None,
+    //,
     filter: Filter,
     required_resources: ResourceSpec,
     captures: Captures,
     selected: Bool,
-    Invoke: def[origin: MutOrigin, //](Pointer[NoneType, origin]) -> None,
     *WorldTs: ComponentType,
 ](
     mut world: World[*WorldTs],
@@ -992,11 +994,11 @@ def _run_host[
     """Runs a synchronous host kernel once per matching nonempty range.
 
     Parameters:
+        Invoke: Adapter for the erased temporary host context.
         filter: Component access declarations and matching constraints.
         required_resources: Resources available to the kernel.
         captures: Explicit capture slots available to the kernel.
         selected: Whether to restrict execution to the supplied ranges.
-        Invoke: Adapter for the erased temporary host context.
         WorldTs: Component types supported by the world.
 
     Args:

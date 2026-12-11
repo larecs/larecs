@@ -36,7 +36,7 @@ def load[
             " 1](ref val: SIMD[dType, 1], out simd: SIMD[dType, simd_width])"
         )
     ):
-        return Pointer(to=val).unsafe_strided_load[width=simd_width](stride)
+        return Pointer(to=val).unsafe_strided_load[simd_width](stride)
 
 
 @always_inline
@@ -65,9 +65,7 @@ def store[
             " = 1](mut val: SIMD[dType, 1], simd: SIMD[dType, simd_width])"
         )
     ):
-        return Pointer(to=val).unsafe_strided_store[width=simd_width](
-            simd, stride
-        )
+        return Pointer(to=val).unsafe_strided_store[simd_width](simd, stride)
 
 
 comptime load2 = load[_, 2]

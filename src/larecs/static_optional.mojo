@@ -80,7 +80,7 @@ struct StaticOptional[
                 not Self.has_value
             ), "Cannot initialize with `None` if `has_value` is `True`"
 
-            self._value = rebind_var[dest_type=Self.Storage](
+            self._value = rebind_var[Self.Storage](
                 _EmptyStaticOptionalStorage()
             )
 
@@ -104,7 +104,7 @@ struct StaticOptional[
                 Self.has_value
             ), "Cannot initialize with a value if `has_value` is `False`"
 
-            self._value = rebind_var[dest_type=Self.Storage](value^)
+            self._value = rebind_var[Self.Storage](value^)
 
     @always_inline
     def __deinit__(deinit self):

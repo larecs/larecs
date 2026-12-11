@@ -47,12 +47,8 @@ struct HostTraceContext(Copyable, DevicePassable, RegisterPassable):
 
     var length: Int32
     var thread_count: Int32
-    var owner: DevicePointer[
-        mut=True, dtype=DType.int32, origin=MutUntrackedOrigin
-    ]
-    var visits: DevicePointer[
-        mut=True, dtype=DType.int32, origin=MutUntrackedOrigin
-    ]
+    var owner: DevicePointer[mut=True, DType.int32, MutUntrackedOrigin]
+    var visits: DevicePointer[mut=True, DType.int32, MutUntrackedOrigin]
 
     @staticmethod
     def get_type_name() -> String:
@@ -61,11 +57,7 @@ struct HostTraceContext(Copyable, DevicePassable, RegisterPassable):
 
     def _to_device_type[
         Encoder: DeviceTypeEncoder
-    ](
-        self,
-        mut encoder: Encoder,
-        target: Pointer[mut=True, T=NoneType, origin=_],
-    ):
+    ](self, mut encoder: Encoder, target: Pointer[mut=True, NoneType, _]):
         """Encodes the host device-buffer views for the trace kernel.
 
         Parameters:
@@ -75,9 +67,7 @@ struct HostTraceContext(Copyable, DevicePassable, RegisterPassable):
             encoder: The encoder receiving the context fields.
             target: The device-side target for the encoded context.
         """
-        encoder.encode_fields[
-            StructType=Self, DeviceStructType=Self.device_type
-        ](self, target)
+        encoder.encode_fields[Self.device_type](self, target)
 
 
 def trace_grid_stride(context: DeviceTraceContext):
@@ -106,14 +96,10 @@ def test_grid_stride_assigns_unique_chunks() raises:
             length=Int32(LENGTH),
             thread_count=Int32(THREAD_COUNT),
             owner=rebind[
-                DevicePointer[
-                    mut=True, dtype=DType.int32, origin=MutUntrackedOrigin
-                ]
+                DevicePointer[mut=True, DType.int32, MutUntrackedOrigin]
             ](DevicePointer(owner)),
             visits=rebind[
-                DevicePointer[
-                    mut=True, dtype=DType.int32, origin=MutUntrackedOrigin
-                ]
+                DevicePointer[mut=True, DType.int32, MutUntrackedOrigin]
             ](DevicePointer(visits)),
         )
 

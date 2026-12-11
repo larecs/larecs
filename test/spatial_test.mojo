@@ -700,7 +700,7 @@ def test_bulk_selected_replacement_and_apply_invalidation() raises:
         """
         accessor.unsafe_get[Position]().x = 0
 
-    world.storage.apply[filter=Filter().read_write[Position]()](update_row)
+    world.storage.apply[Filter().read_write[Position]()](update_row)
     world.maintain_spatial()
     assert_equal(calls, 15)
     var selected_for_deletion = world._select[Filter().read[Payload]()]()
