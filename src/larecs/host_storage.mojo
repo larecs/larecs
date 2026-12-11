@@ -571,25 +571,73 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
             )
         ):
             comptime assert 0 <= size, "Size must be non-negative."
-            var node_index = self._archetype_map.get_node_index(
-                components, start_node_index
-            )
-            if self._archetype_map.has_value(node_index):
-                return self._archetype_map[node_index]
-
-            var archetype_index = len(self._archetypes)
-            self._archetypes.insert(
-                archetype_index,
-                Self.Archetype(
-                    node_index,
-                    self._archetype_map.get_node_mask(node_index),
-                ),
+            return self._get_node_archetype_index(
+                self._archetype_map.get_node_index(components, start_node_index)
             )
 
-            self._archetype_map[node_index] = archetype_index
-            self._stamp_store(archetype_index)
+    @always_inline
+    def _get_union_archetype_index[
+        size: Int
+    ](
+        mut self,
+        components: Array[ComponentId, size],
+        start_node_index: Int,
+    ) -> Int:
+        """Returns the index of the archetype holding the start archetype's
+        components and the given components.
 
-            return archetype_index
+        If necessary, creates a new archetype. In contrast to
+        `_get_archetype_index`, components that the start archetype already
+        has stay part of the result.
+
+        Parameters:
+            size: The number of component IDs.
+
+        Args:
+            components: The component IDs to include.
+            start_node_index: The index of the start archetype's node.
+
+        Returns:
+            The archetype list index of the combined archetype.
+        """
+        var node_index = start_node_index
+        comptime for i in range(size):
+            if not self._archetype_map.get_node_mask(node_index).get(
+                components[i]
+            ):
+                node_index = self._archetype_map.get_node_index(
+                    Array[ComponentId, 1](fill=components[i]), node_index
+                )
+        return self._get_node_archetype_index(node_index)
+
+    @always_inline
+    def _get_node_archetype_index(mut self, node_index: Int) -> Int:
+        """Returns the archetype list index of a graph node's archetype.
+
+        If necessary, creates the archetype.
+
+        Args:
+            node_index: The index of the archetype's node.
+
+        Returns:
+            The archetype list index.
+        """
+        if self._archetype_map.has_value(node_index):
+            return self._archetype_map[node_index]
+
+        var archetype_index = len(self._archetypes)
+        self._archetypes.insert(
+            archetype_index,
+            Self.Archetype(
+                node_index,
+                self._archetype_map.get_node_mask(node_index),
+            ),
+        )
+
+        self._archetype_map[node_index] = archetype_index
+        self._stamp_store(archetype_index)
+
+        return archetype_index
 
     @always_inline
     def _get_archetype_index_by_mask(mut self, var mask: BitMask) -> Int:
@@ -1752,43 +1800,130 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
                 )
                 return
 
-            ref new_archetype = self._archetypes.unsafe_get(new_archetype_idx)
-            var index_in_new_archetype = new_archetype.add_entity(entity)
-
-            # Move component data from old archetype to new archetype.
-            # `index_in_new_archetype` is a row that `add_entity` just
-            # appended, so it holds uninitialized memory and must be
-            # initialized rather than assigned.
-            new_archetype._storage.unsafe_move_shared_components_from(
-                index_in_new_archetype,
-                Pointer(to=old_archetype._storage).as_unsafe_any_origin(),
-                1,
-                index_in_old_archetype,
-                excluded_components=migration.removed | migration.replaced,
+            self._migrate_entity(
+                entity, new_archetype_idx, migration, *add_components^
             )
 
-            new_archetype.init_components[*Ts](
-                index_in_new_archetype, *add_components^
-            )
+    @always_inline
+    def _migrate_entity[
+        *Ts: ComponentType
+    ](
+        mut self,
+        entity: Entity,
+        new_archetype_idx: Int,
+        migration: _ComponentMigration,
+        var *add_components: *Ts,
+    ) raises LarecsError:
+        """Moves one entity's row into another store and installs new values.
 
-            # Only retained values were moved; removed/replaced values are
-            # still initialized and must be destroyed during swap removal.
-            var swapped = (
-                old_archetype.unsafe_remove_after_moving_shared_components(
-                    index_in_old_archetype, migration.retained
+        Parameters:
+            Ts: Component types to initialize in the destination row.
+
+        Args:
+            entity: A live entity stored outside the destination.
+            new_archetype_idx: Index of the existing destination store.
+            migration: Which source values to retain, destroy, or replace.
+            add_components: Values for the added and replaced components.
+
+        Raises:
+            LarecsError: If the destination lacks one of `Ts`.
+        """
+        var entity_loc = self._entity_locations[entity.get_id()]
+        ref old_archetype = self._archetypes.unsafe_get(
+            entity_loc.archetype_index
+        )
+        ref new_archetype = self._archetypes.unsafe_get(new_archetype_idx)
+        var index_in_new_archetype = new_archetype.add_entity(entity)
+
+        # Move component data from old archetype to new archetype.
+        # `index_in_new_archetype` is a row that `add_entity` just
+        # appended, so it holds uninitialized memory and must be
+        # initialized rather than assigned.
+        new_archetype._storage.unsafe_move_shared_components_from(
+            index_in_new_archetype,
+            Pointer(to=old_archetype._storage).as_unsafe_any_origin(),
+            1,
+            entity_loc.entity_index,
+            excluded_components=migration.removed | migration.replaced,
+        )
+
+        new_archetype.init_components[*Ts](
+            index_in_new_archetype, *add_components^
+        )
+
+        # Only retained values were moved; removed/replaced values are
+        # still initialized and must be destroyed during swap removal.
+        var swapped = (
+            old_archetype.unsafe_remove_after_moving_shared_components(
+                entity_loc.entity_index, migration.retained
+            )
+        )
+        if swapped:
+            var swap_entity = old_archetype.get_entity(entity_loc.entity_index)
+            self._entity_locations[
+                swap_entity.get_id()
+            ].entity_index = entity_loc.entity_index
+
+        self._entity_locations[entity.get_id()] = EntityLocation(
+            index_in_new_archetype, new_archetype_idx
+        )
+
+    def _set_or_add[
+        *Ts: ComponentType
+    ](mut self, entity: Entity, var *components: *Ts) raises LarecsError:
+        """Overwrites an entity's present components and adds the missing ones.
+
+        Parameters:
+            Ts: The types of the components. Constraints: Must be in the
+                component manager and contain no duplicates.
+
+        Args:
+            entity: The entity to modify.
+            components: The component values.
+
+        Raises:
+            LarecsError: If the storage is locked or the entity is not alive.
+        """
+        with Zone(
+            function_name=(
+                "HostStorage._set_or_add[*Ts: ComponentType](entity: Entity,"
+                " var *components: *Ts)"
+            )
+        ):
+            Self.component_manager.assert_valid_components[*Ts]()
+            Self.component_manager.assert_unique_components[*Ts]()
+
+            self._assert_unlocked()
+            self.assert_alive(entity)
+
+            comptime if len(Ts):
+                comptime ids = Self.component_manager.get_id_arr[*Ts]()
+                var entity_loc = self._entity_locations[entity.get_id()]
+                ref archetype = self._archetypes.unsafe_get(
+                    entity_loc.archetype_index
                 )
-            )
-            if swapped:
-                var swap_entity = old_archetype.get_entity(
-                    entity_loc.entity_index
+                var mask = BitMask(materialize[ids]())
+                var migration = _ComponentMigration(
+                    archetype.get_mask(), mask, mask
                 )
-                self._entity_locations[
-                    swap_entity.get_id()
-                ].entity_index = entity_loc.entity_index
 
-            self._entity_locations[entity.get_id()] = EntityLocation(
-                index_in_new_archetype, new_archetype_idx
-            )
+                # Without new components the row stays in its current store,
+                # which may be a cluster store sharing the logical node.
+                if migration.added == BitMask():
+                    archetype.set_components[*Ts](
+                        entity_loc.entity_index, *components^
+                    )
+                    self._mark_row_layout_write[*Ts](entity)
+                    return
+
+                var old_node_index = archetype.get_node_index()
+                self.invalidate_row_layout()
+                var new_archetype_idx = self._get_union_archetype_index(
+                    materialize[ids](), old_node_index
+                )
+                self._migrate_entity(
+                    entity, new_archetype_idx, migration, *components^
+                )
 
     @always_inline
     def _assert_selection_authorized(
@@ -2297,16 +2432,21 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
                             )
                         continue
 
-                    var old_archetype_unsafe = Pointer(
-                        to=old_archetype
-                    ).as_unsafe_any_origin()
-                    var arch_start_idx = (
-                        new_archetype.unsafe_move_all_from_archetype(
-                            old_archetype_unsafe,
-                            excluded_components=migration.removed
-                            | migration.replaced,
-                        )
+                    var arch_start_idx = self._migrate_all_rows(
+                        old_archetype_idx, new_archetype_idx, migration
                     )
+                    # The moved rows hold uninitialized memory for the new
+                    # components, so they must be initialized, not assigned.
+                    ref destination = self._archetypes.unsafe_get(
+                        new_archetype_idx
+                    )
+                    comptime for i in range(add_size):
+                        comptime T = Ts[i]
+                        destination.init_component_range[T](
+                            arch_start_idx,
+                            old_archetype_size,
+                            add_components[i],
+                        )
                     if new_archetype_idx not in changed_archetype_idcs:
                         changed_ranges.append(
                             EntityRange(
@@ -2329,29 +2469,6 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
                                 ].row_count += old_archetype_size
                                 break
 
-                    # These rows were just appended by
-                    # `unsafe_move_all_from_archetype` and hold uninitialized
-                    # memory for the newly added components, so they must
-                    # be initialized rather than assigned.
-                    comptime for i in range(add_size):
-                        comptime T = Ts[i]
-                        new_archetype.init_component_range[T](
-                            arch_start_idx,
-                            old_archetype_size,
-                            add_components[i].copy(),
-                        )
-
-                    # Update entity index mappings for the moved entity range.
-                    for entity_idx in range(old_archetype_size):
-                        var entity = new_archetype.get_entity(
-                            arch_start_idx + entity_idx
-                        )
-                        self._entity_locations[
-                            entity.get_id()
-                        ] = EntityLocation(
-                            arch_start_idx + entity_idx, new_archetype_idx
-                        )
-
             # Return iterator to iterate over the changed entities.
             try:
                 iterator = {
@@ -2363,6 +2480,164 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
                 }
             except _:
                 raise LarecsError(WorldError.out_of_locks)
+
+    @always_inline
+    def _migrate_all_rows(
+        mut self,
+        old_archetype_idx: Int,
+        new_archetype_idx: Int,
+        migration: _ComponentMigration,
+    ) -> Int:
+        """Appends all rows of one store to another and repairs locations.
+
+        The added and replaced columns of the appended rows stay uninitialized.
+        The caller must initialize them before any other storage operation.
+
+        Args:
+            old_archetype_idx: Index of the source store, left empty.
+            new_archetype_idx: Index of a different, existing destination.
+            migration: Which source values to retain, destroy, or replace.
+
+        Returns:
+            The destination row of the first moved entity.
+        """
+        ref old_archetype = self._archetypes.unsafe_get(old_archetype_idx)
+        ref new_archetype = self._archetypes.unsafe_get(new_archetype_idx)
+        var count = len(old_archetype)
+        var start = new_archetype.unsafe_move_all_from_archetype(
+            Pointer(to=old_archetype).as_unsafe_any_origin(),
+            excluded_components=migration.removed | migration.replaced,
+        )
+
+        for row in range(start, start + count):
+            self._entity_locations[
+                new_archetype.get_entity(row).get_id()
+            ] = EntityLocation(row, new_archetype_idx)
+        return start
+
+    def _batch_set_or_add[
+        *Ts: ComponentType,
+        has_exclude_mask: Bool = False,
+    ](
+        mut self,
+        filter: BitMaskFilter[is_excluding=has_exclude_mask],
+        manager_address: Int,
+        lock: Int,
+        *components: *Ts,
+        out changed_ranges: List[EntityRange],
+    ) raises LarecsError:
+        """Upserts components on every entity matched by a filter.
+
+        Unlike the batch add, remove, and replace operations, several source
+        archetypes can share one destination: `{A}` and `{A, B}` both become
+        `{A, B}` when upserting `B`.
+
+        Parameters:
+            Ts: The types of the components. Constraints: Must be in the
+                component manager and contain no duplicates.
+            has_exclude_mask: Whether `filter` has an exclusion mask.
+
+        Args:
+            filter: The filter selecting the entities to modify.
+            manager_address: Address of the owning batch's lock manager.
+            lock: The owning batch's active lock bit.
+            components: Component values copied into every matched row.
+
+        Raises:
+            LarecsError: If `lock` is not the storage's only structural lock.
+
+        Returns:
+            One range per destination store, covering exactly the matched
+            entities, or no range when `Ts` is empty.
+        """
+        with Zone(
+            function_name=(
+                "HostStorage._batch_set_or_add[*Ts: ComponentType,"
+                " has_exclude_mask: Bool](filter: BitMaskFilter, *components:"
+                " *Ts)"
+            )
+        ):
+            Self.component_manager.assert_valid_components[*Ts]()
+            Self.component_manager.assert_unique_components[*Ts]()
+
+            self._assert_selection_authorized(manager_address, lock)
+            changed_ranges = List[EntityRange]()
+
+            comptime if len(Ts):
+                comptime ids = Self.component_manager.get_id_arr[*Ts]()
+                var mask = BitMask(materialize[ids]())
+                var staying = List[Int]()
+                var moving = List[Int]()
+                for index in range(len(self._archetypes)):
+                    ref archetype = self._archetypes.unsafe_get(index)
+                    if not archetype or not filter.matches(
+                        archetype.get_mask()
+                    ):
+                        continue
+                    if archetype.get_mask().contains(mask):
+                        staying.append(index)
+                    else:
+                        moving.append(index)
+
+                # Moved rows need a full rebuild. Without any, marking the
+                # overwritten rows is enough.
+                if len(moving) > 0:
+                    self.invalidate_row_layout()
+
+                # Overwrite the stores that keep their rows before any rows
+                # arrive in them, so that no entity is counted twice.
+                for index in staying:
+                    ref archetype = self._archetypes.unsafe_get(index)
+                    comptime for i in range(len(Ts)):
+                        comptime T = Ts[i]
+                        archetype.set_component_range[T](
+                            0, len(archetype), components[i]
+                        )
+                    changed_ranges.append(EntityRange(index, 0, len(archetype)))
+                    if self._row_layout_enabled and not self._row_layout_full:
+                        for row in range(len(archetype)):
+                            self._mark_row_layout_write[*Ts](
+                                self._archetypes[index].get_entity(row)
+                            )
+
+                # A destination has all of `Ts`, so it is never in `moving`.
+                for old_archetype_idx in moving:
+                    var new_archetype_idx = self._get_union_archetype_index(
+                        materialize[ids](),
+                        self._archetypes[old_archetype_idx].get_node_index(),
+                    )
+                    var migration = _ComponentMigration(
+                        self._archetypes[old_archetype_idx].get_mask(),
+                        mask,
+                        mask,
+                    )
+                    var count = len(self._archetypes[old_archetype_idx])
+                    var start = self._migrate_all_rows(
+                        old_archetype_idx, new_archetype_idx, migration
+                    )
+                    ref destination = self._archetypes.unsafe_get(
+                        new_archetype_idx
+                    )
+                    comptime for i in range(len(Ts)):
+                        comptime T = Ts[i]
+                        destination.init_component_range[T](
+                            start, count, components[i]
+                        )
+
+                    # Rows arrive at the end of a destination, so they extend
+                    # an existing range for it.
+                    var merged = False
+                    for ref changed in changed_ranges:
+                        if changed.archetype_index == new_archetype_idx:
+                            changed.row_count += count
+                            merged = True
+                            break
+                    if not merged:
+                        changed_ranges.append(
+                            EntityRange(new_archetype_idx, start, count)
+                        )
+
+                _sort_entity_ranges(changed_ranges)
 
     def _reorder_archetype_rows(
         mut self, archetype_index: Int, source_rows: List[Int]
