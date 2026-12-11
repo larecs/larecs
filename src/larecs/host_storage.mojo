@@ -15,7 +15,6 @@ from .debug_utils import debug_warn
 from .component import (
     ComponentType,
     ComponentManager,
-    constrain_components_unique,
 )
 from .entity import Entity, EntityLocation, EntityRange
 from .error import (
@@ -249,7 +248,12 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
     def __init__(out self):
         """
         Initializes the storage with the zero archetype and zero entity location.
+
+        Constraints:
+            The storage's component types must be pair-wise different.
         """
+        Self.component_manager.assert_unique_components[*Self.ComponentTypes]()
+
         with Zone(function_name="HostStorage.__init__()"):
             self._entity_locations = [EntityLocation(0, 0)]
             self._entity_pool = EntityPool()
@@ -330,9 +334,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         Returns:
             An immutable reference to the component value.
         """
-        comptime assert Self.component_manager.contains_components[
-            T
-        ](), "Component type not in component manager"
+        Self.component_manager.assert_valid_components[T]()
         self.assert_alive(entity)
         var entity_loc = self._entity_locations[entity.get_id()]
         if not self._archetypes.unsafe_get(
@@ -640,12 +642,8 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
                 " *Ts)"
             )
         ):
-            comptime assert Self.component_manager.contains_components[
-                *Ts
-            ](), "Not all component types are in the component manager."
-            comptime assert constrain_components_unique[
-                *Ts
-            ](), "Duplicate component types in add_entity are not allowed."
+            Self.component_manager.assert_valid_components[*Ts]()
+            Self.component_manager.assert_unique_components[*Ts]()
 
             self._assert_unlocked()
             self.invalidate_spatial()
@@ -745,12 +743,8 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
                 " count: Int, out iterator: Self.Iterator)"
             )
         ):
-            comptime assert Self.component_manager.contains_components[
-                *Ts
-            ](), "Not all component types are in the component manager."
-            comptime assert constrain_components_unique[
-                *Ts
-            ](), "Duplicate component types in add_entities are not allowed."
+            Self.component_manager.assert_valid_components[*Ts]()
+            Self.component_manager.assert_unique_components[*Ts]()
 
             if count < 0:
                 raise LarecsError(WorldError.negative_count)
@@ -789,9 +783,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
 
             comptime for i in range(component_count):
                 comptime T = Ts[i]
-                comptime assert Self.component_manager.contains_components[
-                    T
-                ](), "Component type is not part of the world."
+                Self.component_manager.assert_valid_components[T]()
                 # These rows were just appended by `_create_entities` and
                 # hold uninitialized memory for `T`, so they must be
                 # initialized rather than assigned.
@@ -1056,9 +1048,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         with Zone(
             function_name="HostStorage.has[T: ComponentType](entity: Entity)"
         ):
-            comptime assert Self.component_manager.contains_components[
-                T
-            ](), "Component type not in component manager"
+            Self.component_manager.assert_valid_components[T]()
             self.assert_alive(entity)
             return self._archetypes.unsafe_get(
                 index(self._entity_locations[entity.get_id()].archetype_index)
@@ -1091,9 +1081,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
             classifier input conservatively invalidates this entity even when
             the reference is used only to read. Do not retain it across maintenance.
         """
-        comptime assert Self.component_manager.contains_components[
-            T
-        ](), "Component type not in component manager"
+        Self.component_manager.assert_valid_components[T]()
         self.assert_alive(entity)
         var entity_loc = self._entity_locations[entity.get_id()]
 
@@ -1137,9 +1125,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
                 " component: T)"
             )
         ):
-            comptime assert Self.component_manager.contains_components[
-                T
-            ](), "Component type not in component manager"
+            Self.component_manager.assert_valid_components[T]()
             self.assert_alive(entity)
             var entity_loc = self._entity_locations[entity.get_id()]
             self._archetypes.unsafe_get(
@@ -1171,12 +1157,8 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
                 " *components: *Ts)"
             )
         ):
-            comptime assert Self.component_manager.contains_components[
-                *Ts
-            ](), "One or more component types not in component manager"
-            comptime assert constrain_components_unique[
-                *Ts
-            ](), "Duplicate component types in set are not allowed."
+            Self.component_manager.assert_valid_components[*Ts]()
+            Self.component_manager.assert_unique_components[*Ts]()
 
             self.assert_alive(entity)
             var entity_loc = self._entity_locations[entity.get_id()]
@@ -1307,12 +1289,8 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
                 " *Ts, out iterator: Self.Iterator)"
             )
         ):
-            comptime assert Self.component_manager.contains_components[
-                *Ts
-            ](), "One or more component types not in component manager"
-            comptime assert constrain_components_unique[
-                *Ts
-            ](), "Duplicate component types in add are not allowed."
+            Self.component_manager.assert_valid_components[*Ts]()
+            Self.component_manager.assert_unique_components[*Ts]()
 
             return self._batch_remove_and_add(
                 filter,
@@ -1377,9 +1355,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
                 "HostStorage.remove[*Ts: ComponentType](entity: Entity)"
             )
         ):
-            comptime assert constrain_components_unique[
-                *Ts
-            ](), "Duplicate component types in remove are not allowed."
+            Self.component_manager.assert_unique_components[*Ts]()
 
             self._remove_and_add[
                 rem_size=len(Ts),
@@ -1452,12 +1428,8 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
             #     must be already present on archetypes matched by the filter. Therefore, we can apply the transformation to
             #     each matching archetype individually, without checking for edge cases where multiple archetypes get merged
             #     into one.  This also enables potential parallelization optimizations.
-            comptime assert constrain_components_unique[
-                *Ts
-            ](), "Duplicate component types in remove are not allowed."
-            comptime assert Self.component_manager.contains_components[
-                *Ts
-            ](), "One or more component types not in component manager"
+            Self.component_manager.assert_unique_components[*Ts]()
+            Self.component_manager.assert_valid_components[*Ts]()
 
             return self._batch_remove_and_add[
                 rem_size=len(Ts),
@@ -1521,9 +1493,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
             A [..host_storage.Replacer] configured to remove the given component types.
         """
         with Zone(function_name="HostStorage.replace[*Ts: ComponentType]()"):
-            comptime assert constrain_components_unique[
-                *Ts
-            ](), "Duplicate component types in replace are not allowed."
+            Self.component_manager.assert_unique_components[*Ts]()
 
             return {Pointer(to=self)}
 
@@ -1560,12 +1530,8 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
                 " Entity, var *add_components: *Ts)"
             )
         ):
-            comptime assert Self.component_manager.contains_components[
-                *Ts
-            ](), "One or more component types not in component manager"
-            comptime assert constrain_components_unique[
-                *Ts
-            ](), "Duplicate component types in remove are not allowed."
+            Self.component_manager.assert_valid_components[*Ts]()
+            Self.component_manager.assert_unique_components[*Ts]()
 
             comptime add_size = len(Ts)
             comptime add_ids = Self.component_manager.get_id_arr[*Ts]()
@@ -1719,12 +1685,8 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         Returns:
             The entity's exact location after mutation.
         """
-        comptime assert Self.component_manager.contains_components[
-            *Ts
-        ](), "One or more component types not in component manager"
-        comptime assert constrain_components_unique[
-            *Ts
-        ](), "Duplicate component types in add are not allowed."
+        Self.component_manager.assert_valid_components[*Ts]()
+        Self.component_manager.assert_unique_components[*Ts]()
         self._assert_selection_authorized(manager_address, lock)
         self.invalidate_spatial()
         self.assert_alive(entity)
@@ -1906,12 +1868,8 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         Returns:
             Coalesced exact post-mutation ranges containing only changed rows.
         """
-        comptime assert Self.component_manager.contains_components[
-            *Ts
-        ](), "One or more component types not in component manager"
-        comptime assert constrain_components_unique[
-            *Ts
-        ](), "Duplicate component types in add are not allowed."
+        Self.component_manager.assert_valid_components[*Ts]()
+        Self.component_manager.assert_unique_components[*Ts]()
         self._assert_selection_authorized(manager_address, lock)
         self.invalidate_spatial()
         result_ranges = List[EntityRange]()
@@ -2041,12 +1999,8 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
                 " *add_components: *Ts, out iterator: Self.Iterator)"
             )
         ):
-            comptime assert Self.component_manager.contains_components[
-                *Ts
-            ](), "One or more component types not in component manager"
-            comptime assert constrain_components_unique[
-                *Ts
-            ](), "Duplicate component types in add are not allowed."
+            Self.component_manager.assert_valid_components[*Ts]()
+            Self.component_manager.assert_unique_components[*Ts]()
 
             comptime add_size = len(Ts)
             comptime add_ids = Self.component_manager.get_id_arr[*Ts]()
