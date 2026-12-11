@@ -7,6 +7,10 @@ performance-sensitive code or benchmark checks.
 ## Coding standards
 
 - Use snake_case for functions/variables, PascalCase for types
+- Use a single-letter type parameter such as `T` only when its role is
+  unambiguous: the component in `get[T: ComponentType]()`, the element of a
+  wrapper such as `UnsafeBox` or `List[T]`, or an arbitrary type inspected by a
+  predicate. Otherwise, give it a descriptive PascalCase name.
 - Always use `def` for functions
 - Prefer `var` for mutable, immutable by default
 - Use `mut` parameters for mutation, not return modified values
