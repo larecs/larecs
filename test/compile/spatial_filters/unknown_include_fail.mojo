@@ -1,14 +1,15 @@
-# COMPILE-FAIL: Spatial classifier includes an unknown world component
+# COMPILE-FAIL: Row layout policy includes an unknown world component
 
-from larecs import World, Filter, SpatialClassifier
+from larecs import World, Filter, RowLayoutPolicy, RowLayoutMode
 from larecs.entity import EntityAccessor
 
 
 @fieldwise_init
-struct Policy(SpatialClassifier):
+struct Policy(RowLayoutPolicy):
+    comptime mode = RowLayoutMode.ORDERING
     comptime Accessor = EntityAccessor[Filter().read[Float64]()]
 
-    def classify(self, entity: Self.Accessor) raises -> UInt64:
+    def row_layout_key(self, entity: Self.Accessor) raises -> UInt64:
         """Supplies a constant key for compile-time registration checks.
 
         Args:
@@ -31,4 +32,4 @@ def main() raises:
         Error: If world setup or registration fails at runtime.
     """
     var world = World[Int]()
-    world.register_spatial_classifier[Filter().read[Float64]()](Policy())
+    world.register_row_layout[Filter().read[Float64]()](Policy())

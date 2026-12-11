@@ -189,7 +189,7 @@ scheduled unit of application logic; the kernel is the function it delegates
 filtered component processing to. See
 [Systems and the scheduler](../systems_scheduler) for the complete pattern.
 
-With [partitioned spatial storage](spatial_clustering.md#growable-cluster-local-partitions),
+With a [`GROUPING` row layout](spatial_clustering.md#grouping-into-cluster-local-stores),
 ordinary queries traverse all matching blocks and staging rows. Logical
 archetype composition and query membership stay the same; row indices name a
 physical store and are not stable identifiers. Query locks and independent copy

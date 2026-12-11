@@ -3,17 +3,25 @@
 from std.benchmark import keep
 from std.time import perf_counter_ns
 from std.testing import assert_equal, assert_true
-from larecs import Entity, Filter, SpatialClassifier, World, morton_key_3d
+from larecs import (
+    Entity,
+    Filter,
+    RowLayoutPolicy,
+    RowLayoutMode,
+    World,
+    morton_key_3d,
+)
 from larecs.entity import EntityAccessor
 
 
 @fieldwise_init
-struct Policy(SpatialClassifier):
+struct Policy(RowLayoutPolicy):
     """Computes a multidimensional key from the application cell input."""
 
+    comptime mode = RowLayoutMode.ORDERING
     comptime Accessor = EntityAccessor[Filter().read[Int]()]
 
-    def classify(self, entity: Self.Accessor) raises -> UInt64:
+    def row_layout_key(self, entity: Self.Accessor) raises -> UInt64:
         """Encodes the current cell.
 
         Args:
@@ -52,8 +60,8 @@ def prepare(rows: Int, group: Int, stride: Int) raises -> SpatialWorld:
         _ = world.storage.add_entity(
             (logical // group) * stride, Payload(row + 1)
         )
-    world.register_spatial_classifier[Filter().read[Int]()](Policy())
-    world.maintain_spatial()
+    world.register_row_layout[Filter().read[Int]()](Policy())
+    world.maintain_row_layout()
     return world^
 
 
@@ -91,8 +99,8 @@ def sample(
             world.storage.get[Int](entity) += 1
             world.storage.get[Int](entity) -= 1 if frame % 2 else 0
         if full:
-            world.invalidate_spatial()
-        world.maintain_spatial()
+            world.invalidate_row_layout()
+        world.maintain_row_layout()
         keep(world.storage._entity_locations[1].entity_index)
     var elapsed = Float64(perf_counter_ns() - start) / Float64(frame_count)
     # Validate complete key ordering, identity/location repair, and every payload

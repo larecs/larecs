@@ -6,4 +6,4 @@
 ### Added
 
 - Expose exact locked batches for world creation, filtered component mutations, and cluster lookup. Batches inherit scheduler settings when created through a world accessor and accept a per-run threaded override. ([#349](https://github.com/larecs/larecs/pull/349))
-- Create or delete a single entity with `add_entity` or `remove_entity`, delete all matching entities with `remove_entities[filter]()`, and run explicit spatial maintenance with `maintain_spatial` on `World` or `WorldAccessor`. Use `EntityBatch.remove_entities` to delete a batch's exact members. ([#349](https://github.com/larecs/larecs/pull/349))
+- Create or delete a single entity with `add_entity` or `remove_entity`, delete all matching entities with `remove_entities[filter]()`, and run explicit row layout maintenance with `maintain_row_layout` on `World` or `WorldAccessor`. Use `EntityBatch.remove_entities` to delete a batch's exact members. ([#349](https://github.com/larecs/larecs/pull/349), [#369](https://github.com/larecs/larecs/pull/369))

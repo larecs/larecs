@@ -5,7 +5,7 @@
 from std.testing import *
 
 from larecs.host_storage import HostStorage
-from larecs import World, SpatialClassifier
+from larecs import World, RowLayoutPolicy, RowLayoutMode
 from larecs.entity import EntityAccessor
 from larecs.entity import Entity
 from larecs.filter import Filter
@@ -144,20 +144,21 @@ def test_reorder_rows_moves_without_copy_or_destruction() raises:
 
 
 @fieldwise_init
-struct DescendingSpatialPolicy(SpatialClassifier):
+struct DescendingSpatialPolicy(RowLayoutPolicy):
     """Orders integer inputs in descending order without reading tracked data.
     """
 
+    comptime mode = RowLayoutMode.ORDERING
     comptime Accessor = EntityAccessor[Filter().read[Int]()]
 
-    def classify(self, entity: Self.Accessor) raises -> UInt64:
+    def row_layout_key(self, entity: Self.Accessor) raises -> UInt64:
         """Computes a descending key for the test's nonnegative rows.
 
         Args:
-            entity: Read-only integer classifier input.
+            entity: Read-only integer policy input.
 
         Raises:
-            Error: The classifier interface permits errors; this policy does
+            Error: The row layout policy interface permits errors; this policy does
                 not raise recoverable errors.
 
         Returns:
@@ -177,23 +178,21 @@ def test_spatial_maintenance_preserves_component_lifetimes() raises:
     var entities = List[Entity]()
     for row in range(3):
         entities.append(world.storage.add_entity(counters.component(), row))
-    world.register_spatial_classifier[Filter().read[Int]()](
-        DescendingSpatialPolicy()
-    )
+    world.register_row_layout[Filter().read[Int]()](DescendingSpatialPolicy())
     var copies = counters.copy_counter()
     var moves = counters.move_counter()
     var deletes = counters.del_counter()
-    world.maintain_spatial()
+    world.maintain_row_layout()
     assert_equal(counters.copy_counter(), copies)
     assert_equal(counters.del_counter(), deletes)
     assert_true(counters.move_counter() > moves)
     moves = counters.move_counter()
-    world.maintain_spatial()
+    world.maintain_row_layout()
     assert_equal(counters.move_counter(), moves)
     # Change two of three identities so this exercises the sparse dirty path.
     world.storage.set(entities[0], 2)
     world.storage.set(entities[2], 0)
-    world.maintain_spatial()
+    world.maintain_row_layout()
     assert_equal(counters.copy_counter(), copies)
     assert_equal(counters.del_counter(), deletes)
     assert_true(counters.move_counter() > moves)

@@ -8,7 +8,8 @@ from larecs import (
     World,
     Entity,
     Filter,
-    SpatialClassifier,
+    RowLayoutPolicy,
+    RowLayoutMode,
     KernelContext,
     Resources,
     ResourceType,
@@ -21,19 +22,22 @@ comptime BenchWorld = World[Int, Payload, Float64]
 
 
 @fieldwise_init
-struct Policy(SpatialClassifier):
+struct Policy[layout_mode: RowLayoutMode = RowLayoutMode.ORDERING](
+    RowLayoutPolicy
+):
     """Use the exact application cell identity as the cluster key."""
 
+    comptime mode = Self.layout_mode
     comptime Accessor = EntityAccessor[Filter().read[Int]()]
 
-    def classify(self, entity: Self.Accessor) raises -> UInt64:
+    def row_layout_key(self, entity: Self.Accessor) raises -> UInt64:
         """Return the current cell key.
 
         Args:
             entity: Read-only input row.
 
         Raises:
-            Error: The classifier interface permits errors.
+            Error: The row layout policy interface permits errors.
 
         Returns:
             The exact nonnegative cell key.
@@ -64,16 +68,18 @@ def scan(
     context.resources.get[ScanSum]().value += total
 
 
-def prepare(
-    rows: Int, group: Int, stride: Int, partitioned: Bool
-) raises -> BenchWorld:
+def prepare[
+    layout_mode: RowLayoutMode
+](rows: Int, group: Int, stride: Int) raises -> BenchWorld:
     """Construct identical scrambled identities and establish the chosen layout.
+
+    Parameters:
+        layout_mode: Choose growable cluster stores or the reordering control.
 
     Args:
         rows: Power-of-two row count.
         group: Identities per cluster across both logical archetypes.
         stride: Key gaps for sparse cells.
-        partitioned: Choose growable cluster stores or the current reordering control.
 
     Raises:
         Error: If setup or initial maintenance fails.
@@ -89,10 +95,8 @@ def prepare(
         else:
             _ = world.storage.add_entity(key, Payload(i + 1))
     world.resources.add(ScanSum(0))
-    world.register_spatial_classifier[Filter().read[Int]()](
-        Policy(), partitioned=partitioned
-    )
-    world.maintain_spatial()
+    world.register_row_layout[Filter().read[Int]()](Policy[layout_mode]())
+    world.maintain_row_layout()
     return world^
 
 
@@ -107,7 +111,7 @@ def validate(
     """Check every identity, payload lane, final input, and placement outside timing.
 
     Args:
-        world: World to validate without marking classifier inputs.
+        world: World to validate without marking policy inputs.
         rows: Expected number of live entities.
         group: Initial identities per cell.
         stride: Initial key spacing.
@@ -133,11 +137,11 @@ def validate(
         var location = world.storage._entity_locations[entity.get_id()]
         ref block = world.storage._archetypes[location.archetype_index]
         assert_equal(block.get_entity(location.entity_index), entity)
-        if world.storage._spatial_partitioned:
+        if world.storage._row_layout_grouping:
             assert_equal(block._partition_key.value(), UInt64(expected))
         count += 1
     assert_equal(count, rows)
-    if not world.storage._spatial_partitioned:
+    if not world.storage._row_layout_grouping:
         for block in world.storage._archetypes:
             var previous = 0
             for i in range(len(block)):
@@ -204,7 +208,7 @@ def sample(
             ref key = world.storage.get[Int](Entity(id))
             key = ((key // stride + 1) % (rows // group)) * stride
         if (frame + 1) % cadence == 0:
-            world.maintain_spatial()
+            world.maintain_row_layout()
         if mode == 1:
             query_sum = 0
             for row in world.storage.query[Filter().read[Payload]()]():
@@ -233,21 +237,21 @@ def memory(
     world: BenchWorld,
     rows: Int,
     distribution: Int,
-    partitioned: Bool,
+    grouping: Bool,
     *,
     after_movement: Bool = False,
 ):
     """Report capacity-derived owned buffer bytes and block occupancy.
 
     Excludes allocator bookkeeping, graph/pool allocations, device storage,
-    classifier configuration, and transient maintenance/query/workload scratch.
+    policy configuration, and transient maintenance/query/workload scratch.
     Payloads are trivial, so component capacities count all payload storage.
 
     Args:
         world: Maintained world to inspect without invalidation.
         rows: Live rows.
         distribution: 0 uniform, 1 dense, 2 singleton sparse.
-        partitioned: Whether this is the partitioned sample.
+        grouping: Whether this is the grouping sample.
         after_movement: Report retained memory after fully moving samples.
     """
     var bytes = (
@@ -274,15 +278,15 @@ def memory(
         world.storage._entity_locations.capacity()
         * size_of[type_of(world.storage._entity_locations[0])]()
     )
-    bytes += world.storage._spatial_keys.capacity() * size_of[UInt64]()
-    bytes += world.storage._spatial_marked.capacity() * size_of[Bool]()
-    bytes += world.storage._spatial_dirty.capacity() * size_of[Entity]()
-    bytes += world.storage._spatial_free_blocks.capacity() * size_of[Int]()
+    bytes += world.storage._row_layout_keys.capacity() * size_of[UInt64]()
+    bytes += world.storage._row_layout_marked.capacity() * size_of[Bool]()
+    bytes += world.storage._row_layout_dirty.capacity() * size_of[Entity]()
+    bytes += world.storage._row_layout_free_blocks.capacity() * size_of[Int]()
     print(
         "MEMORY_AFTER_MOVEMENT" if after_movement else "MEMORY",
         rows,
         distribution,
-        Int(partitioned),
+        Int(grouping),
         bytes,
         allocations,
         blocks,
@@ -310,17 +314,21 @@ def main() raises:
                         == 0 else (rows // 64 if scenario == 1 else rows)
                     ) if mode == 0 or mode == 3 else 0
                     var cadence = 4 if mode == 3 and scenario == 1 else 1
-                    var reordered = prepare(rows, group, stride, False)
-                    var partitioned = prepare(rows, group, stride, True)
+                    var ordering = prepare[RowLayoutMode.ORDERING](
+                        rows, group, stride
+                    )
+                    var grouping = prepare[RowLayoutMode.GROUPING](
+                        rows, group, stride
+                    )
                     if mode == 1:
-                        memory(reordered, rows, distribution, False)
-                        memory(partitioned, rows, distribution, True)
+                        memory(ordering, rows, distribution, False)
+                        memory(grouping, rows, distribution, True)
                     for pair in range(6):
                         var a: Float64
                         var b: Float64
                         if pair % 2 == 0:
                             a = sample(
-                                reordered,
+                                ordering,
                                 rows,
                                 group,
                                 stride,
@@ -329,7 +337,7 @@ def main() raises:
                                 cadence,
                             )
                             b = sample(
-                                partitioned,
+                                grouping,
                                 rows,
                                 group,
                                 stride,
@@ -339,7 +347,7 @@ def main() raises:
                             )
                         else:
                             b = sample(
-                                partitioned,
+                                grouping,
                                 rows,
                                 group,
                                 stride,
@@ -348,7 +356,7 @@ def main() raises:
                                 cadence,
                             )
                             a = sample(
-                                reordered,
+                                ordering,
                                 rows,
                                 group,
                                 stride,
@@ -357,7 +365,7 @@ def main() raises:
                                 cadence,
                             )
                         validate(
-                            reordered,
+                            ordering,
                             rows,
                             group,
                             stride,
@@ -365,7 +373,7 @@ def main() raises:
                             16 * (pair + 1),
                         )
                         validate(
-                            partitioned,
+                            grouping,
                             rows,
                             group,
                             stride,
@@ -373,8 +381,8 @@ def main() raises:
                             16 * (pair + 1),
                         )
                         assert_equal(
-                            cell_workload(reordered, rows // group, stride),
-                            cell_workload(partitioned, rows // group, stride),
+                            cell_workload(ordering, rows // group, stride),
+                            cell_workload(grouping, rows // group, stride),
                         )
                         if pair > 0:
                             print(
@@ -391,14 +399,14 @@ def main() raises:
 
                     if mode == 3 and scenario == 2:
                         memory(
-                            reordered,
+                            ordering,
                             rows,
                             distribution,
                             False,
                             after_movement=True,
                         )
                         memory(
-                            partitioned,
+                            grouping,
                             rows,
                             distribution,
                             True,

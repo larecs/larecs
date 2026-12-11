@@ -10,7 +10,8 @@ from larecs import (
     World,
     Entity,
     Filter,
-    SpatialClassifier,
+    RowLayoutPolicy,
+    RowLayoutMode,
     KernelContext,
 )
 from larecs.entity import EntityAccessor
@@ -200,12 +201,13 @@ def test_storage_copies_get_a_new_identity() raises:
 
 
 @fieldwise_init
-struct Policy(SpatialClassifier):
-    """Classifies rows by their integer."""
+struct Policy(RowLayoutPolicy):
+    """Keys rows by their integer."""
 
+    comptime mode = RowLayoutMode.GROUPING
     comptime Accessor = EntityAccessor[Filter().read[Int32]()]
 
-    def classify(self, entity: Self.Accessor) raises -> UInt64:
+    def row_layout_key(self, entity: Self.Accessor) raises -> UInt64:
         """Returns the integer as cluster key.
 
         Args:
@@ -249,10 +251,8 @@ def test_store_identity_across_moves_and_reclamation() raises:
     var world = TestWorld()
     for i in range(9):
         _ = world.storage.add_entity(Int32(i % 3), Float32(1))
-    world.register_spatial_classifier[Filter().read[Int32]()](
-        Policy(), partitioned=True
-    )
-    world.maintain_spatial()
+    world.register_row_layout[Filter().read[Int32]()](Policy())
+    world.maintain_row_layout()
     var before = _incarnations(world)
     assert_equal(len(before), 3)
 
@@ -261,7 +261,7 @@ def test_store_identity_across_moves_and_reclamation() raises:
     for i in range(1, 10):
         if world.storage.read[Int32](Entity(i)) == 2:
             world.storage.set(Entity(i), Int32(5))
-    world.maintain_spatial()
+    world.maintain_row_layout()
     var moved = _incarnations(world)
     for key in [UInt64(0), UInt64(1)]:
         assert_equal(moved[key][0], before[key][0])
@@ -274,7 +274,7 @@ def test_store_identity_across_moves_and_reclamation() raises:
     for i in range(1, 10):
         if world.storage.read[Int32](Entity(i)) == 5:
             world.storage.set(Entity(i), Int32(6))
-    world.maintain_spatial()
+    world.maintain_row_layout()
     var reused = _incarnations(world)
     var found = False
     for entry in reused.items():

@@ -10,7 +10,7 @@ from std.testing import (
     TestSuite,
 )
 
-from larecs import World, SpatialClassifier
+from larecs import World, RowLayoutPolicy, RowLayoutMode
 from larecs.entity import EntityAccessor
 from larecs.host_storage import HostStorage
 from larecs.iteration import _ArchetypeIterator, _EntityRangeCursor
@@ -388,16 +388,17 @@ def test_batch_range_error_and_empty_release() raises:
 
 
 @fieldwise_init
-struct RangeClusterPolicy(SpatialClassifier):
+struct RangeClusterPolicy(RowLayoutPolicy):
     """Groups integer rows into separate physical stores."""
 
+    comptime mode = RowLayoutMode.GROUPING
     comptime Accessor = EntityAccessor[Filter().read[Int]()]
 
-    def classify(self, row: Self.Accessor) -> UInt64:
+    def row_layout_key(self, row: Self.Accessor) -> UInt64:
         """Returns the row's cluster key.
 
         Args:
-            row: Integer classifier input.
+            row: Integer policy input.
 
         Returns:
             The exact integer cluster key.
@@ -414,10 +415,8 @@ def test_batch_ranges_coalesce_multiple_physical_sources() raises:
     var world = World[Int, Float32]()
     for i in range(6):
         _ = world.storage.add_entity(i % 3)
-    world.register_spatial_classifier[Filter().read[Int]()](
-        RangeClusterPolicy(), partitioned=True
-    )
-    world.maintain_spatial()
+    world.register_row_layout[Filter().read[Int]()](RangeClusterPolicy())
+    world.maintain_row_layout()
     var control = world.storage.add_entity(9, Float32(7))
     var changed = world.storage.add[
         Float32, filter=Filter().read_write[Int]().exclude[Float32]()
@@ -436,7 +435,7 @@ def test_batch_ranges_coalesce_multiple_physical_sources() raises:
         pass
     assert_false(world.storage.is_locked())
     assert_equal(world.storage.get[Float32](control), Float32(7))
-    world.maintain_spatial()
+    world.maintain_row_layout()
     assert_equal(
         len(world.storage.query[Filter().read_write[Int, Float32]()]()), 7
     )

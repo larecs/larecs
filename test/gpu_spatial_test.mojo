@@ -9,7 +9,8 @@ from larecs import (
     ExecutionBackend,
     World,
     Filter,
-    SpatialClassifier,
+    RowLayoutPolicy,
+    RowLayoutMode,
     KernelContext,
 )
 from larecs.entity import EntityAccessor
@@ -17,7 +18,7 @@ from larecs.entity import EntityAccessor
 
 @fieldwise_init
 struct Position(Copyable, TrivialRegisterPassable):
-    """Device-safe classifier input and writable kernel column."""
+    """Device-safe policy input and writable kernel column."""
 
     var value: Int32
 
@@ -33,19 +34,22 @@ comptime spatial_filter = Filter().read[Position]()
 
 
 @fieldwise_init
-struct Policy(SpatialClassifier):
+struct Policy[layout_mode: RowLayoutMode = RowLayoutMode.ORDERING](
+    RowLayoutPolicy
+):
     """Nonnegative test positions are ordered by their value."""
 
+    comptime mode = Self.layout_mode
     comptime Accessor = EntityAccessor[spatial_filter]
 
-    def classify(self, entity: Self.Accessor) raises -> UInt64:
+    def row_layout_key(self, entity: Self.Accessor) raises -> UInt64:
         """Returns a value-based key.
 
         Args:
             entity: Position accessor for one host row.
 
         Raises:
-            Error: The classifier interface permits errors; this policy does
+            Error: The row layout policy interface permits errors; this policy does
                 not raise recoverable errors.
 
         Returns:
@@ -79,8 +83,8 @@ def _check_execution[on_device: Bool, selected: Bool = False]() raises:
     var a = world.storage.add_entity(Position(3), Payload(30))
     var b = world.storage.add_entity(Position(1), Payload(10))
     var untouched = world.storage.add_entity(Position(0))
-    world.register_spatial_classifier[spatial_filter](Policy())
-    world.maintain_spatial()
+    world.register_row_layout[spatial_filter](Policy())
+    world.maintain_row_layout()
     var index = world.storage._entity_locations[a.get_id()].archetype_index
     assert_equal(world.storage._archetypes[index].get_entity(0), b)
     comptime if selected:
@@ -104,7 +108,7 @@ def _check_execution[on_device: Bool, selected: Bool = False]() raises:
         var expected = Int32(7 if row.get_entity() == a else 9)
         assert_equal(row.get[Position]().value, expected)
     assert_equal(world.storage._archetypes[index].get_entity(0), b)
-    world.maintain_spatial()
+    world.maintain_row_layout()
     assert_equal(world.storage._archetypes[index].get_entity(0), a)
     comptime if selected:
         var selection = world._select[Filter().read_write[Payload]()]()
@@ -175,10 +179,8 @@ def _check_partition_execution[on_device: Bool, selected: Bool]() raises:
     for i in range(901):
         _ = world.storage.add_entity(Position(Int32(i % 3)), Payload(Int32(i)))
     _ = world.storage.add_entity(Position(1))
-    world.register_spatial_classifier[spatial_filter](
-        Policy(), partitioned=True
-    )
-    world.maintain_spatial()
+    world.register_row_layout[spatial_filter](Policy[RowLayoutMode.GROUPING]())
+    world.maintain_row_layout()
     for frame in range(2):
         comptime if selected:
             var selection = world.select_cluster[
@@ -211,10 +213,10 @@ def _check_partition_execution[on_device: Bool, selected: Bool]() raises:
                 Int32(10 - i % 3 if frame == 0 and affected else i % 3),
             )
         assert_equal(
-            len(world.storage._spatial_dirty),
+            len(world.storage._row_layout_dirty),
             300 if selected else 901,
         )
-        world.maintain_spatial()
+        world.maintain_row_layout()
         for row in world.query[Filter().read[Position]()]():
             var location = world.storage._entity_locations[
                 row.get_entity().get_id()

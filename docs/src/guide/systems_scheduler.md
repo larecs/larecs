@@ -371,7 +371,7 @@ def main() raises:
 
 Execution is synchronous: changes to mutable captures are visible after
 `run` returns. The kernel runs once per matching dense physical store and visits only
-that store's rows. With partitioned spatial storage, each block contributes
+that store's rows. With a `GROUPING` row layout, each cluster store contributes
 a separate host invocation. Do not structurally modify the world from a captured
 alias while those rows are being processed.
 

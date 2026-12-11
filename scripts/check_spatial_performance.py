@@ -22,6 +22,26 @@ RATIO_LIMIT = 1.30
 ABSOLUTE_LIMIT_NS = 500
 
 
+def legacy_driver(source):
+    """Translate the driver to the spatial classifier API of older baselines.
+
+    Args:
+        source: Driver source written against row layout policies.
+
+    Returns:
+        Source using the earlier names, with the layout mode declaration removed.
+    """
+    for new, old in (
+        ("RowLayoutPolicy", "SpatialClassifier"),
+        ("row_layout_key", "classify"),
+        ("register_row_layout", "register_spatial_classifier"),
+        ("maintain_row_layout", "maintain_spatial"),
+    ):
+        source = source.replace(new, old)
+    source = re.sub(r"^ *comptime mode = RowLayoutMode\.\w+\n", "", source, flags=re.M)
+    return source.replace(", RowLayoutMode", "")
+
+
 def run(*args, **kwargs):
     """Run an argument-vector command in the repository.
 
@@ -289,10 +309,17 @@ def main():
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(source.extractfile(member).read())
         binaries = [scratch / "base", scratch / "head"]
-        for source, binary in zip((scratch / "src", ROOT / "src"), binaries):
+        driver = ROOT / "benchmark/spatial_smoke.mojo"
+        base_driver = driver
+        if not (scratch / "src/larecs/row_layout.mojo").exists():
+            base_driver = scratch / "spatial_smoke_base.mojo"
+            base_driver.write_text(legacy_driver(driver.read_text()))
+        for source, binary, program in zip(
+            (scratch / "src", ROOT / "src"), binaries, (base_driver, driver)
+        ):
             before = time.monotonic()
             run("mojo", "build", "-I", str(source),
-                str(ROOT / "benchmark/spatial_smoke.mojo"), "-o", str(binary), timeout=180)
+                str(program), "-o", str(binary), timeout=180)
             print(f"Compiled {binary.name} in {time.monotonic() - before:.1f}s", flush=True)
         failures = compare(*binaries)
         if failures:

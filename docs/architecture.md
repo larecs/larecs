@@ -40,11 +40,13 @@ defines storage-owned full-identity queues, sparse membership and cached keys.
 Mutable input exposure and declared host/device writes invalidate conservatively;
 structural changes request full rebuilds. Clean calls return without row work.
 
-The registration model prepares for different classifiers targeting different
+The registration model prepares for different policies targeting different
 archetypes; multiple registrations and overlap resolution remain future work.
-The implementation retains one owned classifier per world with explicit deferred maintenance. Registration and
-maintenance live on `World`; `spatial.mojo` builds keys and permutations before
+The implementation retains one owned row layout policy per world with explicit deferred maintenance. Registration and
+maintenance live on `World`; `row_layout.mojo` builds keys and permutations before
 `HostStorage` applies typed movement and location repair.
+[Decision 0028](adr/0028-row-layout-policies.md) renames the spatial classifier to a
+row layout policy whose compile-time mode selects reordering or partitioning.
 [Decision 0006](adr/0006-partitioned-spatial-archetype-storage.md) records
 cluster-local partitions as an undecided alternative, and
 [decision 0007](adr/0007-special-cluster-component.md) records the rejected
