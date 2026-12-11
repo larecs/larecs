@@ -32,7 +32,7 @@ export default defineConfig({
       { label: 'Start', items: [overview('start'), { autogenerate: { directory: 'start' } }] },
       { label: 'Guides', items: [
         overview('guide'), 'guide/data_model', 'guide/systems_kernels',
-        'guide/single_entity', 'guide/structural_changes', 'guide/shared_resources',
+        'guide/structural_changes', 'guide/shared_resources',
         'guide/execution_backends', 'guide/spatial_locality', 'guide/development_workflow',
       ] },
       { label: 'API', items: [overview('larecs'), { autogenerate: { directory: 'larecs', collapsed: true } }] },

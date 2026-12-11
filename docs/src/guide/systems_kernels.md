@@ -82,46 +82,6 @@ if `initialize` or `update` raises, `finalize` is skipped. To step the
 simulation in several batches, call
 `initialize`, `update(steps=...)`, and `finalize` yourself.
 
-## Inspect entities outside a kernel
-
-Use {{< api World.query >}} to read entities during setup or
-{{< api WorldAccessor.query >}} inside a system. [Create and remove particles](../../start/growing_simulation)
-inspects the marker before it starts the scheduler:
-
-{{< example file="particles/lifecycle.mojo" region="inspection" >}}
-
-Each query row is an {{< api ArchetypeRowAccessor >}}, not an entity handle.
-`get` reads a component the filter guarantees, and `get_entity` returns the
-entity's handle. A query borrows the rows immutably, so use a kernel to change
-values. A mutable host row accessor still enforces the declared directions
-for included components. For a component outside a host row's filter, use
-`has[T]()` before `unsafe_get[T]()`. `exclusive()` restricts a query to entities with
-exactly the listed components, so the last assertion counts only `marker`.
-
-A live query holds a structural lock until it ends;
-empty and exhausted queries still hold it.
-Consume it in a short loop, or let it go out of scope, before
-you create or remove entities. A copy starts at the same position with its own
-cursor and lock; a move transfers the existing lock. The example copies the
-query to show this, and consumes both with `^` so their locks end before the
-scheduler takes the world. Do not keep a row accessor beyond its query or
-across structural changes. Structural locks protect references from
-invalidation; they do not serialize threads or make concurrent writes
-race-free.
-
-## Compare handles, queries, and selections
-
-| Value | Copy and move | Structural lock | Use |
-| --- | --- | --- | --- |
-| Entity handle | Copyable and movable | None | The stable handle for an entity in storage calls; survives row movement, not deletion |
-| Query row accessor | Movable, not copyable | Held by its query | Read the query's components; discard before structural changes |
-| Query | Copy: own cursor and lock. Move: transfers the lock | Until destroyed, even when exhausted or empty | Read-only traversal |
-| Entity batch | Movable, not copyable | Until released, destroyed, or its `with` block ends, even when empty | Change components and run kernels on exactly its members |
-| Storage batch range ({{< api HostStorage.add_entities >}}) | Copy: own cursor and lock. Move: transfers the lock | Until destroyed, even when exhausted or empty | Low-level traversal and mutable `unsafe_get`; no `run` |
-
-[Create and remove entities in batches](../structural_changes) covers
-batches.
-
 ## Troubleshooting
 
 | Symptom | Cause and fix |
@@ -132,7 +92,9 @@ batches.
 
 ## Next steps
 
+{{< legacy-anchor inspect-entities-outside-a-kernel >}}{{< legacy-anchor compare-handles-queries-and-selections >}}
+
 - [Run kernels on threads and devices](../execution_backends) covers threaded
   host kernels, device execution, and captures.
-- {{< api HostStorage >}} and {{< api ArchetypeRowAccessor >}} document
-  lower-level traversal.
+- [Model data with entities and components](../data_model#read-many-entities-with-a-query)
+  reads entities outside a kernel with queries.

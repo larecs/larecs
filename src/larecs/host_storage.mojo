@@ -161,7 +161,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
 
     Access it through `world.storage`, for example
     `var entity = world.storage.add_entity(Position(10.0, 20.0))`.
-    [Change one entity's components](../../../guide/single_entity)
+    [Read and change components by handle](../../../guide/data_model#read-and-change-components-by-handle)
     shows a complete program.
     """
 

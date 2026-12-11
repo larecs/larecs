@@ -1,17 +1,25 @@
 +++
 type = "docs"
-title = "Create and remove entities in batches"
+title = "Change entity structure"
 weight = 5
+aliases = ["/guide/single_entity/"]
 +++
 
-Create a batch of entities, change their components, and run kernels on only
-those entities with a scoped batch. Then remove entities once the scope
-ends. [Create and remove particles](../../start/growing_simulation) runs this
-code and checks the result.
+Create and remove entities, and add, remove, or replace their components,
+for one entity by handle or for many at once. These are *structural changes*:
+they change which components entities have, so Larecs may move rows in memory.
+To change component values without moving rows, see
+[Read and change components by handle](../data_model#read-and-change-components-by-handle)
+or use a [kernel](../systems_kernels).
+
+[Create and remove particles](../../start/growing_simulation) runs the batch
+code in [](#lst-lifecycle) and checks the result.
 
 {{< example file="particles/lifecycle.mojo" region="write_only" >}}
 
+:::listing[Create a scoped batch, change it, and remove entities afterwards]{#lst-lifecycle}
 {{< example file="particles/lifecycle.mojo" region="lifecycle" >}}
+:::
 
 `context.add_entities` creates three particles and returns a batch of
 exactly those three. Inside the `with` block, `selected.add`, `selected.run`,
@@ -31,6 +39,58 @@ entity, or adding or removing a component type, changes the world's
 component references and row accessors are invalid; look components up again
 by entity handle. Kernels cannot change structure because their row ranges and
 component references would become invalid during iteration.
+
+## Change one entity's components
+
+The examples in this section use one more component, `Frozen`, which replaces
+`Velocity` when a particle stops:
+
+:::listing[Components and two particles]{#lst-structure-setup}
+{{< example file="particles/entity_structure.mojo" region="components" >}}
+:::
+
+{{< example file="particles/entity_structure.mojo" region="setup" >}}
+
+{{< api HostStorage.add >}} and {{< api HostStorage.remove >}} accept any
+number of components. Each call moves the entity to the storage for its new
+composition:
+
+:::listing[Add and remove a component]{#lst-add-remove}
+{{< example file="particles/entity_structure.mojo" region="add_remove" >}}
+:::
+
+{{< api HostStorage.replace >}} names the components to remove, and
+{{< api Replacer.by >}} supplies the components to add. The entity moves once;
+a separate `remove` followed by `add` moves it twice:
+
+:::listing[Replace `Velocity` with `Frozen` in one move]{#lst-replace}
+{{< example file="particles/entity_structure.mojo" region="replace" >}}
+:::
+
+When the composition is unknown, {{< api World.set_or_add >}} overwrites the
+components the entity has and adds the missing ones. [](#lst-upsert) overwrites
+the marker's position and adds its velocity. A filtered form updates every
+matching entity and returns a batch, as described in the next section.
+
+:::listing[Set or add components]{#lst-upsert}
+{{< example file="particles/entity_structure.mojo" region="upsert" >}}
+:::
+
+[](#tbl-entity-failures) lists when these calls raise, and [](#lst-failures)
+checks each case.
+
+:::table[When single-entity structural changes raise]{#tbl-entity-failures}
+| Situation | Result |
+| --- | --- |
+| The entity was removed | Every operation on its handle raises. |
+| `remove` names a component the entity lacks | The call raises. |
+| `add` names a component the entity already has | The call raises and names the component. Use `set_or_add` if either composition is valid. |
+| A query or entity batch holds a structural lock | `add`, `remove`, and `replace` raise; end the query or close the `with` block first. |
+:::
+
+:::listing[Failing structural changes]{#lst-failures}
+{{< example file="particles/entity_structure.mojo" region="failures" >}}
+:::
 
 ## Select exactly the entities you change
 
@@ -215,9 +275,24 @@ system, use {{< api WorldAccessor.add_entities >}}. The lower-level
 {{< api HostStorage.add_entities >}} returns a locked storage row range for
 direct component access.
 
+## Compare handles, queries, and batches
+
+[](#tbl-handles-queries-batches) summarizes how long each kind of value stays
+valid and which structural lock it holds.
+
+:::table[Entity handles, queries, and batches]{#tbl-handles-queries-batches}
+| Value | Copy and move | Structural lock | Use |
+| --- | --- | --- | --- |
+| Entity handle | Copyable and movable | None | The stable handle for an entity in storage calls; survives row movement, not deletion |
+| Query row accessor | Movable, not copyable | Held by its query | Read the query's components; discard before structural changes |
+| Query | Copy: own cursor and lock. Move: transfers the lock | Until destroyed, even when exhausted or empty | Read-only traversal |
+| Entity batch | Movable, not copyable | Until released, destroyed, or its `with` block ends, even when empty | Change components and run kernels on exactly its members |
+| Storage batch range ({{< api HostStorage.add_entities >}}) | Copy: own cursor and lock. Move: transfers the lock | Until destroyed, even when exhausted or empty | Low-level traversal and mutable `unsafe_get`; no `run` |
+:::
+
 ## Next steps
 
-- [Update entities with systems and kernels](../systems_kernels#compare-handles-queries-and-selections)
-  compares batches with queries and entity handles.
-- [Change one entity's components](../single_entity) shows the
-  single-entity storage operations.
+- [Model data with entities and components](../data_model) reads and changes
+  component values without structural changes.
+- [Update entities with systems and kernels](../systems_kernels) runs a change
+  on every matching entity.

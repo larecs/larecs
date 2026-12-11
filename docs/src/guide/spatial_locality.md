@@ -10,7 +10,7 @@ pass reads nearby particles together and suffers from scattered rows. Grouping c
 values stay the same. It does not find exact neighbors.
 
 Start with [Update entities with systems and kernels](../systems_kernels)
-and [Create and remove entities in batches](../structural_changes).
+and [Change entity structure](../structural_changes).
 
 ## Classify particles by grid cell
 

@@ -1,6 +1,6 @@
-"""Reads, changes, adds, removes, and replaces components of single particles.
+"""Adds, removes, and replaces components of single particles.
 
-Region markers supply excerpts for the single-entity guide.
+Region markers supply excerpts for the structural changes guide.
 """
 
 from larecs import ComponentType
@@ -60,27 +60,6 @@ def main() raises:
     var marker = world.storage.add_entity(Position(3, 3))
     # endregion setup
 
-    # region get
-    ref position = world.storage.get[Position](walker)
-    position.x = 5
-    assert_almost_equal(world.storage.get[Position](walker).x, 5)
-
-    world.storage.get[Position](walker) = Position(10, 0)
-    assert_almost_equal(world.storage.get[Position](walker).x, 10)
-    # endregion get
-
-    # region has
-    assert_true(world.storage.has[Velocity](walker))
-    assert_false(world.storage.has[Velocity](marker))
-    with assert_raises():
-        _ = world.storage.get[Velocity](marker)
-    # endregion has
-
-    # region set
-    world.storage.set(walker, Position(0, 0), Velocity(2, 0))
-    assert_almost_equal(world.storage.get[Velocity](walker).dx, 2)
-    # endregion set
-
     # region add_remove
     world.storage.add(marker, Velocity(0, 1))
     assert_true(world.storage.has[Velocity](marker))
@@ -92,7 +71,7 @@ def main() raises:
     # region replace
     world.storage.replace[Velocity]().by(Frozen(2), entity=walker)
     assert_false(world.storage.has[Velocity](walker))
-    assert_almost_equal(world.storage.get[Frozen](walker).speed, 2)
+    assert_almost_equal(world.storage.read[Frozen](walker).speed, 2)
     # endregion replace
 
     # region upsert
@@ -103,8 +82,6 @@ def main() raises:
 
     # region failures
     with assert_raises():
-        world.storage.set(marker, Velocity(1, 1))
-    with assert_raises():
         world.storage.remove[Velocity](marker)
     var positions = world.storage.query[Components.read_write[Position]()]()
     with assert_raises():
@@ -112,10 +89,10 @@ def main() raises:
     assert_equal(len(positions), 2)
     world.storage.remove_entity(marker)
     with assert_raises():
-        _ = world.storage.get[Position](marker)
+        world.storage.add(marker, Velocity(1, 1))
     with assert_raises():
         world.storage.add(walker, Frozen(0))
     # endregion failures
 
     assert_equal(len(world), 1)
-    print("PASS: single-particle reads, changes, and composition changes")
+    print("PASS: single-particle composition changes")

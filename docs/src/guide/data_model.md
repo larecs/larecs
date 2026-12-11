@@ -76,8 +76,7 @@ by Sander Mertens or the
 ## Keep entity handles
 
 An {{< api Entity >}} is a copyable ID and generation, not the address of its
-components. Keep the handle to find the entity again, for example with
-{{< api HostStorage.get >}}.
+components. Keep the handle to find the entity again, as in the next section.
 
 - Removing an entity invalidates its handle. Larecs increments the 32-bit
   generation before it reuses the ID, so an old handle refers to a new entity
@@ -91,9 +90,104 @@ components. Keep the handle to find the entity again, for example with
   lookups inside a kernel, and never store it. Its origin ties it to the
   storage access or kernel context it came from.
 
+## Read and change components by handle
+
+Outside a kernel, reach one entity's components through its handle and
+`world.storage`. These calls change component values but never which
+components an entity has, so they do not move rows. The examples use a world
+with two particles:
+
+:::listing[Two particles: `walker` moves, `marker` has only a position]{#lst-access-setup}
+{{< example file="particles/entity_access.mojo" region="setup" >}}
+:::
+
+:::note
+Entity and component operations currently go through `world.storage`. It
+borrows only entity storage, so references from `world.resources` stay valid
+across these calls. The operations are expected to move onto `World` once a
+`World` method can borrow only its entity storage.
+:::
+
+{{< api HostStorage.read >}} returns an immutable reference to a component:
+
+:::listing[Read a component]{#lst-read}
+{{< example file="particles/entity_access.mojo" region="read" >}}
+:::
+
+{{< api HostStorage.get >}} returns a mutable reference. Change a field through
+it or assign a whole new value, as in [](#lst-get). Use `read` when you only
+read: `get` counts as a possible write, so it marks the component's device copy
+as stale in a world that [reuses device copies](../execution_backends).
+
+:::listing[Change a component through a mutable reference]{#lst-get}
+{{< example file="particles/entity_access.mojo" region="get" >}}
+:::
+
+`read` and `get` raise when the entity lacks the component. Check with
+{{< api HostStorage.has >}} first when the composition is not known:
+
+:::listing[Check for a component before reading it]{#lst-has}
+{{< example file="particles/entity_access.mojo" region="has" >}}
+:::
+
+{{< api HostStorage.set >}} assigns new values to several components the entity
+already has. It raises for a component the entity lacks instead of adding it;
+[Change entity structure](../structural_changes#change-one-entitys-components)
+adds components.
+
+:::listing[Assign several components at once]{#lst-set}
+{{< example file="particles/entity_access.mojo" region="set" >}}
+:::
+
+Every operation on the handle of a removed entity raises.
+{{< api HostStorage.is_alive >}} tells whether a handle still refers to a live
+entity:
+
+:::listing[Operations on a removed entity]{#lst-removed}
+{{< example file="particles/entity_access.mojo" region="removed" >}}
+:::
+
+Each call looks up the entity's location before it reaches the component.
+To process many entities, iterate them with a
+[kernel](../systems_kernels) or a query instead of calling these operations in
+a loop over handles.
+
+## Read many entities with a query
+
+A query visits every entity that matches a filter, the same
+[filter a kernel declares](../systems_kernels). Use {{< api World.query >}} to
+read entities during setup or {{< api WorldAccessor.query >}} inside a system.
+[](#lst-query), from
+[Create and remove particles](../../start/growing_simulation), inspects the
+marker before the scheduler starts:
+
+:::listing[Inspect the particles without a velocity]{#lst-query}
+{{< example file="particles/lifecycle.mojo" region="inspection" >}}
+:::
+
+Each query row is an {{< api ArchetypeRowAccessor >}}, not an entity handle.
+`get` reads a component the filter guarantees, and `get_entity` returns the
+entity's handle. A query borrows the rows immutably, so use a kernel to change
+values. A mutable host row accessor still enforces the declared directions
+for included components. For a component outside a host row's filter, use
+`has[T]()` before `unsafe_get[T]()`. `exclusive()` restricts a query to entities with
+exactly the listed components, so the last assertion counts only `marker`.
+
+A live query holds a structural lock until it ends;
+empty and exhausted queries still hold it.
+Consume it in a short loop, or let it go out of scope, before
+you create or remove entities. A copy starts at the same position with its own
+cursor and lock; a move transfers the existing lock. [](#lst-query) copies the
+query to show this, and consumes both with `^` so their locks end before the
+scheduler takes the world. Do not keep a row accessor beyond its query or
+across structural changes: the compiler does not reject this, and a
+structural change while the query lives raises a locked-world error. Structural locks protect references from
+invalidation; they do not serialize threads or make concurrent writes
+race-free.
+
 ## Next steps
 
 - [Update entities with systems and kernels](../systems_kernels) for repeated
   simulation work.
-- [Create and remove entities in batches](../structural_changes) for creating
-  many entities at once.
+- [Change entity structure](../structural_changes) for creating and removing
+  entities and adding or removing components.

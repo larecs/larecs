@@ -152,7 +152,7 @@ Continue with [Create and remove particles](../growing_simulation), then
 
 - {{< api WorldAccessor.run >}} lists every way to run a kernel, including the
   errors it raises.
-- [Inspect entities outside a kernel](../../guide/systems_kernels#inspect-entities-outside-a-kernel)
+- [Read many entities with a query](../../guide/data_model#read-many-entities-with-a-query)
   shows how to read entities with a query.
 - [Share values with resources](../../guide/shared_resources) covers adding,
   reading, and changing resources.

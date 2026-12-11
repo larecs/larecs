@@ -78,7 +78,7 @@ ends it and its lock. `query.copy()` makes a second query with its own cursor
 and lock, which the empty loop ends the same way. Every query must end before
 `world^` moves the world into the scheduler. `exclusive()` matches only
 entities with exactly the listed components, so the count is 1.
-[Inspect entities outside a kernel](../../guide/systems_kernels#inspect-entities-outside-a-kernel)
+[Read many entities with a query](../../guide/data_model#read-many-entities-with-a-query)
 covers queries in detail.
 
 ## Register Spawn before Move
@@ -100,5 +100,5 @@ marker is gone, so five particles have a position.
 ## Next steps
 
 - Continue with [Share time and configuration](../shared_configuration).
-- [Create and remove entities in batches](../../guide/structural_changes)
+- [Change entity structure](../../guide/structural_changes)
   covers selections, locks, and deletion in detail.
