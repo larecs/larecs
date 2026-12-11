@@ -187,6 +187,8 @@ struct Filter[
     def __len__(self) -> Int:
         """Returns the number of components included by the filter.
 
+        Only included components count; excluded components do not.
+
         Returns:
             The number of included components.
         """
@@ -194,33 +196,57 @@ struct Filter[
             comptime include_length = len(self._include)
             return include_length
 
-    def includes[T: ComponentType](self) -> Int:
-        """Returns whether a filter includes component ``T``.
+    def includes[T: ComponentType](self) -> Bool:
+        """Returns whether the filter includes component ``T``.
 
         Parameters:
             T: The component type to search for.
 
         Returns:
-            The component index when ``T`` is included; otherwise ``-1``.
+            True when ``T`` is included.
         """
         with Zone(function_name="Filter.includes[T: ComponentType]()"):
+            return self.index_of[T]() != -1
+
+    def excludes[T: ComponentType](self) -> Bool:
+        """Returns whether the filter's exclusion list names component ``T``.
+
+        An exclusive filter keeps no exclusion list, so this is False for it.
+
+        Parameters:
+            T: The component type to search for.
+
+        Returns:
+            True when ``T`` was passed to `exclude`.
+        """
+        with Zone(function_name="Filter.excludes[T: ComponentType]()"):
+            return self.excluded_index_of[T]() != -1
+
+    def index_of[T: ComponentType](self) -> Int:
+        """Returns the position of ``T`` among the included components.
+
+        Parameters:
+            T: The component type to search for.
+
+        Returns:
+            The index of ``T`` when it is included; otherwise ``-1``.
+        """
+        with Zone(function_name="Filter.index_of[T: ComponentType]()"):
             comptime for i in range(len(Self._include)):
                 comptime if Self._include.ComponentTypes[i] == T:
                     return i
             return -1
 
-    def excludes[
-        T: ComponentType,
-    ](self) -> Int:
-        """Returns whether a filter excludes component ``T``.
+    def excluded_index_of[T: ComponentType](self) -> Int:
+        """Returns the position of ``T`` among the excluded components.
 
         Parameters:
             T: The component type to search for.
 
         Returns:
-            The component index when ``T`` is excluded; otherwise ``-1``.
+            The index of ``T`` when it is excluded; otherwise ``-1``.
         """
-        with Zone(function_name="Filter.excludes[T: ComponentType]()"):
+        with Zone(function_name="Filter.excluded_index_of[T: ComponentType]()"):
             comptime for i in range(len(Self._exclude)):
                 comptime if Self._exclude.ComponentTypes[i] == T:
                     return i

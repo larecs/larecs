@@ -359,7 +359,7 @@ struct World[*component_types: ComponentType](Copyable, Sized):
         self.storage._row_layout_enabled = True
         comptime for i in range(len(Self.component_types)):
             comptime T = Self.component_types[i]
-            comptime if filter.includes[T]() != -1:
+            comptime if filter.includes[T]():
                 self.storage._row_layout_inputs.set[True](i)
         self.storage.invalidate_row_layout()
         self._row_layout_policy = UnsafeBox(policy^)

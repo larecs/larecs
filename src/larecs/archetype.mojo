@@ -174,7 +174,7 @@ struct ArchetypeRowAccessor[
             first.
         """
         with Zone(function_name="ArchetypeRowAccessor.get[T: ComponentType]()"):
-            comptime assert Self.filter.includes[T]() != -1, (
+            comptime assert Self.filter.includes[T](), (
                 "Component type is not included by this accessor's"
                 " filter. Use unsafe_get[T]() to access components not"
                 " guaranteed by the filter, or has[T]() to check first."
@@ -261,7 +261,7 @@ struct ArchetypeRowAccessor[
 
             comptime for i in range(len(Ts)):
                 comptime assert (
-                    Self.filter.includes[Ts[i]]() == -1
+                    not Self.filter.includes[Ts[i]]()
                     or Self.filter.writes[Ts[i]]
                 ), (
                     "Component type is declared read-only by this accessor's"
