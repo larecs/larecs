@@ -1,0 +1,3 @@
+### Breaking changes
+
+- `ArchetypeRowAccessor.get[T]` now fails to compile when its filter declares `T` write-only, matching `EntityAccessor.get`. It returns an immutable reference unless the filter declares `T` writable, and `ArchetypeRowAccessor.set` fails to compile for a component its filter includes read-only. `unsafe_get` still bypasses the filter. Migration: declare a component that is read through a row accessor with `Filter.read` or `Filter.read_write`, and one that is written with `Filter.write` or `Filter.read_write`. As in kernels, `get` cannot prove write access for a component type computed from a `comptime for` index; write such a component with `set`. ([#371](https://github.com/larecs/larecs/pull/371))
