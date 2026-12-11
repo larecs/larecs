@@ -10,23 +10,29 @@ or a grid cell. It is a handle and holds no data of its own. A *component* is
 a struct that holds one aspect of an object's data, such as its position or
 its velocity. You describe an object by attaching components to its entity.
 
-Behavior does not live on the objects. A kernel requires a set of components
-and updates every entity that has them. The components an entity has therefore
-decide which kernels process it, and adding or removing a component changes
-how the simulation treats that entity without changing any type.
+Behavior does not live on the objects. A kernel defines which components an
+entity must have for the kernel to run on it; see
+[Update entities with systems and kernels](../systems_kernels). Components can
+be added to and removed from an entity at runtime, which changes which kernels
+process its data.
 
-To model a domain:
+Take the particle simulation from
+[Your first simulation](../../start/first_simulation) as an example domain.
+Particles move across a plane, each with its own position and velocity, and
+all particles advance by the same step length. Model it as follows:
 
-- Make each object with its own state an entity.
-- Split that state into components by what kernels read and write together.
-  A kernel accesses only the components it declares, so a kernel that moves
-  objects needs `Position` and `Velocity`, not every value an object carries.
-- Keep data that exists once for the whole application, such as the step
-  length, in a [resource](../shared_resources) rather than a component.
-
-This page uses the particles from
-[Your first simulation](../../start/first_simulation): each particle is an
-entity, and its `Position` and `Velocity` are components.
+- Each particle is an object with its own state, so each particle is an
+  entity.
+- A particle's state splits into a `Position` and a `Velocity` component.
+  Size components so that each kernel loads only the data it needs: a kernel
+  that draws particles needs only `Position`, so it does not load velocities.
+  Splitting further, into separate components for `x` and `y`, gains nothing,
+  because every kernel that reads `x` also reads `y`. Real applications rarely
+  reach this ideal. When kernels need overlapping parts of an object's data,
+  choose the split that serves the kernels that run most often or cost the
+  most.
+- The step length is the same for every particle, so it is stored once as the
+  [resource](../shared_resources) `Time`, not as a component.
 
 {{< example file="particles/movement.mojo" region="components" >}}
 
