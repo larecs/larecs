@@ -31,7 +31,7 @@ from .resource_adapter import (
     _TransferFrame,
     _TransferStats,
 )
-from .filter import Filter, BitMaskFilter
+from .filter import Filter
 from .row_layout import RowLayoutPolicy, RowLayoutMode, _maintain_row_layout
 from .unsafe_box import UnsafeBox
 from .error import LarecsError, WorldError
@@ -285,9 +285,7 @@ struct World[*component_types: ComponentType](Copyable, Sized):
                 size += len(archetype)
 
     @staticmethod
-    def filter[
-        filter: Filter
-    ]() -> BitMaskFilter[len(filter._exclude) > 0 or filter._is_exclusive]:
+    def filter[filter: Filter]() -> filter.BitMaskFilterType:
         """
         Returns a bitmask filter for querying entities matching the given filter criteria.
 
@@ -303,9 +301,7 @@ struct World[*component_types: ComponentType](Copyable, Sized):
         """
         with Zone(
             function_name=(
-                "World.filter[filter: Filter]() ->"
-                " BitMaskFilter[len(filter._exclude) > 0 or"
-                " filter._is_exclusive]"
+                "World.filter[filter: Filter]() -> filter.BitMaskFilterType"
             )
         ):
             comptime bitmask = filter.get_bitmask_filter[

@@ -89,7 +89,17 @@ struct Filter[
         _is_exclusive: Whether only the included components may be present.
         _read: The included component types accessible for reading.
         _written: The included component types accessible for writing.
+
+    The underscore parameters are set through the selectors (`read`, `write`,
+    `read_write`, `exclude`, `exclusive`); passing them directly is not a
+    supported way to construct a filter.
     """
+
+    comptime is_excluding = len(Self._exclude) > 0 or Self._is_exclusive
+    """Whether the filter rejects any component, through an exclusion list or exclusivity."""
+
+    comptime BitMaskFilterType = BitMaskFilter[Self.is_excluding]
+    """The runtime [.BitMaskFilter] type that this filter resolves to."""
 
     def __init__(out self):
         """Constructs the filter value.
@@ -431,7 +441,7 @@ struct Filter[
 
     def get_bitmask_filter[
         *ComponentTypes: ComponentType
-    ](self) -> BitMaskFilter[len(Self._exclude) > 0 or Self._is_exclusive]:
+    ](self) -> Self.BitMaskFilterType:
         """Returns a BitMaskFilter for this filter.
 
         Parameters:
@@ -443,23 +453,18 @@ struct Filter[
         with Zone(
             function_name=(
                 "Filter.get_bitmask_filter[*ComponentTypes: ComponentType]()"
-                " -> BitMaskFilter[len(Self._exclude) > 0 or"
-                " Self._is_exclusive]"
+                " -> Self.BitMaskFilterType"
             )
         ):
-            comptime if len(Self._exclude) > 0 or Self._is_exclusive:
-                return rebind[
-                    BitMaskFilter[len(Self._exclude) > 0 or Self._is_exclusive]
-                ](
+            comptime if Self.is_excluding:
+                return rebind[Self.BitMaskFilterType](
                     BitMaskFilter[True](
                         include=self.get_include_mask[*ComponentTypes](),
                         exclude=self.get_exclude_mask[*ComponentTypes](),
                     )
                 )
             else:
-                return rebind[
-                    BitMaskFilter[len(Self._exclude) > 0 or Self._is_exclusive]
-                ](
+                return rebind[Self.BitMaskFilterType](
                     BitMaskFilter[False](
                         include=self.get_include_mask[*ComponentTypes](),
                     )
