@@ -12,10 +12,14 @@ To change component values without moving rows, see
 [Read and change components by handle](../data_model#read-and-change-components-by-handle)
 or use a [kernel](../systems_kernels).
 
-[Create and remove particles](../../start/growing_simulation) runs the batch
-code in [](#lst-lifecycle) and checks the result.
+[](#lst-lifecycle) creates a batch, changes it, and removes entities after
+the batch ends; it uses the write-only kernel in [](#lst-reset-position).
+[Create and remove particles](../../start/growing_simulation) runs this code
+and checks the result.
 
+:::listing[A write-only kernel that resets positions]{#lst-reset-position}
 {{< example file="particles/lifecycle.mojo" region="write_only" >}}
+:::
 
 :::listing[Create a scoped batch, change it, and remove entities afterwards]{#lst-lifecycle}
 {{< example file="particles/lifecycle.mojo" region="lifecycle" >}}
@@ -43,17 +47,20 @@ component references would become invalid during iteration.
 ## Change one entity's components
 
 The examples in this section use one more component, `Frozen`, which replaces
-`Velocity` when a particle stops:
+`Velocity` when a particle stops, defined in [](#lst-structure-setup), and the
+two particles in [](#lst-structure-entities).
 
-:::listing[Components and two particles]{#lst-structure-setup}
+:::listing[The `Frozen` component]{#lst-structure-setup}
 {{< example file="particles/entity_structure.mojo" region="components" >}}
 :::
 
+:::listing[Two particles for the single-entity examples]{#lst-structure-entities}
 {{< example file="particles/entity_structure.mojo" region="setup" >}}
+:::
 
 {{< api HostStorage.add >}} and {{< api HostStorage.remove >}} accept any
-number of components. Each call moves the entity to the storage for its new
-composition:
+number of components, as in [](#lst-add-remove). Each call moves the entity to
+the storage for its new composition.
 
 :::listing[Add and remove a component]{#lst-add-remove}
 {{< example file="particles/entity_structure.mojo" region="add_remove" >}}
@@ -61,7 +68,8 @@ composition:
 
 {{< api HostStorage.replace >}} names the components to remove, and
 {{< api Replacer.by >}} supplies the components to add. The entity moves once;
-a separate `remove` followed by `add` moves it twice:
+a separate `remove` followed by `add` moves it twice. [](#lst-replace) replaces
+`walker`'s velocity with a `Frozen` marker.
 
 :::listing[Replace `Velocity` with `Frozen` in one move]{#lst-replace}
 {{< example file="particles/entity_structure.mojo" region="replace" >}}
@@ -151,11 +159,13 @@ retains that lock until release.
 ### Remove entities by component value
 
 Pass a non-raising predicate as the second compile-time
-argument to `remove_entities`. In the example, `stationary` selects particles
-with a position and no velocity, and `is_outside` chooses those left of the
-origin.
+argument to `remove_entities`. In [](#lst-predicate), `stationary` selects
+particles with a position and no velocity, and `is_outside` chooses those left
+of the origin.
 
+:::listing[The filter and predicate that select stationary particles left of the origin]{#lst-predicate}
 {{< example file="particles/lifecycle.mojo" region="predicate" >}}
+:::
 
 The filter declares what the predicate can read. Larecs evaluates all matches
 before moving rows, so each predicate sees the original components. Do not rely
@@ -175,7 +185,8 @@ on the order predicates run.
 Compute a value that all entities are compared with, such as this year's
 nutrition threshold, once before the call. To read it from a resource, give the
 predicate a second argument of type `PredicateContext` that declares the
-resource with `Resources.read`:
+resource with `Resources.read`, as in [](#lst-threshold-predicate).
+[](#lst-threshold-removal) adds the threshold and removes the entities below it.
 
 ```mojo {doctest="guide_remove_by_shared_value" global=true hide=true}
 from std.testing import assert_equal
@@ -192,6 +203,7 @@ struct Nutrition(Copyable, Movable):
     var value: Float64
 ```
 
+:::listing[A predicate that reads a threshold resource]{#lst-threshold-predicate}
 ```mojo {doctest="guide_remove_by_shared_value" global=true}
 @fieldwise_init
 struct Threshold(Copyable, Movable):
@@ -206,12 +218,14 @@ def starved(
     var threshold = context.resources.get[Threshold]().value
     return tree.get[Nutrition]().value < threshold
 ```
+:::
 
 ```mojo {doctest="guide_remove_by_shared_value" global=true hide=true}
 def main() raises:
     var world = World[Nutrition]()
 ```
 
+:::listing[Remove the entities below the threshold]{#lst-threshold-removal}
 ```mojo {doctest="guide_remove_by_shared_value" global=true}
     for value in [0.2, 0.5, 0.9]:
         _ = world.add_entity(Nutrition(value))
@@ -220,6 +234,7 @@ def main() raises:
     world.remove_entities[trees, starved]()
     assert_equal(len(world), 2)
 ```
+:::
 
 The predicate reads resources as a kernel does. It cannot write them: declaring
 write access does not compile. If a declared resource is missing, the call
@@ -232,7 +247,9 @@ raises before it removes any entity.
 To pass a host local without storing it in a resource, declare it as a
 {{< api experimental.ReadCapture ReadCapture >}} and bind it with
 {{< api experimental.read_capture read_capture >}}, as for
-[kernel captures](../execution_backends#bind-named-captures-to-a-thin-kernel):
+[kernel captures](../execution_backends#bind-named-captures-to-a-thin-kernel).
+[](#lst-capture-predicate) declares the capture, and [](#lst-capture-removal)
+binds it.
 
 ```mojo {doctest="guide_remove_by_capture" global=true hide=true}
 from std.testing import assert_equal
@@ -246,6 +263,7 @@ struct Nutrition(Copyable, Movable):
 comptime trees = Components.read[Nutrition]()
 ```
 
+:::listing[A predicate that reads a captured limit]{#lst-capture-predicate}
 ```mojo {doctest="guide_remove_by_capture" global=true}
 comptime limits = Captures[ReadCapture["limit", Float64]]()
 
@@ -254,6 +272,7 @@ def below_limit(
 ) -> Bool:
     return tree.get[Nutrition]().value < context.capture.get["limit"]()
 ```
+:::
 
 ```mojo {doctest="guide_remove_by_capture" global=true hide=true}
 def main() raises:
@@ -262,11 +281,13 @@ def main() raises:
         _ = world.add_entity(Nutrition(value))
 ```
 
+:::listing[Bind the local limit and remove the entities below it]{#lst-capture-removal}
 ```mojo {doctest="guide_remove_by_capture" global=true}
     var limit = 0.6
     world.remove_entities[trees, below_limit](read_capture["limit"](limit))
     assert_equal(len(world), 1)
 ```
+:::
 
 ## Create entities outside a system
 

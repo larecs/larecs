@@ -9,12 +9,14 @@ package. Stable releases review the changes together in a release PR.
 
 ## Open a feature PR
 
-Create a branch linked to the issue. Use the parent feature branch as the base
-if the work depends on an open PR.
+Create a branch linked to the issue with the command in [](#lst-issue-branch).
+Use the parent feature branch as the base if the work depends on an open PR.
 
+:::listing[Create a branch linked to an issue]{#lst-issue-branch}
 ```sh
 gh issue develop <issue> --name <branch> --base main --checkout
 ```
+:::
 
 Record user-visible changes in a
 [changelog fragment](https://github.com/larecs/larecs/blob/main/CONTRIBUTING.md#land-a-change).
@@ -24,12 +26,14 @@ tooling also require code-owner review.
 ## Test the nightly package
 
 The nightly workflow builds from `main`. In a Pixi workspace, put the nightly
-channel before the stable channel:
+channel before the stable channel, as in [](#lst-nightly-channel).
 
+:::listing[Add the nightly channel before the stable one]{#lst-nightly-channel}
 ```sh
 pixi workspace channel add --prepend https://prefix.dev/tree-d/nightly
 pixi add larecs
 ```
+:::
 
 ## Review a stable release
 

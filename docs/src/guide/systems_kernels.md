@@ -66,7 +66,8 @@ comptime move_filter = moving()
 `positions` and `moving` are types. The trailing `()` creates an instance of
 `moving`, the filter value that `KernelContext` takes. In practice, write the
 steps in one expression, as `move` does:
-`Components.read_write[Position].read[Velocity]()`.
+`Components.read_write[Position].read[Velocity]()`. [](#tbl-filter-steps)
+lists every step.
 
 :::table[Filter steps and the access they grant]{#tbl-filter-steps}
 | Step | Matches | Access through the kernel |
@@ -112,7 +113,8 @@ instead of a reference.
 {{< example file="particles/lifecycle.mojo" region="write_only" >}}
 :::
 
-{{< api Filter.write >}} allows `set` but not `get`. On the host, an unwritten
+{{< api Filter.write >}} allows `set` but not `get`; the kernel in
+[](#lst-write-only) sets every position it visits. On the host, an unwritten
 row keeps its existing value. On a device, the old value is not uploaded for a
 write-only column. The device buffer is still copied back, so an unwritten row
 can receive stale or uninitialized data. Write every row, or declare
@@ -143,7 +145,8 @@ returns.
 :::
 
 A system is a struct that conforms to {{< api System >}}. It has three hooks:
-`initialize`, `update`, and `finalize`; `Move` implements only `update`. Each
+`initialize`, `update`, and `finalize`; `Move`, in [](#lst-system), implements
+only `update`. Each
 hook receives a {{< api WorldAccessor >}}, the system's access to the world.
 {{< api WorldAccessor.run >}} runs a kernel over every matching entity, so
 `context.run[move]()` advances all particles.
@@ -154,6 +157,7 @@ hook receives a {{< api WorldAccessor >}}, the system's access to the world.
 {{< example file="particles/movement.mojo" region="scheduler" >}}
 :::
 
+[](#lst-scheduler) adds `Move` to a scheduler and runs ten steps.
 {{< api Scheduler.run >}} initializes all systems, updates them once per step,
 and then finalizes them. Within each phase, systems run in the order you added
 them.

@@ -9,14 +9,20 @@ resource, and let kernels and systems read or change it. Owning data, such as a
 list of samples, reaches threaded and device kernels through a portable
 resource. Results that many kernel invocations contribute to go into
 per-particle output that one caller combines.
-[Share time and configuration](../../start/shared_configuration) runs the first
-example.
+[Share time and configuration](../../start/shared_configuration) runs the code
+in [](#lst-time), [](#lst-configuration), and [](#lst-resources-world).
 
+:::listing[The `Time` resource]{#lst-time}
 {{< example file="particles/configuration.mojo" region="time" >}}
+:::
 
+:::listing[The `Configuration` resource and the `ConfigureTime` system]{#lst-configuration}
 {{< example file="particles/configuration.mojo" region="configuration" >}}
+:::
 
+:::listing[Add both resources to the world]{#lst-resources-world}
 {{< example file="particles/configuration.mojo" region="world" >}}
+:::
 
 `Time` and `Configuration` are resources. `world.resources.add` stores one
 value of each, and `ConfigureTime` changes `Time` through
@@ -45,7 +51,11 @@ Do not keep a resource reference across removal or replacement.
 
 ## Declare kernel access
 
+[](#lst-resource-kernel) declares read access to `Time`.
+
+:::listing[A kernel that declares read access to `Time`]{#lst-resource-kernel}
 {{< example file="particles/configuration.mojo" region="kernel" >}}
+:::
 
 A kernel declares its resources with {{< api Resources >}}, separately from its
 component filter. Chain the steps and call the result once, as in
@@ -80,7 +90,11 @@ points to the data on the kernel's target. This section and the next use the
 
 ### Separate the owner from the kernel view
 
+[](#lst-owner-view) defines two sources and a kernel view.
+
+:::listing[The `Samples` and `Grid` sources and the `GridView` kernel view]{#lst-owner-view}
 {{< example file="particles/portable_resources.mojo" region="owner_view" >}}
+:::
 
 `Samples` is a {{< api BufferResource >}}, the built-in source for a contiguous
 buffer of scalars. Its kernel view is {{< api ReadBuffer >}}, which has a length
@@ -94,9 +108,11 @@ device run.
 ### Prepare the view for each target
 
 A {{< api ResourceAdapter >}} checks the current owner and builds the view for
-the target of each call.
+the target of each call. [](#lst-adapter) shows the adapter for `Grid`.
 
+:::listing[The adapter that builds a `GridView` for each target]{#lst-adapter}
 {{< example file="particles/portable_resources.mojo" region="adapter" >}}
+:::
 
 - `validate` runs before every call, including calls that match no entities. It
   rejects empty or inconsistent grids, so `last()` never reads out of bounds.
@@ -108,16 +124,22 @@ the target of each call.
 
 ### Request the source type in the kernel
 
+[](#lst-portable-kernel) reads both resources in the movement kernel.
+
+:::listing[A kernel that reads both portable resources]{#lst-portable-kernel}
 {{< example file="particles/portable_resources.mojo" region="kernel" >}}
+:::
 
 Inside `move`, `get[Samples]()` returns a `ReadBuffer` and `get[Grid]()` returns
 a `GridView`, both immutable. Outside a kernel, `world.resources.get[Grid]()`
 returns the owning `Grid`. Larecs registers the adapter when you add the source;
 there is no separate registration call.
 
+:::listing[Run two steps and edit the grid between them]{#lst-portable-check}
 {{< example file="particles/portable_resources.mojo" region="check" >}}
+:::
 
-The first step scales movement by `1 + 2` and ends at `x=0.75`. The edit changes
+In [](#lst-portable-check), the first step scales movement by `1 + 2` and ends at `x=0.75`. The edit changes
 the last grid sample, so the second step scales by `1 + 3` and ends at
 `(1.75, 3.5)`.
 
@@ -153,15 +175,20 @@ data race. Each particle writes its own output in the kernel, and one caller
 sums the outputs after `run` returns. This works on every target, including
 threaded chunks and device threads, where many invocations run at once. A
 resource or a mutable capture slot, by contrast, is one value that every
-invocation would write.
+invocation would write. [](#lst-displacement-kernel) writes the outputs, and
+[](#lst-reduction) sums them.
 
+:::listing[A kernel that writes one output per particle]{#lst-displacement-kernel}
 {{< example file="particles/shared_outputs.mojo" region="kernel" >}}
+:::
 
 `Displacement` belongs to each particle. `write[Displacement]()` grants set-only
 access, so the kernel must `set` the output on every row it visits. No two rows
 share an output, so the kernel needs no synchronization on any target.
 
+:::listing[Sum the per-particle outputs after `run`]{#lst-reduction}
 {{< example file="particles/shared_outputs.mojo" region="reduction" >}}
+:::
 
 `run` is synchronous, so the query sees every written `Displacement`. One caller
 sums all 37 outputs to `(9.25, 18.5)`; nothing writes `total` concurrently. For a
@@ -170,11 +197,13 @@ components, then combine them in a later `run`.
 
 ### Update data you own with atomic or guarded values
 
-Use these primitives on storage you own outside the world. The example uses
-one atomic counter for completed batches and a guarded snapshot for two
+Use these primitives on storage you own outside the world. [](#lst-primitives)
+uses one atomic counter for completed batches and a guarded snapshot for two
 fields that readers need to see together.
 
+:::listing[An atomic counter and a guarded snapshot]{#lst-primitives}
 {{< example file="particles/shared_outputs.mojo" region="primitives" >}}
+:::
 
 {{< api AtomicValue >}} supports `UInt32` and `Int32` because Larecs limits the
 portable host and device API to 32-bit integer atomics. `fetch_add` increments
@@ -190,12 +219,15 @@ caller can defer it. Check `is_acquired` before taking the guard. Scope exit or
 
 ## Run the programs
 
-From the repository root, run:
+Run both programs from the repository root with the commands in
+[](#lst-run-resources).
 
+:::listing[Run both programs from the repository root]{#lst-run-resources}
 ```sh
 pixi run mojo run -I src examples/particles/portable_resources.mojo
 pixi run mojo run -I src examples/particles/shared_outputs.mojo
 ```
+:::
 
 A PASS line for the device means the kernel read both views on the accelerator;
 a SKIP line means only the host ran.
@@ -217,9 +249,16 @@ a SKIP line means only the host ran.
 
 ## Complete programs
 
-{{< example file="particles/portable_resources.mojo" full=true >}}
+[](#lst-portable-program) and [](#lst-shared-outputs-program) are the complete
+programs.
 
+:::listing[The complete portable resources program]{#lst-portable-program}
+{{< example file="particles/portable_resources.mojo" full=true >}}
+:::
+
+:::listing[The complete shared outputs program]{#lst-shared-outputs-program}
 {{< example file="particles/shared_outputs.mojo" full=true >}}
+:::
 
 ## Next steps
 

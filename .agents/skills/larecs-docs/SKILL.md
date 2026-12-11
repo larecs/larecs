@@ -111,7 +111,9 @@ edits unless the finding requires changing them.
 - Published pages cannot reach `docs/adr/*.md` by relative path; link the
   GitHub file URL.
 - Terms follow `GLOSSARY.md`; add new terms there in the same change.
-- Number a code block or table the prose refers to by wrapping it in
+- Wrap every visible code block, including `full=true` programs and shell
+  commands, in a numbered listing, and refer to each one from the prose.
+- Number a code block or table by wrapping it in
   `:::listing[Caption]{#lst-name}` or `:::table[Caption]{#tbl-name}` and
   closing with `:::`. The caption is Markdown and renders below as
   "Listing N." or "Table N.". Refer to it with an empty link, `[](#lst-name)`,

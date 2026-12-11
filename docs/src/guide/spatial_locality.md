@@ -16,15 +16,19 @@ and [Change entity structure](../structural_changes).
 
 The stage uses the [portable particle
 model](../execution_backends#the-portable-particle-model) and an `Int32`
-marker for particles that should not be grouped.
+marker for particles that should not be grouped, as in [](#lst-spatial-model).
 
+:::listing[The portable particle model with a marker component]{#lst-spatial-model}
 {{< example file="particles/spatial.mojo" region="model" >}}
+:::
 
 A row layout policy maps each matching entity to a `UInt64` key. This policy
-uses the particle’s grid cell. You can also use a non-spatial key such as a
-material ID.
+uses the particle’s grid cell; [](#lst-grid-policy) defines it. You can also
+use a non-spatial key such as a material ID.
 
+:::listing[A row layout policy keyed by grid cell]{#lst-grid-policy}
 {{< example file="particles/spatial.mojo" region="classifier" >}}
+:::
 
 `spatial_filter` decides which entities Larecs classifies: those with a
 `Position` and no `Int32` marker. `Grid` implements {{< api RowLayoutPolicy
@@ -39,11 +43,17 @@ changes. The accessor borrows the row for that call. A world holds one policy.
 
 ## Maintain placement after movement
 
-Movement and maintenance stay separate steps:
+Movement and maintenance stay separate steps: [](#lst-spatial-move) moves the
+particles, and the system in [](#lst-spatial-system) maintains placement
+afterwards.
 
+:::listing[The movement kernel]{#lst-spatial-move}
 {{< example file="particles/spatial.mojo" region="kernel" >}}
+:::
 
+:::listing[A system that moves particles and then maintains placement]{#lst-spatial-system}
 {{< example file="particles/spatial.mojo" region="system" >}}
+:::
 
 `move` declares `Position` writable, so Larecs marks every classified particle
 it visits as *dirty*: its key may be out of date. Positions change immediately,
@@ -61,9 +71,11 @@ entity handle afterwards.
 
 Set `mode` on the policy to fix its layout when you register it with
 {{< api World.register_row_layout >}}. Registration prepares the policy, and
-maintenance applies it. The example uses the same key in both modes:
+maintenance applies it. [](#lst-registration) uses the same key in both modes.
 
+:::listing[Register the policy in ordering and grouping mode]{#lst-registration}
 {{< example file="particles/spatial.mojo" region="registration" >}}
+:::
 
 | Policy | Placement after maintenance |
 | --- | --- |
@@ -82,9 +94,12 @@ staged rows.
 
 ## Select one cluster
 
-Grouping mode can select exactly the particles with one key:
+Grouping mode can select exactly the particles with one key, as in
+[](#lst-cluster).
 
+:::listing[Select the particles of one cluster]{#lst-cluster}
 {{< example file="particles/spatial.mojo" region="cluster" >}}
+:::
 
 {{< api World.select_cluster >}} requires grouping mode and clean maintenance. The first call raises because
 the newly added `staged` particle has yet to move into its cluster store. The selection contains
@@ -95,15 +110,19 @@ another cell. The selection matches the key exactly, not a radius, and adjacent
 keys need not be adjacent cells. For exact neighbors, check the actual distances
 in the cells you need, or build a separate spatial index.
 
-The driver checks the grid bounds and both policies:
+The driver in [](#lst-spatial-check) checks the grid bounds and both policies.
 
+:::listing[Check the grid bounds and both policies]{#lst-spatial-check}
 {{< example file="particles/spatial.mojo" region="check" >}}
+:::
 
-From the repository root, run:
+Run it from the repository root with the command in [](#lst-run-spatial).
 
+:::listing[Run the program from the repository root]{#lst-run-spatial}
 ```sh
 pixi run mojo run -I src examples/particles/spatial.mojo
 ```
+:::
 
 The PASS line means both policies placed and selected the particles as expected
 on the host.
@@ -146,7 +165,11 @@ Maintenance and classification still run on the host afterwards.
 
 ## Complete program
 
+[](#lst-spatial-program) is the complete program.
+
+:::listing[The complete spatial locality program]{#lst-spatial-program}
 {{< example file="particles/spatial.mojo" full=true >}}
+:::
 
 ## Next steps
 

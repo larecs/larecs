@@ -39,11 +39,16 @@ of an object's data, split the components so that it serves the kernels that run
 often or cost the most.
 :::
 
+:::listing[The `Position` and `Velocity` components]{#lst-components}
 {{< example file="particles/movement.mojo" region="components" >}}
+:::
 
+:::listing[A world with three particles]{#lst-world}
 {{< example file="particles/movement.mojo" region="world" >}}
+:::
 
-`Position` and `Velocity` are components. `World[Position, Velocity]` declares
+[](#lst-components) defines `Position` and `Velocity` as components, and
+[](#lst-world) creates a world for them. `World[Position, Velocity]` declares
 the component types the world can store. Each
 {{< api HostStorage.add_entity >}} call creates an entity with the given
 components and returns its handle.
@@ -94,8 +99,8 @@ components. Keep the handle to find the entity again, as in the next section.
 
 Outside a kernel, reach one entity's components through its handle and
 `world.storage`. These calls change component values but never which
-components an entity has, so they do not move rows. The examples use a world
-with two particles:
+components an entity has, so they do not move rows. The examples use the
+world with two particles in [](#lst-access-setup).
 
 :::listing[Two particles: `walker` moves, `marker` has only a position]{#lst-access-setup}
 {{< example file="particles/entity_access.mojo" region="setup" >}}
@@ -108,7 +113,8 @@ across these calls. The operations are expected to move onto `World` once a
 `World` method can borrow only its entity storage.
 :::
 
-{{< api HostStorage.read >}} returns an immutable reference to a component:
+{{< api HostStorage.read >}} returns an immutable reference to a component, as
+in [](#lst-read).
 
 :::listing[Read a component]{#lst-read}
 {{< example file="particles/entity_access.mojo" region="read" >}}
@@ -124,14 +130,15 @@ as stale in a world that [reuses device copies](../execution_backends).
 :::
 
 `read` and `get` raise when the entity lacks the component. Check with
-{{< api HostStorage.has >}} first when the composition is not known:
+{{< api HostStorage.has >}} first when the composition is not known, as in
+[](#lst-has).
 
 :::listing[Check for a component before reading it]{#lst-has}
 {{< example file="particles/entity_access.mojo" region="has" >}}
 :::
 
 {{< api HostStorage.set >}} assigns new values to several components the entity
-already has. It raises for a component the entity lacks instead of adding it;
+already has, as in [](#lst-set). It raises for a component the entity lacks instead of adding it;
 [Change entity structure](../structural_changes#change-one-entitys-components)
 adds components.
 
@@ -141,7 +148,7 @@ adds components.
 
 Every operation on the handle of a removed entity raises.
 {{< api HostStorage.is_alive >}} tells whether a handle still refers to a live
-entity:
+entity; [](#lst-removed) checks both.
 
 :::listing[Operations on a removed entity]{#lst-removed}
 {{< example file="particles/entity_access.mojo" region="removed" >}}

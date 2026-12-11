@@ -14,22 +14,30 @@ first tutorial unchanged.
 
 ## The program
 
+[](#lst-lifecycle-program) is the complete program.
+
+:::listing[The complete program that creates and removes particles]{#lst-lifecycle-program}
 {{< example file="particles/lifecycle.mojo" full=true >}}
+:::
 
-Run it from the repository root:
+Run it from the repository root with the command in [](#lst-run-lifecycle).
 
+:::listing[Run the program from the repository root]{#lst-run-lifecycle}
 ```sh
 pixi run mojo run -I src examples/particles/lifecycle.mojo
 ```
+:::
 
 It prints `Created three particles and removed the stationary marker.`
 
 ## Set positions without reading them
 
-New particles start at (9, 9). Before they move, a kernel resets them to the
-origin:
+New particles start at (9, 9). Before they move, the kernel in
+[](#lst-reset-position) resets them to the origin.
 
+:::listing[A write-only kernel that resets positions]{#lst-reset-position}
 {{< example file="particles/lifecycle.mojo" region="write_only" >}}
+:::
 
 `Components.write[Position]()` grants write-only access: the kernel can replace a
 position with `set`, but it cannot read one with `get`. A kernel that writes
@@ -38,9 +46,12 @@ every value it touches needs no more than this.
 ## Create the batch in a system
 
 Creating and removing entities changes the world's structure. Do it inside a
-system, here in `initialize`, which runs once before the first step:
+system, here in `initialize`, which runs once before the first step.
+[](#lst-spawn) shows the `Spawn` system.
 
+:::listing[The `Spawn` system creates, changes, and removes particles]{#lst-spawn}
 {{< example file="particles/lifecycle.mojo" region="lifecycle" >}}
+:::
 
 {{< api WorldAccessor.add_entities "context.add_entities(Position(9, 9), count=3)" >}}
 creates three particles and returns an `EntityBatch` of exactly those
@@ -66,9 +77,12 @@ once.
 
 ## Inspect the world before it starts
 
-Before the scheduler takes the world, `main` reads it with queries:
+Before the scheduler takes the world, `main` reads it with the queries in
+[](#lst-inspection).
 
+:::listing[Inspect the world with queries before the scheduler starts]{#lst-inspection}
 {{< example file="particles/lifecycle.mojo" region="inspection" >}}
+:::
 
 The first query visits every entity with a `Position` and no `Velocity`; here
 that is only `marker`. Each row reads the components the filter names, and
@@ -83,17 +97,22 @@ covers queries in detail.
 
 ## Register Spawn before Move
 
+:::listing[Register `Spawn` before `Move` and run ten steps]{#lst-lifecycle-scheduler}
 {{< example file="particles/lifecycle.mojo" region="scheduler" >}}
+:::
 
-`run` initializes `Spawn` and `Move` in order, then updates them ten times.
+In [](#lst-lifecycle-scheduler), `run` initializes `Spawn` and `Move` in order, then updates them ten times.
 `Move` has no initialization, so the three new particles exist before the first
 movement step.
 
 ## Check the result
 
+:::listing[Check the final particles]{#lst-lifecycle-check}
 {{< example file="particles/lifecycle.mojo" region="check" >}}
+:::
 
-`walker` and `climber` end where they did in the first tutorial. Each new
+[](#lst-lifecycle-check) checks the result. `walker` and `climber` end where
+they did in the first tutorial. Each new
 particle starts at x=0.1 and moves ten steps of 0.1, so it ends at x=1.1. The
 marker is gone, so five particles have a position.
 

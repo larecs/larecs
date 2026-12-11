@@ -15,16 +15,20 @@ basic Mojo: structs, functions, and `var` declarations. See the
 
 ## The program
 
-The complete program is a single file. You can open it now, or read it piece
-by piece below.
+[](#lst-movement-program) is the complete program, a single file. You can open
+it now, or read it piece by piece in the following sections.
 
+:::listing[The complete particle movement program]{#lst-movement-program}
 {{< example file="particles/movement.mojo" full=true >}}
+:::
 
-Run it from the repository root:
+Run it from the repository root with the command in [](#lst-run-movement).
 
+:::listing[Run the program from the repository root]{#lst-run-movement}
 ```sh
 pixi run mojo run -I src examples/particles/movement.mojo
 ```
+:::
 
 It prints `All particles reached their expected positions.`
 
@@ -32,9 +36,11 @@ It prints `All particles reached their expected positions.`
 
 An _entity_ is a particle's identity: a handle with no data of its own.
 _Components_ are the data you attach to an entity. A particle has a position
-and a velocity:
+and a velocity, defined as components in [](#lst-components).
 
+:::listing[The `Position` and `Velocity` components]{#lst-components}
 {{< example file="particles/movement.mojo" region="components" >}}
+:::
 
 Components are ordinary structs. `@fieldwise_init` generates the constructor
 `Position(x, y)`. Both structs conform to Larecs’s
@@ -45,9 +51,11 @@ destructible values. Each component type appears at most once per entity.
 
 Every particle moves for the same amount of simulated time per step. Data that
 exists once for the whole simulation, rather than once per entity, is a
-_resource_:
+_resource_. [](#lst-time) defines the step length as one.
 
+:::listing[The `Time` resource]{#lst-time}
 {{< example file="particles/movement.mojo" region="time" >}}
+:::
 
 `Time` conforms to {{< api ResourceType >}}, the constraint for values
 stored as resources.
@@ -55,9 +63,12 @@ stored as resources.
 ## Write the movement kernel
 
 A _kernel_ is a function that Larecs calls with a {{< api KernelContext >}}.
-Iterating the context visits every entity that matches the kernel's filter:
+Iterating the context visits every entity that matches the kernel's filter.
+[](#lst-move) shows the movement kernel.
 
+:::listing[The `move` kernel]{#lst-move}
 {{< example file="particles/movement.mojo" region="kernel" >}}
+:::
 
 `move_filter` declares two things at compile time:
 
@@ -75,10 +86,12 @@ only the resources it declares.
 
 ## Run the kernel from a system
 
-A _system_ holds application logic and runs once per simulation step. `Move`
-runs the kernel:
+A _system_ holds application logic and runs once per simulation step. `Move`,
+in [](#lst-system), runs the kernel.
 
+:::listing[The `Move` system]{#lst-system}
 {{< example file="particles/movement.mojo" region="system" >}}
+:::
 
 `Move` implements the {{< api System >}} trait. The scheduler calls its
 `update` method once per step and passes a {{< api WorldAccessor >}}.
@@ -93,9 +106,12 @@ implementations.
 ## Create the world
 
 A {{< api World >}} stores all entities, components, and resources. Its
-parameters list every component type the world can hold:
+parameters list every component type the world can hold. [](#lst-world)
+creates a world and three particles.
 
+:::listing[Create the world and three particles]{#lst-world}
 {{< example file="particles/movement.mojo" region="world" >}}
+:::
 
 `add_entity` creates an entity with the given components and returns its
 {{< api Entity >}} handle. `walker` and `climber` have both components. `marker`
@@ -104,9 +120,11 @@ has only a position, so `move` never visits it.
 ## Run the scheduler
 
 The {{< api Scheduler >}} owns the world and calls your systems in the order
-you add them:
+you add them. [](#lst-scheduler) adds `Move` and runs ten steps.
 
+:::listing[Add the system to a scheduler and run ten steps]{#lst-scheduler}
 {{< example file="particles/movement.mojo" region="scheduler" >}}
+:::
 
 `Scheduler[Position, Velocity]` repeats the world's component types because the
 scheduler's type must match the world it owns. `world^` transfers ownership of
@@ -117,9 +135,12 @@ finalizes every system.
 ## Check the result
 
 After ten steps of `0.1`, `walker` has moved one unit along x and `climber` two
-units along y. `marker` has not moved:
+units along y. `marker` has not moved. [](#lst-check) checks all three
+positions.
 
+:::listing[Check the final positions]{#lst-check}
 {{< example file="particles/movement.mojo" region="check" >}}
+:::
 
 Read components back through `scheduler.world.storage` with the entity handles
 from `add_entity`. `assert_almost_equal` tolerates the rounding error of

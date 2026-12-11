@@ -38,9 +38,12 @@ same entity can have a different `idx` in the next call. Identify entities with
 
 ## The portable particle model
 
-Every program on this page uses the same variant of the particle types:
+Every program on this page uses the same variant of the particle types,
+shown in [](#lst-portable-model).
 
+:::listing[The portable particle model]{#lst-portable-model}
 {{< example file="particles/device.mojo" region="model" >}}
+:::
 
 It differs from the first simulation in two ways, both needed for device
 execution:
@@ -64,19 +67,27 @@ resources by their fields.
 Split one movement call into chunks that run concurrently on host worker
 threads. Use this when a single kernel call covers many independent rows and
 dominates a step. Only the rows of one call are split; systems still run one
-after another in registration order.
+after another in registration order. [](#lst-threaded-kernel) shows the
+kernel.
 
+:::listing[The movement kernel for threaded execution]{#lst-threaded-kernel}
 {{< example file="particles/threaded.mojo" region="kernel" >}}
+:::
 
 Each row writes only its own `Position`, so no two chunks write the same data.
 `Resources.read[Time]()` declares `Time` read-only, so all chunks share one
-immutable value. Opt in for one call with `backend=ExecutionBackend.HOST_THREADED`:
+immutable value. Opt in for one call with `backend=ExecutionBackend.HOST_THREADED`,
+as in [](#lst-threaded-system).
 
+:::listing[Opt in to threaded execution for one call]{#lst-threaded-system}
 {{< example file="particles/threaded.mojo" region="system" >}}
+:::
 
-Then give the scheduler more than one worker:
+Then give the scheduler more than one worker, as in [](#lst-threaded-check).
 
+:::listing[Give the scheduler four workers and compare the results]{#lst-threaded-check}
 {{< example file="particles/threaded.mojo" region="check" >}}
+:::
 
 {{< api ThreadedExecutionConfig >}} sets the number of tasks Larecs submits per
 call, not reserved cores. `chunks_per_worker=2` targets two chunks per worker,
@@ -112,10 +123,16 @@ Run the same movement kernel on an accelerator and check that it produces the
 same positions as the host. Use this when a kernel does enough arithmetic per
 particle to outweigh copying data to the device and back. Device execution needs
 the repository's pinned Mojo and MAX environment and a supported accelerator.
+[](#lst-device-kernel) and [](#lst-device-system) show the kernel and the
+system.
 
+:::listing[The movement kernel for device execution]{#lst-device-kernel}
 {{< example file="particles/device.mojo" region="kernel" >}}
+:::
 
+:::listing[A system specialized by execution backend]{#lst-device-system}
 {{< example file="particles/device.mojo" region="system" >}}
+:::
 
 `Move[ExecutionBackend.DEVICE]()` runs `move` on the device, and
 `Move[ExecutionBackend.HOST]()` runs it sequentially on the host, which is also
@@ -145,16 +162,18 @@ nothing.
 
 ### Compare the device with the host
 
-The driver runs two steps on 37 moving particles and one unmatched marker, once
-per target, each in a fresh world.
+The driver in [](#lst-device-parity) runs two steps on 37 moving particles and
+one unmatched marker, once per target, each in a fresh world.
 
+:::listing[Compare device and host results]{#lst-device-parity}
 {{< example file="particles/device.mojo" region="parity" >}}
+:::
 
 Every mover ends at `(0.5, 1.0)`, the marker stays at `(-3, -3)`, and the device
 sums match the host sums. `backend=ExecutionBackend.DEVICE` never falls back to
 the host: without a usable accelerator, `run` raises, even when no rows match.
 To choose at run time, branch on `has_accelerator()` and call each
-specialization explicitly, as the driver does.
+specialization explicitly, as [](#lst-device-parity) does.
 
 ### How device threads visit rows
 
@@ -182,18 +201,23 @@ resources or components.
 ### Borrow locals with a closure on the host
 
 A *lexical closure* is a `def` nested inside another function that names the
-local variables it uses in a capture list:
+local variables it uses in a capture list, as in [](#lst-closure).
 
+:::listing[A lexical closure that borrows a scale and a counter]{#lst-closure}
 {{< example file="particles/lexical_closure.mojo" region="closure" >}}
+:::
 
 The capture list `{imm scale, mut visits}` borrows `scale` read-only and
 `visits` mutably. `context.run(move)` selects the overload that takes a callable
 value; it runs only sequentially on the host. Larecs calls `move` once per
 matching physical store, and `visits` increases once per row.
 
+:::listing[Check the positions and the visit count]{#lst-closure-check}
 {{< example file="particles/lexical_closure.mojo" region="check" >}}
+:::
 
-The extra `Int32` component gives `climber` its own physical store, so `move`
+In [](#lst-closure-check), the extra `Int32` component gives `climber` its own
+physical store, so `move`
 runs twice and `visits` counts rows across both calls.
 
 ### Bind named captures to a thin kernel
@@ -204,17 +228,23 @@ Import {{< api experimental.Captures Captures >}},
 {{< api experimental.read_capture read_capture >}}, and
 {{< api experimental.mut_capture mut_capture >}} from
 [`larecs.experimental`](/larecs/experimental/).
-These APIs are experimental. A declaration gives each capture a name and a type.
+These APIs are experimental. A declaration gives each capture a name and a
+type, as in [](#lst-captures-kernel).
 
+:::listing[A thin kernel with named captures]{#lst-captures-kernel}
 {{< example file="particles/captures.mojo" region="kernel" >}}
+:::
 
 `scale` is read-only and `processed` is mutable. All invocations share
 `processed`. Sequential host invocations can each add their count. On the
 device, only the thread with global index zero writes, so there is no race.
 
+:::listing[Bind the captures when running the kernel]{#lst-captures-system}
 {{< example file="particles/captures.mojo" region="system" >}}
+:::
 
-A binding's name matches its declaration, so the bindings can appear in either
+[](#lst-captures-system) binds the captures. A binding's name matches its
+declaration, so the bindings can appear in either
 order. Use distinct values for mutable bindings because the compiler does not
 prove that they refer to separate storage. Larecs borrows the values for one
 call. On a device it uploads the bindings and copies mutable values back before
@@ -228,15 +258,17 @@ Reuse is off by default and set per world. Written outputs still copy back after
 every call.
 
 The kernel and system stay unchanged. Enable reuse on the world with
-{{< api World.reuse_device_copies >}}:
+{{< api World.reuse_device_copies >}}, as in [](#lst-copy-reuse).
 
+:::listing[Enable device-copy reuse and run a sequence of steps]{#lst-copy-reuse}
 {{< example file="particles/copy_reuse.mojo" region="sequence" >}}
+:::
 
 Larecs keeps a *revision* for each resource and for each component column of a
 physical store, and advances it whenever the host may have changed that data.
 With reuse enabled, a device call uploads a resource or column only when the
 revision of its *device copy*, the bytes already on the device, differs from the
-current one. In the sequence:
+current one. In [](#lst-copy-reuse):
 
 - `read` calls leave the revisions unchanged, so the second step reuses every
   input.
@@ -257,16 +289,19 @@ uploads of unchanged values.
 ### Invalidate a write Larecs cannot see
 
 Larecs advances a revision when you call `get`, not when you later write through
-the reference it returned. The sequence keeps `time_ptr` across a run and then
+the reference it returned. [](#lst-copy-reuse) keeps `time_ptr` across a run and then
 writes through it, so Larecs cannot see that write.
 `scheduler.world.resources.invalidate_device[Time]()` marks the device copy of
 `Time` stale. For writes through raw pointers to several resources or columns,
 {{< api World.invalidate_device_copies >}} marks every device copy stale.
 Reacquiring references with `get` after each run avoids the problem.
 
+:::listing[Compare host, default device, and reuse results]{#lst-copy-reuse-check}
 {{< example file="particles/copy_reuse.mojo" region="check" >}}
+:::
 
-The host, default device transfers, and device transfers with reuse all end at
+[](#lst-copy-reuse-check) checks that the host, default device transfers, and
+device transfers with reuse all end at
 `(4.5, 7.0)`. `world.reuse_device_copies(False)` discards the reuse records; the
 next device call uploads every input again.
 
@@ -283,8 +318,10 @@ call. A device call packs only the matching rows.
 
 ## Run the programs
 
-From the repository root, run each stage:
+Run each stage from the repository root with the commands in
+[](#lst-run-backends).
 
+:::listing[Run each stage from the repository root]{#lst-run-backends}
 ```sh
 pixi run mojo run -I src examples/particles/threaded.mojo
 pixi run mojo run -I src examples/particles/device.mojo
@@ -292,6 +329,7 @@ pixi run mojo run -I src examples/particles/lexical_closure.mojo
 pixi run mojo run -I src examples/particles/captures.mojo
 pixi run mojo run -I src examples/particles/copy_reuse.mojo
 ```
+:::
 
 A PASS line for the device means the kernel ran on the accelerator and matched
 the host; a SKIP line means this machine has no supported accelerator and only
@@ -323,15 +361,30 @@ further execution and must be replaced.
 
 ## Complete programs
 
+The complete programs are [](#lst-threaded-program) (threaded host),
+[](#lst-device-program) (device), [](#lst-closure-program) (lexical closure),
+[](#lst-captures-program) (named captures), and [](#lst-copy-reuse-program)
+(device-copy reuse).
+
+:::listing[The complete threaded execution program]{#lst-threaded-program}
 {{< example file="particles/threaded.mojo" full=true >}}
+:::
 
+:::listing[The complete device execution program]{#lst-device-program}
 {{< example file="particles/device.mojo" full=true >}}
+:::
 
+:::listing[The complete lexical closure program]{#lst-closure-program}
 {{< example file="particles/lexical_closure.mojo" full=true >}}
+:::
 
+:::listing[The complete named captures program]{#lst-captures-program}
 {{< example file="particles/captures.mojo" full=true >}}
+:::
 
+:::listing[The complete device-copy reuse program]{#lst-copy-reuse-program}
 {{< example file="particles/copy_reuse.mojo" full=true >}}
+:::
 
 ## Next steps
 
