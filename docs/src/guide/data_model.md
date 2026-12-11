@@ -9,6 +9,8 @@ is the identity of one object in your domain, such as a particle, an animal,
 or a grid cell. It is a handle and holds no data of its own. A *component* is
 a struct that holds one aspect of an object's data, such as its position or
 its velocity. You describe an object by attaching components to its entity.
+Data that exists once for the whole application rather than once per object,
+such as the simulation's step length, is a [*resource*](../shared_resources).
 
 Behavior does not live on the objects. A kernel defines which components an
 entity must have for the kernel to run on it; see
@@ -27,12 +29,15 @@ all particles advance by the same step length. Model it as follows:
   Size components so that each kernel loads only the data it needs: a kernel
   that draws particles needs only `Position`, so it does not load velocities.
   Splitting further, into separate components for `x` and `y`, gains nothing,
-  because every kernel that reads `x` also reads `y`. Real applications rarely
-  reach this ideal. When kernels need overlapping parts of an object's data,
-  choose the split that serves the kernels that run most often or cost the
-  most.
-- The step length is the same for every particle, so it is stored once as the
-  [resource](../shared_resources) `Time`, not as a component.
+  because every kernel that reads `x` also reads `y`.
+- The step length is the same for every particle, so it is the resource
+  `Time`, not a component.
+
+:::note
+Real applications rarely reach this ideal. When kernels need overlapping parts
+of an object's data, plit that serves the kernels that run most
+often or cost the most.
+:::
 
 {{< example file="particles/movement.mojo" region="components" >}}
 
@@ -60,9 +65,13 @@ and filters can require or exclude it like any other component.
 example, `marker` has only a `Position`. Resources live in separate storage and
 do not appear in this list.
 
-Larecs groups entities with the same set of components into a *logical
-archetype*. You need no knowledge of this layout to create entities or run
-systems over them.
+Internally, Larecs groups entities with the same set of components into a
+*logical archetype* and stores their components together. This is an
+implementation detail: you do not need to think about archetypes to create
+entities or run systems. For background on archetype-based storage, see
+[Building an ECS #2: Archetypes and Vectorization](https://ajmmertens.medium.com/building-an-ecs-2-archetypes-and-vectorization-fe21690805f9)
+by Sander Mertens or the
+[Ark architecture overview](https://mlange-42.github.io/ark/architecture/#archetypes).
 
 ## Keep entity handles
 
@@ -75,9 +84,12 @@ components. Keep the handle to find the entity again, for example with
   only after the same ID has been reused 2³² times.
 - A handle belongs to the world that created it. Do not use it with another
   world.
-- Structural changes can move an entity's components in memory. Keep the
-  handle across [structural changes](../structural_changes), not component
-  references or row indices.
+- The handle is the only stable way to refer to an entity.
+  [Structural changes](../structural_changes) can move its components in
+  memory, so keep the handle, not component references or row indices.
+- Use a component reference only locally, for example to avoid repeated
+  lookups inside a kernel, and never store it. Its origin ties it to the
+  storage access or kernel context it came from.
 
 ## Next steps
 
