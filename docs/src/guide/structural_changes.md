@@ -18,13 +18,18 @@ exactly those three. Inside the `with` block, `selected.add`, `selected.run`,
 and other batch methods act on those particles only. After the block,
 `remove_entities` deletes the stationary particles selected by the predicate below.
 
+The batch holds a structural lock so that its member list stays valid while
+you work on it. `remove_entities` needs an unlocked world, so the batch's lock
+must end first. The `with` block ends it when the block ends, even if a call
+inside raises.
+
 ## Values versus structure
 
 Assigning `position.x` in a kernel changes a value. Creating or deleting an
 entity, or adding or removing a component type, changes the world's
-*structure*. A structural change can move rows in memory. After one, discard
-component references and row accessors, and look components up again by
-entity handle. Kernels cannot change structure because their row ranges and
+*structure*. A structural change can move rows in memory. After one,
+component references and row accessors are invalid; look components up again
+by entity handle. Kernels cannot change structure because their row ranges and
 component references would become invalid during iteration.
 
 ## Select exactly the entities you change

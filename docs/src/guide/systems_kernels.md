@@ -36,16 +36,18 @@ grants the same access as `Components.read_write[T]()`. Use `includes[T]()`
 and `excludes[T]()` to test membership. Both return `Bool`.
 A type both included and excluded can never match, so the compiler rejects it.
 
-The {{< api KernelContext >}} only has columns named in the filter. You
-cannot use `has` to access an undeclared component from a kernel. Use a
-separate filter for the case where that component is present. Larecs uses
-the declarations to prepare the columns and to decide what travels between
-host and device. {{< api Resources >}} declares [resource access](../shared_resources)
+A kernel can access only the components its filter names. Larecs uses the
+filter to prepare the {{< api KernelContext >}}'s columns before the kernel
+runs and, on a device, to decide which columns travel between host and device,
+so a component the filter does not name is not available to the kernel.
+{{< api Resources >}} declares [resource access](../shared_resources)
 separately.
 
 All component references from a kernel context share an origin. Passing two
-of them mutably to one function fails the borrow check. Copy a value first
-or update the components in separate statements.
+of them mutably to one function fails the borrow check. Copy a value first,
+update the components in separate statements, or write a component with
+{{< api EntityAccessor.set >}}, which takes the new value instead of a
+reference.
 
 ## How often a kernel runs
 
@@ -107,7 +109,7 @@ race-free.
 
 | Value | Copy and move | Structural lock | Use |
 | --- | --- | --- | --- |
-| Entity handle | Copyable and movable | None | Identify an entity in storage calls; survives row movement, not deletion |
+| Entity handle | Copyable and movable | None | The stable handle for an entity in storage calls; survives row movement, not deletion |
 | Query row accessor | Movable, not copyable | Held by its query | Read the query's components; discard before structural changes |
 | Query | Copy: own cursor and lock. Move: transfers the lock | Until destroyed, even when exhausted or empty | Read-only traversal |
 | Entity batch | Movable, not copyable | Until released, destroyed, or its `with` block ends, even when empty | Change components and run kernels on exactly its members |
@@ -115,20 +117,6 @@ race-free.
 
 [Create and remove entities in batches](../structural_changes) covers
 batches.
-
-## Migrate standalone and scheduled code
-
-Replace `HostStorage.apply` with a kernel and call `world.run[kernel]()`.
-A kernel declares the component access that the old batch callback performed.
-
-| Earlier API | Current API |
-| --- | --- |
-| Construct a `SystemContext` to run a standalone kernel | Call `world.run[kernel]()` or `world.run(closure)` directly. |
-| Pass threaded settings to a standalone context | Pass `execution_config` to `world.run`. Scheduled kernels take their settings from the scheduler. |
-| Accept `SystemContext[...]` in a system method | Accept `WorldAccessor[...]`. Call `context.resources()` for lifecycle resource access. |
-| Annotate a result as `EntitySelection` | Use `EntityBatch` for the locked batch returned by the world or its accessor. |
-
-See [the world execution and entity batch decision](https://github.com/larecs/larecs/blob/main/docs/adr/0027-world-owned-execution-and-batches.md).
 
 ## Troubleshooting
 
