@@ -59,7 +59,9 @@ Every visible snippet compiles and runs.
 - Tutorial and guide examples live in checked programs under `examples/`.
   Mark excerpts with `# region NAME` / `# endregion NAME` and show them with
   `{{< example file="particles/movement.mojo" region="kernel" >}}`; offer the
-  whole program with `full=true`. A missing file or region fails the documentation
+  whole program with `full=true`. Add `mark="11:Once per invocation;13-16:Once
+  per entity"` to label line ranges of an excerpt, counted from the excerpt's
+  first line. A missing file or region fails the documentation
   build. `scripts/run_doctests.sh` compiles and runs every program in
   `examples/particles/`; add new example directories there.
 - Short standalone snippets may stay inline as labelled doctest blocks

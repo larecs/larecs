@@ -5,7 +5,9 @@ import { root, base, read, json, write, files, escapeHtml, deployment } from './
 import { buildReference, apiModules, apiPackages } from './api.mjs';
 import { formatDeclaration } from './declaration-layout.mjs';
 
-const fence = (code) => '\n```mojo-render\n' + code.trim() + '\n```\n';
+const fence = (code, meta = '') => '\n```mojo-render' + (meta ? ' ' + meta : '') + '\n' + code.trim() + '\n```\n';
+// `mark="3:Label;5-8:Other"` on an example becomes Expressive Code's labeled line markers.
+const markers = (mark) => mark ? mark.split(';').map((entry) => { const at = entry.indexOf(':'); if (at < 1 || !/^\d+(-\d+)?$/.test(entry.slice(0, at))) throw new Error(`Invalid example mark: ${mark}`); return `{${JSON.stringify(entry.slice(at + 1))}:${entry.slice(0, at)}}`; }).join(' ') : '';
 const declaration = (code) => '\n<div class="api-declaration">\n' + fence(code) + '\n</div>\n';
 const codeText = (text) => escapeHtml(text).replace(/[\\`*_\[\]()]/g, (char) => `&#${char.charCodeAt(0)};`);
 export function transformProse(text, transform) {
@@ -137,7 +139,7 @@ export class Documentation {
       if (attrs.region) {
         const excerpt = regions(source)[attrs.region];
         if (excerpt === undefined) throw new Error(`Missing example region: ${attrs.file}:${attrs.region}`);
-        return fence(excerpt);
+        return fence(excerpt, markers(attrs.mark));
       }
       const url = `https://github.com/larecs/larecs/blob/${this.api.revision}/examples/${attrs.file}`;
       return '<details><summary>Complete runnable program</summary>\n\n' + `[Source: \`${attrs.file}\`](${url})\n` + fence(source.replace(/^\s*# (?:end)?region .*\n/gm, '')) + '\n</details>\n';
