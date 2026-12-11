@@ -1,0 +1,72 @@
+/* Larecs palette and typography from branding/STYLE_GUIDE.md. */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('../assets/fonts/InterVariable.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('../assets/fonts/InterVariable-Italic.woff2') format('woff2');
+}
+
+:root {
+  --larecs-deep-forest: #0b1712;
+  --larecs-forest: #1f5138;
+  --larecs-green: #4e8b58;
+  --larecs-light-green: #91c96b;
+  --larecs-ivory: #f1e9d2;
+  --sl-font: 'Inter';
+  /* The lockup needs 120 px of width, so the header is taller than Starlight's default. */
+  --sl-nav-height: 4rem;
+}
+
+/* Dark theme: ivory text on deep forest, light green for accents. */
+:root,
+::backdrop {
+  --sl-color-white: var(--larecs-ivory);
+  --sl-color-gray-1: #e4ddc8;
+  --sl-color-gray-2: #cbc7b5;
+  --sl-color-gray-3: #969d8f;
+  --sl-color-gray-4: #5d6b60;
+  --sl-color-gray-5: #2d3e35;
+  --sl-color-gray-6: #15251d;
+  --sl-color-black: var(--larecs-deep-forest);
+
+  --sl-color-accent-low: #1a3b29;
+  --sl-color-accent: var(--larecs-green);
+  --sl-color-accent-high: var(--larecs-light-green);
+}
+
+/* Light theme: forest text and accents on white, with ivory panels. */
+:root[data-theme='light'],
+[data-theme='light'] ::backdrop {
+  --sl-color-white: var(--larecs-deep-forest);
+  --sl-color-gray-1: #17291f;
+  --sl-color-gray-2: #27362e;
+  --sl-color-gray-3: #47564d;
+  --sl-color-gray-4: #7e8880;
+  --sl-color-gray-5: #d6d4c4;
+  --sl-color-gray-6: #f3ecd9;
+  --sl-color-gray-7: #f9f6ec;
+  --sl-color-black: #fff;
+
+  /* Starlight uses the accent for light-theme links; green is too light for text on white. */
+  --sl-color-accent-low: #dfebd6;
+  --sl-color-accent: var(--larecs-forest);
+  --sl-color-accent-high: #133524;
+}
+
+:is(h1, h2, h3, h4, h5, h6),
+.sl-markdown-content :is(h1, h2, h3, h4, h5, h6) {
+  font-weight: 600;
+}
+
+/* Show the lockup at its minimum width of 120 px. */
+.site-title img {
+  height: 3.3rem;
+}

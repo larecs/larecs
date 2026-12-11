@@ -1022,7 +1022,7 @@ struct ResourceAccessor[resources: ResourceSpec](Copyable):
     """Points to the resource buffers required by a kernel, indexed by
     position in ``resources``.
 
-    Backed by plain byte pointers rather than a [..resource.ResourceStorage]
+    Backed by plain byte pointers rather than a [ResourceStorage]
     reference, so the same representation works both for host kernels
     (pointers into host resource storage) and device kernels (pointers into
     device buffers uploaded for the call) -- mirroring how ``KernelContext``
@@ -1147,7 +1147,7 @@ struct KernelContext[
     """Component columns, resources, and row/thread counts available to a kernel body.
 
     Parameters:
-        filter: The comptime [..filter.Filter] describing the accessed components.
+        filter: The comptime [Filter] describing the accessed components.
         required_resources: Compile-time resources the kernel may access.
         captures: Named read-only and mutable host-local captures.
     """
@@ -1245,7 +1245,28 @@ struct PredicateContext[
             `larecs.experimental.ReadCapture`. Captures are experimental.
 
     Examples:
-        ```mojo
+        ```mojo {doctest="predicate_context" global=true hide=true}
+        from std.testing import assert_equal
+        from larecs import (
+            World,
+            Components,
+            EntityAccessor,
+            PredicateContext,
+            Resources,
+        )
+
+        @fieldwise_init
+        struct Nutrition(Copyable, Movable):
+            var value: Float64
+
+        @fieldwise_init
+        struct Threshold(Copyable, Movable):
+            var value: Float64
+
+        comptime trees = Components.read[Nutrition]()
+        ```
+
+        ```mojo {doctest="predicate_context" global=true}
         comptime season = Resources.read[Threshold]()
 
         def starved(
@@ -1253,8 +1274,22 @@ struct PredicateContext[
         ) -> Bool:
             var threshold = context.resources.get[Threshold]().value
             return tree.get[Nutrition]().value < threshold
+        ```
 
-        world.remove_entities[trees, starved]()
+        ```mojo {doctest="predicate_context" global=true hide=true}
+        def main() raises:
+            var world = World[Nutrition]()
+            _ = world.add_entity(Nutrition(0.2))
+            _ = world.add_entity(Nutrition(0.9))
+            world.resources.add(Threshold(0.4))
+        ```
+
+        ```mojo {doctest="predicate_context" global=true}
+            world.remove_entities[trees, starved]()
+        ```
+
+        ```mojo {doctest="predicate_context" global=true hide=true}
+            assert_equal(len(world), 1)
         ```
     """
 
@@ -1300,7 +1335,7 @@ struct HostKernelContext[
     """Device-passable view of the component columns used by a kernel.
 
     Parameters:
-        filter: The comptime [..filter.Filter] describing the accessed components.
+        filter: The comptime [Filter] describing the accessed components.
         required_resources: Compile-time resources the kernel may access.
         captures: Named read-only and mutable host-local captures.
     """
@@ -1344,6 +1379,7 @@ struct HostKernelContext[
         DevicePointer[mut=True, DType.uint8, MutUntrackedOrigin],
         len(Self.captures),
     ]
+    """The type of the per-capture device pointer array."""
     var _capture_pointers: Self.CaptureBuffers
 
     def __init__(

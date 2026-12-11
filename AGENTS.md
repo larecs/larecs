@@ -65,7 +65,7 @@ Use the `pr` skill to write or revise a title and description; `.github/pull_req
   as the [raw MLIR rules](docs/development.md#raw-mlir) describe.
 - When changing storage, queries, classification, row movement, or execution costs,
   add or update representative benchmarks. Read the
-  [benchmark methodology](docs/src/guide/benchmarks.md#benchmark-methodology) and
+  [benchmark methodology](docs/benchmarks/README.md#benchmark-methodology) and
   relevant workload sections before changing benchmarks or reporting performance.
 
 ## Issue Writing
@@ -87,7 +87,7 @@ Use the `pr` skill to write or revise a title and description; `.github/pull_req
 - Format code: `pixi run mojo format src test benchmark`
 - Generate API docs: `pixi run mojo doc -o docs/src/larecs.json src/larecs`
 - Benchmark commands, baseline selection, and regression thresholds:
-  [benchmark guide](docs/src/guide/benchmarks.md).
+  [benchmark guide](docs/benchmarks/README.md).
 
 ## Agent skills
 

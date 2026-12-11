@@ -1,7 +1,7 @@
 """The central entry point tying entities, components, and resources together.
 
-Provides `World`, which owns a [..host_storage.HostStorage], a
-[..device_storage.DeviceComponentStorage], and a [..resource.ResourceStorage].
+Provides `World`, which owns a [HostStorage], a
+[..device_storage.DeviceComponentStorage], and a [ResourceStorage].
 """
 
 from std.sys import has_accelerator
@@ -77,7 +77,7 @@ struct World[*component_types: ComponentType](Copyable, Sized):
     comptime HostStorage = HostStorage[*Self.component_types]
     """The host storage type used by the world."""
     var storage: Self.HostStorage
-    """[..host_storage.HostStorage Component Storage] associated with the world."""
+    """[HostStorage Component Storage] associated with the world."""
 
     comptime DeviceComponentStorage = DeviceComponentStorage[
         *Self.component_types
@@ -96,7 +96,7 @@ struct World[*component_types: ComponentType](Copyable, Sized):
     """Uploads queued by the latest device invocation, for tests and benchmarks."""
 
     var resources: ResourceStorage  # The resources of the world.
-    """[..resource.ResourceStorage Resource Storage] associated with the world."""
+    """[ResourceStorage Resource Storage] associated with the world."""
 
     var _row_layout_policy: Optional[UnsafeBox]
     """Owned optional row layout policy; ordinary operations do not consult it."""
@@ -290,7 +290,7 @@ struct World[*component_types: ComponentType](Copyable, Sized):
         Returns a bitmask filter for querying entities matching the given filter criteria.
 
         Note:
-            The only use case for this is to create a [..filter.Filter] at comptime, materialize it to make runtime mutations
+            The only use case for this is to create a [Filter] at comptime, materialize it to make runtime mutations
             and then use it for some ECS operation.
 
         Parameters:
@@ -636,15 +636,8 @@ struct World[*component_types: ComponentType](Copyable, Sized):
         Raises:
             LarecsError: If the world is structurally locked.
 
-        Examples:
-            ```mojo
-            comptime living = Components.read[Health]()
-
-            def is_dead(tree: EntityAccessor[living]) -> Bool:
-                return tree.get[Health]().value <= 0
-
-            world.remove_entities[living, is_dead]()
-            ```
+        For example, `world.remove_entities[living, is_dead]()` deletes
+        entities matched by `living` for which `is_dead` returns `True`.
         """
         self.storage.remove_entities[filter, Predicate]()
 
@@ -688,7 +681,28 @@ struct World[*component_types: ComponentType](Copyable, Sized):
             must match the declared captures.
 
         Examples:
-            ```mojo
+            ```mojo {doctest="remove_entities_with_context" global=true hide=true}
+            from std.testing import assert_equal
+            from larecs import (
+                World,
+                Components,
+                EntityAccessor,
+                PredicateContext,
+                Resources,
+            )
+
+            @fieldwise_init
+            struct Nutrition(Copyable, Movable):
+                var value: Float64
+
+            @fieldwise_init
+            struct Threshold(Copyable, Movable):
+                var value: Float64
+
+            comptime trees = Components.read[Nutrition]()
+            ```
+
+            ```mojo {doctest="remove_entities_with_context" global=true}
             comptime season = Resources.read[Threshold]()
 
             def starved(
@@ -696,8 +710,22 @@ struct World[*component_types: ComponentType](Copyable, Sized):
             ) -> Bool:
                 var threshold = context.resources.get[Threshold]().value
                 return tree.get[Nutrition]().value < threshold
+            ```
 
-            world.remove_entities[trees, starved]()
+            ```mojo {doctest="remove_entities_with_context" global=true hide=true}
+            def main() raises:
+                var world = World[Nutrition]()
+                _ = world.add_entity(Nutrition(0.2))
+                _ = world.add_entity(Nutrition(0.9))
+                world.resources.add(Threshold(0.4))
+            ```
+
+            ```mojo {doctest="remove_entities_with_context" global=true}
+                world.remove_entities[trees, starved]()
+            ```
+
+            ```mojo {doctest="remove_entities_with_context" global=true hide=true}
+                assert_equal(len(world), 1)
             ```
         """
         _validate_predicate_context[required_resources, captures]()

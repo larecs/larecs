@@ -38,7 +38,7 @@ struct Entity(
     """Entity identifier.
     Holds an entity ID and it's generation for recycling.
 
-    Entities are only created via the [..world.World], using [..host_storage.HostStorage.add_entity].
+    Entities are only created via the [World], using [HostStorage.add_entity].
 
 
     ⚠️ Important:
@@ -70,7 +70,7 @@ struct Entity(
     @always_inline
     def __init__(out self, accessor: ArchetypeRowAccessor):
         """
-        Initializes the entity from an [..archetype.ArchetypeRowAccessor].
+        Initializes the entity from an [ArchetypeRowAccessor].
 
         Args:
             accessor: The entity accessor to initialize from.
@@ -240,7 +240,7 @@ struct EntityAccessor[
     Parameters:
         mut: Whether `origin` is mutable. Only a mutable accessor writes
             components.
-        filter: The comptime [..filter.Filter] controlling which components are accessible via this accessor.
+        filter: The comptime [Filter] controlling which components are accessible via this accessor.
         origin: The origin the component references borrow from. Kernels use
             their context's origin. The default is immutable and untracked, as
             used for row layout policies and removal predicates.

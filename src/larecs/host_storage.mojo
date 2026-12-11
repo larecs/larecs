@@ -154,16 +154,15 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
     """
     Holds all the component and entity data for a world.
 
-    This is always used in combination with a [..world.World] instance, e.g. as a member of it.
+    This is always used in combination with a [World] instance, e.g. as a member of it.
 
     Parameters:
         ComponentTypes: A variadic list with all possible component types for this storage.
 
-    Examples:
-        ```mojo
-        var world = World[Position, Velocity]()
-        world.storage.add_entitiy(Position(10.0, 20.0))
-        ```
+    Access it through `world.storage`, for example
+    `var entity = world.storage.add_entity(Position(10.0, 20.0))`.
+    [Read and change components by handle](../../../guide/data_model#read-and-change-components-by-handle)
+    shows a complete program.
     """
 
     comptime component_manager = ComponentManager[*Self.ComponentTypes]
@@ -203,7 +202,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         archetype_mutability: Whether the iterator allows mutable access to archetypes.
         archetype_origin: The origin of the archetype data accessed by the iterator.
         lock_origin: The origin of the locks preventing structural changes.
-        row_filter: The compile-time [..filter.Filter] the yielded row
+        row_filter: The compile-time [Filter] the yielded row
             accessors are created with, if any. Only `query` passes this;
             other callers leave it at the default, so their accessors only
             support `unsafe_get`/`has`.
@@ -495,7 +494,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         ],
     ) raises LarecsError:
         """
-        Returns a locked, read-only iterator over all [..entity.Entity Entities] matching the filter.
+        Returns a locked, read-only iterator over all [Entity Entities] matching the filter.
 
         The lock is acquired immediately and held for the iterator's
         lifetime, preventing structural changes to the world until it is
@@ -503,9 +502,9 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         traversal position and acquires a distinct lock that is released
         independently. Copying aborts if no lock is available. Component
         values are read-only through this iterator; mutate components from
-        inside a system instead, via [..system.WorldAccessor.run].
+        inside a system instead, via [WorldAccessor.run].
 
-        The yielded [..archetype.ArchetypeRowAccessor]'s `get[T]()` is
+        The yielded [ArchetypeRowAccessor]'s `get[T]()` is
         checked at compile time against `filter`: `T` must be included by
         `filter` and declared readable (via `Filter.read` or
         `Filter.read_write`), since only then is every matching archetype
@@ -514,7 +513,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         `has[T]()` to check first.
 
         Parameters:
-            filter: The compile-time [..filter.Filter] specifying which
+            filter: The compile-time [Filter] specifying which
                 components to include or exclude.
 
         Raises:
@@ -672,19 +671,22 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
     def add_entity[
         *Ts: ComponentType
     ](mut self, var *components: *Ts) raises LarecsError -> Entity:
-        """Returns a new or recycled [..entity.Entity].
+        """Returns a new or recycled [Entity].
 
         The given component types are added to the entity.
         Do not use during [.HostStorage.query] iteration!
 
         ⚠️ Important:
-        Entities are intended to be stored and passed around via copy, not via pointers! See [..entity.Entity].
+        Entities are intended to be stored and passed around via copy, not via pointers! See [Entity].
 
         Example:
 
-        ```mojo {doctest="add_entity_comps" global=true hide=true}
+        ```mojo {doctest="add_entity" global=true hide=true}
         from larecs import World
+        from std.testing import assert_true
+        ```
 
+        ```mojo {doctest="add_entity" global=true}
         @fieldwise_init
         struct Position(Copyable, Movable):
             var x: Float64
@@ -692,16 +694,16 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
 
         @fieldwise_init
         struct Velocity(Copyable, Movable):
-            var x: Float64
-            var y: Float64
-        ```
+            var dx: Float64
+            var dy: Float64
 
-        ```mojo {doctest="add_entity_comps"}
-        world = World[Position, Velocity]()
-        e = world.add_entity(
-            Position(0, 0),
-            Velocity(0.5, -0.5),
-        )
+        def main() raises:
+            var world = World[Position, Velocity]()
+            var entity = world.storage.add_entity(
+                Position(0, 0),
+                Velocity(0.5, -0.5),
+            )
+            assert_true(world.storage.has[Velocity](entity))
         ```
 
         Parameters:
@@ -714,7 +716,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
             Error: If the world is [.HostStorage.is_locked locked].
 
         Returns:
-            The new or recycled [..entity.Entity].
+            The new or recycled [Entity].
 
         """
         with Zone(
@@ -772,16 +774,19 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
             has_ranges=True,
         ],
     ) raises LarecsError:
-        """Adds a batch of [..entity.Entity Entities].
+        """Adds a batch of [Entity Entities].
 
         Each row supports `get[T]()` for every supplied component type.
         Do not use during [.HostStorage.query] iteration!
 
         Example:
 
-        ```mojo {doctest="add_entity_comps" global=true hide=true}
+        ```mojo {doctest="add_entities" global=true hide=true}
         from larecs import World
+        from std.testing import assert_equal
+        ```
 
+        ```mojo {doctest="add_entities" global=true}
         @fieldwise_init
         struct Position(Copyable, Movable):
             var x: Float64
@@ -789,18 +794,21 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
 
         @fieldwise_init
         struct Velocity(Copyable, Movable):
-            var x: Float64
-            var y: Float64
-        ```
+            var dx: Float64
+            var dy: Float64
 
-        ```mojo {doctest="add_entity_comps"}
-        var world = World[Position, Velocity]()
-        for row in world.storage.add_entities(
-            Position(0, 0),
-            Velocity(0.5, -0.5),
-            count = 5
-        ):
-            print(row.get[Position]().x)
+        def main() raises:
+            var world = World[Position, Velocity]()
+            var x = 0.0
+            for entity in world.storage.add_entities(
+                Position(0, 0),
+                Velocity(0.5, -0.5),
+                count=5,
+            ):
+                # Initialize each new entity while the range is locked.
+                entity.unsafe_get[Position]().x = x
+                x += 1.0
+            assert_equal(len(world), 5)
         ```
 
         Parameters:
@@ -890,7 +898,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
     @always_inline
     def _create_entities(mut self, archetype_index: Int, count: Int) -> Int:
         """
-        Creates multiple [..entity.Entity Entities] and adds them to the given archetype.
+        Creates multiple [Entity Entities] and adds them to the given archetype.
 
         Returns:
             The index of the first newly created entity in the archetype.
@@ -930,7 +938,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
 
     def remove_entity(mut self, entity: Entity) raises LarecsError:
         """
-        Removes an [..entity.Entity], making it eligible for recycling.
+        Removes an [Entity], making it eligible for recycling.
 
         Do not use during [.HostStorage.query] iteration!
 
@@ -1150,23 +1158,25 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
 
     def remove_entities(mut self, filter: BitMaskFilter) raises LarecsError:
         """
-        Removes multiple [..entity.Entity Entities] based on the provided query, making them eligible for recycling.
+        Removes multiple [Entity Entities] based on the provided query, making them eligible for recycling.
 
         Example:
 
         ```mojo {doctest="remove_entities" global=true hide=true}
-        from larecs import World, Filter
-        from testing import assert_equal, assert_false
+        from larecs import World, Components
+        from std.testing import assert_equal
         ```
 
-        ```mojo {doctest="remove_entities"}
-        world = World[Float32, Float64]()
-        _ = world.storage.add_entity(Float32(0))
-        _ = world.storage.add_entity(Float32(0), Float64(0))
-        _ = world.storage.add_entity(Float64(0))
+        ```mojo {doctest="remove_entities" global=true}
+        def main() raises:
+            var world = World[Float32, Float64]()
+            _ = world.storage.add_entity(Float32(0))
+            _ = world.storage.add_entity(Float32(0), Float64(0))
+            _ = world.storage.add_entity(Float64(0))
 
-        # Remove all entities with a Float32 component.
-        world.storage.remove_entities[Components.read_write[Float32]()]()
+            # Remove all entities with a Float32 component.
+            world.storage.remove_entities[Components.read_write[Float32]()]()
+            assert_equal(len(world), 1)
         ```
 
         Args:
@@ -1205,7 +1215,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
     @always_inline
     def is_alive(self, entity: Entity) -> Bool:
         """
-        Reports whether an [..entity.Entity] is still alive.
+        Reports whether an [Entity] is still alive.
 
         Args:
             entity: The entity to check.
@@ -1218,7 +1228,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
 
     @always_inline
     def assert_alive(self, entity: Entity) raises LarecsError:
-        """Ensures that an [..entity.Entity] is still alive.
+        """Ensures that an [Entity] is still alive.
 
         Args:
             entity: The entity to validate.
@@ -1235,7 +1245,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
     @always_inline
     def has[T: ComponentType](self, entity: Entity) raises LarecsError -> Bool:
         """
-        Returns whether an [..entity.Entity] has a given component.
+        Returns whether an [Entity] has a given component.
 
         Parameters:
             T: The type of the component. Constraints: Must be in the component manager.
@@ -1269,7 +1279,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
             )
         )
     ] T:
-        """Returns a reference to the given component of an [..entity.Entity].
+        """Returns a reference to the given component of an [Entity].
 
         Parameters:
             T: The type of the component. Constraints: Must be in the component manager.
@@ -1311,7 +1321,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         T: ComponentType
     ](mut self, entity: Entity, var component: T) raises LarecsError:
         """
-        Overwrites a component for an [..entity.Entity], using the given content.
+        Overwrites a component for an [Entity], using the given content.
 
         Parameters:
             T:         The type of the component. Constraints: Must be in the component manager.
@@ -1321,7 +1331,8 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
             component: The new component.
 
         Raises:
-            Error: If the [..entity.Entity] does not exist.
+            Error: If the [Entity] does not exist.
+            Error: If the entity does not have the component.
         """
         with Zone(
             function_name=(
@@ -1342,7 +1353,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         *Ts: ComponentType
     ](mut self, entity: Entity, var *components: *Ts) raises LarecsError:
         """
-        Overwrites components for an [..entity.Entity] using the given content.
+        Overwrites components for an [Entity] using the given content.
 
         Parameters:
             Ts:        The types of the components. Constraints: Must be in the component manager and contain no duplicates.
@@ -1375,7 +1386,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         *Ts: ComponentType
     ](mut self, entity: Entity, var *add_components: *Ts) raises LarecsError:
         """
-        Adds components to an [..entity.Entity].
+        Adds components to an [Entity].
 
         Parameters:
             Ts: The types of the components to add.
@@ -1401,7 +1412,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         *Ts: ComponentType
     ](mut self, var *add_components: *Ts, entity: Entity) raises LarecsError:
         """
-        Adds components to an [..entity.Entity].
+        Adds components to an [Entity].
 
         Parameters:
             Ts: The types of the components to add.
@@ -1436,15 +1447,18 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         ],
     ) raises LarecsError:
         """
-        Adds components to multiple [..entity.Entity Entities] at once that are matched by the [..filter.BitMaskFilter].
+        Adds components to multiple [Entity Entities] at once that are matched by the [BitMaskFilter].
         The provided filter must ensure that matching entities do not already have one or more of the
         components to add.
 
         **Example:**
 
-        ```mojo {doctest="add_query_comps" global=true}
+        ```mojo {doctest="add_components" global=true hide=true}
         from larecs import World, Components
+        from std.testing import assert_equal
+        ```
 
+        ```mojo {doctest="add_components" global=true}
         @fieldwise_init
         struct Position(Copyable, Movable):
             var x: Float64
@@ -1452,22 +1466,26 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
 
         @fieldwise_init
         struct Velocity(Copyable, Movable):
-            var x: Float64
-            var y: Float64
+            var dx: Float64
+            var dy: Float64
 
-        world = World[Position, Velocity]()
-        _ = world.storage.add_entities(Position(0, 0), count=100)
+        def main() raises:
+            var world = World[Position, Velocity]()
+            _ = world.storage.add_entities(Position(0, 0), count=100)
 
-        for entity in world.storage.add[
-            Velocity,
-            filter=Components.read_write[Position].exclude[Velocity](),
-        ](
-            Velocity(0.5, -0.5),
-        ):
-            velocity = entity.unsafe_get[Velocity]()
-            position = entity.unsafe_get[Position]()
-            entity.set[Position](Position(position.x + velocity.x, position.y + velocity.y))
-            entity.set[Velocity](Velocity(velocity.x - 0.05, velocity.y - 0.05))
+            for entity in world.storage.add[
+                Velocity,
+                filter=Components.read_write[Position].exclude[Velocity](),
+            ](
+                Velocity(0.5, -0.5),
+            ):
+                ref position = entity.unsafe_get[Position]()
+                ref velocity = entity.unsafe_get[Velocity]()
+                position.x += velocity.dx
+                position.y += velocity.dy
+            assert_equal(
+                len(world.storage.query[Components.read_write[Velocity]()]()), 100
+            )
         ```
 
         Parameters:
@@ -1541,7 +1559,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
 
     def remove[*Ts: ComponentType](mut self, entity: Entity) raises LarecsError:
         """
-        Removes components from an [..entity.Entity].
+        Removes components from an [Entity].
 
         Parameters:
             Ts: The types of the components to remove.
@@ -1580,14 +1598,17 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         ],
     ) raises LarecsError:
         """
-        Removes components from entities matched by the [..filter.BitMaskFilter] at once.
+        Removes components from entities matched by the [BitMaskFilter] at once.
         The filter must ensure that matching entities have all of the components that should get removed.
 
         Example:
 
-        ```mojo {doctest="remove_query_comps" global=true}
+        ```mojo {doctest="remove_components" global=true hide=true}
         from larecs import World, Components
+        from std.testing import assert_false
+        ```
 
+        ```mojo {doctest="remove_components" global=true}
         @fieldwise_init
         struct Position(Copyable, Movable):
             var x: Float64
@@ -1595,16 +1616,19 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
 
         @fieldwise_init
         struct Velocity(Copyable, Movable):
-            var x: Float64
-            var y: Float64
+            var dx: Float64
+            var dy: Float64
 
-        world = World[Position, Velocity]()
-        _ = world.storage.add_entities(Position(0, 0), Velocity(1, 0), count=100)
+        def main() raises:
+            var world = World[Position, Velocity]()
+            _ = world.storage.add_entities(
+                Position(0, 0), Velocity(1, 0), count=100
+            )
 
-        for entity in world.storage.remove[
-            Velocity, filter=Components.read_write[Position, Velocity]()
-        ]():
-            position = entity.unsafe_get[Position]()
+            for entity in world.storage.remove[
+                Velocity, filter=Components.read_write[Position, Velocity]()
+            ]():
+                assert_false(entity.has[Velocity]())
         ```
 
         Parameters:
@@ -1684,9 +1708,9 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         remove_ids=Self.component_manager.get_id_arr[*Ts](),
     ]:
         """
-        Returns a [..host_storage.Replacer] for removing and adding components to an [..entity.Entity] in one go.
+        Returns a [..host_storage.Replacer] for removing and adding components to an [Entity] in one go.
 
-        Use as `world.replace[Comp1, Comp2]().by(comp3, comp4, comp5, entity=entity)`.
+        Use as `world.storage.replace[Comp1, Comp2]().by(comp3, comp4, comp5, entity=entity)`.
 
         The number of removed components does not need to match the number of added components.
 
@@ -1710,7 +1734,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         ),
     ](mut self, entity: Entity, var *add_components: *Ts) raises LarecsError:
         """
-        Adds and removes components to an [..entity.Entity].
+        Adds and removes components to an [Entity].
 
         Parameters:
             Ts:          The types of the components to add. Constraints: Must be in the component manager and contain no duplicates.
@@ -2261,7 +2285,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         ],
     ) raises LarecsError:
         """
-        Adds and removes components to multiple [..entity.Entity Entities] matched by the [..filter.BitMaskFilter].
+        Adds and removes components to multiple [Entity Entities] matched by the [BitMaskFilter].
 
         Parameters:
             Ts:                 The types of the components to add. Constraints: Must be in the component manager and contain no duplicates.
@@ -2835,7 +2859,7 @@ struct Replacer[
     remove_ids: Array[ComponentId, size],
 ]:
     """
-    Replacer is a helper struct for removing and adding components to an [..entity.Entity].
+    Replacer is a helper struct for removing and adding components to an [Entity].
 
     It stores the components to remove and allows adding new components
     in one go.
@@ -2855,7 +2879,7 @@ struct Replacer[
 
     def by(self, entity: Entity) raises LarecsError:
         """
-        Removes components from an [..entity.Entity].
+        Removes components from an [Entity].
 
         Args:
             entity: The entity to modify.
@@ -2875,7 +2899,7 @@ struct Replacer[
         T: ComponentType
     ](self, var component: T, *, entity: Entity) raises LarecsError:
         """
-        Removes components from and adds one component to an [..entity.Entity].
+        Removes components from and adds one component to an [Entity].
 
         Parameters:
             T: The type of the component to add.
@@ -2906,7 +2930,7 @@ struct Replacer[
         *AddTs: ComponentType
     ](self, var *components: *AddTs, entity: Entity) raises LarecsError:
         """
-        Removes and adds the components to an [..entity.Entity].
+        Removes and adds the components to an [Entity].
 
         Parameters:
             AddTs: The types of the components to add.
@@ -2946,7 +2970,7 @@ struct Replacer[
         ],
     ) raises LarecsError:
         """
-        Removes and adds the components to multiple [..entity.Entity Entities] matched by the [..filter.BitMaskFilter].
+        Removes and adds the components to multiple [Entity Entities] matched by the [BitMaskFilter].
 
         Parameters:
             AddTs: The types of the components to add.
@@ -2987,7 +3011,7 @@ struct Replacer[
         ],
     ) raises LarecsError:
         """
-        Removes and adds the components to multiple [..entity.Entity Entities] matched by the [..filter.BitMaskFilter].
+        Removes and adds the components to multiple [Entity Entities] matched by the [BitMaskFilter].
 
         Parameters:
             AddTs: The types of the components to add.
