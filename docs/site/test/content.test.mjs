@@ -90,11 +90,11 @@ test('nested callable types, aliases, Self and references link only owned types'
   assert.equal(decode(reference), 'ref["Entity"] Entity');
 });
 test('owner-relative and labeled references retain their targets', () => {
-  assert.equal(docs.link('.add_entity', 'host_storage.HostStorage'), docs.link('host_storage.HostStorage.add_entity'));
+  assert.equal(docs.link('.add_entity', 'host_storage.HostStorage'), docs.link('HostStorage.add_entity'));
   assert.equal(docs.link('.BitPool.get', 'pool.BitPool'), docs.link('pool.BitPool.get'));
   docs.api.symbols['bitmask.BitMask.__str__'] = { target: 'larecs/bitmask/BitMask/#__str__' };
   assert.equal(docs.link('.__str__', 'bitmask.BitMask'), 'larecs/bitmask/BitMask/#__str__');
-  const rendered = docs.prose('[..entity.Entity Entities] and [.HostStorage.is_locked locked]', 'host_storage.HostStorage');
+  const rendered = docs.prose('[Entity Entities] and [.HostStorage.is_locked locked]', 'host_storage.HostStorage');
   assert.ok(rendered.includes('[Entities](') && rendered.includes('[locked]('));
   assert.throws(() => docs.prose('[..entity.DoesNotExist Missing]', 'host_storage.HostStorage'), /Unknown API symbol/);
 });
@@ -114,6 +114,8 @@ test('source ownership and exports reject drift', () => {
   assert.throws(() => rootExports(init.replace(' - world.World\n', '')), /Exports list differs/);
 });
 test('missing examples, regions, symbols and documentation fail closed', () => {
+  assert.throws(() => docs.shortcodes('{{< api component.ComponentType >}}'), /Link component.ComponentType as ComponentType/);
+  assert.throws(() => docs.prose('[..system.WorldAccessor.run]', 'world'), /as WorldAccessor.run/);
   for (const text of ['{{< api DoesNotExist >}}', '{{< example file="missing.mojo" >}}', '{{< example file="particles/movement.mojo" region="missing" >}}']) assert.throws(() => docs.shortcodes(text));
   assert.throws(() => docs.contract({ kind: 'struct', name: 'Undocumented' }, 'example', 'fixture'), /Missing declaration documentation/);
   assert.equal(regions('# region inner\n    a()\n    if True:\n        b()\n# endregion inner').inner, 'a()\nif True:\n    b()');

@@ -96,6 +96,12 @@ export class Documentation {
   }
   link(symbol, context = '') {
     symbol = symbol.replace(/^larecs\./, '');
+    // Readers import root exports from `larecs`, so links name them that way too.
+    const parts = symbol.replace(/^\.+/, '').split('.');
+    for (let i = 2; i <= parts.length; i++) {
+      const root = Object.entries(this.api.exports).find(([, qualified]) => qualified === parts.slice(0, i).join('.'));
+      if (root) throw new Error(`Link ${symbol} as ${[root[0], ...parts.slice(i)].join('.')}, its root export`);
+    }
     if (symbol.startsWith('.')) {
       const dots = symbol.match(/^\.+/)[0].length, parts = context.split('.').slice(0, 1);
       if (dots === 1 && this.api.symbols[context + symbol]) return this.api.symbols[context + symbol].target;
