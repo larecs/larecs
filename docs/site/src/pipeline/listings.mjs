@@ -32,6 +32,7 @@ function* walk(node) {
 
 const where = (ctx, node) => `${ctx.fileURL?.pathname ?? 'page'}:${node.position?.start.line ?? '?'}`;
 const key = (node) => node.position.start.offset;
+const isSourceLink = (node) => node.type === 'paragraph' && node.children.length === 1 && node.children[0].type === 'link';
 const isLabel = (node) => node.type === 'paragraph' && node.data?.directiveLabel;
 const element = (tagName, properties, children) => ({ type: 'paragraph', data: { hName: tagName, hProperties: properties }, children });
 
@@ -50,7 +51,10 @@ export const listings = {
       if (Object.keys(extra).length) throw new Error(`:::${node.name} takes only an #id at ${where(ctx, node)}`);
       if (id !== undefined && !ID.test(id)) throw new Error(`:::${node.name} id needs a letter followed by letters, digits, _ or - at ${where(ctx, node)}`);
       const content = node.children.filter((child) => !isLabel(child));
-      if (content.length !== 1 || content[0].type !== kind.content)
+      // A complete program renders as a <details> block around its source link
+      // and fence, so a listing may hold raw HTML and that link besides its fence.
+      const others = content.filter((child) => child.type !== kind.content && !(node.name === 'listing' && (child.type === 'html' || isSourceLink(child))));
+      if (content.filter((child) => child.type === kind.content).length !== 1 || others.length)
         throw new Error(`:::${node.name} holds exactly one ${kind.noun} at ${where(ctx, node)}`);
       const number = ++counts[node.name];
       if (id !== undefined) {
