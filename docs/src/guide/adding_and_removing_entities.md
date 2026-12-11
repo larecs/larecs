@@ -256,12 +256,12 @@ comptime trees = Components.read[Nutrition]()
 ```
 
 ```mojo {doctest="guide_remove_by_capture" global=true}
-comptime limits = Captures[ReadCapture[Float64]]()
+comptime limits = Captures[ReadCapture["limit", Float64]]()
 
 def below_limit(
     tree: EntityAccessor[trees], context: PredicateContext[captures=limits]
 ) -> Bool:
-    return tree.get[Nutrition]().value < context.capture.get[0]()
+    return tree.get[Nutrition]().value < context.capture.get["limit"]()
 ```
 
 ```mojo {doctest="guide_remove_by_capture" global=true hide=true}
@@ -273,6 +273,6 @@ def main() raises:
 
 ```mojo {doctest="guide_remove_by_capture" global=true}
     var limit = 0.6
-    world.remove_entities[trees, below_limit](read_capture(limit))
+    world.remove_entities[trees, below_limit](read_capture["limit"](limit))
     assert_equal(len(world), 1)
 ```

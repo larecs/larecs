@@ -61,6 +61,8 @@ Use the `pr` skill to write or revise a title and description; `.github/pull_req
 
 - Before writing or reviewing Mojo, read the [coding standards](docs/development.md#coding-standards)
   and use the `mojo-syntax` skill.
+- Ask the developer before introducing raw MLIR, and annotate each approved use
+  as the [raw MLIR rules](docs/development.md#raw-mlir) describe.
 - When changing storage, queries, classification, row movement, or execution costs,
   add or update representative benchmarks. Read the
   [benchmark methodology](docs/src/guide/benchmarks.md#benchmark-methodology) and

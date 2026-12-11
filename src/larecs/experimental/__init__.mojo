@@ -6,14 +6,19 @@ versioning guarantee of the root `larecs` package.
 ## Kernel captures
 
 Kernel captures bind host-local values to a kernel invocation or a removal
-predicate. They are experimental for two reasons:
+predicate. They are experimental because capture bindings, like component and
+resource references, carry origins that the compiler does not track as
+disjoint. Mutable captures can therefore alias until disjoint origins land
+([#333](https://github.com/larecs/larecs/issues/333)).
 
-- Capture bindings, like component and resource references, carry origins that
-  the compiler does not track as disjoint. Mutable captures can therefore alias
-  until disjoint origins land
-  ([#333](https://github.com/larecs/larecs/issues/333)).
-- The access API will change when named capture access lands
-  ([#358](https://github.com/larecs/larecs/issues/358)).
+Each capture has a compile-time name that its declaration, its binding, and the
+kernel's access share:
+
+```text
+captures=Captures[ReadCapture["factor", Int32]]()   # declaration
+world.run[scale](read_capture["factor"](factor))    # binding
+context.capture.get["factor"]()                     # access in the kernel
+```
 
 Exports:
  - capture.CaptureSpec

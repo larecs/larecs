@@ -381,18 +381,18 @@ alias while those rows are being processed.
 > Kernel captures are experimental. Import them from `larecs.experimental`,
 > which the stable API guarantee does not cover. Mutable captures can alias
 > until disjoint origins land
-> ([#333](https://github.com/larecs/larecs/issues/333)), and named capture
-> access ([#358](https://github.com/larecs/larecs/issues/358)) will change the
-> access API.
+> ([#333](https://github.com/larecs/larecs/issues/333)).
 
-Declare explicit capture slots with {{< api "experimental/Captures" "Captures" >}}, using
+Declare named captures with {{< api "experimental/Captures" "Captures" >}}, using
 {{< api "experimental/ReadCapture" "ReadCapture" >}} for inputs and
 {{< api "experimental/MutCapture" "MutCapture" >}} for values that
 must be copied back. Bind host locals with
 {{< api "experimental/read_capture" "read_capture" >}} and
 {{< api "experimental/mut_capture" "mut_capture" >}} when calling `run`. Inside the kernel,
-`context.capture.get[index]()` returns a reference with the declared access.
-The slot index is compile-time; two slots may have the same value type.
+`context.capture.get["name"]()` returns a reference with the declared access.
+The declaration, the binding, and the access share the compile-time name, so
+captures of the same value type stay distinct and neither the declaration order
+nor the binding order changes which value a name reads.
 
 ```mojo {doctest="guide_gpu_captures" global=true hide=true}
 # SKIP_ASAN
@@ -418,7 +418,9 @@ from std.sys import has_accelerator
 from std.sys.info import is_gpu
 from std.testing import assert_equal
 
-comptime locals_spec = Captures[ReadCapture[Int32], MutCapture[Int32]]()
+comptime locals_spec = Captures[
+    ReadCapture["factor", Int32], MutCapture["processed", Int32]
+]()
 
 def scale(
     context: KernelContext[Components.read_write[Int32](), captures=locals_spec]
@@ -429,13 +431,13 @@ def scale(
         context: Matching rows and the explicitly bound host-local values.
     """
     for entity in context:
-        entity.get[Int32]() *= context.capture.get[0]()
+        entity.get[Int32]() *= context.capture.get["factor"]()
 
     # The output is shared by all threads: only one GPU thread updates it.
     comptime if is_gpu():
         if global_idx.x != 0:
             return
-    context.capture.get[1]() += context.length
+    context.capture.get["processed"]() += context.length
 
 def main() raises:
     """Demonstrates input transfer and synchronous copy-back.
@@ -449,21 +451,25 @@ def main() raises:
         var factor: Int32 = 3
         var processed: Int32 = 0
         world.run[scale, backend=ExecutionBackend.DEVICE](
-            read_capture(factor), mut_capture(processed)
+            read_capture["factor"](factor),
+            mut_capture["processed"](processed),
         )
         assert_equal(world.storage.get[Int32](entity), 12)
         assert_equal(processed, 1)
 ```
 
 The example runs on machines with an accelerator. Each invocation uploads
-the current bound values. Mutable slots are shared device allocations, and
+the current bound values. Mutable captures are shared device allocations, and
 their final values are copied back to the original host locals before `run`
-returns. Read-only slots are not downloaded and cannot
+returns. Read-only captures are not downloaded and cannot
 be written through `get`. Empty matches leave captures unchanged. Captures
 need no entry in the world's resource storage and can coexist with required
 resources.
 
-Binding count, value types, and mutability must match the declaration.
+Every declared capture needs exactly one binding with its name, and the value
+type and mutability must match the declaration. Repeating a declared name,
+using an undeclared name, and omitting a binding are compile errors that name
+the capture.
 Bindings borrow their locals, so the borrow checker rejects conflicting
 read-only and mutable bindings to the same value. Neither a capture reference
 nor its pointer may escape the kernel invocation.

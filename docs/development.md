@@ -54,6 +54,21 @@ performance-sensitive code or benchmark checks.
 
 - Reference Mojo docs via the `mojo-syntax` skill
 
+### Raw MLIR
+
+- Use raw MLIR (`__mlir_type`, `__mlir_attr`, `__mlir_op`) only after a
+  maintainer has approved it for that use.
+- Put a `RAW-MLIR[<id>]:` comment directly above each use. `<id>` is a unique,
+  descriptive kebab-case name for that use, such as `capture-name-equality`,
+  so reviews, issues, and other comments can refer to it. The comment states
+  what the MLIR does, why Mojo cannot express it, and, after `Reevaluate:`,
+  the condition or Mojo feature under which the use should be replaced with
+  plain Mojo.
+- Further uses of the same construct get their own identifier and point to
+  the explaining comment with `RAW-MLIR[<id>]: see RAW-MLIR[<other-id>].`
+- On every Mojo upgrade, check each use found by `git grep -n RAW-MLIR`
+  against its `Reevaluate:` condition.
+
 ### Error Handling & Safety
 
 - Follow borrow checker principles for memory safety

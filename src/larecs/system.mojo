@@ -922,13 +922,13 @@ struct EntityBatch[
         Parameters:
             filter: Kernel filter intersected with saved selection membership.
             required_resources: ResourceSpec available to the kernel.
-            captures: Explicit read-only and mutable capture slots.
+            captures: Named read-only and mutable capture declarations.
             KernelFunc: Thin kernel function to invoke.
             Bindings: Inferred explicit capture binding types.
             backend: HOST (default), HOST_THREADED, or DEVICE; no device fallback.
 
         Args:
-            bindings: Capture bindings in ``captures`` order.
+            bindings: Bindings for each name in ``captures``, in any order.
             execution_config: Overrides this batch's threaded settings for this call.
 
         Raises:
@@ -971,14 +971,14 @@ struct EntityBatch[
         Parameters:
             filter: Kernel filter intersected with saved selection membership.
             required_resources: ResourceSpec available to the closure.
-            captures: Explicit read-only and mutable capture slots.
+            captures: Named read-only and mutable capture declarations.
             KernelFunc: Inferred unified closure type.
             Bindings: Inferred explicit capture binding types.
             backend: Must be HOST; value-taking device callables are unsupported.
 
         Args:
             kernel_func: Closure invoked once per matching selected range.
-            bindings: Capture bindings in ``captures`` order.
+            bindings: Bindings for each name in ``captures``, in any order.
 
         Raises:
             Error: If the batch has released its lock, the world is unusable
@@ -1149,7 +1149,7 @@ struct KernelContext[
     Parameters:
         filter: The comptime [..filter.Filter] describing the accessed components.
         required_resources: Compile-time resources the kernel may access.
-        captures: Ordered read-only and mutable host-local capture slots.
+        captures: Named read-only and mutable host-local captures.
     """
 
     var length: Int32
@@ -1302,7 +1302,7 @@ struct HostKernelContext[
     Parameters:
         filter: The comptime [..filter.Filter] describing the accessed components.
         required_resources: Compile-time resources the kernel may access.
-        captures: Ordered read-only and mutable host-local capture slots.
+        captures: Named read-only and mutable host-local captures.
     """
 
     comptime device_type = KernelContext[
@@ -1774,14 +1774,14 @@ struct WorldAccessor[
         Parameters:
             filter: Compile-time component inclusion and exclusion constraints.
             required_resources: Compile-time resources the kernel may access.
-            captures: Ordered read-only and mutable host-local capture slots.
+            captures: Named read-only and mutable host-local captures.
             KernelFunc: The kernel specialized for ``filter`` and
                 ``required_resources``.
             Bindings: The inferred types of the supplied capture bindings.
             backend: HOST (default), HOST_THREADED, or DEVICE; no device fallback.
 
         Args:
-            bindings: Explicit read-only and mutable bindings in declared slot order.
+            bindings: Bindings for each name in ``captures``, in any order.
 
         Raises:
             Error: If the world is unusable or already executing; bindings or
@@ -1810,7 +1810,7 @@ struct WorldAccessor[
         Parameters:
             filter: Compile-time component inclusion and exclusion constraints.
             required_resources: Compile-time resources the kernel may access.
-            captures: Ordered read-only and mutable host-local capture slots.
+            captures: Named read-only and mutable host-local captures.
             KernelFunc: The kernel specialized for ``filter`` and
                 ``required_resources``.
             Bindings: The inferred types of the supplied capture bindings.
@@ -1820,7 +1820,7 @@ struct WorldAccessor[
             kernel_func: The kernel closure to run once per matching
                 archetype. Its context iterates over that archetype's matching
                 rows.
-            bindings: Explicit read-only and mutable bindings in declared slot order.
+            bindings: Bindings for each name in ``captures``, in any order.
 
         Note:
             Captures may borrow host-local values with ``imm`` or ``mut``.

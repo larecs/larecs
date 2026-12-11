@@ -6,45 +6,79 @@ from max.gpu.host import DeviceContext, DeviceBuffer
 from ..resource_adapter import _TransferFrame
 
 
-trait CaptureSpec:
-    """Describes a capture's value type and access convention."""
+# RAW-MLIR[capture-name-equality]: `#kgen.param.expr<eq, a, b>` compares
+# two compile-time strings while the kernel body is parsed. Capture names are
+# carried as `!kgen.string`, the raw string inside `StringLiteral`.
+# Why not Mojo: the type of `capture.get[name]()` must be known to parse the
+# kernel body. Mojo 1.0 does not call functions such as string equality there
+# and leaves the equality of two differently parameterized `StringLiteral`
+# types unresolved. A trait member or reducer parameter that accepts any name
+# cannot be typed as `StringLiteral`, because each name is its own type.
+# Reevaluate: on every Mojo upgrade. Replace this when
+# `StringLiteral[a]() == StringLiteral[b]()` resolves while parsing, or when
+# compile-time strings get a single value type usable as a parameter.
+comptime _same_name[
+    a: __mlir_type.`!kgen.string`, b: __mlir_type.`!kgen.string`
+] = Bool(
+    __mlir_attr[`#kgen.param.expr<eq,`, a, `, `, b, `> : !kgen.scalar<bool>`]
+)
+"""Whether two capture name strings are equal."""
 
+
+trait CaptureSpec:
+    """Describes a capture's name, value type, and access convention."""
+
+    # RAW-MLIR[capture-spec-name-string]: see RAW-MLIR[capture-name-equality].
+    comptime name_value: __mlir_type.`!kgen.string`
+    """The compile-time string of the capture's name, `name.value`."""
     comptime ValueType: Copyable
     comptime writable: Bool
 
 
-struct ReadCapture[T: Copyable](CaptureSpec):
-    """Declares a read-only capture slot.
+struct ReadCapture[name: StringLiteral, T: Copyable](CaptureSpec):
+    """Declares a read-only capture.
 
     Parameters:
+        name: The name the kernel and the call site use for this capture.
         T: The captured value type.
     """
 
+    comptime name_value = Self.name.value
+    """The compile-time string of `name`."""
     comptime ValueType = Self.T
     comptime writable = False
 
 
-struct MutCapture[T: Copyable](CaptureSpec):
-    """Declares a mutable capture slot copied back after device execution.
+struct MutCapture[name: StringLiteral, T: Copyable](CaptureSpec):
+    """Declares a mutable capture copied back after device execution.
 
     Parameters:
+        name: The name the kernel and the call site use for this capture.
         T: The captured value type.
     """
 
+    comptime name_value = Self.name.value
+    """The compile-time string of `name`."""
     comptime ValueType = Self.T
     comptime writable = True
 
 
 @fieldwise_init
 struct Captures[*Specs: CaptureSpec](Sized):
-    """Ordered capture declarations; repeated value types are allowed.
+    """Capture declarations; names are unique and value types may repeat.
+
+    Declaration order has no effect on which value a name reads.
 
     Parameters:
-        Specs: ReadCapture or MutCapture declarations in binding order.
+        Specs: ReadCapture or MutCapture declarations.
+
+    Constraints:
+        Every declared name must be unique. A repeated name is reported when the
+        kernel runs or its body needs the type of that name.
     """
 
     def __len__(self) -> Int:
-        """Returns the number of declared slots.
+        """Returns the number of declared captures.
 
         Returns:
             The capture count.
@@ -52,9 +86,85 @@ struct Captures[*Specs: CaptureSpec](Sized):
         return len(Self.Specs)
 
 
+@fieldwise_init
+struct UndeclaredCaptureName[name: StringLiteral](CaptureSpec, Copyable):
+    """`name` does not refer to any declared capture.
+
+    Declare it with a `ReadCapture` or `MutCapture` in the `captures` of the
+    `KernelContext`, or access a declared name. The compiler reports this type
+    in place of the missing declaration.
+
+    Parameters:
+        name: The name that has no declaration.
+    """
+
+    comptime name_value = Self.name.value
+    """The compile-time string of `name`."""
+    comptime ValueType = Self
+    """The stand-in itself, so a type error spells out the name."""
+    comptime writable = True
+    """True, so a write reports the type instead of immutability."""
+
+
+@fieldwise_init
+struct DuplicateCaptureName[name: StringLiteral](CaptureSpec, Copyable):
+    """`name` is declared twice; each capture needs a unique name.
+
+    Rename one of the `ReadCapture` or `MutCapture` declarations in the
+    `captures` of the `KernelContext`. The compiler reports this type in place
+    of the ambiguous declaration.
+
+    Parameters:
+        name: The name that is declared more than once.
+    """
+
+    comptime name_value = Self.name.value
+    """The compile-time string of `name`."""
+    comptime ValueType = Self
+    """The stand-in itself, so a type error spells out the name."""
+    comptime writable = True
+    """True, so a write reports the type instead of immutability."""
+
+
+# RAW-MLIR[capture-name-count]: see RAW-MLIR[capture-name-equality].
+comptime _count_name[
+    name: __mlir_type.`!kgen.string`, Prev: Int, Spec: CaptureSpec
+] = Prev + (1 if _same_name[Spec.name_value, name] else 0)
+"""Reducer counting the declarations named `name`, starting at 0.
+
+Parameters:
+    name: The compile-time string of the name to count.
+    Prev: The count so far.
+    Spec: The next declaration.
+"""
+
+
+# RAW-MLIR[capture-name-slot-search]: see RAW-MLIR[capture-name-equality].
+comptime _find_slot[
+    name: __mlir_type.`!kgen.string`, Prev: Int, Spec: CaptureSpec
+] = Prev if Prev >= 0 else (
+    -Prev - 1 if _same_name[Spec.name_value, name] else Prev - 1
+)
+"""Reducer finding the slot of the first declaration named `name`.
+
+Start the reduction at -1. A negative accumulator counts the declarations that
+did not match; the first match replaces it by its slot. A negative result means
+no declaration has the name.
+
+Parameters:
+    name: The compile-time string of the name to find.
+    Prev: The reduction so far.
+    Spec: The next declaration.
+"""
+
+
 trait CaptureBindingType(Copyable):
     """A host borrow retained throughout a synchronous kernel invocation."""
 
+    # RAW-MLIR[capture-binding-name-string]:
+    # see RAW-MLIR[capture-name-equality].
+    comptime name_value: __mlir_type.`!kgen.string`
+    """The compile-time string of the bound capture's name, `name.value`."""
     comptime ValueType: Copyable
     comptime writable: Bool
 
@@ -68,17 +178,24 @@ trait CaptureBindingType(Copyable):
 
 
 @fieldwise_init
-struct CaptureBinding[mut: Bool, //, T: Copyable, origin: Origin[mut=mut]](
-    CaptureBindingType
-):
+struct CaptureBinding[
+    mut: Bool,
+    //,
+    name: StringLiteral,
+    T: Copyable,
+    origin: Origin[mut=mut],
+](CaptureBindingType):
     """Borrows one host value until the binding's last use.
 
     Parameters:
         mut: Whether the binding permits mutation and copy-back.
+        name: The name of the capture the value is bound to.
         T: The captured value type.
         origin: The borrowed host value's origin.
     """
 
+    comptime name_value = Self.name.value
+    """The compile-time string of `name`."""
     comptime ValueType = Self.T
     comptime writable = Self.mut
     var _pointer: Pointer[Self.T, Self.origin]
@@ -93,11 +210,12 @@ struct CaptureBinding[mut: Bool, //, T: Copyable, origin: Origin[mut=mut]](
 
 
 def read_capture[
-    T: Copyable, origin: ImmOrigin
-](ref[origin] value: T) -> CaptureBinding[T, origin]:
+    name: StringLiteral, T: Copyable, origin: ImmOrigin
+](ref[origin] value: T) -> CaptureBinding[name, T, origin]:
     """Binds a host-local value for read-only kernel access.
 
     Parameters:
+        name: The name of the capture declared by the kernel.
         T: The captured value type.
         origin: The inferred borrow origin of the host-local value.
 
@@ -111,11 +229,12 @@ def read_capture[
 
 
 def mut_capture[
-    T: Copyable, origin: MutOrigin
-](ref[origin] value: T) -> CaptureBinding[T, origin]:
+    name: StringLiteral, T: Copyable, origin: MutOrigin
+](ref[origin] value: T) -> CaptureBinding[name, T, origin]:
     """Binds a host-local value for kernel mutation and device copy-back.
 
     Parameters:
+        name: The name of the capture declared by the kernel.
         T: The captured value type.
         origin: The inferred borrow origin of the host-local value.
 
@@ -133,30 +252,70 @@ struct CaptureAccessor[captures: Captures](Copyable):
     """Typed access to the local values bound for one kernel invocation.
 
     Parameters:
-        captures: The ordered capture declarations.
+        captures: The capture declarations.
     """
 
     var _pointers: Array[Pointer[UInt8, MutUntrackedOrigin], len(Self.captures)]
 
+    comptime _slot[name: StringLiteral] = TypeList[
+        Self.captures.Specs.values
+    ]().reduce[-1, _find_slot[name.value, _, _]]
+    """The slot of the declaration named `name`, negative if undeclared.
+
+    Parameters:
+        name: The name to find.
+    """
+
+    comptime _matches[name: StringLiteral] = TypeList[
+        Self.captures.Specs.values
+    ]().reduce[0, _count_name[name.value, _, _]]
+    """The number of declarations named `name`.
+
+    Parameters:
+        name: The name to count.
+    """
+
+    comptime _StandIn[name: StringLiteral] = DuplicateCaptureName[
+        name
+    ] if Self._matches[name] > 1 else UndeclaredCaptureName[name]
+    """The type reported for a name without exactly one declaration.
+
+    Parameters:
+        name: The undeclared or repeated name.
+    """
+
+    comptime _Spec[name: StringLiteral] = Self.captures.Specs[
+        Self._slot[name]
+    ] if Self._matches[name] == 1 else Self._StandIn[name]
+    """The only declaration named `name`, or a stand-in naming the mistake.
+
+    Parameters:
+        name: The name to find.
+    """
+
     def get[
-        index: Int
-    ](self) -> ref[
-        UntrackedOrigin[mut=Self.captures.Specs[index].writable]
-    ] Self.captures.Specs[index].ValueType:
-        """Borrows a capture by its compile-time slot index.
+        name: StringLiteral
+    ](self) -> ref[UntrackedOrigin[mut=Self._Spec[name].writable]] Self._Spec[
+        name
+    ].ValueType:
+        """Borrows a capture by its declared name.
 
         Parameters:
-            index: The zero-based capture slot.
+            name: The name of a declared capture.
 
         Returns:
-            An immutable or mutable reference according to the slot declaration.
+            An immutable or mutable reference according to the declaration.
             The reference must not escape the kernel invocation.
 
         Constraints:
-            Index must identify a declared capture.
+            Name must identify exactly one declared capture.
         """
-        comptime assert 0 <= index < len(Self.captures), "Invalid capture slot"
-        comptime Spec = Self.captures.Specs[index]
+        comptime index = Self._slot[name]
+        comptime assert index >= 0, "Undeclared capture '" + name + "'"
+        comptime assert Self._matches[name] == 1, (
+            "Duplicate capture name '" + name + "'"
+        )
+        comptime Spec = Self._Spec[name]
         return (
             self._pointers[index]
             .unsafe_bitcast[Spec.ValueType]()
@@ -164,39 +323,89 @@ struct CaptureAccessor[captures: Captures](Copyable):
         )
 
 
+# RAW-MLIR[capture-binding-index]: see RAW-MLIR[capture-name-equality].
+def _binding_index[
+    name: __mlir_type.`!kgen.string`, *Bindings: CaptureBindingType
+]() -> Int:
+    """Finds the binding of a capture name.
+
+    Parameters:
+        name: The compile-time string of the capture's name.
+        Bindings: The supplied host binding types.
+
+    Returns:
+        The index of the binding for name, or -1 if none is supplied.
+    """
+    comptime for i in range(len(Bindings)):
+        comptime if _same_name[Bindings[i].name_value, name]:
+            return i
+    return -1
+
+
 def _bind_captures[
     captures: Captures, *Bindings: CaptureBindingType
 ](*bindings: *Bindings) -> CaptureAccessor[captures]:
-    """Checks host bindings and constructs an accessor for synchronous host use.
+    """Matches host bindings to declarations by name and builds an accessor.
 
     Parameters:
-        captures: The kernel's declared slots.
+        captures: The kernel's declared captures.
         Bindings: The supplied host binding types.
 
     Args:
-        bindings: Borrows of the host-local values in slot order.
+        bindings: Borrows of the host-local values, in any order.
 
     Returns:
         An accessor retaining the bindings' addresses for this invocation.
 
     Constraints:
-        Binding count, value types, and mutability must match the declarations.
+        Declared names must be unique, each declared capture must have exactly
+        one binding of the same name, and no other name may be bound. Value
+        types and mutability must match the declarations.
     """
-    comptime assert len(Bindings) == len(
-        captures
-    ), "Capture binding count mismatch"
+    comptime for i in range(len(captures)):
+        comptime for j in range(i):
+            comptime assert not _same_name[
+                captures.Specs[i].name_value, captures.Specs[j].name_value
+            ], (
+                "Duplicate capture name '"
+                + StringLiteral[captures.Specs[i].name_value]()
+                + "'"
+            )
+    comptime for i in range(len(Bindings)):
+        comptime assert (
+            TypeList[captures.Specs.values]().reduce[
+                -1, _find_slot[Bindings[i].name_value, _, _]
+            ]
+            >= 0
+        ), (
+            "Binding for undeclared capture '"
+            + StringLiteral[Bindings[i].name_value]()
+            + "'"
+        )
+        comptime for j in range(i):
+            comptime assert not _same_name[
+                Bindings[i].name_value, Bindings[j].name_value
+            ], (
+                "Capture '"
+                + StringLiteral[Bindings[i].name_value]()
+                + "' is bound more than once"
+            )
     var pointers = Array[Pointer[UInt8, MutUntrackedOrigin], len(captures)](
         uninitialized=True
     )
     comptime for i in range(len(captures)):
-        comptime assert (
-            Bindings[i].ValueType == captures.Specs[i].ValueType
-        ), "Capture type mismatch"
-        comptime assert (
-            Bindings[i].writable == captures.Specs[i].writable
-        ), "Capture mutability mismatch"
+        comptime Spec = captures.Specs[i]
+        comptime name = StringLiteral[Spec.name_value]()
+        comptime j = _binding_index[Spec.name_value, *Bindings]()
+        comptime assert j >= 0, "Capture '" + name + "' has no binding"
+        comptime assert Bindings[j].ValueType == Spec.ValueType, (
+            "Capture type mismatch for '" + name + "'"
+        )
+        comptime assert Bindings[j].writable == Spec.writable, (
+            "Capture mutability mismatch for '" + name + "'"
+        )
         pointers[i] = Pointer[UInt8, MutUntrackedOrigin](
-            unsafe_from_address=bindings[i]._address()
+            unsafe_from_address=bindings[j]._address()
         )
     return {pointers^}
 
@@ -205,7 +414,7 @@ struct DeviceCaptureStorage[captures: Captures]:
     """Owns uploaded capture values until execution and copy-back finish.
 
     Parameters:
-        captures: The kernel's declared capture slots.
+        captures: The kernel's declared captures.
     """
 
     var _buffers: Array[Optional[DeviceBuffer[DType.uint8]], len(Self.captures)]

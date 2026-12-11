@@ -834,14 +834,14 @@ struct World[*component_types: ComponentType](Copyable, Sized):
         Parameters:
             filter: Compile-time component inclusion and exclusion constraints.
             required_resources: Compile-time resources the kernel may access.
-            captures: Ordered read-only and mutable host-local capture slots.
+            captures: Named read-only and mutable host-local captures.
             KernelFunc: The kernel specialized for ``filter`` and
                 ``required_resources``.
             Bindings: The inferred types of the supplied capture bindings.
             backend: HOST (default), HOST_THREADED, or DEVICE; no device fallback.
 
         Args:
-            bindings: Explicit read-only and mutable bindings in declared slot order.
+            bindings: Bindings for each name in ``captures``, in any order.
             execution_config: Settings for this threaded invocation.
 
         Raises:
@@ -891,7 +891,7 @@ struct World[*component_types: ComponentType](Copyable, Sized):
         Parameters:
             filter: Compile-time component inclusion and exclusion constraints.
             required_resources: Compile-time resources the kernel may access.
-            captures: Ordered read-only and mutable host-local capture slots.
+            captures: Named read-only and mutable host-local captures.
             KernelFunc: The kernel specialized for ``filter`` and
                 ``required_resources``.
             Bindings: The inferred types of the supplied capture bindings.
@@ -901,7 +901,7 @@ struct World[*component_types: ComponentType](Copyable, Sized):
             kernel_func: The kernel closure to run once per matching
                 archetype. Its context iterates over that archetype's matching
                 rows.
-            bindings: Explicit read-only and mutable bindings in declared slot order.
+            bindings: Bindings for each name in ``captures``, in any order.
 
         Note:
             Captures may borrow host-local values with ``imm`` or ``mut``.
@@ -966,7 +966,7 @@ def _run_thin[
     Parameters:
         filter: Component access declarations and matching constraints.
         required_resources: Resources available to the kernel.
-        captures: Explicit capture slots available to the kernel.
+        captures: Named captures available to the kernel.
         KernelFunc: Thin kernel to invoke.
         Bindings: Types of the supplied capture bindings.
         world_types: Component types supported by the world.
@@ -975,7 +975,7 @@ def _run_thin[
 
     Args:
         world: World whose rows and resources the kernel uses.
-        bindings: Bindings in capture declaration order.
+        bindings: Bindings matched to ``captures`` by name.
         ranges: Exact batch ranges. Whole-world execution ignores this argument.
         execution_config: Settings for threaded execution.
 
@@ -1050,7 +1050,7 @@ def _run_closure[
         Invoke: Adapter for the caller's typed closure.
         filter: Component access declarations and matching constraints.
         required_resources: Resources available to the kernel.
-        captures: Explicit capture slots available to the closure.
+        captures: Named captures available to the closure.
         Bindings: Types of the supplied capture bindings.
         world_types: Component types supported by the world.
         backend: Requested execution target.
@@ -1058,7 +1058,7 @@ def _run_closure[
 
     Args:
         world: World whose rows and resources the kernel uses.
-        bindings: Bindings in capture declaration order.
+        bindings: Bindings matched to ``captures`` by name.
         ranges: Exact batch ranges. Whole-world execution ignores this argument.
         invoke: Adapter called while each context is live.
 
@@ -1101,14 +1101,14 @@ def _run_host[
         Invoke: Adapter for the erased temporary host context.
         filter: Component access declarations and matching constraints.
         required_resources: Resources available to the kernel.
-        captures: Explicit capture slots available to the kernel.
+        captures: Named captures available to the kernel.
         selected: Whether to restrict execution to the supplied ranges.
         WorldTs: Component types supported by the world.
 
     Args:
         world: World whose rows and resources the kernel uses.
         ranges: Exact batch ranges. Whole-world execution discovers its own.
-        host_captures: Host binding for each explicit capture slot.
+        host_captures: Host binding for each declared capture.
         invoke: Adapter called while each context is live.
 
     Raises:
@@ -1175,7 +1175,7 @@ def _run_device[
     Parameters:
         filter: Component access declarations and matching constraints.
         required_resources: Resources available to the kernel.
-        captures: Explicit capture slots available to the kernel.
+        captures: Named captures available to the kernel.
         KernelFunc: Thin kernel to launch.
         WorldTs: Component types supported by the world.
         selected: Whether to restrict execution to the supplied ranges.
@@ -1183,7 +1183,7 @@ def _run_device[
     Args:
         world: World whose rows and resources the kernel uses.
         ranges: Exact batch ranges. Whole-world execution discovers its own.
-        host_captures: Host binding for each explicit capture slot.
+        host_captures: Host binding for each declared capture.
 
     Raises:
         Error: If device storage is unavailable or resource preparation,
