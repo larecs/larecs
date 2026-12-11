@@ -16,6 +16,7 @@ from std.memory import (
     unsafe_destroy_n,
 )
 from std.bit import next_power_of_two
+from std.collections.check_bounds import check_bounds
 
 from tracy import Zone
 
@@ -30,7 +31,6 @@ from .filter import Filter
 from .pool import EntityPool
 from .types import ComponentId
 from ._utils import (
-    _assert_index_in_bounds,
     _assert_range_in_bounds,
     assert_unreachable,
 )
@@ -969,7 +969,7 @@ struct _ComponentTable[*ComponentTypes: ComponentType](
         with Zone(
             function_name="_ComponentTable.swap_remove_entity(remove_idx: Int)"
         ):
-            _assert_index_in_bounds(remove_idx, self._length)
+            check_bounds(remove_idx, self._length)
 
             self._length -= 1
 
@@ -1008,7 +1008,7 @@ struct _ComponentTable[*ComponentTypes: ComponentType](
                 " Int, destination_mask: BitMask)"
             )
         ):
-            _assert_index_in_bounds(remove_idx, self._length)
+            check_bounds(remove_idx, self._length)
 
             self._length -= 1
             var need_swap = remove_idx != self._length
@@ -1165,7 +1165,7 @@ struct _ComponentTable[*ComponentTypes: ComponentType](
             comptime assert constrain_components_unique[
                 *Ts
             ](), "Component types must be unique."
-            _assert_index_in_bounds(entity_idx, self._length)
+            check_bounds(entity_idx, self._length)
 
             Self.component_manager.assert_valid_components[*Ts]()
             self.assert_has_components[*Ts]()
@@ -1215,7 +1215,7 @@ struct _ComponentTable[*ComponentTypes: ComponentType](
             comptime assert constrain_components_unique[
                 *Ts
             ](), "Component types must be unique."
-            _assert_index_in_bounds(entity_idx, self._length)
+            check_bounds(entity_idx, self._length)
 
             Self.component_manager.assert_valid_components[*Ts]()
             self.assert_has_components[*Ts]()
@@ -1625,7 +1625,7 @@ struct Archetype[
             A reference to the entity at the given index.
         """
         with Zone(function_name="Archetype.get_entity(idx: Int)"):
-            _assert_index_in_bounds(idx, self._storage._length)
+            check_bounds(idx, self._storage._length)
 
             return self._entities[idx]
 
@@ -1659,7 +1659,7 @@ struct Archetype[
                 " accessor: ArchetypeRowAccessor)"
             )
         ):
-            _assert_index_in_bounds(idx, self._storage._length)
+            check_bounds(idx, self._storage._length)
 
             accessor = ArchetypeRowAccessor[
                 origin_of(self), *Self.ComponentTypes, filter=filter
@@ -1692,7 +1692,7 @@ struct Archetype[
                 "Archetype.get_component[T: ComponentType](entity_idx: Int)"
             )
         ):
-            _assert_index_in_bounds(entity_idx, self._storage._length)
+            check_bounds(entity_idx, self._storage._length)
 
             comptime if origin_of(self).mut:
                 # Ref-polymorphic methods require an explicit mutable pointer
