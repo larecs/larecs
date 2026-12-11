@@ -35,7 +35,7 @@ all particles advance by the same step length. Model it as follows:
 
 :::note
 Real applications rarely reach this ideal. When kernels need overlapping parts
-of an object's data, plit that serves the kernels that run most
+of an object's data, split the components so that it serves the kernels that run most
 often or cost the most.
 :::
 
