@@ -1,0 +1,18 @@
+# COMPILE-FAIL: expression must be mutable
+
+from larecs import EntityAccessor, Filter, World
+
+comptime filter = Filter().read_write[Int]()
+
+
+def writes(row: EntityAccessor[filter]) -> Bool:
+    """Attempts to modify a component from a removal predicate."""
+    row.get[Int]() = 2
+    return True
+
+
+def main() raises:
+    """Instantiates the operation checked by this fixture."""
+    var world = World[Int]()
+    _ = world.add_entity(1)
+    world.remove_entities[filter, writes]()

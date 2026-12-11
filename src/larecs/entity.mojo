@@ -230,6 +230,9 @@ struct EntityAccessor[
 ](Copyable):
     """Non-owning accessor for a single entity.
 
+    Kernels, row layout policies, and removal predicates receive this type.
+    Its filter declares which components it reads and writes.
+
     All component references share `origin`, so the borrow checker rejects
     passing two references obtained from the same accessor mutably into one
     call, even for different components.
@@ -238,9 +241,9 @@ struct EntityAccessor[
         mut: Whether `origin` is mutable. Only a mutable accessor writes
             components.
         filter: The comptime [..filter.Filter] controlling which components are accessible via this accessor.
-        origin: The origin of the kernel context the component references
-            borrow from. The default is immutable and untracked, as used for
-            row layout policy callbacks.
+        origin: The origin the component references borrow from. Kernels use
+            their context's origin. The default is immutable and untracked, as
+            used for row layout policies and removal predicates.
     """
 
     # Mojo checks a reference's mutability while parsing the call, before
@@ -269,13 +272,11 @@ struct EntityAccessor[
     def get[T: ComponentType](self) -> ref[Self._ComponentOrigin[T]] T:
         """Loads an included component value for this entity.
 
-        Returns a mutable reference when the kernel's filter marked ``T``
-        writable (via `Filter.read_write` or `Filter.write`), and an
-        immutable reference when the filter marked ``T`` read-only (via
-        `Filter.read`). This is enforced by the compiler, not just
-        documented: the returned reference's own type differs between the
-        two cases, so writing through a read-only `get` is a compile
-        error rather than a runtime one.
+        Returns a mutable reference when the accessor is mutable and its filter
+        marked ``T`` writable (via `Filter.read_write` or `Filter.write`), and
+        an immutable reference otherwise. This is enforced by the compiler:
+        the returned reference's type differs between the two cases, so
+        writing through an immutable reference is a compile error.
 
         Parameters:
             T: The component type to load.
@@ -284,11 +285,11 @@ struct EntityAccessor[
             A reference to the component value for this entity.
 
         Constraints:
-            ``T`` must be included by the kernel's filter and marked
-            readable (via `Filter.read` or `Filter.read_write`). A
-            write-only component's previous value is never uploaded to
-            the kernel, so reading it would read uninitialized or stale
-            device memory; use `set` to write it instead.
+            ``T`` must be included by the accessor's filter and marked
+            readable (via `Filter.read` or `Filter.read_write`). A device
+            kernel never receives a write-only component's previous value, so
+            reading it would read uninitialized or stale memory; use `set` to
+            write it instead.
         """
         comptime comp_idx = Self.filter.includes[T]()
         comptime assert (
@@ -309,7 +310,7 @@ struct EntityAccessor[
         )
 
     def set[T: ComponentType](self, var component: T):
-        """Stores a component value for this entity in device storage.
+        """Stores a component value for this entity.
 
         Parameters:
             T: The component type to store.
@@ -318,9 +319,10 @@ struct EntityAccessor[
             component: The component value to store.
 
         Constraints:
-            ``T`` must be included by the kernel's filter and marked
+            ``T`` must be included by the accessor's filter and marked
             writable (via `Filter.write` or `Filter.read_write`), and the
-            accessor's origin must be mutable.
+            accessor must be mutable. Spatial classifiers and removal
+            predicates receive immutable accessors.
         """
         comptime assert (
             Self.mut

@@ -15,7 +15,7 @@ from .component import (
     ComponentType,
     ComponentManager,
 )
-from .entity import Entity, EntityLocation, EntityRange
+from .entity import Entity, EntityAccessor, EntityLocation, EntityRange
 from .error import (
     LarecsError,
     WorldError,
@@ -116,6 +116,38 @@ struct _ComponentMigration:
         self.added = add & ~source
         self.missing = remove & ~source
         self.overlap = self.retained & add
+
+
+@always_inline
+def _without_context[
+    filter: Filter, Predicate: def(EntityAccessor[filter]) thin -> Bool
+](entity: EntityAccessor[filter], context: NoneType) -> Bool:
+    """Adapts a predicate without shared values to the removal pass.
+
+    Parameters:
+        filter: Component access declarations of the accessor.
+        Predicate: The caller's predicate.
+
+    Args:
+        entity: Read-only view of one entity.
+        context: Unused.
+
+    Returns:
+        The predicate's result.
+    """
+    return Predicate(entity)
+
+
+@fieldwise_init
+struct _RemovalSpan(TrivialRegisterPassable):
+    """One physical store's slice of the rows collected for removal."""
+
+    var archetype_index: Int
+    """Physical store index losing rows."""
+    var first: Int
+    """Position of the store's first entry in the collected row list."""
+    var end: Int
+    """Position after the store's last entry in the collected row list."""
 
 
 struct HostStorage[*ComponentTypes: ComponentType](Copyable):
@@ -937,6 +969,137 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         ):
             self.remove_entities(Self.filter[filter]())
 
+    def remove_entities[
+        filter: Filter,
+        Predicate: def(EntityAccessor[filter]) thin -> Bool,
+    ](mut self) raises LarecsError:
+        """Removes every entity matching a filter for which a predicate holds.
+
+        The predicate runs once per matching entity. All results are collected
+        before any entity is removed. Each archetype is then compacted by
+        moving one tail survivor into every removed row below its new length,
+        and the removed IDs become eligible for recycling.
+
+        Parameters:
+            filter: The compile-time filter selecting the candidate entities.
+            Predicate: Returns `True` for each entity to remove. Its accessor
+                reads the components `filter` includes.
+
+        Raises:
+            LarecsError: If the storage is locked.
+        """
+        self._remove_entities_where[
+            filter, _without_context[filter, Predicate]
+        ](None)
+
+    def _remove_entities_where[
+        Context: AnyType,
+        //,
+        filter: Filter,
+        Predicate: def(EntityAccessor[filter], Context) thin -> Bool,
+    ](mut self, context: Context) raises LarecsError:
+        """Removes the matching entities for which a predicate holds.
+
+        Parameters:
+            Context: Values shared by all predicate calls.
+            filter: The compile-time filter selecting the candidate entities.
+            Predicate: Returns `True` for each entity to remove.
+
+        Args:
+            context: Passed unchanged to every predicate call.
+
+        Raises:
+            LarecsError: If the storage is locked.
+        """
+        self._assert_unlocked()
+
+        with Zone(function_name="HostStorage._remove_entities_where()"):
+            comptime bitmask_filter = filter.get_bitmask_filter[
+                *Self.ComponentTypes
+            ]()
+            # Rows to remove, ascending within each store's span.
+            var rows = List[Int]()
+            var spans = List[_RemovalSpan]()
+
+            for archetype_index in range(len(self._archetypes)):
+                ref archetype = self._archetypes.unsafe_get(archetype_index)
+                if not archetype or not bitmask_filter.matches(
+                    archetype.get_mask()
+                ):
+                    continue
+                var columns = Array[
+                    Pointer[UInt8, MutUntrackedOrigin], len(filter)
+                ](uninitialized=True)
+                comptime for column in range(len(filter)):
+                    comptime T = filter._include.ComponentTypes[column]
+                    columns[column] = archetype._storage.get_component_ptr[
+                        T
+                    ]().unsafe_bitcast[UInt8]()
+                var first = len(rows)
+                for row in range(len(archetype)):
+                    if Predicate(
+                        EntityAccessor[filter](row, columns.copy()), context
+                    ):
+                        rows.append(row)
+                if len(rows) > first:
+                    spans.append(
+                        _RemovalSpan(archetype_index, first, len(rows))
+                    )
+
+            if not spans:
+                return
+            self.invalidate_row_layout()
+
+            for span in spans:
+                var length = len(
+                    self._archetypes.unsafe_get(span.archetype_index)
+                )
+                if span.end - span.first == length:
+                    Self._remove_all_rows(
+                        self._archetypes.unsafe_get(span.archetype_index),
+                        self._entity_pool,
+                    )
+                    continue
+                # Each step shortens the store by one row. A removed last row
+                # is dropped without a move; a surviving last row fills the
+                # lowest remaining hole.
+                var low = span.first
+                var high = span.end - 1
+                while low <= high:
+                    length -= 1
+                    var row: Int
+                    if rows[high] == length:
+                        row = rows[high]
+                        high -= 1
+                    else:
+                        row = rows[low]
+                        low += 1
+                    self._remove_entity_at(
+                        EntityLocation(row, span.archetype_index)
+                    )
+
+    @staticmethod
+    def _remove_all_rows(
+        mut archetype: Archetype[*Self.ComponentTypes],
+        mut entity_pool: EntityPool,
+    ):
+        """Destroys every row of a store and recycles its entity IDs.
+
+        The caller checks structural locks and invalidates spatial metadata.
+
+        Args:
+            archetype: The store to empty.
+            entity_pool: The pool that receives the removed IDs.
+        """
+        for entity in archetype.get_entities():
+            try:
+                entity_pool.recycle(entity)
+            except:
+                assert_unreachable(
+                    "A live archetype row cannot contain a zero Entity"
+                )
+        archetype.clear()
+
     def remove_entities(mut self, filter: BitMaskFilter) raises LarecsError:
         """
         Removes multiple [..entity.Entity Entities] based on the provided query, making them eligible for recycling.
@@ -973,15 +1136,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
             for ref archetype in self._get_archetype_iterator(
                 filter.include_mask, filter.exclude_mask
             ):
-                for entity in archetype.get_entities():
-                    try:
-                        self._entity_pool.recycle(entity)
-                    except:
-                        assert_unreachable(
-                            "Zero Entity should never be handed via public API."
-                            " So it should never be recycled here!"
-                        )
-                archetype.clear()
+                Self._remove_all_rows(archetype, self._entity_pool)
 
             # if self._listener != nil:
             #     var oldRel *Id

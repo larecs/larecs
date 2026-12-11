@@ -120,3 +120,159 @@ See [Queries and iteration](../queries_iteration) for filter syntax.
 > Adding and removing many components in one go is significantly
 > more efficient than adding and removing components
 > one by one.
+
+## Removal by value
+
+Pass a filter and a predicate to {{< api World.remove_entities >}} to delete
+the matching entities for which the predicate returns `True`. Use this when a
+component value, rather than the set of components, decides which entities go.
+In a system, call the same method on the scheduler-provided
+{{< api WorldAccessor >}}.
+
+> [!Tip]
+> Use `remove_entities[filter, predicate]()` when you delete many entities at
+> once. It determines all results first and then compacts each archetype with
+> the fewest row moves that leave it dense. Collecting IDs for
+> {{< api World.remove_entity >}}, or tagging entities for filtered removal,
+> is slower; the [removal benchmark](../benchmarks#removal-by-predicate)
+> compares the three.
+
+The predicate is a function that takes an `EntityAccessor` for the filter and
+returns `Bool`. Here it removes the entities that have left a field:
+
+```mojo {doctest="guide_remove_by_value" global=true hide=true}
+from std.testing import assert_equal
+from larecs import World, Components, EntityAccessor
+
+@fieldwise_init
+struct Position(Copyable, Movable):
+    var x: Float64
+    var y: Float64
+```
+
+```mojo {doctest="guide_remove_by_value" global=true}
+comptime positioned = Components.read[Position]()
+
+def left_the_field(entity: EntityAccessor[positioned]) -> Bool:
+    return entity.get[Position]().x > 100
+```
+
+```mojo {doctest="guide_remove_by_value" global=true hide=true}
+def main() raises:
+    var world = World[Position]()
+```
+
+```mojo {doctest="guide_remove_by_value" global=true}
+    _ = world.add_entity(Position(10, 0))
+    _ = world.add_entity(Position(200, 0))
+
+    world.remove_entities[positioned, left_the_field]()
+    assert_equal(len(world), 1)
+```
+
+The accessor reads the components that the filter includes. It cannot write
+them, even if the filter declares them writable. The predicate cannot capture
+variables or raise.
+
+The call evaluates all matching entities before it removes the first one.
+Removed IDs are recycled and the remaining handles stay valid. Like other
+structural changes, it raises if a query or batch holds a structural lock, and
+kernels cannot call it.
+
+### Compare against a shared value
+
+Compute a value that all entities are compared with, such as this year's
+nutrition threshold, once before the call. To read it from a resource, give the
+predicate a second argument of type `PredicateContext` that declares the
+resource with `Resources.read`:
+
+```mojo {doctest="guide_remove_by_shared_value" global=true hide=true}
+from std.testing import assert_equal
+from larecs import (
+    World,
+    Components,
+    EntityAccessor,
+    PredicateContext,
+    Resources,
+)
+
+@fieldwise_init
+struct Nutrition(Copyable, Movable):
+    var value: Float64
+```
+
+```mojo {doctest="guide_remove_by_shared_value" global=true}
+@fieldwise_init
+struct Threshold(Copyable, Movable):
+    var value: Float64
+
+comptime trees = Components.read[Nutrition]()
+comptime yearly = Resources.read[Threshold]()
+
+def starved(
+    tree: EntityAccessor[trees], context: PredicateContext[yearly]
+) -> Bool:
+    var threshold = context.resources.get[Threshold]().value
+    return tree.get[Nutrition]().value < threshold
+```
+
+```mojo {doctest="guide_remove_by_shared_value" global=true hide=true}
+def main() raises:
+    var world = World[Nutrition]()
+```
+
+```mojo {doctest="guide_remove_by_shared_value" global=true}
+    for value in [0.2, 0.5, 0.9]:
+        _ = world.add_entity(Nutrition(value))
+    world.resources.add(Threshold(0.4))
+
+    world.remove_entities[trees, starved]()
+    assert_equal(len(world), 2)
+```
+
+The predicate reads resources as a kernel does. It cannot write them: declaring
+write access does not compile. If a declared resource is missing, the call
+raises before it removes any entity.
+
+> [!Warning]
+> Captures are experimental. Import them from `larecs.experimental`, which the
+> stable API guarantee does not cover.
+
+To pass a host local without storing it in a resource, declare it as a
+{{< api "experimental/ReadCapture" "ReadCapture" >}} and bind it with
+{{< api "experimental/read_capture" "read_capture" >}}, as for
+[kernel captures](../systems_scheduler#passing-host-local-values-to-a-device-kernel):
+
+```mojo {doctest="guide_remove_by_capture" global=true hide=true}
+from std.testing import assert_equal
+from larecs import World, Components, EntityAccessor, PredicateContext
+from larecs.experimental import Captures, ReadCapture, read_capture
+
+@fieldwise_init
+struct Nutrition(Copyable, Movable):
+    var value: Float64
+
+comptime trees = Components.read[Nutrition]()
+```
+
+```mojo {doctest="guide_remove_by_capture" global=true}
+comptime limits = Captures[ReadCapture[Float64]]()
+
+def below_limit(
+    tree: EntityAccessor[trees], context: PredicateContext[captures=limits]
+) -> Bool:
+    return tree.get[Nutrition]().value < context.capture.get[0]()
+```
+
+```mojo {doctest="guide_remove_by_capture" global=true hide=true}
+def main() raises:
+    var world = World[Nutrition]()
+    for value in [0.5, 0.9]:
+        _ = world.add_entity(Nutrition(value))
+```
+
+```mojo {doctest="guide_remove_by_capture" global=true}
+    var limit = 0.6
+    world.remove_entities[trees, below_limit](read_capture(limit))
+    assert_equal(len(world), 1)
+```
