@@ -50,6 +50,7 @@ from .system import (
     EntityBatch,
     HostKernelContext,
     KernelContext,
+    PredicateContext,
     ResourceAccessor,
     _bind_host_resources,
     _commit_device_columns,
@@ -58,6 +59,7 @@ from .system import (
     _run_threaded,
     _stage_device_columns,
     _validate_backend,
+    _validate_predicate_context,
 )
 
 
@@ -639,6 +641,109 @@ struct World[*component_types: ComponentType](Copyable, Sized):
         """
         self.storage.remove_entities[filter, Predicate]()
 
+    def remove_entities[
+        required_resources: ResourceSpec,
+        captures: Captures,
+        //,
+        filter: Filter,
+        Predicate: def(
+            EntityAccessor[filter],
+            PredicateContext[required_resources, captures],
+        ) thin -> Bool,
+        *Bindings: CaptureBindingType,
+    ](mut self, *bindings: *Bindings) raises:
+        """Deletes matching entities using a predicate that reads shared values.
+
+        Behaves like the predicate overload without a context. The predicate
+        additionally reads the resources and captures that its
+        `PredicateContext` declares. Compute a value that all entities compare
+        against once, before the call, and share it this way. Because it binds
+        resources like `World.run`, it also rejects a world that is executing
+        or unusable after an unconfirmed device completion.
+
+        Parameters:
+            required_resources: Read-only resources the predicate declares.
+            captures: Read-only captures the predicate declares.
+            filter: Component filter selecting the candidate entities.
+            Predicate: Returns `True` for each entity to delete.
+            Bindings: The inferred types of the supplied capture bindings.
+
+        Args:
+            bindings: One `larecs.experimental.read_capture` per declared
+                capture.
+
+        Raises:
+            Error: If the world is structurally locked or unusable, or a
+                declared resource is missing. No entity is deleted.
+
+        Constraints:
+            Resources and captures must be declared read-only, and the bindings
+            must match the declared captures.
+
+        Examples:
+            ```mojo {doctest="remove_entities_with_context" global=true hide=true}
+            from std.testing import assert_equal
+            from larecs import (
+                World,
+                Components,
+                EntityAccessor,
+                PredicateContext,
+                Resources,
+            )
+
+            @fieldwise_init
+            struct Nutrition(Copyable, Movable):
+                var value: Float64
+
+            @fieldwise_init
+            struct Threshold(Copyable, Movable):
+                var value: Float64
+
+            comptime trees = Components.read[Nutrition]()
+            ```
+
+            ```mojo {doctest="remove_entities_with_context" global=true}
+            comptime season = Resources.read[Threshold]()
+
+            def starved(
+                tree: EntityAccessor[trees], context: PredicateContext[season]
+            ) -> Bool:
+                var threshold = context.resources.get[Threshold]().value
+                return tree.get[Nutrition]().value < threshold
+            ```
+
+            ```mojo {doctest="remove_entities_with_context" global=true hide=true}
+            def main() raises:
+                var world = World[Nutrition]()
+                _ = world.add_entity(Nutrition(0.2))
+                _ = world.add_entity(Nutrition(0.9))
+                world.resources.add(Threshold(0.4))
+            ```
+
+            ```mojo {doctest="remove_entities_with_context" global=true}
+                world.remove_entities[trees, starved]()
+            ```
+
+            ```mojo {doctest="remove_entities_with_context" global=true hide=true}
+                assert_equal(len(world), 1)
+            ```
+        """
+        _validate_predicate_context[required_resources, captures]()
+        self._check_execution()
+        var host_captures = _bind_captures[captures](*bindings)
+        var resource_binding = _bind_host_resources[required_resources](
+            self.resources
+        )
+        var context = PredicateContext[required_resources, captures](
+            host_captures^,
+            ResourceAccessor[required_resources](
+                resource_binding.pointers.copy()
+            ),
+        )
+        self.storage._remove_entities_where[filter, Predicate](context)
+        resource_binding.finalize()
+        resource_binding.release()
+
     def add[
         world_origin: MutOrigin, //, *Ts: ComponentType, filter: Filter
     ](
@@ -697,19 +802,19 @@ struct World[*component_types: ComponentType](Copyable, Sized):
         world_origin: MutOrigin,
         //,
         remove: ComponentTypes,
-        filter: Filter,
+        matching: Filter,
         *AddTs: ComponentType,
     ](
         ref[world_origin] self,
         *components: *AddTs,
         out batch: EntityBatch[world_origin, *Self.component_types],
     ) raises LarecsError:
-        """Replaces components on all rows matching ``filter``.
+        """Replaces components on all rows matching the ``matching`` filter.
 
         Parameters:
             world_origin: Origin of the world borrowed by the batch.
             remove: Component types to remove.
-            filter: Compile-time operation filter.
+            matching: Compile-time operation filter.
             AddTs: Inferred replacement component types.
 
         Args:
@@ -724,7 +829,7 @@ struct World[*component_types: ComponentType](Copyable, Sized):
         Constraints:
             Component types within each removed or added list must be distinct.
         """
-        batch = self._select[filter]()
+        batch = self._select[matching]()
         batch.replace[remove](*components)
 
     def set_or_add[
@@ -753,7 +858,7 @@ struct World[*component_types: ComponentType](Copyable, Sized):
         self.storage._set_or_add(entity, *components^)
 
     def set_or_add[
-        world_origin: MutOrigin, //, *Ts: ComponentType, filter: Filter
+        world_origin: MutOrigin, //, filter: Filter, *Ts: ComponentType
     ](
         ref[world_origin] self,
         *components: *Ts,
@@ -768,8 +873,8 @@ struct World[*component_types: ComponentType](Copyable, Sized):
 
         Parameters:
             world_origin: Origin of the world borrowed by the batch.
-            Ts: Distinct component types declared by the world.
             filter: Compile-time operation filter.
+            Ts: Distinct component types declared by the world.
 
         Args:
             components: Values copied into every matching row.

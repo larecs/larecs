@@ -90,7 +90,9 @@ struct EditCluster(System):
         comptime untagged = Components.read[Int].exclude[Tag]()
         with context.add[Tag, filter=untagged](Tag(8)) as batch:
             assert_equal(len(batch), 2)
-        with context.replace[ComponentTypes[Tag](), tagged](Tag(9)) as batch:
+        with context.replace[ComponentTypes[Tag](), matching=tagged](
+            Tag(9)
+        ) as batch:
             assert_equal(len(batch), 3)
         with context.remove[Tag, filter=tagged]() as batch:
             assert_equal(len(batch), 3)

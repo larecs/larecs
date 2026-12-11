@@ -118,6 +118,26 @@ struct _ComponentMigration:
         self.overlap = self.retained & add
 
 
+@always_inline
+def _without_context[
+    filter: Filter, Predicate: def(EntityAccessor[filter]) thin -> Bool
+](entity: EntityAccessor[filter], context: NoneType) -> Bool:
+    """Adapts a predicate without shared values to the removal pass.
+
+    Parameters:
+        filter: Component access declarations of the accessor.
+        Predicate: The caller's predicate.
+
+    Args:
+        entity: Read-only view of one entity.
+        context: Unused.
+
+    Returns:
+        The predicate's result.
+    """
+    return Predicate(entity)
+
+
 @fieldwise_init
 struct _RemovalSpan(TrivialRegisterPassable):
     """One physical store's slice of the rows collected for removal."""
@@ -1024,13 +1044,32 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         Raises:
             LarecsError: If the storage is locked.
         """
+        self._remove_entities_where[
+            filter, _without_context[filter, Predicate]
+        ](None)
+
+    def _remove_entities_where[
+        Context: AnyType,
+        //,
+        filter: Filter,
+        Predicate: def(EntityAccessor[filter], Context) thin -> Bool,
+    ](mut self, context: Context) raises LarecsError:
+        """Removes the matching entities for which a predicate holds.
+
+        Parameters:
+            Context: Values shared by all predicate calls.
+            filter: The compile-time filter selecting the candidate entities.
+            Predicate: Returns `True` for each entity to remove.
+
+        Args:
+            context: Passed unchanged to every predicate call.
+
+        Raises:
+            LarecsError: If the storage is locked.
+        """
         self._assert_unlocked()
 
-        with Zone(
-            function_name=(
-                "HostStorage.remove_entities[filter: Filter, Predicate]()"
-            )
-        ):
+        with Zone(function_name="HostStorage._remove_entities_where()"):
             comptime bitmask_filter = filter.get_bitmask_filter[
                 *Self.ComponentTypes
             ]()
@@ -1054,7 +1093,9 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
                     ]().unsafe_bitcast[UInt8]()
                 var first = len(rows)
                 for row in range(len(archetype)):
-                    if Predicate(EntityAccessor[filter](row, columns.copy())):
+                    if Predicate(
+                        EntityAccessor[filter](row, columns.copy()), context
+                    ):
                         rows.append(row)
                 if len(rows) > first:
                     spans.append(

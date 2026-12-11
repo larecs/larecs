@@ -40,6 +40,7 @@ Exports:
  - system.System
  - system.WorldAccessor
  - system.KernelContext
+ - system.PredicateContext
  - system.EntityBatch
  - scheduler.Scheduler
  - row_layout.RowLayoutPolicy
@@ -78,7 +79,13 @@ from .resource import Resources, ResourceSpec, ResourceStorage, ResourceType
 from .entity import Entity, EntityAccessor, EntityRange
 from .lock import LockGuard, LockManager
 from .filter import Components, Filter, BitMaskFilter
-from .system import System, WorldAccessor, KernelContext, EntityBatch
+from .system import (
+    System,
+    WorldAccessor,
+    KernelContext,
+    PredicateContext,
+    EntityBatch,
+)
 from .scheduler import Scheduler
 
 from .row_layout import RowLayoutPolicy, RowLayoutMode

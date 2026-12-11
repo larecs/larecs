@@ -37,6 +37,10 @@ These operations on `World` and `WorldAccessor` return an `EntityBatch`:
   you pass. {{< api World.set_or_add >}} also returns those rows after overwriting
   present components and adding missing ones.
 
+`replace` takes its filter as `matching=`, as in
+`world.replace[ComponentTypes[Position](), matching=moving](Velocity(2.0, 2.0))`.
+`add` and `remove` take `filter=`.
+
 A batch keeps its members when their components change. Its `add`,
 `remove`, and `replace` methods change the members' components in place and
 return nothing; `remove` removes components, not entities. Its `run` method
@@ -81,7 +85,7 @@ retains that lock until release.
 
 ### Remove entities by component value
 
-Pass a non-capturing, non-raising predicate as the second compile-time
+Pass a non-raising predicate as the second compile-time
 argument to `remove_entities`. In the example, `stationary` selects particles
 with a position and no velocity, and `is_outside` chooses those left of the
 origin.
@@ -91,6 +95,113 @@ origin.
 The filter declares what the predicate can read. Larecs evaluates all matches
 before moving rows, so each predicate sees the original components. Do not rely
 on the order predicates run.
+
+> [!Tip]
+> Use `remove_entities[filter, predicate]()` when you delete many entities at
+> once. It determines all results first and then compacts each archetype with
+> the fewest row moves that leave it dense. Collecting IDs for
+> {{< api World.remove_entity >}}, or tagging entities for filtered removal,
+> is slower; the
+> {{< repo docs/benchmarks/README.md#removal-by-predicate "removal benchmark" >}}
+> compares the three.
+
+### Compare against a shared value
+
+Compute a value that all entities are compared with, such as this year's
+nutrition threshold, once before the call. To read it from a resource, give the
+predicate a second argument of type `PredicateContext` that declares the
+resource with `Resources.read`:
+
+```mojo {doctest="guide_remove_by_shared_value" global=true hide=true}
+from std.testing import assert_equal
+from larecs import (
+    World,
+    Components,
+    EntityAccessor,
+    PredicateContext,
+    Resources,
+)
+
+@fieldwise_init
+struct Nutrition(Copyable, Movable):
+    var value: Float64
+```
+
+```mojo {doctest="guide_remove_by_shared_value" global=true}
+@fieldwise_init
+struct Threshold(Copyable, Movable):
+    var value: Float64
+
+comptime trees = Components.read[Nutrition]()
+comptime yearly = Resources.read[Threshold]()
+
+def starved(
+    tree: EntityAccessor[trees], context: PredicateContext[yearly]
+) -> Bool:
+    var threshold = context.resources.get[Threshold]().value
+    return tree.get[Nutrition]().value < threshold
+```
+
+```mojo {doctest="guide_remove_by_shared_value" global=true hide=true}
+def main() raises:
+    var world = World[Nutrition]()
+```
+
+```mojo {doctest="guide_remove_by_shared_value" global=true}
+    for value in [0.2, 0.5, 0.9]:
+        _ = world.add_entity(Nutrition(value))
+    world.resources.add(Threshold(0.4))
+
+    world.remove_entities[trees, starved]()
+    assert_equal(len(world), 2)
+```
+
+The predicate reads resources as a kernel does. It cannot write them: declaring
+write access does not compile. If a declared resource is missing, the call
+raises before it removes any entity.
+
+> [!Warning]
+> Captures are experimental. Import them from `larecs.experimental`, which the
+> stable API guarantee does not cover.
+
+To pass a host local without storing it in a resource, declare it as a
+`ReadCapture` and bind it with
+`read_capture`, as for
+[kernel captures](../execution_backends#bind-named-captures-to-a-thin-kernel):
+
+```mojo {doctest="guide_remove_by_capture" global=true hide=true}
+from std.testing import assert_equal
+from larecs import World, Components, EntityAccessor, PredicateContext
+from larecs.experimental import Captures, ReadCapture, read_capture
+
+@fieldwise_init
+struct Nutrition(Copyable, Movable):
+    var value: Float64
+
+comptime trees = Components.read[Nutrition]()
+```
+
+```mojo {doctest="guide_remove_by_capture" global=true}
+comptime limits = Captures[ReadCapture["limit", Float64]]()
+
+def below_limit(
+    tree: EntityAccessor[trees], context: PredicateContext[captures=limits]
+) -> Bool:
+    return tree.get[Nutrition]().value < context.capture.get["limit"]()
+```
+
+```mojo {doctest="guide_remove_by_capture" global=true hide=true}
+def main() raises:
+    var world = World[Nutrition]()
+    for value in [0.5, 0.9]:
+        _ = world.add_entity(Nutrition(value))
+```
+
+```mojo {doctest="guide_remove_by_capture" global=true}
+    var limit = 0.6
+    world.remove_entities[trees, below_limit](read_capture["limit"](limit))
+    assert_equal(len(world), 1)
+```
 
 ## Create entities outside a system
 

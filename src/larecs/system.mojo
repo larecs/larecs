@@ -859,14 +859,14 @@ struct EntityBatch[
 
     def replace[
         remove: ComponentTypes,
-        filter: Filter = Filter(),
+        matching: Filter = Filter(),
         *AddTs: ComponentType,
     ](mut self, *components: *AddTs) raises LarecsError:
         """Replaces components on selected rows matching an optional filter.
 
         Parameters:
             remove: Component types to remove before adding replacements.
-            filter: Additional filter intersected with this selection.
+            matching: Additional filter intersected with this selection.
             AddTs: Inferred component types to add.
 
         Args:
@@ -895,7 +895,7 @@ struct EntityBatch[
             ],
         ](
             self._ranges,
-            self._world[].storage.filter[filter](),
+            self._world[].storage.filter[matching](),
             Int(Pointer(to=self._world[].storage._locks)),
             self._active_lock(),
             *components,
@@ -1072,9 +1072,7 @@ struct ResourceAccessor[resources: ResourceSpec](Copyable):
             T must be declared with read or read_write access.
         """
         comptime id = Self.resources.index_of[T]()
-        comptime assert (
-            id != -1
-        ), "T must be part of the kernel's required_resources"
+        comptime assert id != -1, "T must be declared in required_resources"
         comptime assert (
             Self.resources._mode[T] != 2
         ), "Write-only resources provide set, not get"
@@ -1103,9 +1101,7 @@ struct ResourceAccessor[resources: ResourceSpec](Copyable):
             T must be declared; mutable access requires adapter support.
         """
         comptime id = Self.resources.index_of[T]()
-        comptime assert (
-            id != -1
-        ), "T must be part of the kernel's required_resources"
+        comptime assert id != -1, "T must be declared in required_resources"
         comptime assert (
             Self.resources._mode[T] == 1 or T.Adapter.supports_mutation
         ), (
@@ -1132,9 +1128,7 @@ struct ResourceAccessor[resources: ResourceSpec](Copyable):
             and cannot be replaced from a kernel.
         """
         comptime id = Self.resources.index_of[T]()
-        comptime assert (
-            id != -1
-        ), "T must be part of the kernel's required_resources"
+        comptime assert id != -1, "T must be declared in required_resources"
         comptime assert not conforms_to(
             T, DevicePassableResource
         ), "DevicePassableResource kernels write through views, not set"
@@ -1232,6 +1226,104 @@ struct KernelContext[
             Self.filter,
             type_of(Pointer(to=self).unsafe_mut_cast[True]()).origin,
         ](self)
+
+
+@fieldwise_init
+struct PredicateContext[
+    required_resources: ResourceSpec = ResourceSpec[](),
+    captures: Captures = Captures[](),
+](Copyable):
+    """Shared values that every call of a removal predicate can read.
+
+    A predicate takes this as its second argument to read resources or captured
+    host values, with the same accessors as `KernelContext`.
+
+    Parameters:
+        required_resources: Resources the predicate reads, declared with
+            `Resources.read`.
+        captures: Captures the predicate reads, declared with
+            `larecs.experimental.ReadCapture`. Captures are experimental.
+
+    Examples:
+        ```mojo {doctest="predicate_context" global=true hide=true}
+        from std.testing import assert_equal
+        from larecs import (
+            World,
+            Components,
+            EntityAccessor,
+            PredicateContext,
+            Resources,
+        )
+
+        @fieldwise_init
+        struct Nutrition(Copyable, Movable):
+            var value: Float64
+
+        @fieldwise_init
+        struct Threshold(Copyable, Movable):
+            var value: Float64
+
+        comptime trees = Components.read[Nutrition]()
+        ```
+
+        ```mojo {doctest="predicate_context" global=true}
+        comptime season = Resources.read[Threshold]()
+
+        def starved(
+            tree: EntityAccessor[trees], context: PredicateContext[season]
+        ) -> Bool:
+            var threshold = context.resources.get[Threshold]().value
+            return tree.get[Nutrition]().value < threshold
+        ```
+
+        ```mojo {doctest="predicate_context" global=true hide=true}
+        def main() raises:
+            var world = World[Nutrition]()
+            _ = world.add_entity(Nutrition(0.2))
+            _ = world.add_entity(Nutrition(0.9))
+            world.resources.add(Threshold(0.4))
+        ```
+
+        ```mojo {doctest="predicate_context" global=true}
+            world.remove_entities[trees, starved]()
+        ```
+
+        ```mojo {doctest="predicate_context" global=true hide=true}
+            assert_equal(len(world), 1)
+        ```
+    """
+
+    var capture: CaptureAccessor[Self.captures]
+    """Explicitly bound host-local values, all read-only."""
+
+    var resources: ResourceAccessor[Self.required_resources]
+    """Accessor for the declared resources, all read-only."""
+
+
+def _validate_predicate_context[
+    required_resources: ResourceSpec, captures: Captures
+]():
+    """Rejects declarations that would let a removal predicate write.
+
+    Parameters:
+        required_resources: Resources declared by the predicate.
+        captures: Captures declared by the predicate.
+
+    Constraints:
+        Every resource and capture must be declared read-only.
+    """
+    comptime for i in range(len(required_resources)):
+        comptime assert (
+            required_resources._mode[required_resources.ResourceTypes[i]] == 1
+        ), (
+            "Removal predicates can only read resources; declare them with"
+            " Resources.read"
+        )
+    comptime for i in range(len(captures)):
+        comptime assert not captures.Specs[i].writable, (
+            "Removal predicates can only read captures; declare them with"
+            " ReadCapture"
+        )
 
 
 @fieldwise_init
@@ -1572,6 +1664,44 @@ struct WorldAccessor[
         """
         self._world[].remove_entities[filter, Predicate]()
 
+    def remove_entities[
+        required_resources: ResourceSpec,
+        captures: Captures,
+        //,
+        filter: Filter,
+        Predicate: def(
+            EntityAccessor[filter],
+            PredicateContext[required_resources, captures],
+        ) thin -> Bool,
+        *Bindings: CaptureBindingType,
+    ](mut self, *bindings: *Bindings) raises:
+        """Deletes matching entities using a predicate that reads shared values.
+
+        Behaves like the predicate overload without a context. The predicate
+        additionally reads the resources and captures that its
+        `PredicateContext` declares.
+
+        Parameters:
+            required_resources: Read-only resources the predicate declares.
+            captures: Read-only captures the predicate declares.
+            filter: Component filter selecting the candidate entities.
+            Predicate: Returns `True` for each entity to delete.
+            Bindings: The inferred types of the supplied capture bindings.
+
+        Args:
+            bindings: One `larecs.experimental.read_capture` per declared
+                capture.
+
+        Raises:
+            Error: If the world is structurally locked or unusable, or a
+                declared resource is missing. No entity is deleted.
+
+        Constraints:
+            Resources and captures must be declared read-only, and the bindings
+            must match the declared captures.
+        """
+        self._world[].remove_entities[filter, Predicate](*bindings)
+
     def maintain_row_layout(mut self) raises LarecsError:
         """Computes keys and groups eligible rows using the world's row layout policy.
 
@@ -1632,18 +1762,18 @@ struct WorldAccessor[
 
     def replace[
         remove: ComponentTypes,
-        filter: Filter,
+        matching: Filter,
         *AddTs: ComponentType,
     ](
         mut self,
         *components: *AddTs,
         out batch: EntityBatch[Self.world_origin, *Self.WorldTs],
     ) raises LarecsError:
-        """Replaces components on all rows matching ``filter``.
+        """Replaces components on all rows matching the ``matching`` filter.
 
         Parameters:
             remove: Component types to remove.
-            filter: Compile-time operation filter.
+            matching: Compile-time operation filter.
             AddTs: Inferred replacement component types.
 
         Args:
@@ -1655,7 +1785,7 @@ struct WorldAccessor[
         Returns:
             A locked batch containing exactly the modified rows.
         """
-        batch = self._world[].replace[remove, filter](*components)
+        batch = self._world[].replace[remove, matching=matching](*components)
         batch._execution_config = self._execution_config.copy()
 
     def set_or_add[
@@ -1677,7 +1807,7 @@ struct WorldAccessor[
         self._world[].set_or_add(entity, *components^)
 
     def set_or_add[
-        *Ts: ComponentType, filter: Filter
+        filter: Filter, *Ts: ComponentType
     ](
         mut self,
         *components: *Ts,
@@ -1686,8 +1816,8 @@ struct WorldAccessor[
         """Writes components to all rows matching ``filter``, adding missing ones.
 
         Parameters:
-            Ts: Distinct component types declared by the world.
             filter: Compile-time operation filter.
+            Ts: Distinct component types declared by the world.
 
         Args:
             components: Values copied into every matching row.
@@ -1699,7 +1829,7 @@ struct WorldAccessor[
             A locked batch containing exactly the matching entities, or an
             empty one when no components are given.
         """
-        batch = self._world[].set_or_add[*Ts, filter=filter](*components)
+        batch = self._world[].set_or_add[filter, *Ts](*components)
         batch._execution_config = self._execution_config.copy()
 
     def run[
