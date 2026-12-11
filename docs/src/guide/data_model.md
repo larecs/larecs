@@ -4,9 +4,29 @@ title = "Model data with entities and components"
 weight = 2
 +++
 
-Represent each simulated object as an entity and store its per-object values in
-components. This page uses the particles from
-[Your first simulation](../../start/first_simulation).
+Larecs models your application's data with two building blocks. An *entity*
+is the identity of one object in your domain, such as a particle, an animal,
+or a grid cell. It is a handle and holds no data of its own. A *component* is
+a struct that holds one aspect of an object's data, such as its position or
+its velocity. You describe an object by attaching components to its entity.
+
+Behavior does not live on the objects. A kernel requires a set of components
+and updates every entity that has them. The components an entity has therefore
+decide which kernels process it, and adding or removing a component changes
+how the simulation treats that entity without changing any type.
+
+To model a domain:
+
+- Make each object with its own state an entity.
+- Split that state into components by what kernels read and write together.
+  A kernel accesses only the components it declares, so a kernel that moves
+  objects needs `Position` and `Velocity`, not every value an object carries.
+- Keep data that exists once for the whole application, such as the step
+  length, in a [resource](../shared_resources) rather than a component.
+
+This page uses the particles from
+[Your first simulation](../../start/first_simulation): each particle is an
+entity, and its `Position` and `Velocity` are components.
 
 {{< example file="particles/movement.mojo" region="components" >}}
 
