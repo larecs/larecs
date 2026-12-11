@@ -8,7 +8,9 @@ Put repeated simulation work in a system, and let the system run a kernel over
 every entity that matches a filter. This page uses the movement code from
 [Your first simulation](../../start/first_simulation).
 
+:::listing[The `move` kernel]{#lst-move}
 {{< example file="particles/movement.mojo" region="kernel" >}}
+:::
 
 {{< example file="particles/movement.mojo" region="system" >}}
 
@@ -23,6 +25,7 @@ every entity that matches a filter. This page uses the movement code from
 how the kernel may access their components. Chain the steps and call the result
 once, as in `Components.read_write[Position].read[Velocity]()`:
 
+:::table[Filter steps and the access they grant]{#tbl-filter-steps}
 | Step | Matches | Access through the kernel |
 | --- | --- | --- |
 | `read_write[T]` | Entities with `T` | Read and write with `get` |
@@ -30,6 +33,7 @@ once, as in `Components.read_write[Position].read[Velocity]()`:
 | `write[T]` | Entities with `T` | Write with `set` only |
 | `exclude[T]` | Entities without `T` | None |
 | {{< api Filter.exclusive "exclusive" >}} | Only entities without further components | Unchanged |
+:::
 
 Selectors combine their access. For example, `Components.read[T].write[T]()`
 grants the same access as `Components.read_write[T]()`. Use `includes[T]()`

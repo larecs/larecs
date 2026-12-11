@@ -1,6 +1,8 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import { larecsDocumentation } from './src/pipeline/integration.mjs';
+import { satteri } from '@astrojs/markdown-satteri';
+import { listings } from './src/pipeline/listings.mjs';
 const deployment = new URL(process.env.DOCS_BASE_URL || 'https://larecs.github.io/larecs/dev/');
 // The sidebar renders a marked first entry as its group's linked label.
 const overview = (slug) => ({ slug, attrs: { 'data-group-overview': '' } });
@@ -10,7 +12,8 @@ export default defineConfig({
   trailingSlash: 'always',
   outDir: './public',
   publicDir: './static',
-  markdown: { shikiConfig: { langs: [], defaultColor: 'light' } },
+  // Numbered listings and tables; see src/pipeline/listings.mjs.
+  markdown: { processor: satteri({ mdastPlugins: [listings] }), shikiConfig: { langs: [], defaultColor: 'light' } },
   integrations: [starlight({
     title: 'Larecs',
     logo: { light: '../../branding/final/larecs-lockup.svg', dark: '../../branding/final/larecs-lockup-dark.svg', alt: 'Larecs', replacesTitle: true },

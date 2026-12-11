@@ -109,6 +109,13 @@ edits unless the finding requires changing them.
 - Published pages cannot reach `docs/adr/*.md` by relative path; link the
   GitHub file URL.
 - Terms follow `GLOSSARY.md`; add new terms there in the same change.
+- Number a code block or table the prose refers to by wrapping it in
+  `:::listing[Caption]{#lst-name}` or `:::table[Caption]{#tbl-name}` and
+  closing with `:::`. The caption is Markdown and renders below as
+  "Listing N." or "Table N.". Refer to it with an empty link, `[](#lst-name)`,
+  which renders as "Listing N"; do not write "the example below". Unknown
+  ids, duplicate ids, and directives holding anything but one code block or
+  table fail the build (`docs/site/src/pipeline/listings.mjs`).
 - Figures are Typst/CeTZ sources in `docs/figures/` (adapted from the master
   thesis with current names such as physical store, partition, selection,
   kernel chunk). `pixi run figures` writes deterministic SVGs to

@@ -5,6 +5,9 @@
   overflow-wrap: anywhere;
 }
 .sl-markdown-content .diagram { overflow-x: auto; }
+.sl-markdown-content figure.numbered { margin-block: 1.5rem; }
+.sl-markdown-content figure.numbered > figcaption { margin-top: 0.5rem; font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); }
+.sl-markdown-content figure.numbered-table > table { margin-bottom: 0; }
 .sl-markdown-content .diagram img[src$=".svg"] {
   background: white;
   min-width: 720px;
