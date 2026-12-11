@@ -10,16 +10,18 @@ from std.testing import (
     TestSuite,
 )
 from larecs import (
-    Captures,
     Entity,
     EntityRange,
     Filter,
     KernelContext,
-    MutCapture,
-    ReadCapture,
     ResourceType,
     Resources,
     World,
+)
+from larecs.experimental import (
+    Captures,
+    MutCapture,
+    ReadCapture,
     mut_capture,
     read_capture,
 )

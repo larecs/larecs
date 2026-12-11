@@ -11,16 +11,18 @@ from std.sys.info import is_gpu
 
 from larecs import (
     ExecutionBackend,
-    Captures,
     Entity,
     EntityRange,
     Filter,
     KernelContext,
-    MutCapture,
-    ReadCapture,
     Resources,
     ResourceType,
     World,
+)
+from larecs.experimental import (
+    Captures,
+    MutCapture,
+    ReadCapture,
     mut_capture,
     read_capture,
 )

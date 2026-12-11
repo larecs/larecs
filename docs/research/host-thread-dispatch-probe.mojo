@@ -7,13 +7,16 @@ Uses POSIX pthread_self for diagnostics; validated on Linux only.
 from max.algorithm import parallelize
 from std.ffi import external_call
 from std.testing import assert_equal
-from larecs import World, Filter, Resources, Captures, KernelContext
+from larecs import World, Filter, Resources, KernelContext
+from larecs.experimental import (
+    Captures,
+)
 from larecs.system import (
     _host_kernel_context,
     ResourceAccessor,
     _bind_host_resources,
 )
-from larecs.capture import CaptureAccessor, _bind_captures
+from larecs.experimental.capture import CaptureAccessor, _bind_captures
 from larecs.sync import AtomicValue
 from larecs.lock import LockGuard
 
