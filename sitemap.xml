@@ -36,7 +36,11 @@
   </url><url>
     <loc>https://larecs.github.io/larecs/larecs/BitPool/</loc>
   </url><url>
-    <loc>https://larecs.github.io/larecs/larecs/Captures/</loc>
+    <loc>https://larecs.github.io/larecs/larecs/experimental/CaptureBindingType/</loc>
+  </url><url>
+    <loc>https://larecs.github.io/larecs/larecs/experimental/Captures/</loc>
+  </url><url>
+    <loc>https://larecs.github.io/larecs/larecs/experimental/CaptureSpec/</loc>
   </url><url>
     <loc>https://larecs.github.io/larecs/categories/</loc>
   </url><url>
@@ -60,6 +64,8 @@
   </url><url>
     <loc>https://larecs.github.io/larecs/larecs/ExecutionBackend/</loc>
   </url><url>
+    <loc>https://larecs.github.io/larecs/larecs/experimental/</loc>
+  </url><url>
     <loc>https://larecs.github.io/larecs/larecs/Filter/</loc>
   </url><url>
     <loc>https://larecs.github.io/larecs/larecs/grid_cell/</loc>
@@ -76,15 +82,17 @@
   </url><url>
     <loc>https://larecs.github.io/larecs/larecs/morton_key_3d/</loc>
   </url><url>
-    <loc>https://larecs.github.io/larecs/larecs/mut_capture/</loc>
+    <loc>https://larecs.github.io/larecs/larecs/experimental/mut_capture/</loc>
   </url><url>
-    <loc>https://larecs.github.io/larecs/larecs/MutCapture/</loc>
+    <loc>https://larecs.github.io/larecs/larecs/experimental/MutCapture/</loc>
   </url><url>
     <loc>https://larecs.github.io/larecs/larecs/PlainValue/</loc>
   </url><url>
-    <loc>https://larecs.github.io/larecs/larecs/read_capture/</loc>
+    <loc>https://larecs.github.io/larecs/larecs/PredicateContext/</loc>
   </url><url>
-    <loc>https://larecs.github.io/larecs/larecs/ReadCapture/</loc>
+    <loc>https://larecs.github.io/larecs/larecs/experimental/read_capture/</loc>
+  </url><url>
+    <loc>https://larecs.github.io/larecs/larecs/experimental/ReadCapture/</loc>
   </url><url>
     <loc>https://larecs.github.io/larecs/larecs/Replacer/</loc>
   </url><url>
@@ -92,9 +100,11 @@
   </url><url>
     <loc>https://larecs.github.io/larecs/larecs/ResourceStorage/</loc>
   </url><url>
-    <loc>https://larecs.github.io/larecs/larecs/Scheduler/</loc>
+    <loc>https://larecs.github.io/larecs/larecs/RowLayoutMode/</loc>
   </url><url>
-    <loc>https://larecs.github.io/larecs/larecs/SpatialClassifier/</loc>
+    <loc>https://larecs.github.io/larecs/larecs/RowLayoutPolicy/</loc>
+  </url><url>
+    <loc>https://larecs.github.io/larecs/larecs/Scheduler/</loc>
   </url><url>
     <loc>https://larecs.github.io/larecs/larecs/Synchronized/</loc>
   </url><url>

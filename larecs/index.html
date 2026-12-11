@@ -14,9 +14,7 @@
   <meta name="description" content="Mojo package 🡭
 larecsLarecs🌲 is a performance-oriented archetype-based ECS for Mojo.
 It is based on the ECS Arche, implemented in the Go programming language.
-Larecs 1.0 is currently in beta, so public APIs may still change before the stable 1.0.0 release. After that release, public APIs follow semantic versioning unless they are explicitly marked experimental. Device execution is currently such an experimental API. Threaded host execution is also experimental.
-Example:
-# Import the package from larecs import ( World, Scheduler, System, WorldAccessor, KernelContext, Components, ) # Define components @fieldwise_init struct Position(Copyable, Movable): var x: Float64 var y: Float64 @fieldwise_init struct IsStatic(Copyable, Movable): pass @fieldwise_init struct Velocity(Copyable, Movable): var x: Float64 var y: Float64 # A kernel processes the components selected by its filter. comptime move_filter = Components.read_write[Position].read[Velocity]() def move(context: KernelContext[move_filter]): for entity in context: ref pos = entity.get[Position]() ref vel = entity.get[Velocity]() pos.x &#43;= vel.x pos.y &#43;= vel.y # Systems are the principal place for application logic that mutates ECS state. @fieldwise_init struct Move(System): def update(mut self, mut context: WorldAccessor[...]) raises: context.run[move]() # Run the ECS def main() raises: # Create a world, list all components that will / may be used var world = World[Position, Velocity, IsStatic]() for _ in range(100): # Add an entity. The returned value is the # entity&#39;s ID, which can be used to access the entity later var entity = world.storage.add_entity(Position(0, 0), IsStatic()) # For example, we may want to change the entity&#39;s position world.storage.get[Position](entity).x = 2 # Or we may want to replace the IsStatic component # of the entity by a Velocity component world.storage.replace[IsStatic]().by(Velocity(2, 2), entity=entity) # We can query entities with specific components, read-only for entity in world.storage.query[Components.read_write[Position, Velocity]()](): _ = entity.get[Position]() _ = entity.get[Velocity]() # Give the initialized world to a scheduler, then run application logic # through a system. The system delegates filtered component work to `move`. var scheduler = Scheduler(world^) scheduler.add_system(Move()) scheduler.run(1) Aliases MutArchetypeRowAccessor = ArchetypeRowAccessor[_, _, filter=_]: An accessor with mutable references to an archetype row and its components. ComponentType = Copyable &amp; Deinitable: The trait that components must conform to. LarecsError = Variant[UnknownError, WorldError, EntityError, ComponentError, Error]: Typed ECS errors and general kernel errors raised by public operations. The specific arms describe ECS usage errors; the Error arm carries general kernel or resource failures through selection scopes. Components = Filter: Builds a component filter. Chain selectors and call () on the final type. ResourceType = Copyable &amp; Deinitable: The trait that resources must conform to. Resources = ResourceSpec: Builds a resource spec. Chain access declarations and call () on the final type. ComponentId = Int: The integer type used for compact component identifiers. Structs ArchetypeRowAccessor: Accessor for an Entity. ReadCapture: Declares a read-only capture slot. MutCapture: Declares a mutable capture slot copied back after device execution. Captures: Ordered capture declarations; repeated value types are allowed. ComponentManager: ComponentManager is a manager for ECS components. DeviceComponentStorage: Owns one byte-addressed device column per configured component type. DeviceResourceStorage: Owns one byte-addressed device buffer per resource type required by a kernel. Entity: Entity identifier. Holds an entity ID and it’s generation for recycling. EntityAccessor: Non-owning accessor for a single entity. UnknownError: Represents an unknown error. WorldError: Errors that have some information about the world. EntityError: Errors that have some information about an entity. ComponentError: Errors that have some information about one or more components. ExecutionBackend: Explicit kernel target, selected at compile time with backend=. ThreadedExecutionConfig: Immutable scheduling settings; configuration alone does not enable threading. Filter: Compile-time component inclusion and exclusion spec used to build queries. BitMaskFilter: A filter that stores which components are included and excluded with BitMask. HostStorage: Holds all the component and entity data for a world. Replacer: Replacer is a helper struct for removing and adding components to an Entity. LockManager: Manages locks by mask bits. LockGuard: Owns one structural-change lock until destruction. BitPool: Pool of reusable bit indices. ResourceSpec: Ordered source declarations with read, write, or read_write access. ResourceStorage: Manages resources. Scheduler: Manages the execution of systems in a world. CompareExchangeResult: Outcome of one strong compare-exchange. AtomicView: Atomic-only access to borrowed target-local scalar storage. AtomicValue: Owns a noncopyable atomic scalar without exposing ordinary references. TryAccess: Owns an acquired guard or represents contention without payload access. SyncView: Borrowed access capability sharing one reader/writer protection identity. Synchronized: Owns a stable payload and its noncopyable reader/writer domain. EntityBatch: Owns exact entity row ranges and one structural-change lock. KernelContext: Component columns, resources, and row/thread counts available to a kernel body. WorldAccessor: Gives a system access to the world’s entities, components, and resources. World: World is the central type holding entity and component data, as well as resources. Traits PlainValue: Declares that a trivial type stores only plain numeric values. SpatialClassifier: Read-only spatial policy with owned, copyable configuration. System: Trait for systems in the scheduler. Functions read_capture mut_capture grid_cell morton_key_3d " /><link rel="canonical" href="https://larecs.github.io/larecs/larecs/" itemprop="url" />
+Larecs 1.0 is currently in beta, so public APIs may still change before the stable 1.0.0 release. After that release, public APIs follow semantic versioning unless they are explicitly marked experimental. Device execution is currently such an experimental API. Threaded host execution is also experimental. Kernel captures are experimental and live in larecs.experimental." /><link rel="canonical" href="https://larecs.github.io/larecs/larecs/" itemprop="url" />
 
 <meta property="og:title" content="API docs" />
 <meta property="og:description" content="" />
@@ -27,18 +25,14 @@ Example:
   <meta itemprop="description" content="Mojo package 🡭
 larecsLarecs🌲 is a performance-oriented archetype-based ECS for Mojo.
 It is based on the ECS Arche, implemented in the Go programming language.
-Larecs 1.0 is currently in beta, so public APIs may still change before the stable 1.0.0 release. After that release, public APIs follow semantic versioning unless they are explicitly marked experimental. Device execution is currently such an experimental API. Threaded host execution is also experimental.
-Example:
-# Import the package from larecs import ( World, Scheduler, System, WorldAccessor, KernelContext, Components, ) # Define components @fieldwise_init struct Position(Copyable, Movable): var x: Float64 var y: Float64 @fieldwise_init struct IsStatic(Copyable, Movable): pass @fieldwise_init struct Velocity(Copyable, Movable): var x: Float64 var y: Float64 # A kernel processes the components selected by its filter. comptime move_filter = Components.read_write[Position].read[Velocity]() def move(context: KernelContext[move_filter]): for entity in context: ref pos = entity.get[Position]() ref vel = entity.get[Velocity]() pos.x &#43;= vel.x pos.y &#43;= vel.y # Systems are the principal place for application logic that mutates ECS state. @fieldwise_init struct Move(System): def update(mut self, mut context: WorldAccessor[...]) raises: context.run[move]() # Run the ECS def main() raises: # Create a world, list all components that will / may be used var world = World[Position, Velocity, IsStatic]() for _ in range(100): # Add an entity. The returned value is the # entity&#39;s ID, which can be used to access the entity later var entity = world.storage.add_entity(Position(0, 0), IsStatic()) # For example, we may want to change the entity&#39;s position world.storage.get[Position](entity).x = 2 # Or we may want to replace the IsStatic component # of the entity by a Velocity component world.storage.replace[IsStatic]().by(Velocity(2, 2), entity=entity) # We can query entities with specific components, read-only for entity in world.storage.query[Components.read_write[Position, Velocity]()](): _ = entity.get[Position]() _ = entity.get[Velocity]() # Give the initialized world to a scheduler, then run application logic # through a system. The system delegates filtered component work to `move`. var scheduler = Scheduler(world^) scheduler.add_system(Move()) scheduler.run(1) Aliases MutArchetypeRowAccessor = ArchetypeRowAccessor[_, _, filter=_]: An accessor with mutable references to an archetype row and its components. ComponentType = Copyable &amp; Deinitable: The trait that components must conform to. LarecsError = Variant[UnknownError, WorldError, EntityError, ComponentError, Error]: Typed ECS errors and general kernel errors raised by public operations. The specific arms describe ECS usage errors; the Error arm carries general kernel or resource failures through selection scopes. Components = Filter: Builds a component filter. Chain selectors and call () on the final type. ResourceType = Copyable &amp; Deinitable: The trait that resources must conform to. Resources = ResourceSpec: Builds a resource spec. Chain access declarations and call () on the final type. ComponentId = Int: The integer type used for compact component identifiers. Structs ArchetypeRowAccessor: Accessor for an Entity. ReadCapture: Declares a read-only capture slot. MutCapture: Declares a mutable capture slot copied back after device execution. Captures: Ordered capture declarations; repeated value types are allowed. ComponentManager: ComponentManager is a manager for ECS components. DeviceComponentStorage: Owns one byte-addressed device column per configured component type. DeviceResourceStorage: Owns one byte-addressed device buffer per resource type required by a kernel. Entity: Entity identifier. Holds an entity ID and it’s generation for recycling. EntityAccessor: Non-owning accessor for a single entity. UnknownError: Represents an unknown error. WorldError: Errors that have some information about the world. EntityError: Errors that have some information about an entity. ComponentError: Errors that have some information about one or more components. ExecutionBackend: Explicit kernel target, selected at compile time with backend=. ThreadedExecutionConfig: Immutable scheduling settings; configuration alone does not enable threading. Filter: Compile-time component inclusion and exclusion spec used to build queries. BitMaskFilter: A filter that stores which components are included and excluded with BitMask. HostStorage: Holds all the component and entity data for a world. Replacer: Replacer is a helper struct for removing and adding components to an Entity. LockManager: Manages locks by mask bits. LockGuard: Owns one structural-change lock until destruction. BitPool: Pool of reusable bit indices. ResourceSpec: Ordered source declarations with read, write, or read_write access. ResourceStorage: Manages resources. Scheduler: Manages the execution of systems in a world. CompareExchangeResult: Outcome of one strong compare-exchange. AtomicView: Atomic-only access to borrowed target-local scalar storage. AtomicValue: Owns a noncopyable atomic scalar without exposing ordinary references. TryAccess: Owns an acquired guard or represents contention without payload access. SyncView: Borrowed access capability sharing one reader/writer protection identity. Synchronized: Owns a stable payload and its noncopyable reader/writer domain. EntityBatch: Owns exact entity row ranges and one structural-change lock. KernelContext: Component columns, resources, and row/thread counts available to a kernel body. WorldAccessor: Gives a system access to the world’s entities, components, and resources. World: World is the central type holding entity and component data, as well as resources. Traits PlainValue: Declares that a trivial type stores only plain numeric values. SpatialClassifier: Read-only spatial policy with owned, copyable configuration. System: Trait for systems in the scheduler. Functions read_capture mut_capture grid_cell morton_key_3d">
-  <meta itemprop="wordCount" content="798">
+Larecs 1.0 is currently in beta, so public APIs may still change before the stable 1.0.0 release. After that release, public APIs follow semantic versioning unless they are explicitly marked experimental. Device execution is currently such an experimental API. Threaded host execution is also experimental. Kernel captures are experimental and live in larecs.experimental.">
+  <meta itemprop="wordCount" content="819">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="API docs">
   <meta name="twitter:description" content="Mojo package 🡭
 larecsLarecs🌲 is a performance-oriented archetype-based ECS for Mojo.
 It is based on the ECS Arche, implemented in the Go programming language.
-Larecs 1.0 is currently in beta, so public APIs may still change before the stable 1.0.0 release. After that release, public APIs follow semantic versioning unless they are explicitly marked experimental. Device execution is currently such an experimental API. Threaded host execution is also experimental.
-Example:
-# Import the package from larecs import ( World, Scheduler, System, WorldAccessor, KernelContext, Components, ) # Define components @fieldwise_init struct Position(Copyable, Movable): var x: Float64 var y: Float64 @fieldwise_init struct IsStatic(Copyable, Movable): pass @fieldwise_init struct Velocity(Copyable, Movable): var x: Float64 var y: Float64 # A kernel processes the components selected by its filter. comptime move_filter = Components.read_write[Position].read[Velocity]() def move(context: KernelContext[move_filter]): for entity in context: ref pos = entity.get[Position]() ref vel = entity.get[Velocity]() pos.x &#43;= vel.x pos.y &#43;= vel.y # Systems are the principal place for application logic that mutates ECS state. @fieldwise_init struct Move(System): def update(mut self, mut context: WorldAccessor[...]) raises: context.run[move]() # Run the ECS def main() raises: # Create a world, list all components that will / may be used var world = World[Position, Velocity, IsStatic]() for _ in range(100): # Add an entity. The returned value is the # entity&#39;s ID, which can be used to access the entity later var entity = world.storage.add_entity(Position(0, 0), IsStatic()) # For example, we may want to change the entity&#39;s position world.storage.get[Position](entity).x = 2 # Or we may want to replace the IsStatic component # of the entity by a Velocity component world.storage.replace[IsStatic]().by(Velocity(2, 2), entity=entity) # We can query entities with specific components, read-only for entity in world.storage.query[Components.read_write[Position, Velocity]()](): _ = entity.get[Position]() _ = entity.get[Velocity]() # Give the initialized world to a scheduler, then run application logic # through a system. The system delegates filtered component work to `move`. var scheduler = Scheduler(world^) scheduler.add_system(Move()) scheduler.run(1) Aliases MutArchetypeRowAccessor = ArchetypeRowAccessor[_, _, filter=_]: An accessor with mutable references to an archetype row and its components. ComponentType = Copyable &amp; Deinitable: The trait that components must conform to. LarecsError = Variant[UnknownError, WorldError, EntityError, ComponentError, Error]: Typed ECS errors and general kernel errors raised by public operations. The specific arms describe ECS usage errors; the Error arm carries general kernel or resource failures through selection scopes. Components = Filter: Builds a component filter. Chain selectors and call () on the final type. ResourceType = Copyable &amp; Deinitable: The trait that resources must conform to. Resources = ResourceSpec: Builds a resource spec. Chain access declarations and call () on the final type. ComponentId = Int: The integer type used for compact component identifiers. Structs ArchetypeRowAccessor: Accessor for an Entity. ReadCapture: Declares a read-only capture slot. MutCapture: Declares a mutable capture slot copied back after device execution. Captures: Ordered capture declarations; repeated value types are allowed. ComponentManager: ComponentManager is a manager for ECS components. DeviceComponentStorage: Owns one byte-addressed device column per configured component type. DeviceResourceStorage: Owns one byte-addressed device buffer per resource type required by a kernel. Entity: Entity identifier. Holds an entity ID and it’s generation for recycling. EntityAccessor: Non-owning accessor for a single entity. UnknownError: Represents an unknown error. WorldError: Errors that have some information about the world. EntityError: Errors that have some information about an entity. ComponentError: Errors that have some information about one or more components. ExecutionBackend: Explicit kernel target, selected at compile time with backend=. ThreadedExecutionConfig: Immutable scheduling settings; configuration alone does not enable threading. Filter: Compile-time component inclusion and exclusion spec used to build queries. BitMaskFilter: A filter that stores which components are included and excluded with BitMask. HostStorage: Holds all the component and entity data for a world. Replacer: Replacer is a helper struct for removing and adding components to an Entity. LockManager: Manages locks by mask bits. LockGuard: Owns one structural-change lock until destruction. BitPool: Pool of reusable bit indices. ResourceSpec: Ordered source declarations with read, write, or read_write access. ResourceStorage: Manages resources. Scheduler: Manages the execution of systems in a world. CompareExchangeResult: Outcome of one strong compare-exchange. AtomicView: Atomic-only access to borrowed target-local scalar storage. AtomicValue: Owns a noncopyable atomic scalar without exposing ordinary references. TryAccess: Owns an acquired guard or represents contention without payload access. SyncView: Borrowed access capability sharing one reader/writer protection identity. Synchronized: Owns a stable payload and its noncopyable reader/writer domain. EntityBatch: Owns exact entity row ranges and one structural-change lock. KernelContext: Component columns, resources, and row/thread counts available to a kernel body. WorldAccessor: Gives a system access to the world’s entities, components, and resources. World: World is the central type holding entity and component data, as well as resources. Traits PlainValue: Declares that a trivial type stores only plain numeric values. SpatialClassifier: Read-only spatial policy with owned, copyable configuration. System: Trait for systems in the scheduler. Functions read_capture mut_capture grid_cell morton_key_3d">
+Larecs 1.0 is currently in beta, so public APIs may still change before the stable 1.0.0 release. After that release, public APIs follow semantic versioning unless they are explicitly marked experimental. Device execution is currently such an experimental API. Threaded host execution is also experimental. Kernel captures are experimental and live in larecs.experimental.">
 
     <link rel="preload" href="/larecs/css/compiled/main.min.d13c9c12854b01b728255f63737aeb45ada9ad287eb5422a5bb2b71ec073a4b8.css" as="style" integrity="sha256-0TycEoVLAbcoJV9jc3rrRa2prSh&#43;tUIqW7K3HsBzpLg=" />
     <link href="/larecs/css/compiled/main.min.d13c9c12854b01b728255f63737aeb45ada9ad287eb5422a5bb2b71ec073a4b8.css" rel="stylesheet" integrity="sha256-0TycEoVLAbcoJV9jc3rrRa2prSh&#43;tUIqW7K3HsBzpLg=" />
@@ -238,7 +232,7 @@ Example:
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
     href="/larecs/guide/spatial_clustering/"
     
-  >Spatial clustering
+  >Row layout policies
     </a>
               
             </li><li class="hx-flex hx-flex-col "><a
@@ -284,6 +278,12 @@ Example:
                 class="hx-flex hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [word-break:break-word] hx-cursor-pointer [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] contrast-more:hx-border hx-gap-2 before:hx-opacity-25 before:hx-content-['#'] hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:hx-text-gray-900 contrast-more:dark:hx-text-gray-50 contrast-more:hx-border-transparent contrast-more:hover:hx-border-gray-900 contrast-more:dark:hover:hx-border-gray-50"
               >Functions</a>
             </li>
+          <li>
+              <a
+                href="#packages"
+                class="hx-flex hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [word-break:break-word] hx-cursor-pointer [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] contrast-more:hx-border hx-gap-2 before:hx-opacity-25 before:hx-content-['#'] hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:hx-text-gray-900 contrast-more:dark:hx-text-gray-50 contrast-more:hx-border-transparent contrast-more:hover:hx-border-gray-900 contrast-more:dark:hover:hx-border-gray-50"
+              >Packages</a>
+            </li>
           </ul>
   <div class="ltr:hx-pr-0 hx-overflow-hidden">
         <ul class='hx-relative hx-flex hx-flex-col hx-gap-1 before:hx-absolute before:hx-inset-y-1 before:hx-w-px before:hx-bg-gray-200 before:hx-content-[""] ltr:hx-ml-3 ltr:hx-pl-3 ltr:before:hx-left-0 rtl:hx-mr-3 rtl:hx-pr-3 rtl:before:hx-right-0 dark:before:hx-bg-neutral-800'><li class="hx-flex hx-flex-col "><a
@@ -324,14 +324,6 @@ Example:
     href="/larecs/larecs/BitPool/"
     
   >BitPool
-    </a>
-              
-            </li><li class="hx-flex hx-flex-col "><a
-    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
-      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
-    href="/larecs/larecs/Captures/"
-    
-  >Captures
     </a>
               
             </li><li class="hx-flex hx-flex-col "><a
@@ -417,6 +409,73 @@ Example:
             </li><li class="hx-flex hx-flex-col "><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
+    href="/larecs/larecs/experimental/"
+    
+  >experimental
+        <span class="hextra-sidebar-collapsible-button"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" class="hx-h-[18px] hx-min-w-[18px] hx-rounded-sm hx-p-0.5 hover:hx-bg-gray-800/5 dark:hover:hx-bg-gray-100/5"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" class="hx-origin-center hx-transition-transform rtl:-hx-rotate-180"></path></svg></span>
+    </a>
+              <div class="ltr:hx-pr-0 hx-overflow-hidden">
+        <ul class='hx-relative hx-flex hx-flex-col hx-gap-1 before:hx-absolute before:hx-inset-y-1 before:hx-w-px before:hx-bg-gray-200 before:hx-content-[""] ltr:hx-ml-3 ltr:hx-pl-3 ltr:before:hx-left-0 rtl:hx-mr-3 rtl:hx-pr-3 rtl:before:hx-right-0 dark:before:hx-bg-neutral-800'><li class="hx-flex hx-flex-col "><a
+    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
+      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
+    href="/larecs/larecs/experimental/CaptureBindingType/"
+    
+  >CaptureBindingType
+    </a>
+              
+            </li><li class="hx-flex hx-flex-col "><a
+    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
+      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
+    href="/larecs/larecs/experimental/Captures/"
+    
+  >Captures
+    </a>
+              
+            </li><li class="hx-flex hx-flex-col "><a
+    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
+      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
+    href="/larecs/larecs/experimental/CaptureSpec/"
+    
+  >CaptureSpec
+    </a>
+              
+            </li><li class="hx-flex hx-flex-col "><a
+    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
+      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
+    href="/larecs/larecs/experimental/mut_capture/"
+    
+  >mut_capture
+    </a>
+              
+            </li><li class="hx-flex hx-flex-col "><a
+    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
+      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
+    href="/larecs/larecs/experimental/MutCapture/"
+    
+  >MutCapture
+    </a>
+              
+            </li><li class="hx-flex hx-flex-col "><a
+    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
+      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
+    href="/larecs/larecs/experimental/read_capture/"
+    
+  >read_capture
+    </a>
+              
+            </li><li class="hx-flex hx-flex-col "><a
+    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
+      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
+    href="/larecs/larecs/experimental/ReadCapture/"
+    
+  >ReadCapture
+    </a>
+              
+            </li></ul>
+      </div>
+            </li><li class="hx-flex hx-flex-col "><a
+    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
+      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
     href="/larecs/larecs/Filter/"
     
   >Filter
@@ -473,22 +532,6 @@ Example:
             </li><li class="hx-flex hx-flex-col "><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
-    href="/larecs/larecs/mut_capture/"
-    
-  >mut_capture
-    </a>
-              
-            </li><li class="hx-flex hx-flex-col "><a
-    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
-      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
-    href="/larecs/larecs/MutCapture/"
-    
-  >MutCapture
-    </a>
-              
-            </li><li class="hx-flex hx-flex-col "><a
-    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
-      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
     href="/larecs/larecs/PlainValue/"
     
   >PlainValue
@@ -497,17 +540,9 @@ Example:
             </li><li class="hx-flex hx-flex-col "><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
-    href="/larecs/larecs/read_capture/"
+    href="/larecs/larecs/PredicateContext/"
     
-  >read_capture
-    </a>
-              
-            </li><li class="hx-flex hx-flex-col "><a
-    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
-      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
-    href="/larecs/larecs/ReadCapture/"
-    
-  >ReadCapture
+  >PredicateContext
     </a>
               
             </li><li class="hx-flex hx-flex-col "><a
@@ -537,17 +572,25 @@ Example:
             </li><li class="hx-flex hx-flex-col "><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
-    href="/larecs/larecs/Scheduler/"
+    href="/larecs/larecs/RowLayoutMode/"
     
-  >Scheduler
+  >RowLayoutMode
     </a>
               
             </li><li class="hx-flex hx-flex-col "><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
-    href="/larecs/larecs/SpatialClassifier/"
+    href="/larecs/larecs/RowLayoutPolicy/"
     
-  >SpatialClassifier
+  >RowLayoutPolicy
+    </a>
+              
+            </li><li class="hx-flex hx-flex-col "><a
+    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
+      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
+    href="/larecs/larecs/Scheduler/"
+    
+  >Scheduler
     </a>
               
             </li><li class="hx-flex hx-flex-col "><a
@@ -705,7 +748,7 @@ Example:
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
     href="/larecs/guide/spatial_clustering/"
     
-  >Spatial clustering
+  >Row layout policies
     </a>
               
             </li><li class="hx-flex hx-flex-col "><a
@@ -764,14 +807,6 @@ Example:
     href="/larecs/larecs/BitPool/"
     
   >BitPool
-    </a>
-              
-            </li><li class="hx-flex hx-flex-col "><a
-    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
-      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
-    href="/larecs/larecs/Captures/"
-    
-  >Captures
     </a>
               
             </li><li class="hx-flex hx-flex-col "><a
@@ -857,6 +892,73 @@ Example:
             </li><li class="hx-flex hx-flex-col "><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
+    href="/larecs/larecs/experimental/"
+    
+  >experimental
+        <span class="hextra-sidebar-collapsible-button"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" class="hx-h-[18px] hx-min-w-[18px] hx-rounded-sm hx-p-0.5 hover:hx-bg-gray-800/5 dark:hover:hx-bg-gray-100/5"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" class="hx-origin-center hx-transition-transform rtl:-hx-rotate-180"></path></svg></span>
+    </a>
+              <div class="ltr:hx-pr-0 hx-overflow-hidden">
+        <ul class='hx-relative hx-flex hx-flex-col hx-gap-1 before:hx-absolute before:hx-inset-y-1 before:hx-w-px before:hx-bg-gray-200 before:hx-content-[""] ltr:hx-ml-3 ltr:hx-pl-3 ltr:before:hx-left-0 rtl:hx-mr-3 rtl:hx-pr-3 rtl:before:hx-right-0 dark:before:hx-bg-neutral-800'><li class="hx-flex hx-flex-col "><a
+    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
+      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
+    href="/larecs/larecs/experimental/CaptureBindingType/"
+    
+  >CaptureBindingType
+    </a>
+              
+            </li><li class="hx-flex hx-flex-col "><a
+    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
+      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
+    href="/larecs/larecs/experimental/Captures/"
+    
+  >Captures
+    </a>
+              
+            </li><li class="hx-flex hx-flex-col "><a
+    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
+      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
+    href="/larecs/larecs/experimental/CaptureSpec/"
+    
+  >CaptureSpec
+    </a>
+              
+            </li><li class="hx-flex hx-flex-col "><a
+    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
+      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
+    href="/larecs/larecs/experimental/mut_capture/"
+    
+  >mut_capture
+    </a>
+              
+            </li><li class="hx-flex hx-flex-col "><a
+    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
+      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
+    href="/larecs/larecs/experimental/MutCapture/"
+    
+  >MutCapture
+    </a>
+              
+            </li><li class="hx-flex hx-flex-col "><a
+    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
+      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
+    href="/larecs/larecs/experimental/read_capture/"
+    
+  >read_capture
+    </a>
+              
+            </li><li class="hx-flex hx-flex-col "><a
+    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
+      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
+    href="/larecs/larecs/experimental/ReadCapture/"
+    
+  >ReadCapture
+    </a>
+              
+            </li></ul>
+      </div>
+            </li><li class="hx-flex hx-flex-col "><a
+    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
+      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
     href="/larecs/larecs/Filter/"
     
   >Filter
@@ -913,22 +1015,6 @@ Example:
             </li><li class="hx-flex hx-flex-col "><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
-    href="/larecs/larecs/mut_capture/"
-    
-  >mut_capture
-    </a>
-              
-            </li><li class="hx-flex hx-flex-col "><a
-    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
-      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
-    href="/larecs/larecs/MutCapture/"
-    
-  >MutCapture
-    </a>
-              
-            </li><li class="hx-flex hx-flex-col "><a
-    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
-      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
     href="/larecs/larecs/PlainValue/"
     
   >PlainValue
@@ -937,17 +1023,9 @@ Example:
             </li><li class="hx-flex hx-flex-col "><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
-    href="/larecs/larecs/read_capture/"
+    href="/larecs/larecs/PredicateContext/"
     
-  >read_capture
-    </a>
-              
-            </li><li class="hx-flex hx-flex-col "><a
-    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
-      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
-    href="/larecs/larecs/ReadCapture/"
-    
-  >ReadCapture
+  >PredicateContext
     </a>
               
             </li><li class="hx-flex hx-flex-col "><a
@@ -977,17 +1055,25 @@ Example:
             </li><li class="hx-flex hx-flex-col "><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
-    href="/larecs/larecs/Scheduler/"
+    href="/larecs/larecs/RowLayoutMode/"
     
-  >Scheduler
+  >RowLayoutMode
     </a>
               
             </li><li class="hx-flex hx-flex-col "><a
     class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
       hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
-    href="/larecs/larecs/SpatialClassifier/"
+    href="/larecs/larecs/RowLayoutPolicy/"
     
-  >SpatialClassifier
+  >RowLayoutPolicy
+    </a>
+              
+            </li><li class="hx-flex hx-flex-col "><a
+    class="hx-flex hx-items-center hx-justify-between hx-gap-2 hx-cursor-pointer hx-rounded hx-px-2 hx-py-1.5 hx-text-sm hx-transition-colors [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [word-break:break-word]
+      hx-text-gray-500 hover:hx-bg-gray-100 hover:hx-text-gray-900 contrast-more:hx-border contrast-more:hx-border-transparent contrast-more:hx-text-gray-900 contrast-more:hover:hx-border-gray-900 dark:hx-text-neutral-400 dark:hover:hx-bg-primary-100/5 dark:hover:hx-text-gray-50 contrast-more:dark:hx-text-gray-50 contrast-more:dark:hover:hx-border-gray-50"
+    href="/larecs/larecs/Scheduler/"
+    
+  >Scheduler
     </a>
               
             </li><li class="hx-flex hx-flex-col "><a
@@ -1097,6 +1183,10 @@ Example:
       <li class="hx-my-2 hx-scroll-my-6 hx-scroll-py-6">
         <a class="hx-font-semibold hx-inline-block hx-text-gray-500 hover:hx-text-gray-900 dark:hx-text-gray-400 dark:hover:hx-text-gray-300 contrast-more:hx-text-gray-900 contrast-more:hx-underline contrast-more:dark:hx-text-gray-50 hx-w-full hx-break-words" href="#functions">Functions
         </a>
+      </li>
+      <li class="hx-my-2 hx-scroll-my-6 hx-scroll-py-6">
+        <a class="hx-font-semibold hx-inline-block hx-text-gray-500 hover:hx-text-gray-900 dark:hx-text-gray-400 dark:hover:hx-text-gray-300 contrast-more:hx-text-gray-900 contrast-more:hx-underline contrast-more:dark:hx-text-gray-50 hx-w-full hx-break-words" href="#packages">Packages
+        </a>
       </li></ul>
       <div class="hx-mt-8 hx-border-t hx-bg-white hx-pt-8 hx-shadow-[0_-12px_16px_white] dark:hx-bg-dark dark:hx-shadow-[0_-12px_16px_#111] hx-sticky hx-bottom-0 hx-flex hx-flex-col hx-items-start hx-gap-2 hx-pb-8 dark:hx-border-neutral-800 contrast-more:hx-border-t contrast-more:hx-border-neutral-400 contrast-more:hx-shadow-none contrast-more:dark:hx-border-neutral-400">
         <button aria-hidden="true" id="backToTop" onClick="scrollUp();" class="hx-transition-all hx-duration-75 hx-opacity-0 hx-text-xs hx-font-medium hx-text-gray-500 hover:hx-text-gray-900 dark:hx-text-gray-400 dark:hover:hx-text-gray-100 contrast-more:hx-text-gray-800 contrast-more:dark:hx-text-gray-50">
@@ -1124,7 +1214,8 @@ Example:
 <p>Larecs 1.0 is currently in beta, so public APIs may still change before the
 stable 1.0.0 release. After that release, public APIs follow semantic
 versioning unless they are explicitly marked experimental. Device execution is
-currently such an experimental API. Threaded host execution is also experimental.</p>
+currently such an experimental API. Threaded host execution is also experimental.
+Kernel captures are experimental and live in <code>larecs.experimental</code>.</p>
 <p>Example:</p>
 <div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
 
@@ -1218,7 +1309,7 @@ currently such an experimental API. Threaded host execution is also experimental
 <li><code>ComponentType = Copyable &amp; Deinitable</code>: The trait that components must conform to.</li>
 <li><code>LarecsError = Variant[UnknownError, WorldError, EntityError, ComponentError, Error]</code>: Typed ECS errors and general kernel errors raised by public operations. The specific arms describe ECS usage errors; the <code>Error</code> arm carries general
 kernel or resource failures through selection scopes.</li>
-<li><code>Components = Filter</code>: Builds a component filter. Chain selectors and call <code>()</code> on the final type.</li>
+<li><code>Components = Filter</code>: The empty filter type. Chain selectors and call <code>()</code> on the final type. See <code>Filter</code> for composition rules.</li>
 <li><code>ResourceType = Copyable &amp; Deinitable</code>: The trait that resources must conform to.</li>
 <li><code>Resources = ResourceSpec</code>: Builds a resource spec. Chain access declarations and call <code>()</code> on the final type.</li>
 <li><code>ComponentId = Int</code>: The integer type used for compact component identifiers.</li>
@@ -1226,9 +1317,6 @@ kernel or resource failures through selection scopes.</li>
 <h2>Structs<span class="hx-absolute -hx-mt-20" id="structs"></span>
     <a href="#structs" class="subheading-anchor" aria-label="Permalink for this section"></a></h2><ul>
 <li><a href="https://larecs.github.io/larecs/larecs/ArchetypeRowAccessor/" ><code>ArchetypeRowAccessor</code></a>: Accessor for an Entity.</li>
-<li><a href="https://larecs.github.io/larecs/larecs/ReadCapture/" ><code>ReadCapture</code></a>: Declares a read-only capture slot.</li>
-<li><a href="https://larecs.github.io/larecs/larecs/MutCapture/" ><code>MutCapture</code></a>: Declares a mutable capture slot copied back after device execution.</li>
-<li><a href="https://larecs.github.io/larecs/larecs/Captures/" ><code>Captures</code></a>: Ordered capture declarations; repeated value types are allowed.</li>
 <li><a href="https://larecs.github.io/larecs/larecs/ComponentManager/" ><code>ComponentManager</code></a>: ComponentManager is a manager for ECS components.</li>
 <li><a href="https://larecs.github.io/larecs/larecs/DeviceComponentStorage/" ><code>DeviceComponentStorage</code></a>: Owns one byte-addressed device column per configured component type.</li>
 <li><a href="https://larecs.github.io/larecs/larecs/DeviceResourceStorage/" ><code>DeviceResourceStorage</code></a>: Owns one byte-addressed device buffer per resource type required by a kernel.</li>
@@ -1249,6 +1337,7 @@ kernel or resource failures through selection scopes.</li>
 <li><a href="https://larecs.github.io/larecs/larecs/BitPool/" ><code>BitPool</code></a>: Pool of reusable bit indices.</li>
 <li><a href="https://larecs.github.io/larecs/larecs/ResourceSpec/" ><code>ResourceSpec</code></a>: Ordered source declarations with read, write, or read_write access.</li>
 <li><a href="https://larecs.github.io/larecs/larecs/ResourceStorage/" ><code>ResourceStorage</code></a>: Manages resources.</li>
+<li><a href="https://larecs.github.io/larecs/larecs/RowLayoutMode/" ><code>RowLayoutMode</code></a>: How a row layout policy arranges rows by key.</li>
 <li><a href="https://larecs.github.io/larecs/larecs/Scheduler/" ><code>Scheduler</code></a>: Manages the execution of systems in a world.</li>
 <li><a href="https://larecs.github.io/larecs/larecs/CompareExchangeResult/" ><code>CompareExchangeResult</code></a>: Outcome of one strong compare-exchange.</li>
 <li><a href="https://larecs.github.io/larecs/larecs/AtomicView/" ><code>AtomicView</code></a>: Atomic-only access to borrowed target-local scalar storage.</li>
@@ -1258,21 +1347,24 @@ kernel or resource failures through selection scopes.</li>
 <li><a href="https://larecs.github.io/larecs/larecs/Synchronized/" ><code>Synchronized</code></a>: Owns a stable payload and its noncopyable reader/writer domain.</li>
 <li><a href="https://larecs.github.io/larecs/larecs/EntityBatch/" ><code>EntityBatch</code></a>: Owns exact entity row ranges and one structural-change lock.</li>
 <li><a href="https://larecs.github.io/larecs/larecs/KernelContext/" ><code>KernelContext</code></a>: Component columns, resources, and row/thread counts available to a kernel body.</li>
+<li><a href="https://larecs.github.io/larecs/larecs/PredicateContext/" ><code>PredicateContext</code></a>: Shared values that every call of a removal predicate can read.</li>
 <li><a href="https://larecs.github.io/larecs/larecs/WorldAccessor/" ><code>WorldAccessor</code></a>: Gives a system access to the world&rsquo;s entities, components, and resources.</li>
 <li><a href="https://larecs.github.io/larecs/larecs/World/" ><code>World</code></a>: World is the central type holding entity and component data, as well as resources.</li>
 </ul>
 <h2>Traits<span class="hx-absolute -hx-mt-20" id="traits"></span>
     <a href="#traits" class="subheading-anchor" aria-label="Permalink for this section"></a></h2><ul>
 <li><a href="https://larecs.github.io/larecs/larecs/PlainValue/" ><code>PlainValue</code></a>: Declares that a trivial type stores only plain numeric values.</li>
-<li><a href="https://larecs.github.io/larecs/larecs/SpatialClassifier/" ><code>SpatialClassifier</code></a>: Read-only spatial policy with owned, copyable configuration.</li>
+<li><a href="https://larecs.github.io/larecs/larecs/RowLayoutPolicy/" ><code>RowLayoutPolicy</code></a>: Read-only row layout policy with owned, copyable configuration.</li>
 <li><a href="https://larecs.github.io/larecs/larecs/System/" ><code>System</code></a>: Trait for systems in the scheduler.</li>
 </ul>
 <h2>Functions<span class="hx-absolute -hx-mt-20" id="functions"></span>
     <a href="#functions" class="subheading-anchor" aria-label="Permalink for this section"></a></h2><ul>
-<li><a href="https://larecs.github.io/larecs/larecs/read_capture/" ><code>read_capture</code></a></li>
-<li><a href="https://larecs.github.io/larecs/larecs/mut_capture/" ><code>mut_capture</code></a></li>
 <li><a href="https://larecs.github.io/larecs/larecs/grid_cell/" ><code>grid_cell</code></a></li>
 <li><a href="https://larecs.github.io/larecs/larecs/morton_key_3d/" ><code>morton_key_3d</code></a></li>
+</ul>
+<h2>Packages<span class="hx-absolute -hx-mt-20" id="packages"></span>
+    <a href="#packages" class="subheading-anchor" aria-label="Permalink for this section"></a></h2><ul>
+<li><a href="https://larecs.github.io/larecs/larecs/experimental/" ><code>experimental</code></a>: Experimental Larecs APIs that may change or be removed without notice.</li>
 </ul>
 
         </div>
