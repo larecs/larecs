@@ -7,7 +7,7 @@ from std.testing import assert_equal, assert_true
 from larecs import (
     World,
     Entity,
-    Filter,
+    Components,
     RowLayoutPolicy,
     RowLayoutMode,
     KernelContext,
@@ -28,7 +28,7 @@ struct Policy[layout_mode: RowLayoutMode = RowLayoutMode.ORDERING](
     """Use the exact application cell identity as the cluster key."""
 
     comptime mode = Self.layout_mode
-    comptime Accessor = EntityAccessor[Filter().read[Int]()]
+    comptime Accessor = EntityAccessor[Components.read[Int]()]
 
     def row_layout_key(self, entity: Self.Accessor) raises -> UInt64:
         """Return the current cell key.
@@ -54,7 +54,7 @@ struct ScanSum(ResourceType):
 
 def scan(
     context: KernelContext[
-        Filter().read[Payload](), Resources.read_write[ScanSum]()
+        Components.read[Payload](), Resources.read_write[ScanSum]()
     ]
 ):
     """Read every payload lane once through ordinary host execution.
@@ -95,7 +95,7 @@ def prepare[
         else:
             _ = world.storage.add_entity(key, Payload(i + 1))
     world.resources.add(ScanSum(0))
-    world.register_row_layout[Filter().read[Int]()](Policy[layout_mode]())
+    world.register_row_layout[Components.read[Int]()](Policy[layout_mode]())
     world.maintain_row_layout()
     return world^
 
@@ -123,7 +123,7 @@ def validate(
     """
     var seen = List[Bool](fill=False, length=rows)
     var count = 0
-    for row in world.storage.query[Filter().read[Int, Payload]()]():
+    for row in world.storage.query[Components.read[Int, Payload]()]():
         var entity = row.get_entity()
         var id = Int(entity.get_id())
         assert_true(not seen[id - 1])
@@ -167,7 +167,7 @@ def cell_workload(
         Exact integer checksum of neighboring cell aggregate products.
     """
     var totals = List[Int64](fill=0, length=cells)
-    for row in world.storage.query[Filter().read[Int, Payload]()]():
+    for row in world.storage.query[Components.read[Int, Payload]()]():
         totals[row.get[Int]() // stride] += row.get[Payload]().reduce_add()
     var result = Int64(0)
     for cell in range(cells):
@@ -211,7 +211,7 @@ def sample(
             world.maintain_row_layout()
         if mode == 1:
             query_sum = 0
-            for row in world.storage.query[Filter().read[Payload]()]():
+            for row in world.storage.query[Components.read[Payload]()]():
                 query_sum += row.get[Payload]().reduce_add()
             keep(query_sum)
         elif mode == 2:

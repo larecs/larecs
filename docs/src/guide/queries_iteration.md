@@ -17,8 +17,8 @@ The {{< api HostStorage.query query >}} method of
 {{< api HostStorage >}} allows to iterate over all
 entities with or without a specific
 set of components. It takes a compile-time {{< api Filter >}}
-that specifies which components entities must have or lack. Start with
-`Components` and call `()` after the final selector. The following
+that specifies which components entities must have or lack. See
+[composing filters](#composing-filters) for how to build one. The following
 examples query entities with a `Position` component.
 
 ```mojo {doctest="guide_queries_iteration" global=true hide=true}
@@ -113,6 +113,38 @@ we can do this as follows:
 > Therefore, it is advisable to avoid applying the `len` function
 > to queries in "hot" code. Nonetheless, the `len` function
 > is much faster than counting entities manually by iterating over a query.
+
+## Composing filters
+
+Start from `Components`, chain selectors, and call `()` once on the
+final type:
+
+- {{< api Filter.read read >}}, {{< api Filter.write write >}}, and
+  {{< api Filter.read_write read_write >}} require components and declare how
+  they are accessed.
+- {{< api Filter.exclude exclude >}} rejects entities with a component.
+- {{< api Filter.exclusive exclusive >}} rejects every component the filter
+  does not include.
+
+Each selector returns a new filter *type*. The trailing `()` constructs the
+value that `query` and `KernelContext` take, so a chain without it does not
+work as a filter.
+
+You can extend a named filter with further selectors. The original stays
+unchanged:
+
+```mojo {doctest="guide_queries_iteration" global=true}
+    comptime positioned = Components.read[Position]()
+    comptime resting = positioned.exclude[Velocity]()
+
+    print(len(world.query[positioned]())) # "2"
+    print(len(world.query[resting]())) # "1"
+```
+
+Selectors combine as a union. `Components.read[Position].write[Position]()` is
+the same filter as `Components.read_write[Position]()`, and repeating a
+selector changes nothing. A filter that includes and excludes the same
+component, or names a component the world does not register, fails to compile.
 
 ## Iterating over queries
 

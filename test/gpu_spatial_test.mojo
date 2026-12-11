@@ -8,7 +8,7 @@ from std.testing import assert_equal, assert_false, TestSuite
 from larecs import (
     ExecutionBackend,
     World,
-    Filter,
+    Components,
     RowLayoutPolicy,
     RowLayoutMode,
     KernelContext,
@@ -30,7 +30,7 @@ struct Payload(Copyable, TrivialRegisterPassable):
     var value: Int32
 
 
-comptime spatial_filter = Filter().read[Position]()
+comptime spatial_filter = Components.read[Position]()
 
 
 @fieldwise_init
@@ -58,7 +58,7 @@ struct Policy[layout_mode: RowLayoutMode = RowLayoutMode.ORDERING](
         return UInt64(entity.get[Position]().value)
 
 
-def update(context: KernelContext[Filter().read_write[Position, Payload]()]):
+def update(context: KernelContext[Components.read_write[Position, Payload]()]):
     """Reverses positions and updates the associated payload.
 
     Args:
@@ -88,7 +88,7 @@ def _check_execution[on_device: Bool, selected: Bool = False]() raises:
     var index = world.storage._entity_locations[a.get_id()].archetype_index
     assert_equal(world.storage._archetypes[index].get_entity(0), b)
     comptime if selected:
-        var selection = world._select[Filter().read_write[Payload]()]()
+        var selection = world._select[Components.read_write[Payload]()]()
         selection.run[
             update,
             backend=(
@@ -104,14 +104,14 @@ def _check_execution[on_device: Bool, selected: Bool = False]() raises:
             ),
         ]()
     # Read through queries so the test cannot mask missing copy-back invalidation.
-    for row in world.query[Filter().read[Position, Payload]()]():
+    for row in world.query[Components.read[Position, Payload]()]():
         var expected = Int32(7 if row.get_entity() == a else 9)
         assert_equal(row.get[Position]().value, expected)
     assert_equal(world.storage._archetypes[index].get_entity(0), b)
     world.maintain_row_layout()
     assert_equal(world.storage._archetypes[index].get_entity(0), a)
     comptime if selected:
-        var selection = world._select[Filter().read_write[Payload]()]()
+        var selection = world._select[Components.read_write[Payload]()]()
         selection.run[
             update,
             backend=(
@@ -130,7 +130,7 @@ def _check_execution[on_device: Bool, selected: Bool = False]() raises:
     assert_equal(world.storage.get[Payload](a).value, 32)
     assert_equal(world.storage.get[Position](b).value, 1)
     assert_equal(world.storage.get[Payload](b).value, 12)
-    for row in world.query[Filter().read[Position]().exclude[Payload]()]():
+    for row in world.query[Components.read[Position].exclude[Payload]()]():
         assert_equal(row.get_entity(), untouched)
         assert_equal(row.get[Position]().value, Int32(0))
     assert_false(world.storage.is_locked())
@@ -184,7 +184,7 @@ def _check_partition_execution[on_device: Bool, selected: Bool]() raises:
     for frame in range(2):
         comptime if selected:
             var selection = world.select_cluster[
-                Filter().read_write[Payload]()
+                Components.read_write[Payload]()
             ](UInt64(1 if frame == 0 else 9))
             assert_equal(len(selection), 300)
             selection.run[
@@ -201,7 +201,7 @@ def _check_partition_execution[on_device: Bool, selected: Bool]() raises:
                     ExecutionBackend.DEVICE if on_device else ExecutionBackend.HOST
                 ),
             ]()
-        for row in world.query[Filter().read[Position, Payload]()]():
+        for row in world.query[Components.read[Position, Payload]()]():
             var i = Int(row.get_entity().get_id()) - 1
             var affected = i % 3 == 1 if selected else True
             assert_equal(
@@ -217,7 +217,7 @@ def _check_partition_execution[on_device: Bool, selected: Bool]() raises:
             300 if selected else 901,
         )
         world.maintain_row_layout()
-        for row in world.query[Filter().read[Position]()]():
+        for row in world.query[Components.read[Position]()]():
             var location = world.storage._entity_locations[
                 row.get_entity().get_id()
             ]

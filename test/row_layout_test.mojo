@@ -4,7 +4,7 @@
 
 from std.testing import assert_equal, assert_raises, assert_true, TestSuite
 
-from larecs import World, Filter, RowLayoutPolicy, RowLayoutMode
+from larecs import World, Components, RowLayoutPolicy, RowLayoutMode
 from larecs.entity import EntityAccessor
 
 
@@ -22,7 +22,7 @@ struct Mass(Copyable, Movable):
     var value: Int
 
 
-comptime material_filter = Filter().read[Material]()
+comptime material_filter = Components.read[Material]()
 
 
 @fieldwise_init
@@ -65,7 +65,7 @@ def test_default_mode_is_ordering() raises:
     assert_equal(len(world.storage._archetypes), 2)
     var previous = -1
     var transitions = 0
-    for entity in world.query[Filter().read[Material]()]():
+    for entity in world.query[Components.read[Material]()]():
         var id = entity.get[Material]().id
         assert_true(id >= previous)
         if id != previous:

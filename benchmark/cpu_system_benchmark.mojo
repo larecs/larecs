@@ -9,7 +9,7 @@ component iteration, for seven independently timed batches after warmup.
 from std.benchmark import keep
 from std.time import perf_counter_ns
 from std.testing import assert_equal
-from larecs import Filter, KernelContext, World
+from larecs import Components, KernelContext, World
 
 
 @fieldwise_init
@@ -22,7 +22,7 @@ struct Tag[ID: Int](Copyable):
     var value: Int
 
 
-comptime FILTER = Filter().read_write[Value]()
+comptime FILTER = Components.read_write[Value]()
 
 
 def increment(context: KernelContext[FILTER]):

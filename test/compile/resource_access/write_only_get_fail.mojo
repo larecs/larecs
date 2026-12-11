@@ -1,12 +1,12 @@
 # COMPILE-FAIL: Write-only resources provide set, not get
 
-from larecs import World, KernelContext, Filter, Resources
+from larecs import World, KernelContext, Components, Resources
 from utils.resource_access_fixtures import Plain
 
 
 def bad(
     context: KernelContext[
-        Filter().read_write[Int32](), Resources.write[Plain]()
+        Components.read_write[Int32](), Resources.write[Plain]()
     ]
 ):
     _ = context.resources.get[Plain]()

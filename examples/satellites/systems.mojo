@@ -1,13 +1,13 @@
 from std.random import random
 from std.python import PythonObject, Python
-from larecs import World, KernelContext, Filter, Resources
+from larecs import World, KernelContext, Components, Resources
 from components import Position, Velocity
 from parameters import Parameters, GRAVITATIONAL_CONSTANT
 
 
 def move(
     context: KernelContext[
-        Filter().read_write[Position, Velocity](),
+        Components.read_write[Position, Velocity](),
         Resources.read_write[Parameters](),
     ]
 ):
@@ -23,7 +23,7 @@ def move(
 
 def accelerate(
     context: KernelContext[
-        Filter().read_write[Position, Velocity](),
+        Components.read_write[Position, Velocity](),
         Resources.read_write[Parameters](),
     ]
 ):
@@ -72,7 +72,7 @@ def position_to_numpy(
     var length = 0
 
     def count_position_entities(
-        context: KernelContext[Filter().read_write[Position]()],
+        context: KernelContext[Components.read_write[Position]()],
     ) {mut length}:
         for _ in context:
             length += 1
@@ -82,7 +82,7 @@ def position_to_numpy(
     numpy_array = np.zeros(Python.tuple(length, 2))
 
     def collect_positions(
-        context: KernelContext[Filter().read_write[Position]()],
+        context: KernelContext[Components.read_write[Position]()],
     ) {mut numpy_array}:
         for entity in context:
             ref position = entity.get[Position]()

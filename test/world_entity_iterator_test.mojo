@@ -16,7 +16,7 @@ from larecs.host_storage import HostStorage
 from larecs.iteration import _ArchetypeIterator, _EntityRangeCursor
 from larecs.bitmask import BitMask
 from larecs.entity import EntityRange
-from larecs.filter import BitMaskFilter, Filter
+from larecs.filter import BitMaskFilter, Components
 from larecs.error import WorldError
 
 
@@ -68,7 +68,7 @@ def test_locked_iterator_move_and_exhaustion() raises:
     """
     var storage = HostStorage[Int]()
     _ = storage.add_entity(10)
-    var iterator = storage.query[Filter().read_write[Int]()]().__iter__()
+    var iterator = storage.query[Components.read_write[Int]()]().__iter__()
     var locks_before_move = storage._locks.locks.copy()
     var moved = iterator^
     var loop_iterator = moved^.__iter__()
@@ -97,8 +97,8 @@ def test_nested_locked_iterators_release_independently() raises:
     """
     var storage = HostStorage[Int]()
     _ = storage.add_entity(10)
-    var outer = storage.query[Filter().read_write[Int]()]().__iter__()
-    for _ in storage.query[Filter().read_write[Int]()]():
+    var outer = storage.query[Components.read_write[Int]()]().__iter__()
+    for _ in storage.query[Components.read_write[Int]()]():
         break
     assert_true(storage.is_locked())
     assert_equal(len(outer), 1)
@@ -116,7 +116,7 @@ def test_locked_iterator_copy_acquires_independent_lock() raises:
     var storage = HostStorage[Int]()
     var first = storage.add_entity(10)
     var second = storage.add_entity(20)
-    var original = storage.query[Filter().read_write[Int]()]()
+    var original = storage.query[Components.read_write[Int]()]()
     assert_equal(original.__next__().get_entity(), first)
 
     var copied = original.copy()
@@ -279,7 +279,7 @@ def test_queries_after_growth_empty_refill_and_storage_copy() raises:
     """
     var storage = HostStorage[Int, Float32, UInt8, Int16, UInt32, Float64]()
     var first = storage.add_entity(10)
-    assert_equal(len(storage.query[Filter().read_write[Int]()]()), 1)
+    assert_equal(len(storage.query[Components.read_write[Int]()]()), 1)
     # Force growth through 32 new component masks without retaining pointers.
     for combination in range(32):
         var mask = BitMask(0)
@@ -288,18 +288,18 @@ def test_queries_after_growth_empty_refill_and_storage_copy() raises:
                 mask.set[True](bit + 1)
         _ = storage._get_archetype_index_by_mask(mask^)
     _ = storage.add_entity(20, Float32(1))
-    assert_equal(len(storage.query[Filter().read_write[Int]()]()), 2)
+    assert_equal(len(storage.query[Components.read_write[Int]()]()), 2)
     storage.remove_entity(first)
-    assert_equal(len(storage.query[Filter().read_write[Int]()]()), 1)
+    assert_equal(len(storage.query[Components.read_write[Int]()]()), 1)
     var copied = storage.copy()
     _ = storage.add_entity(30)
-    assert_equal(len(storage.query[Filter().read_write[Int]()]()), 2)
-    assert_equal(len(copied.query[Filter().read_write[Int]()]()), 1)
-    copied.remove_entities[Filter().read_write[Int]()]()
-    assert_false(copied.query[Filter().read_write[Int]()]())
+    assert_equal(len(storage.query[Components.read_write[Int]()]()), 2)
+    assert_equal(len(copied.query[Components.read_write[Int]()]()), 1)
+    copied.remove_entities[Components.read_write[Int]()]()
+    assert_false(copied.query[Components.read_write[Int]()]())
     _ = copied.add_entity(40)
-    assert_equal(len(copied.query[Filter().read_write[Int]()]()), 1)
-    assert_equal(len(storage.query[Filter().read_write[Int]()]()), 2)
+    assert_equal(len(copied.query[Components.read_write[Int]()]()), 1)
+    assert_equal(len(storage.query[Components.read_write[Int]()]()), 2)
 
 
 def test_copied_public_cursor_survives_source_early_exit() raises:
@@ -311,7 +311,7 @@ def test_copied_public_cursor_survives_source_early_exit() raises:
     var storage = HostStorage[Int, Float32]()
     var first = storage.add_entity(10)
     var second = storage.add_entity(20, Float32(1))
-    var original = storage.query[Filter().read_write[Int]()]()
+    var original = storage.query[Components.read_write[Int]()]()
     assert_equal(original.__next__().get_entity(), first)
     var copied = original.copy()
     for _ in original^:
@@ -392,7 +392,7 @@ struct RangeClusterPolicy(RowLayoutPolicy):
     """Groups integer rows into separate physical stores."""
 
     comptime mode = RowLayoutMode.GROUPING
-    comptime Accessor = EntityAccessor[Filter().read[Int]()]
+    comptime Accessor = EntityAccessor[Components.read[Int]()]
 
     def row_layout_key(self, row: Self.Accessor) -> UInt64:
         """Returns the row's cluster key.
@@ -415,11 +415,11 @@ def test_batch_ranges_coalesce_multiple_physical_sources() raises:
     var world = World[Int, Float32]()
     for i in range(6):
         _ = world.storage.add_entity(i % 3)
-    world.register_row_layout[Filter().read[Int]()](RangeClusterPolicy())
+    world.register_row_layout[Components.read[Int]()](RangeClusterPolicy())
     world.maintain_row_layout()
     var control = world.storage.add_entity(9, Float32(7))
     var changed = world.storage.add[
-        Float32, filter=Filter().read_write[Int]().exclude[Float32]()
+        Float32, filter=Components.read_write[Int].exclude[Float32]()
     ](Float32(1))
     assert_equal(len(changed), 6)
     var copied = changed.copy()
@@ -437,7 +437,7 @@ def test_batch_ranges_coalesce_multiple_physical_sources() raises:
     assert_equal(world.storage.get[Float32](control), Float32(7))
     world.maintain_row_layout()
     assert_equal(
-        len(world.storage.query[Filter().read_write[Int, Float32]()]()), 7
+        len(world.storage.query[Components.read_write[Int, Float32]()]()), 7
     )
 
 

@@ -1,7 +1,7 @@
 # COMPILE-FAIL: requires every accessed component type to be trivially copyable and trivially deletable
 # SKIP_DEBUG
 
-from larecs import Filter, Resources
+from larecs import Components, Resources
 from utils.device_type_eligibility import (
     ComponentWithDestructor,
     check_device_eligibility,
@@ -16,6 +16,6 @@ def main() raises:
     """
     check_device_eligibility[
         ComponentWithDestructor,
-        Filter().read_write[ComponentWithDestructor](),
+        Components.read_write[ComponentWithDestructor](),
         Resources(),
     ](ComponentWithDestructor(0))

@@ -12,7 +12,7 @@ from utils.scatter_finalization import (
 )
 from std.sys import has_accelerator
 from std.testing import assert_equal, assert_true, assert_raises, TestSuite
-from larecs import ExecutionBackend, World, Filter
+from larecs import ExecutionBackend, World, Components
 from utils.scatter_resources import (
     Cell,
     Seen,
@@ -110,7 +110,7 @@ def test_device_write_and_read_write() raises:
         world.run[scatter_append]()
         _check_cells(world.resources.read[Scatter](), 3000, 7, 2)
         world.run[scatter_read, backend=ExecutionBackend.DEVICE]()
-        for entity in world.storage.query[Filter().read[Seen]()]():
+        for entity in world.storage.query[Components.read[Seen]()]():
             assert_true(entity.get[Seen]().count > 0)
     else:
         _skip("test_device_write_and_read_write")

@@ -219,7 +219,7 @@ def run_benchmarks(config: BenchConfig, out results: List[BenchResult]) raises:
             results.append(result)
 
 
-comptime move_filter = lx.Filter().read_write[Position, Velocity]()
+comptime move_filter = lx.Components.read_write[Position, Velocity]()
 
 
 def move_entities(context: lx.KernelContext[move_filter]):

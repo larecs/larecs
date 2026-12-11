@@ -2,13 +2,13 @@
 
 from larecs import (
     EntityAccessor,
-    Filter,
+    Components,
     PredicateContext,
     Resources,
     World,
 )
 
-comptime filter = Filter().read[Int]()
+comptime filter = Components.read[Int]()
 comptime shared = Resources.read[Float64]()
 
 

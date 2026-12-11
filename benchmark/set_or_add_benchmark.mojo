@@ -8,7 +8,7 @@ compositions are excluded.
 
 from std.time import perf_counter_ns
 from std.testing import assert_equal
-from larecs import ComponentTypes, Entity, Filter, World
+from larecs import ComponentTypes, Entity, Components, World
 
 comptime SET_OR_ADD = 0
 """`World.set_or_add`."""
@@ -34,10 +34,10 @@ def apply_operation[
     Raises:
         Error: If a structural operation fails.
     """
-    comptime having = Filter().read[Int, Float64]()
-    comptime lacking = Filter().read[Int]().exclude[Float64]()
+    comptime having = Components.read[Int, Float64]()
+    comptime lacking = Components.read[Int].exclude[Float64]()
     comptime if operation == SET_OR_ADD:
-        _ = world.set_or_add[Filter().read[Int]()](Float64(2))
+        _ = world.set_or_add[Components.read[Int]()](Float64(2))
     else:
         # Replacing first keeps the added rows out of the replacement.
         if present > 0:

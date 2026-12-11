@@ -12,7 +12,7 @@ from larecs import (
     Scheduler,
     System,
     KernelContext,
-    Filter,
+    Components,
     Resources,
     ResourceType,
 )
@@ -37,7 +37,7 @@ comptime captures = Captures[
 
 def scale_and_record(
     context: KernelContext[
-        Filter().read_write[Int32](),
+        Components.read_write[Int32](),
         Resources.read_write[CaptureBias](),
         captures=captures,
     ]
@@ -160,7 +160,7 @@ struct ScheduledClosureCapture(System):
 
         def scale(
             kernel: KernelContext[
-                Filter().read_write[Int32](),
+                Components.read_write[Int32](),
                 Resources.read[CaptureBias](),
                 captures=captures,
             ],
@@ -262,7 +262,7 @@ def check_repeated_and_empty_bindings[on_device: Bool]() raises:
     ](read_capture["factor"](factor), mut_capture["processed"](processed))
     assert_equal(processed, 83)
     var total: Int32 = 0
-    for entity in world.storage.query[Filter().read_write[Int32]()]():
+    for entity in world.storage.query[Components.read_write[Int32]()]():
         total += entity.get[Int32]()
     assert_equal(total, 15 * (37 * 38 // 2))
 
@@ -288,7 +288,7 @@ def test_gpu_repeated_and_empty_bindings() raises:
 
 def update_struct_capture(
     context: KernelContext[
-        Filter().read_write[Int32](),
+        Components.read_write[Int32](),
         captures=Captures[MutCapture["bias", CaptureBias]](),
     ]
 ):
@@ -333,7 +333,9 @@ comptime subtrahend_first = Captures[
 
 
 def subtract_minuend_first(
-    context: KernelContext[Filter().read_write[Int32](), captures=minuend_first]
+    context: KernelContext[
+        Components.read_write[Int32](), captures=minuend_first
+    ]
 ):
     """Subtracts two captures of one type, declared minuend first.
 
@@ -350,7 +352,7 @@ def subtract_minuend_first(
 
 def subtract_subtrahend_first(
     context: KernelContext[
-        Filter().read_write[Int32](), captures=subtrahend_first
+        Components.read_write[Int32](), captures=subtrahend_first
     ]
 ):
     """Subtracts two captures of one type, declared subtrahend first.

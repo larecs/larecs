@@ -13,7 +13,7 @@ from larecs import (
     ExecutionBackend,
     Entity,
     EntityRange,
-    Filter,
+    Components,
     KernelContext,
     Resources,
     ResourceType,
@@ -55,7 +55,7 @@ comptime bindings = Captures[
 """Input increment and copied-back selected row count."""
 
 
-def add_one(context: KernelContext[Filter().read_write[Position]()]):
+def add_one(context: KernelContext[Components.read_write[Position]()]):
     """Adds one to each packed selected position.
 
     Args:
@@ -67,7 +67,7 @@ def add_one(context: KernelContext[Filter().read_write[Position]()]):
 
 def update_with_bindings(
     context: KernelContext[
-        Filter().read_write[Position]().write[Tag](),
+        Components.read_write[Position].write[Tag](),
         Resources.read_write[VisitTotal](),
         bindings,
     ],
@@ -110,7 +110,7 @@ def test_gpu_selection_packs_nonzero_ranges_and_reuses_storage() raises:
         assert_equal(world.storage.get[Position](untouched).value, 100.0)
         var values_3 = 0
         var values_11 = 0
-        for row in world.storage.query[Filter().read_write[Position]()]():
+        for row in world.storage.query[Components.read_write[Position]()]():
             var value = row.get[Position]().value
             if value == 3.0:
                 values_3 += 1
@@ -139,7 +139,9 @@ def test_gpu_selection_preserves_resources_captures_and_write_only() raises:
 
         assert_equal(processed, 3)
         assert_equal(world.resources.get[VisitTotal]().value, 3)
-        for row in world.storage.query[Filter().read_write[Position, Tag]()]():
+        for row in world.storage.query[
+            Components.read_write[Position, Tag]()
+        ]():
             assert_equal(row.get[Position]().value, 6.0)
             assert_equal(row.get[Tag]().value, 9)
 

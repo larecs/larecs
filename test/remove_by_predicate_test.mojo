@@ -13,7 +13,7 @@ from std.testing import (
 from larecs import (
     Entity,
     EntityAccessor,
-    Filter,
+    Components,
     PredicateContext,
     Resources,
     Scheduler,
@@ -56,8 +56,8 @@ struct Threshold(Copyable, Movable):
 
 
 comptime TestWorld = World[Health, Mark, Payload]
-comptime health_filter = Filter().read[Health]()
-comptime unmarked_filter = Filter().read[Health]().exclude[Mark]()
+comptime health_filter = Components.read[Health]()
+comptime unmarked_filter = Components.read[Health].exclude[Mark]()
 comptime threshold_resource = Resources.read[Threshold]()
 comptime threshold_captures = Captures[ReadCapture["threshold", Int32]]()
 

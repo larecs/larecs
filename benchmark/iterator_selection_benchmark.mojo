@@ -32,7 +32,7 @@ from std.benchmark import keep
 from std.sys import has_accelerator
 from std.time import perf_counter_ns
 from std.testing import assert_equal
-from larecs import ExecutionBackend, World, Filter, KernelContext
+from larecs import ExecutionBackend, World, Components, KernelContext
 from larecs.bitmask import BitMask
 
 
@@ -49,7 +49,7 @@ struct Tag[ID: Int](TrivialRegisterPassable):
 comptime ManyWorld = World[
     Value, Tag[0], Tag[1], Tag[2], Tag[3], Tag[4], Tag[5]
 ]
-comptime FILTER = Filter().read_write[Value]()
+comptime FILTER = Components.read_write[Value]()
 
 
 def increment(context: KernelContext[FILTER]):

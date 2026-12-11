@@ -1,7 +1,7 @@
 from std.benchmark import Bench, Bencher, keep, BenchId
 from std.math import exp
 from custom_benchmark import DefaultBench
-from larecs.filter import Filter
+from larecs.filter import Components
 from larecs.test_utils import *
 from larecs import Entity, KernelContext
 
@@ -112,7 +112,7 @@ def prevent_inlining_set_5_comp() raises:
 
 
 def exp_exp_position(
-    context: KernelContext[Filter().read_write[Position]()],
+    context: KernelContext[Components.read_write[Position]()],
 ):
     """Applies `exp(1 - exp(x))` to both coordinates of each position.
 

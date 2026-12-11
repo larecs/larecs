@@ -11,6 +11,7 @@ from std.testing import (
 )
 from larecs import (
     World,
+    Components,
     Filter,
     RowLayoutPolicy,
     RowLayoutMode,
@@ -43,7 +44,7 @@ struct Excluded(Copyable, Movable):
     pass
 
 
-comptime spatial_filter = Filter().read[Position]().exclude[Excluded]()
+comptime spatial_filter = Components.read[Position].exclude[Excluded]()
 
 
 @fieldwise_init
@@ -201,7 +202,9 @@ struct RecordingPolicy(RowLayoutPolicy):
         return morton_key_3d(grid_cell(entity.get[Position]().x, 1), 0)
 
 
-def reverse_positions(context: KernelContext[Filter().read_write[Position]()]):
+def reverse_positions(
+    context: KernelContext[Components.read_write[Position]()],
+):
     """Changes policy inputs without requesting maintenance.
 
     Args:
@@ -276,7 +279,7 @@ def test_exclusive_empty_and_owned_world_copy() raises:
     Raises:
         Error: If setup, maintenance, or an assertion fails.
     """
-    comptime only_position = Filter().read[Position]().exclusive()
+    comptime only_position = Components.read[Position].exclusive()
     var world = World[Position, Payload, Excluded]()
     world.maintain_row_layout()  # No registration and no entities.
     var dead = world.storage.add_entity(Position(1))
@@ -387,7 +390,7 @@ struct UnsignedPolicy(RowLayoutPolicy):
     """Uses the entire unsigned key range without spatial encoding."""
 
     comptime mode = RowLayoutMode.ORDERING
-    comptime Accessor = EntityAccessor[Filter().read[UInt64]()]
+    comptime Accessor = EntityAccessor[Components.read[UInt64]()]
 
     def row_layout_key(self, entity: Self.Accessor) raises -> UInt64:
         """Returns an application key directly.
@@ -414,11 +417,11 @@ def test_full_unsigned_key_order() raises:
     var world = World[UInt64]()
     for key in [(UInt64(0) - 1), UInt64(0), UInt64(1) << 63, UInt64(7)]:
         _ = world.storage.add_entity(key)
-    world.register_row_layout[Filter().read[UInt64]()](UnsignedPolicy())
+    world.register_row_layout[Components.read[UInt64]()](UnsignedPolicy())
     world.maintain_row_layout()
     var expected = [UInt64(0), UInt64(7), UInt64(1) << 63, (UInt64(0) - 1)]
     var index = 0
-    for row in world.storage.query[Filter().read[UInt64]()]():
+    for row in world.storage.query[Components.read[UInt64]()]():
         assert_equal(row.get[UInt64](), expected[index])
         index += 1
     assert_equal(index, len(expected))
@@ -601,7 +604,7 @@ def test_explicit_raw_write_invalidation_and_key_rebuild() raises:
     assert_equal(calls, 5)
 
 
-def read_positions(kernel: KernelContext[Filter().read[Position]()]):
+def read_positions(kernel: KernelContext[Components.read[Position]()]):
     """Declares immutable access to policy inputs.
 
     Args:
@@ -632,15 +635,15 @@ def test_readonly_kernels_and_exact_selected_writes() raises:
     world.run[read_positions]()
     world.maintain_row_layout()
     assert_equal(calls, 2)
-    var selected = world._select[Filter().read_write[Payload]()]()
+    var selected = world._select[Components.read_write[Payload]()]()
     selected.run[reverse_positions]()
     selected^.release()
     world.maintain_row_layout()
     assert_equal(calls, 3)
-    var selected_again = world._select[Filter().read_write[Payload]()]()
+    var selected_again = world._select[Components.read_write[Payload]()]()
 
     def lexical_write(
-        kernel: KernelContext[Filter().read_write[Position]().read[Payload]()],
+        kernel: KernelContext[Components.read_write[Position].read[Payload]()],
     ) {mut observed}:
         """Writes through a reference in a selected lexical host kernel.
 
@@ -658,7 +661,7 @@ def test_readonly_kernels_and_exact_selected_writes() raises:
 
 
 def reset_position_x(
-    context: KernelContext[Filter().read_write[Position]()],
+    context: KernelContext[Components.read_write[Position]()],
 ):
     """Mutates a component through a host kernel.
 
@@ -687,13 +690,13 @@ def test_bulk_selected_replacement_and_kernel_invalidation() raises:
     )
     world.maintain_row_layout()
     var added = world.storage.add[
-        Excluded, filter=Filter().read_write[Position]().exclude[Excluded]()
+        Excluded, filter=Components.read_write[Position].exclude[Excluded]()
     ](Excluded())
     _ = added^
     world.maintain_row_layout()
     assert_equal(calls, 2)
     var removed = world.storage.remove[
-        Excluded, filter=Filter().read_write[Excluded]()
+        Excluded, filter=Components.read_write[Excluded]()
     ]()
     _ = removed^
     world.maintain_row_layout()
@@ -701,12 +704,12 @@ def test_bulk_selected_replacement_and_kernel_invalidation() raises:
     world.storage.replace[Position]().by(Position(3), entity=a)
     world.maintain_row_layout()
     assert_equal(calls, 8)
-    var selected = world._select[Filter().read_write[Payload]()]()
+    var selected = world._select[Components.read_write[Payload]()]()
     selected.add(Excluded())
     selected^.release()
     world.maintain_row_layout()
     assert_equal(calls, 9)
-    var selected_excluded = world._select[Filter().read_write[Excluded]()]()
+    var selected_excluded = world._select[Components.read_write[Excluded]()]()
     selected_excluded.remove[Excluded]()
     selected_excluded^.release()
     world.maintain_row_layout()
@@ -715,12 +718,12 @@ def test_bulk_selected_replacement_and_kernel_invalidation() raises:
     world.run[reset_position_x]()
     world.maintain_row_layout()
     assert_equal(calls, 15)
-    var selected_for_deletion = world._select[Filter().read[Payload]()]()
+    var selected_for_deletion = world._select[Components.read[Payload]()]()
     selected_for_deletion.remove_entities()
     selected_for_deletion^.release()
     world.maintain_row_layout()
     assert_equal(calls, 16)
-    world.remove_entities[Filter().read[Position]()]()
+    world.remove_entities[Components.read[Position]()]()
     world.maintain_row_layout()
     world.maintain_row_layout()
     assert_equal(calls, 16)

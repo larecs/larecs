@@ -2,7 +2,7 @@
 
 from std.benchmark import keep
 from std.time import perf_counter_ns
-from larecs import Entity, Filter, RowLayoutPolicy, RowLayoutMode, World
+from larecs import Entity, Components, RowLayoutPolicy, RowLayoutMode, World
 from larecs.entity import EntityAccessor
 
 
@@ -11,7 +11,7 @@ struct CellPolicy(RowLayoutPolicy):
     """Uses the explicit cell component as an ascending spatial key."""
 
     comptime mode = RowLayoutMode.ORDERING
-    comptime Accessor = EntityAccessor[Filter().read[Int]()]
+    comptime Accessor = EntityAccessor[Components.read[Int]()]
 
     def row_layout_key(self, entity: Self.Accessor) raises -> UInt64:
         """Reads an entity's current cell key.
@@ -59,7 +59,7 @@ def measure(
         visits[logical] = world.storage.add_entity(
             (logical // group) * stride, Payload(Float64(logical + 1))
         )
-    world.register_row_layout[Filter().read[Int]()](CellPolicy())
+    world.register_row_layout[Components.read[Int]()](CellPolicy())
     if ordered:
         world.maintain_row_layout()
 
@@ -129,7 +129,7 @@ def measure(
                 raise Error("Spatial smoke payload/location corruption")
     if maintenance_only or (ordered and cadence == 0):
         var previous = -1
-        for row in world.storage.query[Filter().read[Int]()]():
+        for row in world.storage.query[Components.read[Int]()]():
             var cell = row.get[Int]()
             if cell < previous:
                 raise Error("Spatial smoke ordering mismatch")

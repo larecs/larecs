@@ -9,7 +9,7 @@ from larecs import (
     Entity,
     ExecutionBackend,
     EntityRange,
-    Filter,
+    Components,
     KernelContext,
     World,
 )
@@ -36,7 +36,7 @@ comptime SELECTION_SIZE = 64
 """Number of rows in the small selected batch."""
 
 
-def increment(context: KernelContext[Filter().read_write[Value]()]):
+def increment(context: KernelContext[Components.read_write[Value]()]):
     """Increments every execution row.
 
     Args:
@@ -122,7 +122,7 @@ def _bench_many_archetypes[closure: Bool](mut bencher: Bencher):
         var calls = 0
 
         def lexical_kernel(
-            rows: KernelContext[Filter().read_write[Value]()],
+            rows: KernelContext[Components.read_write[Value]()],
         ) {mut calls}:
             """Runs identical row work and retains one lexical invocation count.
 
@@ -148,7 +148,7 @@ def _bench_many_archetypes[closure: Bool](mut bencher: Bencher):
         var count = 0
         var expected_value = Float32(bencher.num_iters)
         var total = Float32(0)
-        for row in world.storage.query[Filter().read[Value]()]():
+        for row in world.storage.query[Components.read[Value]()]():
             count += 1
             var value = row.get[Value]().value
             if value != expected_value:
@@ -191,7 +191,7 @@ def _bench_contiguous_selection[
         var calls = 0
 
         def lexical_kernel(
-            rows: KernelContext[Filter().read_write[Value]()],
+            rows: KernelContext[Components.read_write[Value]()],
         ) {mut calls}:
             """Increments each row and counts the invocation.
 
@@ -224,7 +224,7 @@ def _bench_contiguous_selection[
                 abort("Contiguous closure benchmark visit count failed")
             selection^.release()
             var updated = 0
-            for row in world.query[Filter().read[Value]()]():
+            for row in world.query[Components.read[Value]()]():
                 var value = row.get[Value]().value
                 if value == Float32(calls + 1):
                     updated += 1

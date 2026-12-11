@@ -1,6 +1,6 @@
 # COMPILE-PASS
 
-from larecs import Filter, World
+from larecs import Components, World
 
 
 @fieldwise_init
@@ -15,11 +15,10 @@ struct Excluded(Copyable):
 
 def main() raises:
     """Resolves valid filters against a world that registers every type."""
-    comptime Q = Filter[].read_write[Included].exclude[Excluded]
+    comptime Q = Components.read_write[Included].exclude[Excluded]
     _ = Q().get_bitmask_filter[Included, Excluded]()
     _ = (
-        Filter[]
-        .read_write[Included]
+        Components.read_write[Included]
         .exclusive()
         .get_bitmask_filter[Included, Excluded]()
     )

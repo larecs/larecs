@@ -1,12 +1,12 @@
 # COMPILE-FAIL: Read resources cannot be set
 
-from larecs import World, KernelContext, Filter, Resources
+from larecs import World, KernelContext, Components, Resources
 from utils.resource_access_fixtures import Plain
 
 
 def bad(
     context: KernelContext[
-        Filter().read_write[Int32](), Resources.read[Plain]()
+        Components.read_write[Int32](), Resources.read[Plain]()
     ]
 ):
     context.resources.set[Plain](Plain(9))

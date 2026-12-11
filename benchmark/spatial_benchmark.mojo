@@ -3,7 +3,7 @@
 from std.benchmark import Bench, BenchId, Bencher, keep
 from std.os import abort
 from custom_benchmark import DefaultBench
-from larecs import World, Filter, RowLayoutPolicy, RowLayoutMode
+from larecs import World, Components, RowLayoutPolicy, RowLayoutMode
 from larecs.entity import EntityAccessor
 
 
@@ -16,7 +16,7 @@ struct Policy(RowLayoutPolicy):
     """Groups integer positions by explicit ascending identity keys."""
 
     comptime mode = RowLayoutMode.ORDERING
-    comptime Accessor = EntityAccessor[Filter().read[Int]()]
+    comptime Accessor = EntityAccessor[Components.read[Int]()]
 
     def row_layout_key(self, entity: Self.Accessor) raises -> UInt64:
         """Returns the nonnegative row's cluster key.
@@ -47,7 +47,7 @@ def _bench_maintenance[mobile: Bool](mut bencher: Bencher):
         var world = World[Int, SIMD[DType.float32, 16]]()
         for i in range(ROW_COUNT):
             _ = world.storage.add_entity(i // 16, SIMD[DType.float32, 16](1))
-        world.register_row_layout[Filter().read[Int]()](Policy())
+        world.register_row_layout[Components.read[Int]()](Policy())
         var index = world.storage._entity_locations[1].archetype_index
 
         def run_once() {mut world, imm index}:

@@ -1,7 +1,7 @@
 # COMPILE-PASS
 # SKIP_DEBUG
 
-from larecs import Filter, Resources
+from larecs import Components, Resources
 from utils.device_type_eligibility import check_device_eligibility
 
 
@@ -13,7 +13,7 @@ def main() raises:
     """
     check_device_eligibility[
         Float32,
-        Filter().read_write[Int32](),
+        Components.read_write[Int32](),
         Resources.read_write[Float32](),
         resource=True,
     ](Float32(0))

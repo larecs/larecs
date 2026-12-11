@@ -4,7 +4,7 @@
 from larecs import (
     World,
     KernelContext,
-    Filter,
+    Components,
     Resources,
 )
 from larecs.experimental import (
@@ -13,7 +13,7 @@ from larecs.experimental import (
 
 
 def kernel(
-    rows: KernelContext[Filter().read_write[Int32](), Resources(), Captures()]
+    rows: KernelContext[Components.read_write[Int32](), Resources(), Captures()]
 ):
     pass
 

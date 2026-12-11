@@ -6,7 +6,7 @@ from std.testing import *
 
 from larecs.host_storage import HostStorage
 from larecs.entity import Entity
-from larecs.filter import Filter
+from larecs.filter import Components
 from larecs.test_utils import *
 
 from utils.component_lifecycle import (
@@ -107,7 +107,7 @@ def test_host_storage_replace_batch_migration_lifecycle() raises:
     var base_copies = retained.copy_counter()
     var count = 0
     for entity in storage.replace[TrackedComponent, Position]().by[
-        filter=Filter().read_write[TrackedComponent, Position]()
+        filter=Components.read_write[TrackedComponent, Position]()
     ](replacement.component(), Int(7)):
         assert_equal(storage.get[Int](entity), 7)
         assert_equal(
@@ -148,7 +148,7 @@ def test_host_storage_replace_batch_same_archetype_lifecycle() raises:
     var base_copies = retained.copy_counter()
     var count = 0
     for entity in storage.replace[TrackedComponent]().by[
-        filter=Filter().read_write[TrackedComponent]()
+        filter=Components.read_write[TrackedComponent]()
     ](replacement.component()):
         assert_equal(
             storage.get[RetainedComponent](entity).payload, String(count)
@@ -177,7 +177,7 @@ def test_host_storage_replace_owning_strings() raises:
     for _ in range(32):
         _ = storage.add_entity(old_payload.copy())
     for entity in storage.replace[String]().by[
-        filter=Filter().read_write[String]().exclude[Int]()
+        filter=Components.read_write[String].exclude[Int]()
     ](new_payload.copy(), Int(7)):
         assert_equal(storage.get[String](entity), new_payload)
     for _ in range(32):

@@ -22,7 +22,7 @@ from larecs import (
     ExecutionBackend,
     World,
     KernelContext,
-    Filter,
+    Components,
     Resources,
     ResourceAccess,
     BufferResource,
@@ -187,7 +187,7 @@ def test_read_view_sees_published_output() raises:
     _populate(world, 20, 3)
     world.run[scatter_write]()
     world.run[scatter_read]()
-    for entity in world.storage.query[Filter().read[Cell, Seen]()]():
+    for entity in world.storage.query[Components.read[Cell, Seen]()]():
         var cell = Int(entity.get[Cell]().index)
         assert_equal(
             Int(entity.get[Seen]().count), len(_expected(0, 20, 3, cell))
@@ -356,7 +356,7 @@ def test_closure_and_selection_paths() raises:
     var calls = 0
 
     def capture_write(
-        rows: KernelContext[Filter().read[Cell, Int32](), write_spec]
+        rows: KernelContext[Components.read[Cell, Int32](), write_spec]
     ) {mut calls}:
         calls += 1
         ref grid = rows.resources.get[Scatter]()
@@ -496,7 +496,7 @@ struct HostCounterAdapter(ResourceAdapter):
 
 def count_rows(
     rows: KernelContext[
-        Filter().read[Int32](), Resources.read_write[HostCounter]()
+        Components.read[Int32](), Resources.read_write[HostCounter]()
     ]
 ):
     """Counts rows sequentially.
@@ -588,7 +588,7 @@ def test_closure_finalizers_run_after_error() raises:
     var calls = 0
 
     def write(
-        pair_rows: KernelContext[Filter().read[Int32](), pair_spec]
+        pair_rows: KernelContext[Components.read[Int32](), pair_spec]
     ) {mut calls}:
         """Writes both grids and records invocation count.
 

@@ -31,7 +31,7 @@ from .resource_adapter import (
     _TransferFrame,
     _TransferStats,
 )
-from .filter import Filter
+from .filter import Components, Filter
 from .row_layout import RowLayoutPolicy, RowLayoutMode, _maintain_row_layout
 from .unsafe_box import UnsafeBox
 from .error import LarecsError, WorldError
@@ -638,7 +638,7 @@ struct World[*component_types: ComponentType](Copyable, Sized):
 
         Examples:
             ```mojo
-            comptime living = Filter().read[Health]()
+            comptime living = Components.read[Health]()
 
             def is_dead(tree: EntityAccessor[living]) -> Bool:
                 return tree.get[Health]().value <= 0

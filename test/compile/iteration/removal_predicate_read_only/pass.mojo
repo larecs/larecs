@@ -1,8 +1,8 @@
 # COMPILE-PASS
 
-from larecs import EntityAccessor, Filter, World
+from larecs import EntityAccessor, Components, World
 
-comptime filter = Filter().read_write[Int]()
+comptime filter = Components.read_write[Int]()
 
 
 def reads(row: EntityAccessor[filter]) -> Bool:

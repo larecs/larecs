@@ -5,7 +5,7 @@ from larecs import (
     ExecutionBackend,
     World,
     KernelContext,
-    Filter,
+    Components,
     Resources,
 )
 from larecs.experimental import (
@@ -16,7 +16,7 @@ from utils.resource_access_fixtures import Counter
 
 def kernel(
     rows: KernelContext[
-        Filter().read_write[Int32](), Resources.read[Counter](), Captures()
+        Components.read_write[Int32](), Resources.read[Counter](), Captures()
     ]
 ):
     pass

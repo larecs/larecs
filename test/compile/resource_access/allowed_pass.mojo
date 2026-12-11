@@ -1,13 +1,13 @@
 # COMPILE-PASS
 
-from larecs import World, KernelContext, Filter, Resources
+from larecs import World, KernelContext, Components, Resources
 from larecs.resource import _validate_resource_spec
 from utils.resource_access_fixtures import Counter, Plain, Samples
 
 
 def read_plain(
     context: KernelContext[
-        Filter().read_write[Int32](), Resources.read[Plain]()
+        Components.read_write[Int32](), Resources.read[Plain]()
     ]
 ):
     """Reads a plain resource."""
@@ -16,7 +16,7 @@ def read_plain(
 
 def write_plain(
     context: KernelContext[
-        Filter().read_write[Int32](), Resources.write[Plain]()
+        Components.read_write[Int32](), Resources.write[Plain]()
     ]
 ):
     """Replaces a write-only plain resource."""
@@ -25,7 +25,7 @@ def write_plain(
 
 def update_plain(
     context: KernelContext[
-        Filter().read_write[Int32](), Resources.read_write[Plain]()
+        Components.read_write[Int32](), Resources.read_write[Plain]()
     ]
 ):
     """Updates a plain resource in place."""
@@ -34,7 +34,7 @@ def update_plain(
 
 def read_samples(
     context: KernelContext[
-        Filter().read_write[Int32](), Resources.read[Samples]()
+        Components.read_write[Int32](), Resources.read[Samples]()
     ]
 ):
     """Reads an adapted resource through its view."""
@@ -43,7 +43,7 @@ def read_samples(
 
 def update_counter(
     context: KernelContext[
-        Filter().read_write[Int32](), Resources.read_write[Counter]()
+        Components.read_write[Int32](), Resources.read_write[Counter]()
     ]
 ):
     """Writes through a sequential host adapter's mutable view."""

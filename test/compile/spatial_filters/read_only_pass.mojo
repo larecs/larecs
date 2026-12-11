@@ -1,13 +1,13 @@
 # COMPILE-PASS
 
-from larecs import World, Filter, RowLayoutPolicy, RowLayoutMode
+from larecs import World, Components, RowLayoutPolicy, RowLayoutMode
 from larecs.entity import EntityAccessor
 
 
 @fieldwise_init
 struct Policy(RowLayoutPolicy):
     comptime mode = RowLayoutMode.ORDERING
-    comptime Accessor = EntityAccessor[Filter().read[Int]().exclude[Float64]()]
+    comptime Accessor = EntityAccessor[Components.read[Int].exclude[Float64]()]
 
     def row_layout_key(self, entity: Self.Accessor) raises -> UInt64:
         """Supplies a constant key for compile-time registration checks.
@@ -32,4 +32,4 @@ def main() raises:
         Error: If world setup or registration fails at runtime.
     """
     var world = World[Int, Float64]()
-    world.register_row_layout[Filter().read[Int]().exclude[Float64]()](Policy())
+    world.register_row_layout[Components.read[Int].exclude[Float64]()](Policy())
