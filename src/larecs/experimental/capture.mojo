@@ -32,7 +32,9 @@ trait CaptureSpec:
     comptime name_value: __mlir_type.`!kgen.string`
     """The compile-time string of the capture's name, `name.value`."""
     comptime ValueType: Copyable
+    """The type of the captured value."""
     comptime writable: Bool
+    """Whether the kernel may write the captured value."""
 
 
 struct ReadCapture[name: StringLiteral, T: Copyable](CaptureSpec):
@@ -46,7 +48,9 @@ struct ReadCapture[name: StringLiteral, T: Copyable](CaptureSpec):
     comptime name_value = Self.name.value
     """The compile-time string of `name`."""
     comptime ValueType = Self.T
+    """The type of the captured value, `T`."""
     comptime writable = False
+    """False: the kernel reads the value only."""
 
 
 struct MutCapture[name: StringLiteral, T: Copyable](CaptureSpec):
@@ -60,7 +64,9 @@ struct MutCapture[name: StringLiteral, T: Copyable](CaptureSpec):
     comptime name_value = Self.name.value
     """The compile-time string of `name`."""
     comptime ValueType = Self.T
+    """The type of the captured value, `T`."""
     comptime writable = True
+    """True: the kernel may write the value."""
 
 
 @fieldwise_init
@@ -166,7 +172,9 @@ trait CaptureBindingType(Copyable):
     comptime name_value: __mlir_type.`!kgen.string`
     """The compile-time string of the bound capture's name, `name.value`."""
     comptime ValueType: Copyable
+    """The type of the bound value."""
     comptime writable: Bool
+    """Whether the binding lends the value mutably."""
 
     def _address(self) -> Int:
         """Returns the borrowed address for internal transfer operations.
@@ -197,7 +205,9 @@ struct CaptureBinding[
     comptime name_value = Self.name.value
     """The compile-time string of `name`."""
     comptime ValueType = Self.T
+    """The type of the bound value, `T`."""
     comptime writable = Self.mut
+    """Whether the binding lends the value mutably, `mut`."""
     var _pointer: Pointer[Self.T, Self.origin]
 
     def _address(self) -> Int:

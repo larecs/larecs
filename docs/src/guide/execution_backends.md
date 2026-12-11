@@ -198,8 +198,12 @@ runs twice and `visits` counts rows across both calls.
 
 ### Bind named captures to a thin kernel
 
-Import `Captures`, `ReadCapture`, `MutCapture`, `read_capture`, and `mut_capture`
-from {{< repo src/larecs/experimental/__init__.mojo larecs.experimental >}}.
+Import {{< api experimental.Captures Captures >}},
+{{< api experimental.ReadCapture ReadCapture >}},
+{{< api experimental.MutCapture MutCapture >}},
+{{< api experimental.read_capture read_capture >}}, and
+{{< api experimental.mut_capture mut_capture >}} from
+[`larecs.experimental`](/larecs/experimental/).
 These APIs are experimental. A declaration gives each capture a name and a type.
 
 {{< example file="particles/captures.mojo" region="kernel" >}}

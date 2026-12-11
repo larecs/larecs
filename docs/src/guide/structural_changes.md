@@ -165,8 +165,8 @@ raises before it removes any entity.
 > stable API guarantee does not cover.
 
 To pass a host local without storing it in a resource, declare it as a
-`ReadCapture` and bind it with
-`read_capture`, as for
+{{< api experimental.ReadCapture ReadCapture >}} and bind it with
+{{< api experimental.read_capture read_capture >}}, as for
 [kernel captures](../execution_backends#bind-named-captures-to-a-thin-kernel):
 
 ```mojo {doctest="guide_remove_by_capture" global=true hide=true}

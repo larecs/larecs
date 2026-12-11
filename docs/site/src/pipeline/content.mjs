@@ -2,7 +2,7 @@ import { existsSync, realpathSync, rmSync } from 'node:fs';
 import { resolve, relative, extname } from 'node:path';
 import { parse } from 'smol-toml';
 import { root, base, read, json, write, files, escapeHtml, deployment } from './project.mjs';
-import { buildReference } from './api.mjs';
+import { buildReference, apiModules, apiPackages } from './api.mjs';
 import { formatDeclaration } from './declaration-layout.mjs';
 
 const fence = (code) => '\n```mojo-render\n' + code.trim() + '\n```\n';
@@ -41,10 +41,9 @@ export class Documentation {
     this.pages = new Map();
     this.redirects = { ...this.api.redirects };
     this.typeTargets = new Map(); this.compilerTypes = new Map(); this.expandedAliases = new Map();
-    for (const module of decl.modules) {
-      if (module.name === '__init__') continue;
+    for (const { name: moduleName, declaration: module } of apiModules(decl)) {
       for (const group of ['structs', 'traits', 'aliases']) for (const item of module[group] || []) {
-        const name = `${module.name}.${item.name}`;
+        const name = `${moduleName}.${item.name}`;
         this.registerType(name);
         for (const alias of item.aliases || []) this.registerType(`${name}.${alias.name}`);
         // The compiler expands some public aliases into private representations.
@@ -230,11 +229,9 @@ export class Documentation {
   }
   apiPages() {
     const modules = [];
-    for (const module of this.decl.modules) {
-      const name = module.name;
-      if (name === '__init__') continue;
+    for (const { name, path, declaration: module } of apiModules(this.decl)) {
       if (!module.summary) throw new Error(`Missing module documentation: ${name}`);
-      const route = 'larecs/' + name, owner = 'larecs/larecs_' + name;
+      const route = 'larecs/' + path, owner = 'larecs/larecs_' + path.replaceAll('/', '_');
       const sections = ['Structs', 'Traits', 'Functions', 'Comptime values'];
       let body = this.contract(module, name, owner);
       for (const [group, heading] of [['structs', 'Structs'], ['traits', 'Traits'], ['functions', 'Functions']]) {
@@ -242,7 +239,7 @@ export class Documentation {
         if (items.length) body += `\n## ${heading}\n\n` + this.summaryList(items, (item) => this.api.symbols[`${name}.${item.name}`].target);
         for (const item of items) {
           if (!item.summary && !item.overloads) throw new Error(`Missing declaration documentation: ${name}.${item.name}`);
-          const symbol = `${name}.${item.name}`, target = this.api.symbols[symbol].target, itemOwner = `larecs/larecs_${name}_${item.name}`;
+          const symbol = `${name}.${item.name}`, target = this.api.symbols[symbol].target, itemOwner = `${owner}_${item.name}`;
           let details;
           if (group === 'functions') {
             details = this.source(this.api.symbols[symbol].source_url, true);
@@ -260,17 +257,30 @@ export class Documentation {
       // A module with member pages becomes a sidebar group whose label opens the module page.
       const grouped = ['structs', 'traits', 'functions'].some((group) => module[group]?.length);
       // Every module page shares one order so groups and leaf modules stay alphabetical.
-      this.page(route, name, body, { weight: -1, ...(grouped ? { label: 'Overview' } : {}) });
-      modules.push(module);
+      this.page(route, name.split('.').at(-1), body, { weight: -1, ...(grouped ? { label: 'Overview' } : {}) });
+      modules.push({ ...module, name, path });
     }
+    const modulesByName = new Map(modules.map((module) => [module.name, module]));
     const summary = (qualified) => {
-      const [module, item] = qualified.split('.');
-      const declaration = this.decl.modules.find((entry) => entry.name === module);
+      const parts = qualified.split('.'), item = parts.pop();
+      const declaration = modulesByName.get(parts.join('.'));
       const found = ['structs', 'traits', 'functions', 'aliases'].flatMap((group) => declaration[group] || []).find((entry) => entry.name === item);
       return found?.summary || found?.overloads?.[0]?.summary || '';
     };
-    const exports = Object.entries(this.api.exports).map(([name, qualified]) => `- [\`${name}\`](${base}${this.api.symbols[name].target})` + (summary(qualified) ? ': ' + summary(qualified) : '')).join('\n');
-    this.page('larecs', 'API docs', '## Root exports\n\n' + exports + '\n\n## Modules\n\n' + this.summaryList(modules, (module) => `larecs/${module.name}/`));
+    const exportList = (exported, prefix) => Object.entries(exported).map(([name, qualified]) => `- [\`${name}\`](${base}${this.api.symbols[prefix + name].target})` + (summary(prefix + qualified) ? ': ' + summary(prefix + qualified) : '')).join('\n');
+    const children = (prefix) => modules.filter((module) => module.name.startsWith(prefix) && !module.name.slice(prefix.length).includes('.'));
+    const packages = apiPackages(this.decl);
+    for (const { name, path, declaration: pkg } of packages) {
+      if (!pkg.summary) throw new Error(`Missing package documentation: ${name}`);
+      // The package docstring's Exports list is replaced by the linked list below.
+      const description = (pkg.description || '').replace(/\n*Exports:\n(?: - [\w.]+\n?)+$/, '');
+      const body = transformProse(this.extract('\n' + pkg.summary + '\n\n' + description + '\n', 'larecs/larecs_' + path.replaceAll('/', '_')), (prose) => this.prose(prose, name))
+        + '\n## Exports\n\n' + exportList(this.api.packageExports[name], name + '.')
+        + '\n\n## Modules\n\n' + this.summaryList(children(name + '.'), (module) => `larecs/${module.path}/`);
+      this.page('larecs/' + path, name.split('.').at(-1), body, { weight: -1, label: 'Overview' });
+    }
+    this.page('larecs', 'API docs', '## Root exports\n\n' + exportList(this.api.exports, '') + '\n\n## Modules\n\n' + this.summaryList(children(''), (module) => `larecs/${module.path}/`)
+      + (packages.length ? '\n\n## Packages\n\n' + this.summaryList(packages.filter((pkg) => !pkg.name.includes('.')), (pkg) => `larecs/${pkg.path}/`) : ''));
   }
   load() {
     this.authored(); this.apiPages();

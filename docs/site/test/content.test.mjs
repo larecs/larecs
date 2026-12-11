@@ -147,6 +147,16 @@ test('type pages group members under section headings', () => {
   assert.equal(docs.pages.get('larecs/world/World').data.source, docs.api.symbols['world.World'].source_url);
   assert.throws(() => docs.sectionSafe('Methods', ['Methods'], 'fixture'), /collides with a section heading/);
 });
+test('subpackages get module, type, and export pages', () => {
+  docs.apiPages();
+  assert.equal(docs.api.symbols['experimental.ReadCapture'].target, 'larecs/experimental/capture/ReadCapture/');
+  assert.equal(docs.api.symbols['experimental.capture.ReadCapture'], docs.api.symbols['larecs.experimental.ReadCapture']);
+  assert.ok(!docs.api.symbols.ReadCapture);
+  assert.ok(docs.pages.has('larecs/experimental/capture/ReadCapture'));
+  const pkg = docs.pages.get('larecs/experimental').body;
+  assert.ok(pkg.includes('## Exports') && pkg.includes('larecs/experimental/capture/ReadCapture/') && !pkg.includes('Exports:'));
+  assert.ok(docs.pages.get('larecs').body.includes('## Packages'));
+});
 test('deployment prefixes identify their version and shared root', () => {
   assert.deepEqual(deployment('https://example.test/larecs/v1.2.0rc1/', '9.9.9'), { kind: 'Release', root: '/larecs/', version: '1.2.0rc1', label: 'v1.2.0rc1' });
   assert.deepEqual(deployment('https://example.test/larecs/dev/', '9.9.9'), { kind: 'Development', root: '/larecs/', version: '9.9.9', label: 'Development' });
