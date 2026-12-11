@@ -169,11 +169,15 @@ simulation in several batches, call `initialize`, `update(steps=...)`, and
 
 ## Troubleshooting
 
+[](#tbl-kernel-troubleshooting) lists common symptoms and their fixes.
+
+:::table[Kernel and system troubleshooting]{#tbl-kernel-troubleshooting}
 | Symptom | Cause and fix |
 | --- | --- |
 | `run` raises about a missing resource | The kernel declares a resource the world lacks. Add it during setup. |
 | Compile error on component access | The filter does not guarantee the component, or grants only `read` access. Adjust the filter. |
 | Locked-world error | A query or batch is still alive. End its scope before the structural change. |
+:::
 
 ## Next steps
 

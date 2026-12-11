@@ -77,10 +77,14 @@ maintenance applies it. [](#lst-registration) uses the same key in both modes.
 {{< example file="particles/spatial.mojo" region="registration" >}}
 :::
 
+[](#tbl-layout-modes) shows where maintenance places rows in each mode.
+
+:::table[Row placement in each layout mode]{#tbl-layout-modes}
 | Policy | Placement after maintenance |
 | --- | --- |
 | `RowLayoutMode.ORDERING` | Larecs sorts the classified rows of each physical store by key, so equal keys become contiguous. The order of equal keys is unspecified. |
 | `RowLayoutMode.GROUPING` | Each cluster of each logical archetype gets its own physical store, a *partition*, which starts with room for one row and doubles as it fills. |
+:::
 
 ![Row ordering groups equal-key identities in one store; partitions move a staged identity into its growable cluster store while keeping the other cluster separate.](/images/spatial-placement.svg)
 
@@ -154,6 +158,9 @@ Maintenance and classification still run on the host afterwards.
 
 ## Failures and limits
 
+[](#tbl-locality-failures) lists the common failures and their fixes.
+
+:::table[Spatial locality failures]{#tbl-locality-failures}
 | Failure | Cause and fix |
 | --- | --- |
 | `maintain_row_layout` or `select_cluster` raises a locked-world error | A query, selection, or storage range is still alive, possibly an empty one. End it first. |
@@ -162,6 +169,7 @@ Maintenance and classification still run on the host afterwards.
 | `grid_cell` or `morton_key_3d` raises | A coordinate is not finite, the cell width is not positive, or a cell lies outside the supported range. Change the cell width or the key encoding. |
 | `maintain_row_layout` raises a policy error | Larecs keeps the previous rows, keys, and dirty marks. Fix the input and call it again. |
 | Particles stay in old clusters after raw writes | Larecs could not see the write. Mark the particles dirty or invalidate, then maintain. |
+:::
 
 ## Complete program
 

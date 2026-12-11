@@ -38,14 +38,17 @@ types do not appear in the world's component list.
 
 ## Add, read, replace, and remove resources
 
-{{< api ResourceStorage >}} manages the world's resources:
+{{< api ResourceStorage >}} manages the world's resources;
+[](#tbl-resource-methods) lists its methods.
 
+:::table[`ResourceStorage` methods]{#tbl-resource-methods}
 | Method | Effect | Raises when |
 | --- | --- | --- |
 | {{< api ResourceStorage.add >}} | Inserts values | A type is already present |
 | {{< api ResourceStorage.get >}} | Returns a reference to the value | The type is missing |
 | {{< api ResourceStorage.set >}} | Replaces existing values | Any type is missing; then no value changes. With `add_if_not_found=True`, it inserts missing types instead. |
 | {{< api ResourceStorage.remove >}} | Removes values | A type is missing |
+:::
 
 Do not keep a resource reference across removal or replacement.
 
@@ -59,13 +62,16 @@ Do not keep a resource reference across removal or replacement.
 
 A kernel declares its resources with {{< api Resources >}}, separately from its
 component filter. Chain the steps and call the result once, as in
-`Resources.read[Config].read_write[Time]()`:
+`Resources.read[Config].read_write[Time]()`. [](#tbl-resource-access) lists the
+declarations.
 
+:::table[Resource declarations and the access they grant]{#tbl-resource-access}
 | Declaration | Access through the kernel |
 | --- | --- |
 | `read[T]` | Read with `get` |
 | `read_write[T]` | Read and write with `get` |
 | `write[T]` | Write with `set` only, on the host; device kernels reject it |
+:::
 
 Every declared resource must exist in the world when you call
 {{< api WorldAccessor.run >}}; otherwise `run` raises, even when no entities
@@ -234,6 +240,9 @@ a SKIP line means only the host ran.
 
 ## Failures and limits
 
+[](#tbl-resource-failures) lists the common failures and their fixes.
+
+:::table[Shared resource failures]{#tbl-resource-failures}
 | Failure | Cause and fix |
 | --- | --- |
 | `run` raises because `Time` is missing | Add `Time` with `world.resources.add` before you start the scheduler. |
@@ -246,6 +255,7 @@ a SKIP line means only the host ran.
 | Compile error for an ordering, compare-exchange, or guard on an Apple GPU | Apple devices support only relaxed or acquire loads, relaxed or release stores, and relaxed add and subtract. Use per-particle output instead. |
 | Compile error when an `AtomicView` or `SyncView` is in a resource or capture | Views do not transfer to kernels. Use per-particle output, or a mutable adapter that manages its own atomic buffer. |
 | Ordinary data written next to a relaxed counter is not visible | Relaxed operations order nothing else. Use release stores and acquire loads to publish data. |
+:::
 
 ## Complete programs
 

@@ -16,6 +16,9 @@ Start with [Update entities with systems and kernels](../systems_kernels) and
 
 ## Choose a target
 
+[](#tbl-backend-contracts) compares the three targets.
+
+:::table[What each execution target accepts and how often it runs the kernel]{#tbl-backend-contracts}
 | Contract | Sequential host | Threaded host | Device |
 | --- | --- | --- | --- |
 | Call form | `context.run[move]()` | `context.run[move, backend=ExecutionBackend.HOST_THREADED]()` | `context.run[move, backend=ExecutionBackend.DEVICE]()` |
@@ -25,6 +28,7 @@ Start with [Update entities with systems and kernels](../systems_kernels) and
 | Owning resource data | Ordinary resource | [Portable resource](../shared_resources#read-owning-data-on-any-target) | Portable resource |
 | Explicit captures | Read and mutable bindings | Rejected | Read and mutable bindings |
 | Kernel invocations | One per matching physical store | One per kernel chunk | One launch over all matching rows |
+:::
 
 A *thin kernel* is a named `def` function that `run` receives as a compile-time
 parameter, as in `context.run[move]()`. It captures no local variables. Every
@@ -150,11 +154,15 @@ rows.
 
 *Access declarations determine transfer directions.*
 
+[](#tbl-device-transfers) lists the transfers for each declaration.
+
+:::table[Device transfers for each access declaration]{#tbl-device-transfers}
 | Declaration | Upload before the kernel | Copy back after the kernel |
 | --- | --- | --- |
 | `read_write[Position]` | Yes | Yes |
 | `read[Velocity]`, `Resources.read[Time]` | Yes | No |
 | `write[T]` | No; the kernel must `set` every row it visits | Yes |
+:::
 
 Rows that the filter does not match stay untouched. When no rows match, Larecs
 still validates the declared resources but allocates, uploads, and launches
@@ -337,6 +345,9 @@ the host ran.
 
 ## Failures and limits
 
+[](#tbl-backend-failures) lists the common failures and their fixes.
+
+:::table[Execution backend failures]{#tbl-backend-failures}
 | Failure | Cause and fix |
 | --- | --- |
 | `Threaded components require pointer-free trivial plain values` | An accessed component holds a pointer or owns memory. Remove it from the filter, or keep that data in a portable resource. |
@@ -354,6 +365,7 @@ the host ran.
 | The device reads old values with reuse enabled | A write went through a reference kept from before a run, or a raw pointer. Reacquire references with `get` after each run, or invalidate the copy. |
 | `run` raises about a missing resource, even with no matching rows | Add every declared resource during setup. |
 | No speedup | Dispatch, transfers, and preparation cost time. Measure complete steps before you keep a target or change the threaded cutoff. |
+:::
 
 If a device transfer or synchronization fails, Larecs discards outputs it has
 not yet written to the host. When completion stays unknown, the world rejects

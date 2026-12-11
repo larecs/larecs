@@ -99,7 +99,11 @@ Larecs revision.
 
 ## Troubleshooting
 
+[](#tbl-install-troubleshooting) lists common symptoms and their fixes.
+
+:::table[Installation troubleshooting]{#tbl-install-troubleshooting}
 | Symptom | Fix |
 | --- | --- |
 | Import error for `larecs` | Point `-I` at a directory that contains `larecs/` source or `larecs.mojoc`. |
 | Compiler errors after a toolchain upgrade | Restore the locked environment with `pixi install --locked` and rebuild the package. |
+:::

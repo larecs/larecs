@@ -113,6 +113,9 @@ edits unless the finding requires changing them.
 - Terms follow `GLOSSARY.md`; add new terms there in the same change.
 - Wrap every visible code block, including `full=true` programs and shell
   commands, in a numbered listing, and refer to each one from the prose.
+  Number every content table the same way, including failure and
+  troubleshooting tables; only navigation tables such as the Guides index
+  stay unnumbered.
 - Number a code block or table by wrapping it in
   `:::listing[Caption]{#lst-name}` or `:::table[Caption]{#tbl-name}` and
   closing with `:::`. The caption is Markdown and renders below as
