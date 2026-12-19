@@ -1,4 +1,4 @@
-# COMPILE-FAIL: invalid bindings for 'AtomicValue'
+# COMPILE-FAIL: 'AtomicValue' declared here
 # COMPILE-FAIL: constraint declared here
 
 from larecs.sync import AtomicValue

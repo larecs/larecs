@@ -195,7 +195,7 @@ struct _BitMask[total_bits: Int](
             hasher: The hasher to update with the mask's bytes.
         """
         with Zone(function_name="BitMask.__hash__[H: Hasher](mut hasher: H)"):
-            hasher.update(self._bytes)
+            self._bytes.__hash__(hasher)
 
     @always_inline
     def __eq__(self, other: Self) -> Bool:

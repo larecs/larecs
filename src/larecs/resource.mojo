@@ -4,6 +4,11 @@ Provides the `Resources` builder for compile-time access declarations and
 `ResourceStorage`, which holds one instance of each resource by type.
 """
 
+from std.traits import (
+    IsTriviallyCopyable,
+    IsTriviallyDeinitable,
+    IsTriviallyMovable,
+)
 from std.collections.dict import Dict, DictKeyError
 from std.collections import Set
 from .resource_representation import _plain_device_value
@@ -17,11 +22,6 @@ from .resource_adapter import (
 from std.reflection import reflect
 from std.sys import size_of
 from std.os import abort
-from std.memory import (
-    is_trivially_movable,
-    is_trivially_copyable,
-    is_trivially_deletable,
-)
 
 from max.gpu.host import DeviceContext, DevicePointer
 
@@ -687,9 +687,9 @@ def _view_device_value[T: AnyType, allow_mutable: Bool = False]() -> Bool:
     else:
         comptime assert conforms_to(T, Copyable)
         comptime if not (
-            is_trivially_copyable[T]()
-            and is_trivially_deletable[T]()
-            and is_trivially_movable[T]()
+            IsTriviallyCopyable[T]
+            and IsTriviallyDeinitable[T]
+            and IsTriviallyMovable[T]
         ):
             return False
         elif not reflect[T].is_struct():

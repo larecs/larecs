@@ -93,7 +93,7 @@ struct AtomicView[
         ), "Invalid atomic load ordering"
         comptime dtype = DType.uint32 if Self.T == UInt32 else DType.int32
         return rebind[Self.T](
-            Atomic[dtype, scope=_scope].load[ordering=ordering](
+            Atomic[Scalar[dtype], scope=_scope].load[ordering=ordering](
                 self._pointer.unsafe_bitcast[Scalar[dtype]]()
             )
         )
@@ -118,7 +118,7 @@ struct AtomicView[
             ordering == Ordering.RELAXED or ordering == Ordering.RELEASE
         ), "Invalid atomic store ordering"
         comptime dtype = DType.uint32 if Self.T == UInt32 else DType.int32
-        Atomic[dtype, scope=_scope].store[ordering=ordering](
+        Atomic[Scalar[dtype], scope=_scope].store[ordering=ordering](
             self._pointer.unsafe_mut_cast[True]().unsafe_bitcast[
                 Scalar[dtype]
             ](),
@@ -155,7 +155,7 @@ struct AtomicView[
             not is_apple_gpu()
         ), "Strong compare-exchange is unavailable on Apple GPU in Mojo 1.0"
         var observed = rebind[Scalar[dtype]](expected)
-        var exchanged = Atomic[dtype, scope=_scope].compare_exchange[
+        var exchanged = Atomic[Scalar[dtype], scope=_scope].compare_exchange[
             success_ordering=ordering,
             failure_ordering=Ordering.RELAXED,
             weak=False,
@@ -194,7 +194,7 @@ struct AtomicView[
         _validate_target_order[ordering]()
         comptime dtype = DType.uint32 if Self.T == UInt32 else DType.int32
         return rebind[Self.T](
-            Atomic[dtype, scope=_scope].fetch_add[ordering=ordering](
+            Atomic[Scalar[dtype], scope=_scope].fetch_add[ordering=ordering](
                 self._pointer.unsafe_mut_cast[True]().unsafe_bitcast[
                     Scalar[dtype]
                 ](),
@@ -343,11 +343,11 @@ struct _AccessGuard[writable: Bool, T: Movable & Deinitable, origin: Origin](
     def _unlock(self):
         """Releases state after every borrowed payload reference has ended."""
         comptime if Self.writable:
-            Atomic[DType.uint32, scope=_scope].store[ordering=Ordering.RELEASE](
+            Atomic[UInt32, scope=_scope].store[ordering=Ordering.RELEASE](
                 self._state, UInt32(0)
             )
         else:
-            _ = Atomic[DType.uint32, scope=_scope].fetch_add[
+            _ = Atomic[UInt32, scope=_scope].fetch_add[
                 ordering=Ordering.RELEASE
             ](self._state, UInt32(0xFFFFFFFF))
 
@@ -482,12 +482,12 @@ struct SyncView[writable: Bool, T: Movable & Deinitable, origin: Origin](
         comptime assert (
             not is_apple_gpu()
         ), "Reader/writer guards are unavailable on Apple GPU in Mojo 1.0"
-        var state = Atomic[DType.uint32, scope=_scope].load[
+        var state = Atomic[UInt32, scope=_scope].load[
             ordering=Ordering.RELAXED
         ](self._state)
         if state >= _max_readers:
             return {None}
-        var acquired = Atomic[DType.uint32, scope=_scope].compare_exchange[
+        var acquired = Atomic[UInt32, scope=_scope].compare_exchange[
             success_ordering=Ordering.ACQUIRE,
             failure_ordering=Ordering.RELAXED,
             weak=False,
@@ -514,7 +514,7 @@ struct SyncView[writable: Bool, T: Movable & Deinitable, origin: Origin](
             not is_apple_gpu()
         ), "Reader/writer guards are unavailable on Apple GPU in Mojo 1.0"
         var state = UInt32(0)
-        var acquired = Atomic[DType.uint32, scope=_scope].compare_exchange[
+        var acquired = Atomic[UInt32, scope=_scope].compare_exchange[
             success_ordering=Ordering.ACQUIRE,
             failure_ordering=Ordering.RELAXED,
             weak=False,

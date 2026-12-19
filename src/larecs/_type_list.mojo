@@ -5,8 +5,7 @@ exact type identity. Keep that distinction explicit at each call site.
 This module must not import component or resource modules.
 """
 
-
-from std.memory import is_trivially_copyable, is_trivially_deletable
+from std.traits import IsTriviallyCopyable, IsTriviallyDeinitable
 
 
 struct _TypeChecks[*Ts: Copyable & Deinitable]:
@@ -67,8 +66,8 @@ struct _TypeChecks[*Ts: Copyable & Deinitable]:
     def _name_indices(out indices: Dict[String, Int]):
         """Builds the shared index for reflected-name identity checks.
 
-        Args:
-            indices: The output mapping, with the last index for each name.
+        Returns:
+            The mapping from each reflected name to its last index.
         """
         indices = {}
         comptime for i in range(len(Self.Ts)):
@@ -85,8 +84,8 @@ struct _TypeChecks[*Ts: Copyable & Deinitable]:
         """
         comptime for i in range(len(Self.Ts)):
             comptime if not (
-                is_trivially_copyable[Self.Ts[i]]()
-                and is_trivially_deletable[Self.Ts[i]]()
+                IsTriviallyCopyable[Self.Ts[i]]
+                and IsTriviallyDeinitable[Self.Ts[i]]
             ):
                 return False
         return True

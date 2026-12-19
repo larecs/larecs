@@ -4,7 +4,7 @@
 
 from max.gpu.host import DeviceContext
 from std.atomic import Ordering
-from std.gpu import block_idx, global_idx, thread_idx
+from max.gpu import block_idx, global_idx, thread_idx
 from std.sys import has_accelerator
 from std.sys.info import has_apple_gpu_accelerator, is_apple_gpu, is_gpu
 from std.testing import assert_equal, assert_true, TestSuite

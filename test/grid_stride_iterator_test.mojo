@@ -19,7 +19,7 @@
 from max.gpu.host import DeviceContext, DevicePointer
 from std.atomic import Atomic
 from std.builtin.device_passable import DevicePassable, DeviceTypeEncoder
-from std.gpu import global_idx
+from max.gpu import global_idx
 from std.sys import has_accelerator
 
 
