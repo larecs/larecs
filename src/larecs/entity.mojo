@@ -7,7 +7,7 @@ components.
 
 from std.bit import bit_reverse
 from std.builtin.variadics import TypeList
-from std.hashlib import Hasher
+from std.hash import Hasher
 
 from tracy import Zone
 
