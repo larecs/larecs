@@ -81,9 +81,10 @@ struct Move(System):
 ```
 
 `entity.get[T]()` returns a mutable reference for components declared with
-`read_write` or `write`, and an immutable one for `read`. All references from
-one kernel context share an origin, so passing two of them mutably into the
-same call, even for different components, is a compile error.
+`read_write` or `write`, and an immutable one for `read`. Each component has
+its own origin within the kernel context, so passing one component mutably
+twice into the same call is a compile error, also from nested loops over the
+context. Different components can be passed mutably together.
 
 > [!Note]
 > `WorldAccessor[...]` uses `...` to let the compiler infer the context's
