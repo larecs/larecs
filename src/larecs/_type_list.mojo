@@ -5,7 +5,7 @@ exact type identity. Keep that distinction explicit at each call site.
 This module must not import component or resource modules.
 """
 
-from std.traits import IsTriviallyCopyable, IsTriviallyDeinitable
+from std.traits import is_trivially_copyable, is_trivially_deinitable
 
 
 struct _TypeChecks[*Ts: Copyable & Deinitable]:
@@ -84,8 +84,8 @@ struct _TypeChecks[*Ts: Copyable & Deinitable]:
         """
         comptime for i in range(len(Self.Ts)):
             comptime if not (
-                IsTriviallyCopyable[Self.Ts[i]]
-                and IsTriviallyDeinitable[Self.Ts[i]]
+                is_trivially_copyable[Self.Ts[i]]
+                and is_trivially_deinitable[Self.Ts[i]]
             ):
                 return False
         return True

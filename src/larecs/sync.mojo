@@ -94,7 +94,7 @@ struct AtomicView[
         )
 
     @always_inline
-    def load[ordering: Ordering = Ordering.RELAXED](self) -> Self.T:
+    def load[ordering: Ordering = Ordering.relaxed](self) -> Self.T:
         """Loads the current scalar atomically.
 
         Parameters:
@@ -107,14 +107,14 @@ struct AtomicView[
             Ordering must be relaxed or acquire.
         """
         comptime assert (
-            ordering == Ordering.RELAXED or ordering == Ordering.ACQUIRE
+            ordering == Ordering.relaxed or ordering == Ordering.acquire
         ), "Invalid atomic load ordering"
         return _from_bits[Self.T](
             Atomic[UInt32, scope=_scope].load[ordering=ordering](self._bits())
         )
 
     @always_inline
-    def store[ordering: Ordering = Ordering.RELAXED](self, value: Self.T):
+    def store[ordering: Ordering = Ordering.relaxed](self, value: Self.T):
         """Stores a scalar atomically.
 
         Parameters:
@@ -130,7 +130,7 @@ struct AtomicView[
             Self.writable and Self.origin.mut
         ), "Atomic view is read-only"
         comptime assert (
-            ordering == Ordering.RELAXED or ordering == Ordering.RELEASE
+            ordering == Ordering.relaxed or ordering == Ordering.release
         ), "Invalid atomic store ordering"
         Atomic[UInt32, scope=_scope].store[ordering=ordering](
             self._bits(), _to_bits(value)
@@ -138,7 +138,7 @@ struct AtomicView[
 
     @always_inline
     def compare_exchange[
-        ordering: Ordering = Ordering.RELAXED
+        ordering: Ordering = Ordering.relaxed
     ](self, expected: Self.T, desired: Self.T) -> CompareExchangeResult[Self.T]:
         """Attempts one strong atomic comparison and replacement.
 
@@ -167,14 +167,14 @@ struct AtomicView[
         var observed = _to_bits(expected)
         var exchanged = Atomic[UInt32, scope=_scope].compare_exchange[
             success_ordering=ordering,
-            failure_ordering=Ordering.RELAXED,
+            failure_ordering=Ordering.relaxed,
             weak=False,
         ](self._bits(), observed, _to_bits(desired))
         return {exchanged, _from_bits[Self.T](observed)}
 
     @always_inline
     def fetch_add[
-        ordering: Ordering = Ordering.RELAXED
+        ordering: Ordering = Ordering.relaxed
     ](self, delta: Self.T) -> Self.T:
         """Adds with fixed-width wrapping arithmetic.
 
@@ -204,7 +204,7 @@ struct AtomicView[
 
     @always_inline
     def fetch_sub[
-        ordering: Ordering = Ordering.RELAXED
+        ordering: Ordering = Ordering.relaxed
     ](self, delta: Self.T) -> Self.T:
         """Subtracts with fixed-width wrapping arithmetic.
 
@@ -269,7 +269,7 @@ def _validate_target_order[ordering: Ordering]():
         Apple GPU read-modify-write operations must use relaxed ordering.
     """
     comptime assert (
-        not is_apple_gpu() or ordering == Ordering.RELAXED
+        not is_apple_gpu() or ordering == Ordering.relaxed
     ), "Apple GPU read-modify-write ordering must be relaxed"
 
 
@@ -284,10 +284,10 @@ def _validate_rmw_order[ordering: Ordering]():
         Ordering must be relaxed, acquire, release, or acquire-release.
     """
     comptime assert (
-        ordering == Ordering.RELAXED
-        or ordering == Ordering.ACQUIRE
-        or ordering == Ordering.RELEASE
-        or ordering == Ordering.ACQUIRE_RELEASE
+        ordering == Ordering.relaxed
+        or ordering == Ordering.acquire
+        or ordering == Ordering.release
+        or ordering == Ordering.acquire_release
     ), "Invalid atomic update ordering"
 
 
@@ -374,12 +374,12 @@ struct _AccessGuard[writable: Bool, T: Movable & Deinitable, origin: Origin](
     def _unlock(self):
         """Releases state after every borrowed payload reference has ended."""
         comptime if Self.writable:
-            Atomic[UInt32, scope=_scope].store[ordering=Ordering.RELEASE](
+            Atomic[UInt32, scope=_scope].store[ordering=Ordering.release](
                 self._state, UInt32(0)
             )
         else:
             _ = Atomic[UInt32, scope=_scope].fetch_add[
-                ordering=Ordering.RELEASE
+                ordering=Ordering.release
             ](self._state, UInt32(0xFFFFFFFF))
 
     def value(mut self) -> ref[origin_of(self)] Self.T where Self.writable:
@@ -420,13 +420,13 @@ struct TryAccess[Guard: Movable & Deinitable](Movable):
 
     var _guard: Optional[Self.Guard]
 
-    def __init__(out self, var guard: Optional[Self.Guard]):
+    def __init__(out self, var acquired: Optional[Self.Guard]):
         """Initializes an acquired or busy result.
 
         Args:
-            guard: Acquired guard, or None for Busy.
+            acquired: Acquired guard, or None for Busy.
         """
-        self._guard = guard^
+        self._guard = acquired^
 
     def is_acquired(self) -> Bool:
         """Reports whether this result owns a guard.
@@ -445,8 +445,8 @@ struct TryAccess[Guard: Movable & Deinitable](Movable):
         Constraints:
             Is_acquired must be true; an empty result triggers Optional's check.
         """
-        var guard = self._guard^
-        return guard.take()
+        var acquired = self._guard^
+        return acquired.take()
 
 
 struct SyncView[writable: Bool, T: Movable & Deinitable, origin: Origin](
@@ -514,13 +514,13 @@ struct SyncView[writable: Bool, T: Movable & Deinitable, origin: Origin](
             not is_apple_gpu()
         ), "Reader/writer guards are unavailable on Apple GPU in Mojo 1.0"
         var state = Atomic[UInt32, scope=_scope].load[
-            ordering=Ordering.RELAXED
+            ordering=Ordering.relaxed
         ](self._state)
         if state >= _max_readers:
             return {None}
         var acquired = Atomic[UInt32, scope=_scope].compare_exchange[
-            success_ordering=Ordering.ACQUIRE,
-            failure_ordering=Ordering.RELAXED,
+            success_ordering=Ordering.acquire,
+            failure_ordering=Ordering.relaxed,
             weak=False,
         ](self._state, state, state + UInt32(1))
         if not acquired:
@@ -546,8 +546,8 @@ struct SyncView[writable: Bool, T: Movable & Deinitable, origin: Origin](
         ), "Reader/writer guards are unavailable on Apple GPU in Mojo 1.0"
         var state = UInt32(0)
         var acquired = Atomic[UInt32, scope=_scope].compare_exchange[
-            success_ordering=Ordering.ACQUIRE,
-            failure_ordering=Ordering.RELAXED,
+            success_ordering=Ordering.acquire,
+            failure_ordering=Ordering.relaxed,
             weak=False,
         ](self._state, state, _writer)
         if not acquired:

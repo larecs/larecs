@@ -514,7 +514,7 @@ def test_selected_portable_views() raises:
         index += 1
 
 
-def _failed_completion(context: DeviceContext) raises:
+def _failed_completion(context: DeviceContext[]) raises:
     """Simulates failure to confirm completion without leaving real test work live.
 
     Args:
@@ -544,8 +544,8 @@ def test_unknown_completion_poisoning() raises:
                 world._execution_unusable,
             )
         except error:
-            assert_true(String(error).find("Injected operation failure") >= 0)
-            assert_true(String(error).find("Injected completion failure") >= 0)
+            assert_true("Injected operation failure" in String(error))
+            assert_true("Injected completion failure" in String(error))
         assert_true(world.resources._poisoned)
 
         def empty(rows: KernelContext[Components.read_write[Int32]()]):

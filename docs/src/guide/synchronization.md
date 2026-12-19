@@ -34,8 +34,8 @@ def main() raises:
     var result = updates.compare_exchange(1, 5)
     assert_true(result.exchanged)
     assert_equal(result.observed, UInt32(1))
-    updates.store[Ordering.RELEASE](7)
-    assert_equal(updates.load[Ordering.ACQUIRE](), UInt32(7))
+    updates.store[Ordering.release](7)
+    assert_equal(updates.load[Ordering.acquire](), UInt32(7))
 
     var state = Synchronized[UInt32](10)
     var access = state.write_view()
@@ -62,7 +62,7 @@ def main() raises:
 
 All public operations default to relaxed atomic ordering. Loads additionally
 accept acquire, stores accept release, and updates accept acquire, release, or
-`Ordering.ACQUIRE_RELEASE`. Specify ordering as a compile-time argument. Relaxed
+`Ordering.acquire_release`. Specify ordering as a compile-time argument. Relaxed
 counters do not publish neighboring ordinary data. Guard operations always use
 acquire/release ordering internally.
 
@@ -74,9 +74,9 @@ attempt and return `TryAccess`. Check `is_acquired()` before consuming the resul
 with `result^.take()`. False represents `Busy`, including a changed state or
 reader-count saturation. Acquiring a guard does not allocate memory.
 
-`guard.value()` lends a reference tied to the guard. The compiler rejects using
+`writer.value()` lends a reference tied to the guard. The compiler rejects using
 it after release or moving its owner while the borrow remains live. Scope exit
-releases the guard, including error unwinding. `guard^.release()` explicitly
+releases the guard, including error unwinding. `writer^.release()` explicitly
 consumes and releases it; consuming an acquired result without extracting its
 guard also releases access. A write error does not roll back partial mutation.
 

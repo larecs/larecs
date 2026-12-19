@@ -79,7 +79,7 @@ struct DeviceComponentStorage[*ComponentTypes: ComponentType](Copyable):
     """Valid rows per column; zero until uploaded or ensured for kernel output."""
     var _initial_capacity: Int
     """Minimum row capacity when a column is first allocated."""
-    var _device_context: DeviceContext
+    var _device_context: DeviceContext[]
     var _records: List[List[_Segment]]
     """Per component ID, the segments the device column holds (decision 0021).
 
@@ -99,7 +99,7 @@ struct DeviceComponentStorage[*ComponentTypes: ComponentType](Copyable):
 
     def __init__(
         out self,
-        var device_context: DeviceContext,
+        var device_context: DeviceContext[],
         length: Int,
     ):
         """Creates storage with lazily allocated component columns.
@@ -661,9 +661,9 @@ struct DeviceResourceStorage[resources: ResourceSpec](Copyable):
     ]
     """The type of the per-resource device buffer array."""
     var _buffers: Self.Buffers
-    var _device_context: DeviceContext
+    var _device_context: DeviceContext[]
 
-    def __init__(out self, var device_context: DeviceContext):
+    def __init__(out self, var device_context: DeviceContext[]):
         """Creates a device resource storage with no buffers uploaded yet.
 
         Args:

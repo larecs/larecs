@@ -68,7 +68,7 @@ struct ThreadedExecutionConfig(ImplicitlyCopyable, Movable):
         """
         if workers <= 0 or chunks_per_worker <= 0 or min_parallel_rows < 0:
             raise Error("Invalid threaded execution configuration")
-        if workers > Int(Int64.MAX) // chunks_per_worker:
+        if workers > Int(Int64.max) // chunks_per_worker:
             raise Error("Threaded chunk target overflows Int")
         self._workers = workers
         self._chunks_per_worker = chunks_per_worker

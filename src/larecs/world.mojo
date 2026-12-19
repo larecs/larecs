@@ -1334,13 +1334,16 @@ def _run_device[
         var column_records = _stage_device_columns[filter](
             world, matched_ranges, length, frame
         )
+        # Staging takes `world` mutably, which invalidates `device_storage`;
+        # borrow the storage again for the launch and readback below.
+        ref staged_storage = world._device_storage[]
         var kernel_columns = HostKernelContext[
             filter, required_resources, captures
         ].Columns(uninitialized=True)
         comptime for i in range(len(filter)):
             comptime T = filter._include.ComponentTypes[i]
-            kernel_columns[i] = device_storage.get_device_ptr[T]()
-        var grid_dim = gpu_grid_dim(length, device_storage._max_grid_dim)
+            kernel_columns[i] = staged_storage.get_device_ptr[T]()
+        var grid_dim = gpu_grid_dim(length, staged_storage._max_grid_dim)
         var kernel_context = HostKernelContext[
             filter, required_resources, captures
         ](
@@ -1350,7 +1353,7 @@ def _run_device[
             length=Int32(length),
             thread_count=Int32(grid_dim * BLOCK_SIZE),
         )
-        device_storage._device_context.enqueue_function[KernelFunc](
+        staged_storage._device_context.enqueue_function[KernelFunc](
             kernel_context, grid_dim=grid_dim, block_dim=BLOCK_SIZE
         )
 
@@ -1371,7 +1374,7 @@ def _run_device[
                     ref archetype = world.storage._archetypes.unsafe_get(
                         rows.archetype_index
                     )
-                    device_storage.stage_to_host[T](
+                    staged_storage.stage_to_host[T](
                         frame,
                         archetype._storage.get_component_ptr[T]().unsafe_offset(
                             rows.first_row
@@ -1382,7 +1385,7 @@ def _run_device[
                     offset += rows.row_count
         resource_binding.download(frame)
         device_captures.copy_back(host_captures, frame)
-        device_storage.synchronize()
+        staged_storage.synchronize()
         frame.publish()
         resource_binding.commit_device()
         _commit_device_columns[filter](world, column_records^)
@@ -1391,7 +1394,7 @@ def _run_device[
     except error:
         _drain_failed_device(
             world.resources,
-            device_storage._device_context,
+            world._device_storage[]._device_context,
             error^,
             world._execution_unusable,
         )

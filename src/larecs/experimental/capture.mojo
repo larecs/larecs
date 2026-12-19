@@ -1,6 +1,6 @@
 """Explicit bindings of host-local values for synchronous host/device kernels."""
 
-from std.traits import IsTriviallyCopyable, IsTriviallyDeinitable
+from std.traits import is_trivially_copyable, is_trivially_deinitable
 from std.sys import size_of
 from max.gpu.host import DeviceContext, DeviceBuffer
 from ..resource_adapter import _TransferFrame
@@ -311,16 +311,21 @@ struct CaptureAccessor[captures: Captures](Copyable):
             Name must identify exactly one declared capture.
         """
         comptime index = Self._slot[name]
+        # Build the typed pointer before the asserts below: once they hold,
+        # the compiler folds `_Spec[name]` to the declaration, which no longer
+        # matches the unfolded `_Spec[name]` in the return type. Clamp the
+        # index so an undeclared name reaches its assert instead of failing
+        # Array's negative-index constraint.
+        var value = (
+            self._pointers[index if index >= 0 else 0]
+            .unsafe_bitcast[Self._Spec[name].ValueType]()
+            .unsafe_mut_cast[Self._Spec[name].writable]()
+        )
         comptime assert index >= 0, "Undeclared capture '" + name + "'"
         comptime assert Self._matches[name] == 1, (
             "Duplicate capture name '" + name + "'"
         )
-        comptime Spec = Self._Spec[name]
-        return (
-            self._pointers[index]
-            .unsafe_bitcast[Spec.ValueType]()
-            .unsafe_mut_cast[Spec.writable]()[]
-        )
+        return value[]
 
 
 # RAW-MLIR[capture-binding-index]: see RAW-MLIR[capture-name-equality].
@@ -425,7 +430,7 @@ struct DeviceCaptureStorage[captures: Captures]:
 
     def prepare(
         mut self,
-        device: DeviceContext,
+        device: DeviceContext[],
         host: CaptureAccessor[Self.captures],
         mut frame: _TransferFrame,
     ) raises:
@@ -446,7 +451,7 @@ struct DeviceCaptureStorage[captures: Captures]:
         comptime for i in range(len(Self.captures)):
             comptime T = Self.captures.Specs[i].ValueType
             comptime assert (
-                IsTriviallyCopyable[T] and IsTriviallyDeinitable[T]
+                is_trivially_copyable[T] and is_trivially_deinitable[T]
             ), (
                 "Device captures require plain values without owned heap"
                 " allocations"
