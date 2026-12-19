@@ -37,7 +37,7 @@ decision record before changing an established behavior:
 | [0022](0022-mutable-adapted-resources.md) | Accepted; experimental | Access-selected adapter views, opt-in mutation capabilities, and once-per-invocation preparation and finalization |
 | [0023](0023-explicit-execution-backend.md) | Accepted | Compile-time explicit host/device targets without automatic fallback |
 | [0024](0024-locked-storage-ranges.md) | Accepted | Locked storage ranges, bounded batch membership, and independent shared-metadata cursors |
-| [0025](0025-strict-kernel-component-borrows.md) | Accepted | One shared, tracked origin for all component references from a kernel context |
+| [0025](0025-strict-kernel-component-borrows.md) | Superseded by 0035 | One shared, tracked origin for all component references from a kernel context |
 | [0026](0026-system-entity-deletion.md) | Superseded by 0027 | Entity deletion and spatial maintenance through system APIs |
 | [0027](0027-world-owned-execution-and-batches.md) | Accepted, implemented | World-owned execution and entity batches |
 | [0028](0028-row-layout-policies.md) | Accepted, implemented | Row layout policies with compile-time `ORDERING` and `GROUPING` modes replace spatial classifiers |
@@ -46,6 +46,7 @@ decision record before changing an established behavior:
 | [0031](0031-named-kernel-captures.md) | Accepted, implemented; experimental | Compile-time capture names replace slot indices |
 | [0032](0032-component-upsert.md) | Accepted, implemented | Component upsert on World |
 | [0033](0033-row-accessor-filter-access.md) | Accepted | Row accessors enforce the filter's declared read and write access |
+| [0035](0035-disjoint-component-origins.md) | Accepted, implemented | Disjoint per-component origins for kernel and row accessor references |
 
 ## Research evidence
 

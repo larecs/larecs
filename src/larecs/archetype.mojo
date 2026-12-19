@@ -25,6 +25,7 @@ from .component import (
     ComponentType,
     ComponentManager,
 )
+from ._disjoint_origins import DisjointOrigins
 from .bitmask import BitMask
 from .filter import Filter
 from .pool import EntityPool
@@ -97,13 +98,22 @@ struct ArchetypeRowAccessor[
         False, _match_type[T, _, _]
     ] if Self.archetype_mutability else False
 
+    comptime _Origins = DisjointOrigins[len(Self.ComponentTypes)]
+    """One origin per component type, projected from `archetype_origin`."""
+
+    comptime _StoredOrigin[T: ComponentType] = Self._Origins.SlotOrigin[
+        Self.archetype_origin,
+        ComponentManager[*Self.ComponentTypes].get_id[T](),
+    ]
+    """The origin of `T` within `archetype_origin`."""
+
     comptime _ComponentOrigin[T: ComponentType] = type_of(
-        Pointer[NoneType, Self.archetype_origin](
+        Pointer[NoneType, Self._StoredOrigin[T]](
             unsafe_from_address=1
         ).unsafe_mut_cast[Self._writes[T]]()
     ).origin
-    """`archetype_origin`, immutable unless it is mutable and the filter
-    declares `T` writable."""
+    """The origin of `T` within `archetype_origin`, immutable unless it is
+    mutable and the filter declares `T` writable."""
 
     var _archetype: Pointer[Self.Archetype, Self.archetype_origin]
     """Pointer to the archetype that owns this entity row."""
@@ -199,7 +209,7 @@ struct ArchetypeRowAccessor[
     @always_inline
     def unsafe_get[
         T: ComponentType
-    ](ref self) raises LarecsError -> ref[self.archetype_origin] T:
+    ](ref self) raises LarecsError -> ref[Self._StoredOrigin[T]] T:
         """Returns a reference to the given component, checked at runtime.
 
         Unlike `get[T]()`, `T` need not be included by this accessor's
@@ -221,9 +231,11 @@ struct ArchetypeRowAccessor[
         ):
             self._archetype[].assert_has_components[T]()
 
-            return self._archetype[].get_component[T](
-                self._index_in_archetype,
-            )
+            return Pointer(
+                to=self._archetype[].get_component[T](
+                    self._index_in_archetype,
+                )
+            ).unsafe_origin_cast[Self._StoredOrigin[T]]()[]
 
     @always_inline
     def set[
