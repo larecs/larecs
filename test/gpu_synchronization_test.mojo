@@ -2,10 +2,10 @@
 # SKIP_DEBUG
 """Device-wide synchronization validation on actual available accelerators."""
 
-from max.gpu.host import DeviceContext
+from max.gpu.host import DeviceContext, default_accelerator
 from std.atomic import Ordering
 from max.gpu import block_idx, global_idx, thread_idx
-from std.sys import default_accelerator, has_accelerator
+from std.sys import has_accelerator
 from std.sys.info import is_apple_gpu, is_gpu
 from std.testing import assert_equal, assert_true, TestSuite
 from larecs.sync import AtomicView, SyncView
@@ -74,15 +74,15 @@ def guarded_update(
         if index % 2 == 0:
             var result = view.try_write()
             if result.is_acquired():
-                var guard = result^.take()
-                guard.value().first += 1
-                guard.value().second += 1
+                var write_guard = result^.take()
+                write_guard.value().first += 1
+                write_guard.value().second += 1
                 _ = count.fetch_add(1)
         else:
             var result = view.try_read()
             if result.is_acquired():
-                var guard = result^.take()
-                if guard.value().first != guard.value().second:
+                var read_guard = result^.take()
+                if read_guard.value().first != read_guard.value().second:
                     _ = failures.fetch_add(1)
                 _ = read_count.fetch_add(1)
 
@@ -122,10 +122,10 @@ def coordinated_access(
     if index == 0:
         var result = view.try_read()
         if result.is_acquired():
-            var guard = result^.take()
-            if guard.value().first != UInt32(
+            var read_guard = result^.take()
+            if read_guard.value().first != UInt32(
                 123
-            ) or guard.value().second != UInt32(123):
+            ) or read_guard.value().second != UInt32(123):
                 _ = errors.fetch_add(1)
             _ = reads.fetch_add(1)
         else:
@@ -174,11 +174,11 @@ def publish_payload(
     if block % 2 == 0:
         for word in range(publication_words):
             data.unsafe_offset(word * publication_slots + slot)[] = round
-        flag.store[Ordering.RELEASE](round)
+        flag.store[Ordering.release](round)
     else:
         # Bounded polling avoids assuming the producer block is co-resident.
         for _ in range(1 << 14):
-            if flag.load[Ordering.ACQUIRE]() == round:
+            if flag.load[Ordering.acquire]() == round:
                 for word in range(publication_words):
                     if (
                         data.unsafe_offset(word * publication_slots + slot)[]
@@ -206,8 +206,8 @@ def scalar_contract(results: Pointer[UInt32, MutUntrackedOrigin]):
     var correct = view.fetch_add(2) == UInt32(7)
     correct = correct and view.fetch_sub(1) == UInt32(9)
     correct = correct and view.load() == UInt32(8)
-    view.store[Ordering.RELEASE](8)
-    correct = correct and view.load[Ordering.ACQUIRE]() == UInt32(8)
+    view.store[Ordering.release](8)
+    correct = correct and view.load[Ordering.acquire]() == UInt32(8)
     comptime if not is_apple_gpu():
         var outcome = view.compare_exchange(8, 10)
         correct = (

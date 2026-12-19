@@ -1,4 +1,4 @@
-# COMPILE-FAIL: use of uninitialized value 'guard'
+# COMPILE-FAIL: use of uninitialized value 'write_guard'
 
 from larecs.sync import Synchronized
 
@@ -8,7 +8,7 @@ def main():
     var owner = Synchronized[UInt32](0)
     var view = owner.write_view()
     var result = view.try_write()
-    var guard = result^.take()
-    ref payload = guard.value()
-    guard^.release()
+    var write_guard = result^.take()
+    ref payload = write_guard.value()
+    write_guard^.release()
     payload += 1

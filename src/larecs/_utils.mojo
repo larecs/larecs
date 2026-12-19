@@ -91,5 +91,5 @@ def _assert_range_in_bounds(start_index: Int, count: Int, size: Int):
         if count == 0:
             return
 
-        check_bounds(start_index, size)
-        check_bounds(start_index + count - 1, size)
+        check_bounds(start_index, length=size)
+        check_bounds(start_index + count - 1, length=size)

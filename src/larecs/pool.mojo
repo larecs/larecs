@@ -39,7 +39,7 @@ struct EntityPool(Copyable, Movable, Sized):
         """Initializes an empty entity pool with the reserved zero entity."""
         with Zone(function_name="EntityPool.__init__()"):
             self._entities = List[Entity]()
-            self._entities.append(Entity(0, UInt32(UInt16.MAX)))
+            self._entities.append(Entity(0, UInt32(UInt16.max)))
             self._length = 1
             self._next = 0
             self._available = 0
@@ -94,7 +94,7 @@ struct EntityPool(Copyable, Movable, Sized):
         with Zone(function_name="EntityPool.recycle(entity: Entity)"):
             if entity.get_id() == 0:
                 raise InternalError.mutation_of_zero_entity
-            check_bounds(entity.get_id(), self._length)
+            check_bounds(entity.get_id(), length=self._length)
 
             self._entities[entity.get_id()]._generation += 1
 
@@ -180,7 +180,7 @@ struct BitPool(Copyable, Movable):
     are O(1).
     """
 
-    comptime capacity = Int(UInt8.MAX_FINITE) + 1
+    comptime capacity = Int(UInt8.max_finite) + 1
     """The maximum number of unique bit indices managed by the pool."""
 
     var _bits: Array[UInt8, Self.capacity]
@@ -267,7 +267,7 @@ struct BitPool(Copyable, Movable):
             bit_idx: The index of the bit to recycle.
         """
         with Zone(function_name="BitPool.recycle(bit_idx: Int)"):
-            check_bounds(bit_idx, self._length)
+            check_bounds(bit_idx, length=self._length)
             self._next, self._bits[bit_idx] = bit_idx, UInt8(self._next)
             self._available += 1
 

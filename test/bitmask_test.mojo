@@ -49,7 +49,7 @@ struct StringWriter(Movable, Writer):
 
     var value: String
 
-    def write_string(mut self, s: StringSlice):
+    def write_string(mut self, s: StringSpan):
         self.value += s
 
 
