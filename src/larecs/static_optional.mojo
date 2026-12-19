@@ -59,7 +59,7 @@ struct StaticOptional[
     """Selected backing storage type."""
 
     var _value: Self.Storage
-    """Backing storage selected by `Storage`."""
+    """Stores the value if `has_value`, or nothing if `not has_value`."""
 
     @always_inline
     @implicit

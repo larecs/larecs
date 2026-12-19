@@ -92,8 +92,10 @@ struct AtomicView[
             ordering == Ordering.RELAXED or ordering == Ordering.ACQUIRE
         ), "Invalid atomic load ordering"
         comptime dtype = DType.uint32 if Self.T == UInt32 else DType.int32
+        # Gives the static Atomic operations evidence that T is Scalar[dtype].
+        comptime assert Self.T == Scalar[dtype]
         return rebind[Self.T](
-            Atomic[Scalar[dtype], scope=_scope].load[ordering=ordering](
+            Atomic[Self.T, scope=_scope].load[ordering=ordering](
                 self._pointer.unsafe_bitcast[Scalar[dtype]]()
             )
         )
@@ -118,7 +120,9 @@ struct AtomicView[
             ordering == Ordering.RELAXED or ordering == Ordering.RELEASE
         ), "Invalid atomic store ordering"
         comptime dtype = DType.uint32 if Self.T == UInt32 else DType.int32
-        Atomic[Scalar[dtype], scope=_scope].store[ordering=ordering](
+        # Gives the static Atomic operations evidence that T is Scalar[dtype].
+        comptime assert Self.T == Scalar[dtype]
+        Atomic[Self.T, scope=_scope].store[ordering=ordering](
             self._pointer.unsafe_mut_cast[True]().unsafe_bitcast[
                 Scalar[dtype]
             ](),
@@ -151,11 +155,13 @@ struct AtomicView[
         _validate_rmw_order[ordering]()
         _validate_target_order[ordering]()
         comptime dtype = DType.uint32 if Self.T == UInt32 else DType.int32
+        # Gives the static Atomic operations evidence that T is Scalar[dtype].
+        comptime assert Self.T == Scalar[dtype]
         comptime assert (
             not is_apple_gpu()
         ), "Strong compare-exchange is unavailable on Apple GPU in Mojo 1.0"
         var observed = rebind[Scalar[dtype]](expected)
-        var exchanged = Atomic[Scalar[dtype], scope=_scope].compare_exchange[
+        var exchanged = Atomic[Self.T, scope=_scope].compare_exchange[
             success_ordering=ordering,
             failure_ordering=Ordering.RELAXED,
             weak=False,
@@ -193,8 +199,10 @@ struct AtomicView[
         _validate_rmw_order[ordering]()
         _validate_target_order[ordering]()
         comptime dtype = DType.uint32 if Self.T == UInt32 else DType.int32
+        # Gives the static Atomic operations evidence that T is Scalar[dtype].
+        comptime assert Self.T == Scalar[dtype]
         return rebind[Self.T](
-            Atomic[Scalar[dtype], scope=_scope].fetch_add[ordering=ordering](
+            Atomic[Self.T, scope=_scope].fetch_add[ordering=ordering](
                 self._pointer.unsafe_mut_cast[True]().unsafe_bitcast[
                     Scalar[dtype]
                 ](),
