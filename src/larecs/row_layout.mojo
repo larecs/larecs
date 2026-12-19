@@ -1,6 +1,6 @@
 """Opt-in host row layout policies and explicit row maintenance."""
 
-from std.hashlib import Hasher
+from std.hash import Hasher
 
 from .component import ComponentType
 from .entity import Entity, EntityAccessor, EntityLocation

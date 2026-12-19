@@ -335,12 +335,10 @@ struct ResourceStorage(Copyable, Movable, Sized):
             if conflicting_ids:
                 raise Error("Duplicate resource: " + ", ".join(conflicting_ids))
 
-            def take_resource[
-                idx: Int
-            ](var resource: Ts[idx]) capturing -> None:
+            def take_resource[idx: Int](var resource: Ts[idx]) {mut self}:
                 self._add(reflect[Ts[idx]].name(), resource^)
 
-            resources^.consume_elements[take_resource]()
+            resources^.consume_elements(take_resource)
 
     @always_inline
     def _add(mut self, id: Self.IdType, var resource: Some[ResourceType]):
@@ -403,15 +401,13 @@ struct ResourceStorage(Copyable, Movable, Sized):
                         "Unknown resource: " + ", ".join(conflicting_ids)
                     )
 
-            def take_resource[
-                idx: Int
-            ](var resource: Ts[idx]) capturing -> None:
+            def take_resource[idx: Int](var resource: Ts[idx]) {mut self}:
                 self._set[add_if_not_found](
                     reflect[Ts[idx]].name(),
                     resource^,
                 )
 
-            resources^.consume_elements[take_resource]()
+            resources^.consume_elements(take_resource)
 
     @always_inline
     def _set[
