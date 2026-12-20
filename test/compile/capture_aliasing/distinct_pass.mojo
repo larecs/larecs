@@ -1,6 +1,7 @@
 # COMPILE-PASS
 
 from larecs import (
+    ComponentTypes,
     ExecutionBackend,
     Components,
     KernelContext,
@@ -46,7 +47,7 @@ def main() raises:
     Raises:
         Error: If host dispatch fails.
     """
-    var world = World[Int32]()
+    var world = World[ComponentTypes[Int32]]()
     var first = Int32(0)
     var second = Int32(1)
     world.run[update_distinct_captures, backend=ExecutionBackend.HOST](

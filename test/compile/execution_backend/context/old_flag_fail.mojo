@@ -1,6 +1,12 @@
 # COMPILE-FAIL: unexpected keyword parameter 'on_device'
 
-from larecs import ExecutionBackend, World, KernelContext, Components
+from larecs import (
+    ExecutionBackend,
+    World,
+    KernelContext,
+    Components,
+    ComponentTypes,
+)
 
 
 def kernel(rows: KernelContext[Components.read_write[Int32]()]):
@@ -10,5 +16,5 @@ def kernel(rows: KernelContext[Components.read_write[Int32]()]):
 
 def main() raises:
     """Instantiates the operation checked by this fixture."""
-    var world = World[Int32]()
+    var world = World[ComponentTypes[Int32]]()
     world.run[kernel, on_device=True]()

@@ -10,6 +10,8 @@ from max.gpu import global_idx
 from std.sys.info import is_gpu
 
 from larecs import (
+    ResourceTypes,
+    ComponentTypes,
     ExecutionBackend,
     Entity,
     EntityRange,
@@ -95,7 +97,7 @@ def test_gpu_selection_packs_nonzero_ranges_and_reuses_storage() raises:
         Error: If device execution or an assertion fails.
     """
     comptime if has_accelerator():
-        var world = World[Position, Tag]()
+        var world = World[ComponentTypes[Position, Tag]]()
         var untouched = world.storage.add_entity(Position(100.0))
 
         var first = world.add_entities(Position(1.0), count=4)
@@ -127,7 +129,9 @@ def test_gpu_selection_preserves_resources_captures_and_write_only() raises:
         Error: If device execution or an assertion fails.
     """
     comptime if has_accelerator():
-        var world = World[Position, Tag]()
+        var world = World[
+            ComponentTypes[Position, Tag], ResourceTypes[VisitTotal]
+        ]()
         world.resources.add(VisitTotal(0))
         var selection = world.add_entities(Position(2.0), Tag(0), count=3)
         var amount: Float32 = 4.0
@@ -153,7 +157,7 @@ def test_gpu_selection_packs_disjoint_ranges_across_archetypes() raises:
         Error: If device execution or an assertion fails.
     """
     comptime if has_accelerator():
-        var world = World[Position, Tag]()
+        var world = World[ComponentTypes[Position, Tag]]()
         var plain = List[Entity]()
         for i in range(5):
             plain.append(world.storage.add_entity(Position(Float32(i))))

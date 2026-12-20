@@ -18,7 +18,13 @@
 from std.sys import has_accelerator
 from std.testing import *
 
-from larecs import ExecutionBackend, World, KernelContext, Components
+from larecs import (
+    ExecutionBackend,
+    World,
+    KernelContext,
+    Components,
+    ComponentTypes,
+)
 
 
 # An ordinary Copyable scalar-field component supports raw column transfers.
@@ -70,7 +76,7 @@ def test_gpu_merged_read_and_write_transfers_both_directions() raises:
     comptime if not has_accelerator():
         return
 
-    var world = World[Value, Doubled]()
+    var world = World[ComponentTypes[Value, Doubled]]()
     var a = world.storage.add_entity(Value(1), Doubled(0))
     var b = world.storage.add_entity(Value(41), Doubled(0))
 
@@ -92,7 +98,7 @@ def test_gpu_write_only_component_downloads_without_a_prior_upload() raises:
     comptime if not has_accelerator():
         return
 
-    var world = World[Value, Doubled]()
+    var world = World[ComponentTypes[Value, Doubled]]()
     var a = world.storage.add_entity(Value(1), Doubled(0))
     var b = world.storage.add_entity(Value(-7), Doubled(0))
     var c = world.storage.add_entity(Value(999), Doubled(0))
@@ -121,7 +127,7 @@ def test_gpu_read_only_component_uploads_latest_host_state() raises:
     comptime if not has_accelerator():
         return
 
-    var world = World[Value, Doubled]()
+    var world = World[ComponentTypes[Value, Doubled]]()
     var a = world.storage.add_entity(Value(1), Doubled(0))
     var b = world.storage.add_entity(Value(2), Doubled(0))
 
@@ -155,7 +161,7 @@ def test_gpu_include_still_reads_and_writes_both_directions() raises:
     comptime if not has_accelerator():
         return
 
-    var world = World[Value, Doubled]()
+    var world = World[ComponentTypes[Value, Doubled]]()
     var a = world.storage.add_entity(Value(1), Doubled(1))
     var b = world.storage.add_entity(Value(5), Doubled(5))
 

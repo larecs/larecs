@@ -6,6 +6,7 @@
 from std.sys import has_accelerator
 from std.testing import assert_equal, assert_false, TestSuite
 from larecs import (
+    ComponentTypes,
     ExecutionBackend,
     World,
     Components,
@@ -79,7 +80,7 @@ def _check_execution[on_device: Bool, selected: Bool = False]() raises:
     Raises:
         Error: If execution, maintenance, or validation fails.
     """
-    var world = World[Position, Payload]()
+    var world = World[ComponentTypes[Position, Payload]]()
     var a = world.storage.add_entity(Position(3), Payload(30))
     var b = world.storage.add_entity(Position(1), Payload(10))
     var untouched = world.storage.add_entity(Position(0))
@@ -156,7 +157,7 @@ def test_gpu_execution_after_spatial_maintenance() raises:
         print("SKIP: spatial GPU execution; no accelerator support")
         return
     else:
-        var probe = World[Position, Payload]()
+        var probe = World[ComponentTypes[Position, Payload]]()
         if not probe._device_storage:
             print("SKIP: spatial GPU execution; no working device")
             return
@@ -175,7 +176,7 @@ def _check_partition_execution[on_device: Bool, selected: Bool]() raises:
     Raises:
         Error: If host/device execution, transfers, or membership checks fail.
     """
-    var world = World[Position, Payload]()
+    var world = World[ComponentTypes[Position, Payload]]()
     for i in range(901):
         _ = world.storage.add_entity(Position(Int32(i % 3)), Payload(Int32(i)))
     _ = world.storage.add_entity(Position(1))
@@ -240,7 +241,7 @@ def test_partition_cpu_and_gpu_execution() raises:
     _check_partition_execution[False, False]()
     _check_partition_execution[False, True]()
     comptime if has_accelerator():
-        var probe = World[Position, Payload]()
+        var probe = World[ComponentTypes[Position, Payload]]()
         if probe._device_storage:
             _check_partition_execution[True, False]()
             _check_partition_execution[True, True]()

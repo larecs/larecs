@@ -22,7 +22,7 @@ that specifies which components entities must have or lack. See
 examples query entities with a `Position` component.
 
 ```mojo {doctest="guide_queries_iteration" global=true hide=true}
-from larecs import World, Components, KernelContext
+from larecs import World, Components, KernelContext, ComponentTypes
 
 @fieldwise_init
 struct Position(Copyable, Movable):
@@ -46,7 +46,7 @@ def move_entities(context: KernelContext[move_filter]):
 
 ```mojo {doctest="guide_queries_iteration" global=true hide=true}
 def main() raises:
-    var world = World[Position, Velocity]()
+    var world = World[ComponentTypes[Position, Velocity]]()
 ```
 
 ```mojo {doctest="guide_queries_iteration" global=true}

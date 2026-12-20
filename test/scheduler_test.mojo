@@ -1,6 +1,8 @@
 # MOJO_BUILD_ARGS: -g1
 
 from larecs import (
+    ResourceTypes,
+    ComponentTypes,
     World,
     Scheduler,
     System,
@@ -38,7 +40,7 @@ struct UpdateOnlySystem(System):
 
 def test_scheduler_default_lifecycle_hooks() raises:
     """Systems can rely on default initialize and finalize hooks."""
-    var scheduler = Scheduler[Int]()
+    var scheduler = Scheduler[ComponentTypes[Int]]()
     scheduler.add_system(UpdateOnlySystem())
     scheduler.run(3)
     assert_equal(len(scheduler.world), 3)
@@ -93,7 +95,9 @@ struct TestSystem[copies: Int, count: Int = 10](System):
 
 
 def test_test_system() raises:
-    var scheduler = Scheduler[Int, Float64]()
+    var scheduler = Scheduler[
+        ComponentTypes[Int, Float64], ResourceTypes[MeanState]
+    ]()
     scheduler.add_system(TestSystem[2]())
     scheduler.add_system(TestSystem[2]())
     scheduler.run(3)
@@ -122,7 +126,7 @@ def scale_entities(
 def test_kernel_context_required_resources() raises:
     """A kernel can declare and read a resource via `KernelContext.resources`.
     """
-    var world = World[Int]()
+    var world = World[ComponentTypes[Int], ResourceTypes[Scale]]()
     world.resources.add(Scale(3))
     _ = world.storage.add_entities(1, count=5)
 

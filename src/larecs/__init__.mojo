@@ -63,7 +63,7 @@ struct Move(System):
 # Run the ECS
 def main() raises:
     # Create a world, list all components that will / may be used
-    var world = World[Position, Velocity, IsStatic]()
+    var world = World[ComponentTypes[Position, Velocity, IsStatic]]()
 
     for _ in range(100):
         # Add an entity. The returned value is the
@@ -151,10 +151,17 @@ from .error import (
     EntityError,
     UnknownError,
 )
-from .component import ComponentType, ComponentTypes
+from .component import ComponentType, ComponentTypeList, ComponentTypes
 from .types import ComponentId
 from .archetype import MutArchetypeRowAccessor, ArchetypeRowAccessor
-from .resource import Resources, ResourceSpec, ResourceStorage, ResourceType
+from .resource import (
+    Resources,
+    ResourceSpec,
+    ResourceStorage,
+    ResourceType,
+    ResourceTypeList,
+    ResourceTypes,
+)
 from .entity import Entity, EntityAccessor
 from .lock import LockGuard, LockManager
 from .filter import Components, Filter, BitMaskFilter

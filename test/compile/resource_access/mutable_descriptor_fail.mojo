@@ -1,7 +1,7 @@
 # COMPILE-FAIL: KernelView requires trivial metadata and immutable pointers
 
 from larecs import DevicePassableResource, ResourceAdapter, ResourceDeviceCache
-from larecs.resource import ResourceStorage
+from larecs.resource import ResourceStorage, ResourceTypes
 
 
 @fieldwise_init
@@ -36,5 +36,5 @@ struct BadAdapter(ResourceAdapter):
 
 def main() raises:
     """Instantiates the operation checked by this fixture."""
-    var resources = ResourceStorage()
+    var resources = ResourceStorage[ResourceTypes[]]()
     resources.add(Adapted(List[Int32]()))

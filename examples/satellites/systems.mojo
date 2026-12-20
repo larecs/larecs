@@ -1,6 +1,13 @@
 from std.random import random_float64, random_si64
 from std.python import PythonObject, Python
-from larecs import World, KernelContext, Components, Resources
+from larecs import (
+    World,
+    KernelContext,
+    Components,
+    Resources,
+    ComponentTypes,
+    ResourceTypes,
+)
 from components import Position, Velocity
 from parameters import Parameters, GRAVITATIONAL_CONSTANT
 
@@ -65,7 +72,10 @@ def add_satellites(mut world: World, count: Int) raises:
 
 
 def position_to_numpy(
-    mut world: World[Position, Velocity], out numpy_array: PythonObject
+    mut world: World[
+        ComponentTypes[Position, Velocity], ResourceTypes[Parameters]
+    ],
+    out numpy_array: PythonObject,
 ) raises:
     var np = Python.import_module("numpy")
 

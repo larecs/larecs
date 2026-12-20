@@ -160,7 +160,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
 
     Examples:
         ```mojo
-        var world = World[Position, Velocity]()
+        var world = World[ComponentTypes[Position, Velocity]]()
         world.storage.add_entitiy(Position(10.0, 20.0))
         ```
     """
@@ -682,7 +682,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         Example:
 
         ```mojo {doctest="add_entity_comps" global=true hide=true}
-        from larecs import World
+        from larecs import World, ComponentTypes
 
         @fieldwise_init
         struct Position(Copyable, Movable):
@@ -696,7 +696,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         ```
 
         ```mojo {doctest="add_entity_comps"}
-        world = World[Position, Velocity]()
+        world = World[ComponentTypes[Position, Velocity]]()
         e = world.add_entity(
             Position(0, 0),
             Velocity(0.5, -0.5),
@@ -793,7 +793,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         ```
 
         ```mojo {doctest="add_entity_comps"}
-        var world = World[Position, Velocity]()
+        var world = World[ComponentTypes[Position, Velocity]]()
         for row in world.storage.add_entities(
             Position(0, 0),
             Velocity(0.5, -0.5),
@@ -1159,7 +1159,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         ```
 
         ```mojo {doctest="remove_entities"}
-        world = World[Float32, Float64]()
+        world = World[ComponentTypes[Float32, Float64]]()
         _ = world.storage.add_entity(Float32(0))
         _ = world.storage.add_entity(Float32(0), Float64(0))
         _ = world.storage.add_entity(Float64(0))
@@ -1454,7 +1454,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
             var x: Float64
             var y: Float64
 
-        world = World[Position, Velocity]()
+        world = World[ComponentTypes[Position, Velocity]]()
         _ = world.storage.add_entities(Position(0, 0), count=100)
 
         for entity in world.storage.add[
@@ -1597,7 +1597,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
             var x: Float64
             var y: Float64
 
-        world = World[Position, Velocity]()
+        world = World[ComponentTypes[Position, Velocity]]()
         _ = world.storage.add_entities(Position(0, 0), Velocity(1, 0), count=100)
 
         for entity in world.storage.remove[

@@ -9,6 +9,9 @@ from std.time import perf_counter_ns
 from std.testing import assert_equal
 from std.sys import has_accelerator
 from larecs import (
+    ResourceTypeList,
+    ResourceTypes,
+    ComponentTypes,
     ExecutionBackend,
     World,
     KernelContext,
@@ -50,8 +53,15 @@ def plain(
         entity.get[Int32]() += delta
 
 
-def check(mut world: World[Int32], expected: Int32) raises:
+def check[
+    WorldResources: ResourceTypeList
+](
+    mut world: World[ComponentTypes[Int32], WorldResources], expected: Int32
+) raises:
     """Consumes and checks outputs outside timing.
+
+    Parameters:
+        WorldResources: Resource types the world declares.
 
     Args:
         world: Completed benchmark world.
@@ -78,7 +88,7 @@ def ordinary[device: Bool, resource: Bool]() raises:
         Error: If execution or checks fail.
     """
     comptime iterations = 100 if device else 10_000
-    var world = World[Int32]()
+    var world = World[ComponentTypes[Int32], ResourceTypes[Scale]]()
     world.resources.add(Scale(1))
     for _ in world.storage.add_entities(Int32(0), count=512):
         pass

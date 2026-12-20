@@ -71,6 +71,7 @@ logic, and they delegate filtered component processing to kernels.
 ```mojo
 # Import the package
 from larecs import (
+    ComponentTypes,
     World,
     Scheduler,
     System,
@@ -120,7 +121,7 @@ struct Move(System):
 # Run the ECS
 def main() raises:
     # Create a world, list all components that will / may be used
-    var world = World[Position, Velocity, IsStatic]()
+    var world = World[ComponentTypes[Position, Velocity, IsStatic]]()
 
     for _ in range(100):
         # Add an entity. The returned value is the

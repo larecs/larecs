@@ -2,6 +2,8 @@
 
 from std.testing import assert_equal, assert_false
 from larecs import (
+    ComponentTypes,
+    ResourceTypes,
     ExecutionBackend,
     World,
     KernelContext,
@@ -14,7 +16,9 @@ from larecs import (
 )
 from larecs.entity import Entity
 
-comptime ProbeWorld = World[Int32]
+comptime ProbeWorld[operation: String] = World[
+    ComponentTypes[Int32], ResourceTypes[Probe[operation]]
+]
 
 
 @fieldwise_init
@@ -29,7 +33,7 @@ struct Probe[operation: String](DevicePassableResource):
     """Exposes the world to the adapter for a deliberate lifetime check."""
 
     comptime Adapter = ProbeAdapter[Self.operation]
-    var world: Pointer[ProbeWorld, MutUntrackedOrigin]
+    var world: Pointer[ProbeWorld[Self.operation], MutUntrackedOrigin]
 
 
 struct ProbeAdapter[operation: String](ResourceAdapter):
@@ -78,7 +82,7 @@ struct ProbeAdapter[operation: String](ResourceAdapter):
         comptime if Self.operation == "copy":
             var copied = source.world[].copy()
         elif Self.operation == "replace":
-            source.world[] = ProbeWorld()
+            source.world[] = ProbeWorld[Self.operation]()
         elif Self.operation == "nested":
             source.world[].run[plain]()
         elif Self.operation == "structural":
@@ -122,7 +126,9 @@ def kernel[
         )
 
 
-def prepare_probe[operation: String](mut world: ProbeWorld) raises -> Entity:
+def prepare_probe[
+    operation: String
+](mut world: ProbeWorld[operation]) raises -> Entity:
     """Populates the world for a threaded lifetime check.
 
     Parameters:
@@ -141,7 +147,7 @@ def prepare_probe[operation: String](mut world: ProbeWorld) raises -> Entity:
     _ = world.storage.add_entities(Int32(1), count=63)
     world.resources.add(
         Probe[operation](
-            Pointer[ProbeWorld, MutUntrackedOrigin](
+            Pointer[ProbeWorld[operation], MutUntrackedOrigin](
                 unsafe_from_address=Int(Pointer(to=world))
             )
         )
@@ -149,7 +155,7 @@ def prepare_probe[operation: String](mut world: ProbeWorld) raises -> Entity:
     return entity
 
 
-def run_probe[operation: String](mut world: ProbeWorld) raises:
+def run_probe[operation: String](mut world: ProbeWorld[operation]) raises:
     """Dispatches the probe with threaded execution enabled.
 
     Parameters:
@@ -175,7 +181,7 @@ def check_rejected_preparation[operation: String]() raises:
     Raises:
         Error: If setup fails or the expected state is not restored.
     """
-    var world = ProbeWorld()
+    var world = ProbeWorld[operation]()
     var entity = prepare_probe[operation](world)
     var rejected = False
     try:

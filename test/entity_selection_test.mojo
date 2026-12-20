@@ -11,6 +11,7 @@ from std.testing import (
 )
 
 from larecs import (
+    ResourceTypes,
     Entity,
     ComponentTypes,
     EntityRange,
@@ -123,7 +124,7 @@ def test_selection_move_release_and_empty_lifecycle() raises:
     Raises:
         Error: If acquiring the test guard or an assertion fails.
     """
-    var world = World[Int]()
+    var world = World[ComponentTypes[Int]]()
     var selection = world._empty_batch()
     assert_true(selection._is_world_locked())
     assert_equal(len(selection), 0)
@@ -140,7 +141,7 @@ def test_selection_destruction_releases_once() raises:
     Raises:
         Error: If acquiring the test guard or an assertion fails.
     """
-    var world = World[Int]()
+    var world = World[ComponentTypes[Int]]()
     var ranges: List[EntityRange] = [EntityRange(0, 2, 3)]
     var selection = world._empty_batch()
     selection._ranges = ranges^
@@ -156,7 +157,7 @@ def test_failed_selection_mutations_preserve_membership_and_lock() raises:
     Raises:
         Error: If setup or an assertion fails.
     """
-    var world = World[Counter, Tag]()
+    var world = World[ComponentTypes[Counter, Tag]]()
     var selection = world.add_entities(Counter(1), count=2)
     var raised = False
     try:
@@ -199,7 +200,7 @@ def test_create_add_replace_remove_chain() raises:
     Raises:
         Error: If an operation or assertion fails.
     """
-    var world = World[Counter, Tag]()
+    var world = World[ComponentTypes[Counter, Tag]]()
     var selection = world.add_entities(Counter(1), count=4)
     assert_equal(len(selection), 4)
     selection.add(Tag(7))
@@ -224,7 +225,7 @@ def test_world_filtered_add_returns_only_modified_rows() raises:
     Raises:
         Error: If an operation or assertion fails.
     """
-    var world = World[Counter, Tag]()
+    var world = World[ComponentTypes[Counter, Tag]]()
     _ = world.storage.add_entity(Counter(1))
     _ = world.storage.add_entity(Counter(2))
     _ = world.storage.add_entity(Counter(100), Tag(3))
@@ -248,8 +249,8 @@ def test_internal_authorization_rejects_wrong_owner_and_conflict() raises:
     Raises:
         Error: If acquiring locks or assertions fail.
     """
-    var first = World[Int]()
-    var second = World[Int]()
+    var first = World[ComponentTypes[Int]]()
+    var second = World[ComponentTypes[Int]]()
     var first_lock = first.storage._lock()
     with assert_raises(contains=WorldError.world_is_locked.msg()):
         first.storage._assert_selection_authorized(
@@ -273,7 +274,7 @@ def test_selected_cpu_execution_is_bounded_reusable_and_filtered() raises:
     Raises:
         Error: If execution or an assertion fails.
     """
-    var world = World[Counter, Tag]()
+    var world = World[ComponentTypes[Counter, Tag], ResourceTypes[Visits]]()
     world.resources.add(Visits(0))
     var untouched = world.storage.add_entity(Counter(50))
     var selection = world.add_entities(Counter(1), count=3)
@@ -320,7 +321,7 @@ def test_disjoint_partial_ranges_preserve_unselected_rows_and_locations() raises
     Raises:
         Error: If mutation, lookup, or an assertion fails.
     """
-    var world = World[Counter, Tag]()
+    var world = World[ComponentTypes[Counter, Tag]]()
     var entities = List[Entity]()
     for i in range(6):
         entities.append(world.storage.add_entity(Counter(i)))
@@ -346,7 +347,7 @@ def test_selection_deletes_exact_rows_and_retains_lock() raises:
     Raises:
         Error: If setup, deletion, or an assertion fails.
     """
-    var world = World[Counter, HeapValues]()
+    var world = World[ComponentTypes[Counter, HeapValues]]()
     var entities = List[Entity]()
     for i in range(6):
         entities.append(world.storage.add_entity(Counter(i), HeapValues([i])))
@@ -393,7 +394,7 @@ def test_scoped_batch_deletion_retains_its_owner_guard() raises:
     Raises:
         Error: If setup, deletion, or an assertion fails.
     """
-    var world = World[Counter]()
+    var world = World[ComponentTypes[Counter]]()
     var survivor = world.add_entity(Counter(8))
 
     with world.add_entities(Counter(3), count=2) as selected:
@@ -419,7 +420,7 @@ def test_exited_batch_cannot_use_a_later_query_guard() raises:
     Raises:
         Error: If setup or an assertion fails.
     """
-    var world = World[Counter]()
+    var world = World[ComponentTypes[Counter]]()
     var batch = world.add_entities(Counter(3), count=2)
     batch.__exit__()
 
@@ -438,7 +439,7 @@ def test_world_creates_and_deletes_single_entities() raises:
     Raises:
         Error: If setup, mutation, or an assertion fails.
     """
-    var world = World[Counter, HeapValues]()
+    var world = World[ComponentTypes[Counter, HeapValues]]()
     var empty = world.add_entity()
     var populated = world.add_entity(Counter(3), HeapValues([7]))
     assert_equal(world.storage.get[Counter](populated).value, 3)
@@ -468,7 +469,7 @@ def test_world_deletes_filtered_entities() raises:
     Raises:
         Error: If setup, deletion, or an assertion fails.
     """
-    var world = World[Counter, Tag]()
+    var world = World[ComponentTypes[Counter, Tag]]()
     var deleted = world.storage.add_entity(Counter(0))
     var kept = world.storage.add_entity(Counter(1), Tag(1))
     comptime filter = Components.read[Counter].exclude[Tag]()
@@ -489,7 +490,7 @@ def test_overlapping_selection_ranges_fail_before_mutation() raises:
     Raises:
         Error: If setup or an assertion fails.
     """
-    var world = World[Counter, Tag]()
+    var world = World[ComponentTypes[Counter, Tag]]()
     var entities = List[Entity]()
     for i in range(6):
         entities.append(world.storage.add_entity(Counter(i)))
@@ -515,7 +516,7 @@ def test_selected_mutation_preserves_heap_owned_components() raises:
     Raises:
         Error: If mutation, lookup, or an assertion fails.
     """
-    var world = World[HeapValues, Tag]()
+    var world = World[ComponentTypes[HeapValues, Tag]]()
     var first = world.storage.add_entity(HeapValues([1, 2]))
     var second = world.storage.add_entity(HeapValues([3, 4]))
     var third = world.storage.add_entity(HeapValues([5, 6]))
@@ -539,7 +540,7 @@ def test_world_replace_across_archetypes_and_empty_results() raises:
     Raises:
         Error: If mutation or an assertion fails.
     """
-    var world = World[Counter, Tag]()
+    var world = World[ComponentTypes[Counter, Tag]]()
     var first = world.storage.add_entity(Counter(1))
     var second = world.storage.add_entity(Counter(2), Tag(2))
     var replaced = world.replace[
@@ -566,7 +567,7 @@ def test_selection_context_manager() raises:
     Raises:
         Error: If selection creation or an assertion fails.
     """
-    var world = World[Counter, Tag]()
+    var world = World[ComponentTypes[Counter, Tag], ResourceTypes[Visits]]()
     world.resources.add(Visits(0))
     with world.add_entities(Counter(1), count=3) as selection:
         assert_true(selection._authorizes_structural_change())
@@ -584,7 +585,7 @@ def test_selection_runs_after_mutations_without_resources() raises:
     Raises:
         Error: If a mutation, kernel run, or assertion fails.
     """
-    var world = World[Counter, Tag]()
+    var world = World[ComponentTypes[Counter, Tag]]()
     var selection = world.add_entities(Counter(1), count=2)
     selection.add(Tag(7))
     selection.run[increment_selected_without_resources]()
@@ -607,7 +608,7 @@ def test_scoped_selection_runs_after_adding_component() raises:
     Raises:
         Error: If a mutation, kernel run, or assertion fails.
     """
-    var world = World[Counter, Tag]()
+    var world = World[ComponentTypes[Counter, Tag]]()
     with world.add_entities(Counter(1), count=2) as selection:
         selection.add(Tag(7))
         selection.run[increment_selected_without_resources]()
@@ -627,7 +628,7 @@ def test_scoped_selection_propagates_kernel_error_after_add() raises:
     Raises:
         Error: If setup or an assertion fails.
     """
-    var world = World[Counter, Tag]()
+    var world = World[ComponentTypes[Counter, Tag]]()
     var caught = False
     try:
         with world.add_entities(Counter(1), count=2) as selection:
@@ -645,7 +646,7 @@ def test_selection_context_manager_error() raises:
     Raises:
         Error: If setup or an assertion fails.
     """
-    var world = World[Counter]()
+    var world = World[ComponentTypes[Counter]]()
     var pending = world.add_entities(Counter(1), count=2)
     with assert_raises(contains="selection scope failure"):
         with pending^ as selection:
@@ -661,7 +662,7 @@ def test_selection_context_manager_failed_mutation() raises:
     Raises:
         Error: If setup or an assertion fails.
     """
-    var world = World[Counter]()
+    var world = World[ComponentTypes[Counter]]()
     var caught = False
     try:
         with world.add_entities(Counter(1), count=2) as selection:
@@ -679,7 +680,7 @@ def test_world_mutation_failure_releases_temporary_batch() raises:
     Raises:
         Error: If setup or an assertion fails.
     """
-    var world = World[Counter]()
+    var world = World[ComponentTypes[Counter]]()
     _ = world.storage.add_entity(Counter(1))
     var caught = False
     try:
@@ -693,7 +694,9 @@ def test_world_mutation_failure_releases_temporary_batch() raises:
     _ = world.storage.add_entity(Counter(3))
 
 
-def _return_from_selection_scope(mut world: World[Counter]) raises -> Int:
+def _return_from_selection_scope(
+    mut world: World[ComponentTypes[Counter]],
+) raises -> Int:
     """Returns early from a scope owning an empty selection.
 
     Args:
@@ -716,7 +719,7 @@ def test_selection_context_manager_early_return() raises:
     Raises:
         Error: If selection creation or an assertion fails.
     """
-    var world = World[Counter]()
+    var world = World[ComponentTypes[Counter]]()
     assert_equal(_return_from_selection_scope(world), 0)
     assert_false(world.storage.is_locked())
     _ = world.storage.add_entity(Counter(2))
@@ -728,7 +731,7 @@ def test_selection_context_manager_without_binding_and_break() raises:
     Raises:
         Error: If selection creation or an assertion fails.
     """
-    var world = World[Counter]()
+    var world = World[ComponentTypes[Counter]]()
     with world.add_entities(Counter(0), count=0):
         pass
     assert_false(world.storage.is_locked())
@@ -746,7 +749,7 @@ def test_selection_context_manager_retains_guard_after_release() raises:
     Raises:
         Error: If selection creation or an assertion fails.
     """
-    var world = World[Counter]()
+    var world = World[ComponentTypes[Counter]]()
     with world.add_entities(Counter(1), count=1) as selection:
         # Inspect the internal guard after consuming the borrowed view. This
         # unsafe pointer is used only inside its owner's lexical scope.

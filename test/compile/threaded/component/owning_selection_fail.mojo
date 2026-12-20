@@ -2,6 +2,7 @@
 # MOJO_BUILD_ARGS: -DASSERT=none
 
 from larecs import (
+    ComponentTypes,
     ExecutionBackend,
     World,
     KernelContext,
@@ -22,7 +23,7 @@ def kernel(
 
 def main() raises:
     """Instantiates the operation checked by this fixture."""
-    var world = World[Owner]()
+    var world = World[ComponentTypes[Owner]]()
     var value = Int32(1)
     var selection = world._empty_batch()
     selection.run[kernel, backend=ExecutionBackend.HOST_THREADED]()
