@@ -9,6 +9,7 @@ from std.sys import has_accelerator
 from std.testing import *
 
 from larecs import (
+    ComponentTypes,
     ExecutionBackend,
     Entity,
     World,
@@ -48,7 +49,7 @@ def test_gpu_run_covers_every_matching_archetype() raises:
     comptime if not has_accelerator():
         return
 
-    var world = World[Position, Velocity, Tag]()
+    var world = World[ComponentTypes[Position, Velocity, Tag]]()
 
     # Archetype A: Position + Velocity.
     var a = world.storage.add_entity(Position(0.0), Velocity(1.0))
@@ -91,7 +92,7 @@ def test_gpu_run_raises_a_clear_error_without_device_storage() raises:
     comptime if not has_accelerator():
         return
 
-    var world = World[Position, Velocity, Tag]()
+    var world = World[ComponentTypes[Position, Velocity, Tag]]()
     _ = world.storage.add_entity(Position(0.0), Velocity(1.0))
     world._device_storage = None
 
@@ -112,7 +113,7 @@ def test_gpu_growing_and_repeated_multi_archetype_calls() raises:
         Error: If GPU execution or an assertion fails.
     """
     comptime if has_accelerator():
-        var world = World[Position, Velocity, Tag]()
+        var world = World[ComponentTypes[Position, Velocity, Tag]]()
         var entities = List[Entity]()
         for i in range(17):
             entities.append(

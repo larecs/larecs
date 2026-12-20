@@ -1,11 +1,17 @@
 # COMPILE-FAIL: Value-taking kernel callables require ExecutionBackend.HOST
 
-from larecs import ExecutionBackend, World, KernelContext, Components
+from larecs import (
+    ExecutionBackend,
+    World,
+    KernelContext,
+    Components,
+    ComponentTypes,
+)
 
 
 def main() raises:
     """Instantiates the operation checked by this fixture."""
-    var world = World[Int32]()
+    var world = World[ComponentTypes[Int32]]()
     var selection = world._empty_batch()
     var calls = 0
 

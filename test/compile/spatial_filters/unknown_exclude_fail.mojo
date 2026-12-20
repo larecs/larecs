@@ -1,6 +1,12 @@
 # COMPILE-FAIL: Row layout policy excludes an unknown world component
 
-from larecs import World, Components, RowLayoutPolicy, RowLayoutMode
+from larecs import (
+    World,
+    Components,
+    RowLayoutPolicy,
+    RowLayoutMode,
+    ComponentTypes,
+)
 from larecs.entity import EntityAccessor
 
 
@@ -31,5 +37,5 @@ def main() raises:
     Raises:
         Error: If world setup or registration fails at runtime.
     """
-    var world = World[Int]()
+    var world = World[ComponentTypes[Int]]()
     world.register_row_layout[Components.read[Int].exclude[Float64]()](Policy())

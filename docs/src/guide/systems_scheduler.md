@@ -31,6 +31,8 @@ receives a {{< api KernelContext >}} for the matching rows.
 
 ```mojo {doctest="guide_systems_scheduler" global=true}
 from larecs import (
+    ResourceTypes,
+    ComponentTypes,
     ExecutionBackend,
     World,
     System,
@@ -181,7 +183,9 @@ Create and run the scheduler:
 ```mojo {doctest="guide_systems_scheduler" global=true}
 def main() raises:
     # Create a scheduler
-    var scheduler = Scheduler[Position, Velocity]()
+    var scheduler = Scheduler[
+        ComponentTypes[Position, Velocity], ResourceTypes[Time]
+    ]()
 
     # Add every resource required by a kernel before it can run
     scheduler.world.resources.add(Time(1.0))
@@ -232,7 +236,7 @@ Select `ExecutionBackend.HOST_THREADED` on each threaded call. Pass
 runs or to {{< api World.run >}} for one standalone invocation.
 
 ```mojo {doctest="guide_threaded_execution" global=true}
-from larecs import ExecutionBackend
+from larecs import ExecutionBackend, ComponentTypes
 from larecs import World, KernelContext, Components, ThreadedExecutionConfig
 
 
@@ -252,7 +256,7 @@ def threaded_example() raises:
     Raises:
         Error: If configuration or execution preparation fails.
     """
-    var world = World[Int32]()
+    var world = World[ComponentTypes[Int32]]()
     _ = world.storage.add_entities(Int32(0), count=65_536)
     world.run[increment_threaded, backend=ExecutionBackend.HOST_THREADED](
         execution_config=ThreadedExecutionConfig(workers=4)
@@ -339,7 +343,15 @@ If Mojo 1.0 reports an invalid redefinition for two capturing kernels with
 different resource declarations, use distinct names for their context arguments.
 
 ```mojo {doctest="guide_cpu_captures" global=true}
-from larecs import World, KernelContext, Components, Resources, ResourceType
+from larecs import (
+    ResourceTypes,
+    World,
+    KernelContext,
+    Components,
+    Resources,
+    ResourceType,
+    ComponentTypes,
+)
 from std.testing import assert_equal
 
 @fieldwise_init
@@ -347,7 +359,7 @@ struct Offset(ResourceType):
     var value: Int32
 
 def main() raises:
-    var world = World[Int32]()
+    var world = World[ComponentTypes[Int32], ResourceTypes[Offset]]()
     world.resources.add(Offset(2))
     var entity = world.storage.add_entity(Int32(4))
     var factor: Int32 = 3
@@ -402,6 +414,7 @@ nor the binding order changes which value a name reads.
 
 ```mojo {doctest="guide_gpu_captures" global=true}
 from larecs import (
+    ComponentTypes,
     ExecutionBackend,
     World,
     KernelContext,
@@ -447,7 +460,7 @@ def main() raises:
         Error: If setup, execution, or a result check fails.
     """
     comptime if has_accelerator():
-        var world = World[Int32]()
+        var world = World[ComponentTypes[Int32]]()
         var entity = world.storage.add_entity(Int32(4))
         var factor: Int32 = 3
         var processed: Int32 = 0

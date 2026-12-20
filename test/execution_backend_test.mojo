@@ -5,7 +5,13 @@
 from std.sys import has_accelerator
 from std.sys.info import is_gpu
 from std.testing import assert_equal, assert_true, TestSuite
-from larecs import ExecutionBackend, World, KernelContext, Components
+from larecs import (
+    ExecutionBackend,
+    World,
+    KernelContext,
+    Components,
+    ComponentTypes,
+)
 
 
 def identify(rows: KernelContext[Components.read_write[Int32]()]):
@@ -31,7 +37,7 @@ def check_dispatch[backend: ExecutionBackend, selected: Bool]() raises:
     Raises:
         Error: If dispatch or an assertion fails.
     """
-    var world = World[Int32]()
+    var world = World[ComponentTypes[Int32]]()
     var untouched = world.storage.add_entity(Int32(0))
     comptime if selected:
         var selection = world.add_entities(Int32(1), count=3)
@@ -75,7 +81,7 @@ def test_default_and_callable_host() raises:
     Raises:
         Error: If execution or verification fails.
     """
-    var world = World[Int32]()
+    var world = World[ComponentTypes[Int32]]()
     var entity = world.storage.add_entity(Int32(0))
     world.run[identify]()
     assert_equal(world.storage.get[Int32](entity), 3)
@@ -106,7 +112,7 @@ def test_unavailable_device() raises:
     Raises:
         Error: If an assertion or host execution fails.
     """
-    var world = World[Int32]()
+    var world = World[ComponentTypes[Int32]]()
     var entity = world.storage.add_entity(Int32(0))
     world._device_storage = None
     var rejected = False

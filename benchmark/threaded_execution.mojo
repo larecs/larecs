@@ -7,6 +7,7 @@ from std.benchmark import keep
 from std.time import perf_counter_ns
 from std.testing import assert_equal
 from larecs import (
+    ComponentTypes,
     ExecutionBackend,
     World,
     Components,
@@ -15,7 +16,7 @@ from larecs import (
 )
 
 comptime access = Components.read_write[UInt32]()
-comptime BenchWorld = World[UInt32, Float32, UInt8]
+comptime BenchWorld = World[ComponentTypes[UInt32, Float32, UInt8]]
 
 
 @always_inline

@@ -4,7 +4,9 @@
 
 from std.testing import *
 from larecs import (
+    ComponentTypes,
     World,
+    ResourceTypes,
     Components,
     Resources,
     KernelContext,
@@ -27,7 +29,7 @@ def test_host_view_and_closure_lifetime() raises:
     Raises:
         Error: If view type, descriptor lifetime, or current source checks fail.
     """
-    var world = World[Int32, Float32]()
+    var world = World[ComponentTypes[Int32, Float32], ResourceTypes[Samples]]()
     world.resources.add(Samples([Int32(7), Int32(8)]))
     for _ in range(17):
         _ = world.storage.add_entity(Int32(1))
@@ -66,7 +68,7 @@ def test_tagged_buffers_with_the_same_dtype() raises:
     """
     comptime Left = BufferResource[DType.int32, "left"]
     comptime Right = BufferResource[DType.int32, "right"]
-    var world = World[Int32]()
+    var world = World[ComponentTypes[Int32], ResourceTypes[Left, Right]]()
     world.resources.add(Left([Int32(7)]), Right([Int32(2)]))
     _ = world.storage.add_entities(Int32(0), count=1)
 
@@ -96,7 +98,7 @@ def test_host_write_only_set() raises:
     Raises:
         Error: If the replacement fails.
     """
-    var world = World[Int32]()
+    var world = World[ComponentTypes[Int32], ResourceTypes[Plain]]()
     world.resources.add(Plain(1))
     _ = world.storage.add_entities(Int32(0), count=1)
 

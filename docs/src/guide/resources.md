@@ -18,14 +18,16 @@ structs. That is, each resource has a specific
 type, and having two resources of the same type is not
 possible.
 
-However, in contrast to components, the (potentially)
-used resources do not need to be known at compile time
-but can be dynamically added to the world and are
-keyed by their runtime type name.
+Like components, the resource types a world can hold are declared at compile
+time, through `ResourceTypes[...]` after the world's `ComponentTypes[...]`.
+Which declared resources are present is decided at runtime: they are added
+and removed dynamically.
 
 ```mojo {doctest="guide_resources" global=true}
 from larecs import (
+    ComponentTypes,
     ExecutionBackend,
+    ResourceTypes,
     World,
     Entity,
     KernelContext,
@@ -78,7 +80,10 @@ of {{< api World >}}. Adding a resource is done via the
 
 ```mojo {doctest="guide_resources" global=true hide=true}
 def main() raises:
-    var world = World[Position, Velocity]()
+    var world = World[
+        ComponentTypes[Position, Velocity],
+        ResourceTypes[Time, Temperature, SelectedEntities],
+    ]()
 ```
 
 ```mojo {doctest="guide_resources" global=true}
@@ -91,11 +96,16 @@ The `resources` attribute also allows us to access and change resources via
 Unlike their [component-related counterparts](../changing_entities), these
 operations need no entity argument: a resource is selected only by its type.
 
-`ResourceStorage.get` intentionally returns a reference with `UnsafeAnyOrigin`,
-preserving the mutability of the storage access. It should keep this origin
-until Mojo's origin system can model the ownership relation between the
-resource container and its separately allocated resource values. Tying the
-returned reference to the storage origin is not a suitable interim replacement.
+Each declared resource type has its own origin within the storage, so the
+compiler checks references from `ResourceStorage.get`:
+
+- References to different resources can be borrowed mutably together.
+- Passing one resource mutably twice into a call is a compile error.
+- A reference ends at the next mutating call on the storage or the world,
+  such as `add`, `remove`, `world.run`, or `world.add_entity`. Using it
+  afterwards is a compile error; get the resource again instead.
+- Mutating calls on `world.storage` alone, such as
+  `world.storage.add_entity`, leave resource references valid.
 
 ```mojo {doctest="guide_resources" global=true}
     # Change a resource value via a reference
@@ -258,7 +268,16 @@ the original source type and receives its read-only `ReadBuffer` view on both
 backends:
 
 ```mojo
-from larecs import ExecutionBackend, BufferResource, Components, KernelContext, Resources, World
+from larecs import (
+    ExecutionBackend,
+    BufferResource,
+    Components,
+    KernelContext,
+    Resources,
+    World,
+    ComponentTypes,
+    ResourceTypes,
+)
 
 comptime Samples = BufferResource[DType.int32]
 comptime required = Resources.read[Samples]()
@@ -269,7 +288,7 @@ def add_sample(context: KernelContext[Components.read_write[Int32](), required])
         entity.get[Int32]() += samples[0]
 
 def main() raises:
-    var world = World[Int32]()
+    var world = World[ComponentTypes[Int32], ResourceTypes[Samples]]()
     world.resources.add(Samples([Int32(7), Int32(8)]))
     _ = world.storage.add_entities(Int32(1), count=37)
     world.run[add_sample]()
@@ -315,6 +334,8 @@ provide interpolation, coordinate lookup, or other read-only operations.
 from std.sys import has_accelerator
 from std.testing import assert_equal
 from larecs import (
+    ResourceTypes,
+    ComponentTypes,
     ExecutionBackend,
     DevicePassableResource,
     ResourceAdapter,
@@ -462,7 +483,7 @@ def main() raises:
     Raises:
         Error: If resource validation, execution, or a result check fails.
     """
-    var world = World[Int32]()
+    var world = World[ComponentTypes[Int32], ResourceTypes[Grid]]()
     world.resources.add(Grid([Int32(1), Int32(2), Int32(3), Int32(9)], 2, 2))
     var entity = world.storage.add_entity(Int32(1))
 

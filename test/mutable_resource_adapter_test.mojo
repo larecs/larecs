@@ -12,7 +12,13 @@ from utils.scatter_finalization import (
 )
 from std.sys import has_accelerator
 from std.testing import assert_equal, assert_true, assert_raises, TestSuite
-from larecs import ExecutionBackend, World, Components
+from larecs import (
+    ExecutionBackend,
+    World,
+    Components,
+    ComponentTypes,
+    ResourceTypes,
+)
 from utils.scatter_resources import (
     Cell,
     Seen,
@@ -25,7 +31,7 @@ from utils.scatter_resources import (
 
 def _world(
     count: Int, cells: Int, capacity: Int
-) raises -> World[Cell, Int32, Seen]:
+) raises -> World[ComponentTypes[Cell, Int32, Seen], ResourceTypes[Scatter]]:
     """Creates a world with entities over two archetypes and a scatter grid.
 
     Entity `i` targets cell `i % cells` with value `i + 1`.
@@ -41,7 +47,9 @@ def _world(
     Returns:
         The populated world.
     """
-    var world = World[Cell, Int32, Seen]()
+    var world = World[
+        ComponentTypes[Cell, Int32, Seen], ResourceTypes[Scatter]
+    ]()
     world.resources.add(Scatter(cells, capacity))
     for i in range(count):
         if i % 2 == 0:

@@ -18,7 +18,7 @@ from std.random import random_float64, seed
 from std.testing import assert_equal
 from std.time import perf_counter_ns
 
-from larecs import Entity, EntityAccessor, Components, World
+from larecs import Entity, EntityAccessor, Components, World, ComponentTypes
 
 
 @fieldwise_init
@@ -51,7 +51,7 @@ struct Dead(Copyable, Movable):
     var marker: UInt8
 
 
-comptime Forest = World[Tree, Position, Biomass, Dead]
+comptime Forest = World[ComponentTypes[Tree, Position, Biomass, Dead]]
 comptime trees = Components.read[Tree]()
 comptime tagged = Components.read[Dead]()
 

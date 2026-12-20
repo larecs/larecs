@@ -1,13 +1,18 @@
 from std.python import Python
 from std.sys import argv
-from larecs import World
+from larecs import World, ComponentTypes, ResourceTypes
 from tracy import frame_mark
 from parameters import Parameters
 from systems import move, accelerate, add_satellites, position_to_numpy
 from components import Position, Velocity
 
 
-def update(mut world: World[Position, Velocity], step: Float64) raises:
+def update(
+    mut world: World[
+        ComponentTypes[Position, Velocity], ResourceTypes[Parameters]
+    ],
+    step: Float64,
+) raises:
     """Advances the simulation by the whole time steps that fit.
 
     Args:
@@ -25,7 +30,9 @@ def update(mut world: World[Position, Velocity], step: Float64) raises:
 
 
 def main() raises:
-    var world = World[Position, Velocity]()
+    var world = World[
+        ComponentTypes[Position, Velocity], ResourceTypes[Parameters]
+    ]()
 
     world.resources.add(Parameters(dt=0.1, mass=5.972e24))
 

@@ -2,7 +2,14 @@
 
 from std.benchmark import keep
 from std.time import perf_counter_ns
-from larecs import Entity, Components, RowLayoutPolicy, RowLayoutMode, World
+from larecs import (
+    Entity,
+    Components,
+    RowLayoutPolicy,
+    RowLayoutMode,
+    World,
+    ComponentTypes,
+)
 from larecs.entity import EntityAccessor
 
 
@@ -50,7 +57,7 @@ def measure(
         Error: If setup, maintenance, access, or checksum validation fails.
     """
     comptime Payload = SIMD[DType.float64, 16]
-    var world = World[Int, Payload]()
+    var world = World[ComponentTypes[Int, Payload]]()
     var visits = List[Entity]()
     for _ in range(rows):
         visits.append(Entity())

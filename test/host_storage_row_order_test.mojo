@@ -5,7 +5,7 @@
 from std.testing import *
 
 from larecs.host_storage import HostStorage
-from larecs import World, RowLayoutPolicy, RowLayoutMode
+from larecs import World, RowLayoutPolicy, RowLayoutMode, ComponentTypes
 from larecs.entity import EntityAccessor
 from larecs.entity import Entity
 from larecs.filter import Components
@@ -174,7 +174,7 @@ def test_spatial_maintenance_preserves_component_lifetimes() raises:
         Error: If setup, maintenance, or an assertion fails.
     """
     var counters = LifecycleCounters()
-    var world = World[TrackedComponent, Int]()
+    var world = World[ComponentTypes[TrackedComponent, Int]]()
     var entities = List[Entity]()
     for row in range(3):
         entities.append(world.storage.add_entity(counters.component(), row))

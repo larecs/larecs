@@ -1,6 +1,8 @@
 # MOJO_BUILD_ARGS: -g1
 
 from larecs import (
+    ResourceTypes,
+    ComponentTypes,
     World,
     Entity,
     KernelContext,
@@ -58,7 +60,7 @@ def test_world_run_thin_overload_visits_each_archetype_once() raises:
     than the sum. With three entities in one archetype and two in another,
     the bug would drive the visit count to (3 + 2) * 2 = 10 instead of 5.
     """
-    var world = World[Counter, Tag]()
+    var world = World[ComponentTypes[Counter, Tag], ResourceTypes[VisitCount]]()
     world.resources.add(VisitCount(0))
 
     # Archetype A: Counter only. Built with `add_entity` (singular), not
@@ -86,7 +88,7 @@ def test_world_run_capturing_overload_visits_each_archetype_once() raises:
     `KernelContext` independently of the non-capturing overload and had the
     same over-iteration bug.
     """
-    var world = World[Counter, Tag]()
+    var world = World[ComponentTypes[Counter, Tag]]()
 
     for _ in range(3):
         _ = world.storage.add_entity(Counter(0))
@@ -149,7 +151,9 @@ struct History(ResourceType):
 def test_cpu_closure_captures_and_heap_resources() raises:
     """Preserves captures and heap-owned resources across repeated kernel calls.
     """
-    var world = World[Counter, Tag]()
+    var world = World[
+        ComponentTypes[Counter, Tag], ResourceTypes[History, VisitCount]
+    ]()
     world.resources.add(History(List[Int]()), VisitCount(0))
     var first = world.storage.add_entity(Counter(1))
     var second = world.storage.add_entity(Counter(2), Tag(0))
@@ -196,7 +200,7 @@ def test_cpu_closure_missing_resource_raises() raises:
     Raises:
         Error: If setup fails or missing resources do not prevent execution.
     """
-    var world = World[Counter]()
+    var world = World[ComponentTypes[Counter]]()
     _ = world.storage.add_entity(Counter(1))
     var called = False
 
@@ -224,7 +228,7 @@ def test_cpu_closure_with_explicit_capture_bindings() raises:
     Raises:
         Error: If setup, execution, or an assertion fails.
     """
-    var world = World[Int32]()
+    var world = World[ComponentTypes[Int32]]()
     var entity = world.storage.add_entity(Int32(2))
     var factor: Int32 = 3
     var output: Int32 = 0
@@ -293,7 +297,10 @@ def check_cpu_dispatch[groups: Int, use_closure: Bool]() raises:
     Raises:
         Error: If setup, dispatch, or an assertion fails.
     """
-    var world = World[Counter, Int32, Tag, Float32]()
+    var world = World[
+        ComponentTypes[Counter, Int32, Tag, Float32],
+        ResourceTypes[DispatchAudit],
+    ]()
     world.resources.add(DispatchAudit(0, 0, 0))
     var excluded = world.storage.add_entity(Counter(99), Int32(-1), Float32(0))
     var entities = List[Entity]()
@@ -362,7 +369,7 @@ def test_cpu_empty_query_still_requires_static_resources() raises:
     Raises:
         Error: If the missing resource is accepted.
     """
-    var world = World[Counter, Int32, Tag, Float32]()
+    var world = World[ComponentTypes[Counter, Int32, Tag, Float32]]()
     with assert_raises():
         world.run[audit_dispatch]()
 

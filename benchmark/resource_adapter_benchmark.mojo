@@ -12,6 +12,8 @@ from std.time import perf_counter_ns
 from std.testing import assert_equal
 from std.sys import has_accelerator
 from larecs import (
+    ComponentTypes,
+    ResourceTypes,
     ExecutionBackend,
     BufferResource,
     World,
@@ -50,7 +52,7 @@ def adapter[device: Bool, growing: Bool]() raises:
     var samples = List[Int32](capacity=4096)
     for _ in range(4096):
         samples.append(1)
-    var world = World[Int32]()
+    var world = World[ComponentTypes[Int32], ResourceTypes[Samples]]()
     world.resources.add(Samples(samples^))
     for _ in world.storage.add_entities(Int32(0), count=512):
         pass
@@ -101,7 +103,7 @@ def repeated[reuse: Bool]() raises:
     """
     comptime updates = 10
     comptime runs = 13
-    var world = World[Int32]()
+    var world = World[ComponentTypes[Int32], ResourceTypes[Samples]]()
     world.resources.add(Samples(List[Int32](length=1 << 22, fill=3)))
     for _ in world.storage.add_entities(Int32(0), count=512):
         pass

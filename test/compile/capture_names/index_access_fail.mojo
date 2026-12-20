@@ -1,6 +1,6 @@
 # COMPILE-FAIL: invalid call to 'get'
 
-from larecs import Components, KernelContext, World
+from larecs import Components, KernelContext, World, ComponentTypes
 from larecs.experimental import (
     Captures,
     ReadCapture,
@@ -33,7 +33,7 @@ def main() raises:
     Raises:
         Error: If host dispatch fails.
     """
-    var world = World[Int32]()
+    var world = World[ComponentTypes[Int32]]()
     var factor = Int32(2)
     var total = Int32(0)
     world.run[kernel](

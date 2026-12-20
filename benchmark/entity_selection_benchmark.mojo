@@ -6,6 +6,7 @@ from std.sys import has_accelerator
 
 from custom_benchmark import DefaultBench
 from larecs import (
+    ComponentTypes,
     Entity,
     ExecutionBackend,
     EntityRange,
@@ -46,7 +47,7 @@ def increment(context: KernelContext[Components.read_write[Value]()]):
         entity.get[Value]().value += 1.0
 
 
-def _populate(mut world: World[Value, SelectedTag]) raises:
+def _populate(mut world: World[ComponentTypes[Value, SelectedTag]]) raises:
     """Populates the large unselected prefix.
 
     Args:
@@ -67,7 +68,7 @@ def _bench_full_world(mut bencher: Bencher):
 
     """
     try:
-        var world = World[Value, SelectedTag]()
+        var world = World[ComponentTypes[Value, SelectedTag]]()
         _populate(world)
 
         def run_once() {mut world}:
@@ -102,13 +103,15 @@ def _bench_many_archetypes[closure: Bool](mut bencher: Bencher):
     """
     try:
         var world = World[
-            Value,
-            ArchetypeTag[0],
-            ArchetypeTag[1],
-            ArchetypeTag[2],
-            ArchetypeTag[3],
-            ArchetypeTag[4],
-            ArchetypeTag[5],
+            ComponentTypes[
+                Value,
+                ArchetypeTag[0],
+                ArchetypeTag[1],
+                ArchetypeTag[2],
+                ArchetypeTag[3],
+                ArchetypeTag[4],
+                ArchetypeTag[5],
+            ],
         ]()
         comptime for i in range(6):
             for _ in world.storage.add_entities(
@@ -184,7 +187,7 @@ def _bench_contiguous_selection[
         on_device and closure
     ), "Lexical closures run on the host"
     try:
-        var world = World[Value, SelectedTag]()
+        var world = World[ComponentTypes[Value, SelectedTag]]()
         _populate(world)
         var selection = world.add_entities(Value(1.0), count=SELECTION_SIZE)
 
@@ -249,7 +252,7 @@ def _bench_disjoint_selection(mut bencher: Bencher):
         bencher: Benchmark driver.
     """
     try:
-        var world = World[Value, SelectedTag]()
+        var world = World[ComponentTypes[Value, SelectedTag]]()
         _populate(world)
         var selection = world._empty_batch()
         for i in range(SELECTION_SIZE):
@@ -278,7 +281,7 @@ def _bench_selected_mutation_chain(mut bencher: Bencher):
 
     """
     try:
-        var world = World[Value, SelectedTag]()
+        var world = World[ComponentTypes[Value, SelectedTag]]()
         _populate(world)
         var selection = world.add_entities(Value(1.0), count=SELECTION_SIZE)
 
@@ -305,7 +308,7 @@ def _bench_large_disjoint_mutation(mut bencher: Bencher):
         bencher: Benchmark driver.
     """
     try:
-        var world = World[Value, SelectedTag]()
+        var world = World[ComponentTypes[Value, SelectedTag]]()
         _populate(world)
         var selection = world._empty_batch()
         for i in range(512):
@@ -337,7 +340,7 @@ def _bench_selection_deletion[disjoint: Bool](mut bencher: Bencher):
         bencher: Benchmark driver.
     """
     try:
-        var world = World[Value, SelectedTag]()
+        var world = World[ComponentTypes[Value, SelectedTag]]()
         _populate(world)
         var selected = world._empty_batch()
         var deleted = List[Entity](capacity=SELECTION_SIZE)
