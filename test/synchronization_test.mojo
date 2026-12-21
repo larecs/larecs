@@ -2,9 +2,9 @@
 
 """Ownership, publication, and actual host-worker synchronization checks."""
 
+from std.traits import IsTriviallyDeinitable, IsTriviallyMovable
 from max.algorithm import parallelize
 from std.atomic import Ordering
-from std.memory import is_trivially_movable, is_trivially_deletable
 from larecs.resource import constrain_device_safe_resources
 from std.testing import (
     assert_equal,
@@ -48,11 +48,11 @@ def test_views_cannot_use_raw_device_transfer() raises:
     var moved = copied^
     _ = moved.fetch_add(1)
     assert_equal(atomic.load(), UInt32(1))
-    assert_false(is_trivially_movable[A]())
-    assert_false(is_trivially_deletable[A]())
+    assert_false(IsTriviallyMovable[A])
+    assert_false(IsTriviallyDeinitable[A])
     assert_false(constrain_device_safe_resources[A]())
     assert_false(constrain_device_safe_resources[WrappedView[A]]())
-    assert_false(is_trivially_deletable[WrappedView[A]]())
+    assert_false(IsTriviallyDeinitable[WrappedView[A]])
     var protected = Synchronized[UInt32](0)
     var view = protected.write_view()
     comptime S = type_of(view)
@@ -61,11 +61,11 @@ def test_views_cannot_use_raw_device_transfer() raises:
     var acquired = moved_view.try_read()
     var guard = acquired^.take()
     assert_equal(guard.value(), UInt32(0))
-    assert_false(is_trivially_movable[S]())
-    assert_false(is_trivially_deletable[S]())
+    assert_false(IsTriviallyMovable[S])
+    assert_false(IsTriviallyDeinitable[S])
     assert_false(constrain_device_safe_resources[S]())
     assert_false(constrain_device_safe_resources[WrappedView[S]]())
-    assert_false(is_trivially_deletable[WrappedView[S]]())
+    assert_false(IsTriviallyDeinitable[WrappedView[S]])
 
 
 def test_atomic_operations_and_wrapping() raises:
@@ -97,6 +97,14 @@ def test_atomic_operations_and_wrapping() raises:
     assert_equal(signed_view.fetch_sub(Int32(-2147483648)), Int32(-2147483648))
     assert_equal(signed_view.load(), Int32(0))
     assert_equal(signed_view.fetch_sub(0), Int32(0))
+    signed_view.store(-5)
+    var signed_failed = signed_view.compare_exchange(5, 1)
+    assert_false(signed_failed.exchanged)
+    assert_equal(signed_failed.observed, Int32(-5))
+    var signed_changed = signed_view.compare_exchange(-5, -7)
+    assert_true(signed_changed.exchanged)
+    assert_equal(signed_view.fetch_add(-1), Int32(-7))
+    assert_equal(signed_view.load(), Int32(-8))
 
 
 def test_shared_reads_and_exclusive_writes() raises:

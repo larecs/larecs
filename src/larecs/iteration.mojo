@@ -5,11 +5,10 @@ batch results, and `EntityAccessorIterator`, which
 walks the dense component rows seen by a kernel.
 """
 
-from std.gpu import global_idx
+from max.gpu import global_idx
 from std.memory import ArcPointer
 from std.math import min
 
-from std.utils.type_functions import ConditionalType
 from std.sys import is_gpu, size_of
 
 from tracy import Zone

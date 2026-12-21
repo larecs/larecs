@@ -4,6 +4,11 @@ Provides the `Resources` builder for compile-time access declarations and
 `ResourceStorage`, which holds one instance of each resource by type.
 """
 
+from std.traits import (
+    IsTriviallyCopyable,
+    IsTriviallyDeinitable,
+    IsTriviallyMovable,
+)
 from std.collections.dict import Dict, DictKeyError
 from std.collections import Set
 from .resource_representation import _plain_device_value
@@ -17,11 +22,6 @@ from .resource_adapter import (
 from std.reflection import reflect
 from std.sys import size_of
 from std.os import abort
-from std.memory import (
-    is_trivially_movable,
-    is_trivially_copyable,
-    is_trivially_deletable,
-)
 
 from max.gpu.host import DeviceContext, DevicePointer
 
@@ -687,9 +687,9 @@ def _view_device_value[T: AnyType, allow_mutable: Bool = False]() -> Bool:
     else:
         comptime assert conforms_to(T, Copyable)
         comptime if not (
-            is_trivially_copyable[T]()
-            and is_trivially_deletable[T]()
-            and is_trivially_movable[T]()
+            IsTriviallyCopyable[T]
+            and IsTriviallyDeinitable[T]
+            and IsTriviallyMovable[T]
         ):
             return False
         elif not reflect[T].is_struct():
@@ -742,6 +742,27 @@ def _validate_adapter_type[T: DevicePassableResource]():
         ](), "View[True] requires trivial metadata and adapter-managed pointers"
 
 
+def _validate_adapter_mutation[T: DevicePassableResource, parallel: Bool]():
+    """Checks that an adapter supports a declared mutable access.
+
+    Parameters:
+        T: Opt-in source type.
+        parallel: Whether device or threaded execution was requested.
+
+    Constraints:
+        Mutable access requires `supports_mutation`, plus
+        `supports_concurrent_mutation` when `parallel` is true.
+    """
+    comptime assert T.Adapter.supports_mutation, (
+        "DevicePassableResource mutable access requires"
+        " Adapter.supports_mutation"
+    )
+    comptime assert not parallel or T.Adapter.supports_concurrent_mutation, (
+        "Device or threaded mutable adapted access requires"
+        " Adapter.supports_concurrent_mutation"
+    )
+
+
 def _validate_resource_spec[
     spec: ResourceSpec, device: Bool, concurrent: Bool = False
 ]():
@@ -767,17 +788,7 @@ def _validate_resource_spec[
             comptime assert conforms_to(T, DevicePassableResource)
             _validate_adapter_type[T]()
             comptime if spec._mode[T] != 1:
-                comptime assert T.Adapter.supports_mutation, (
-                    "DevicePassableResource mutable access requires"
-                    " Adapter.supports_mutation"
-                )
-                comptime assert (
-                    not (device or concurrent)
-                    or T.Adapter.supports_concurrent_mutation
-                ), (
-                    "Device or threaded mutable adapted access requires"
-                    " Adapter.supports_concurrent_mutation"
-                )
+                _validate_adapter_mutation[T, device or concurrent]()
         elif device:
             comptime assert (
                 spec._mode[T] != 2

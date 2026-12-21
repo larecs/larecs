@@ -1,9 +1,9 @@
 """Conservative pointer-free raw-byte transfer eligibility."""
 
-from std.memory import (
-    is_trivially_copyable,
-    is_trivially_deletable,
-    is_trivially_movable,
+from std.traits import (
+    IsTriviallyCopyable,
+    IsTriviallyDeinitable,
+    IsTriviallyMovable,
 )
 
 
@@ -36,9 +36,9 @@ def _plain_device_value[T: AnyType]() -> Bool:
     else:
         comptime assert conforms_to(T, Copyable)
         comptime if not (
-            is_trivially_copyable[T]()
-            and is_trivially_deletable[T]()
-            and is_trivially_movable[T]()
+            IsTriviallyCopyable[T]
+            and IsTriviallyDeinitable[T]
+            and IsTriviallyMovable[T]
         ):
             return False
         elif conforms_to(T, PlainValue):

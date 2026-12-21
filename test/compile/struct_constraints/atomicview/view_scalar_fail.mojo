@@ -1,4 +1,4 @@
-# COMPILE-FAIL: invalid bindings for 'AtomicView'
+# COMPILE-FAIL: 'AtomicView' declared here
 # COMPILE-FAIL: constraint declared here
 
 from larecs.sync import AtomicView

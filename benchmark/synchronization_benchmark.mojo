@@ -30,9 +30,9 @@ def measure[mode: Int]() raises:
             plain += 1
             keep(plain)
         elif mode == 1:
-            var previous = Atomic[DType.uint32].fetch_add[
-                ordering=Ordering.RELAXED
-            ](pointer, UInt32(1))
+            var previous = Atomic[UInt32].fetch_add[ordering=Ordering.RELAXED](
+                pointer, UInt32(1)
+            )
             keep(previous)
         elif mode == 2:
             keep(atomic_view.fetch_add(1))
