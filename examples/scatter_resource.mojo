@@ -13,6 +13,8 @@ Run with `pixi run mojo run -I src examples/scatter_resource.mojo`.
 from std.sys import has_accelerator
 from std.testing import assert_equal
 from larecs import (
+    ResourceTypes,
+    ComponentTypes,
     ExecutionBackend,
     AtomicView,
     DevicePassableResource,
@@ -318,7 +320,7 @@ def main() raises:
     Raises:
         Error: If execution or a result check fails.
     """
-    var world = World[Cell, Int32]()
+    var world = World[ComponentTypes[Cell, Int32], ResourceTypes[Grid]]()
     world.resources.add(Grid(cells=4, capacity=250))
     for i in range(1004):
         _ = world.storage.add_entity(Cell(Int32(i % 4)), Int32(i))

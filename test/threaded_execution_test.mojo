@@ -14,6 +14,8 @@ from std.time import perf_counter_ns
 from std.subprocess import run
 from std.utils import StaticTuple
 from larecs import (
+    ResourceTypes,
+    ComponentTypes,
     ExecutionBackend,
     World,
     Scheduler,
@@ -179,7 +181,9 @@ def _check_ranges[
     var config = ThreadedExecutionConfig(
         workers=workers, min_parallel_rows=cutoff
     )
-    var world = World[Observation, Float32, Heap]()
+    var world = World[
+        ComponentTypes[Observation, Float32, Heap], ResourceTypes[Samples, Step]
+    ]()
     var binds = 0
     world.resources.add(Step(2))
     world.resources.add(
@@ -297,7 +301,9 @@ def test_preparation_failure_and_empty_validation() raises:
     Raises:
         Error: If preparation executes rows, skips validation, or leaks a guard.
     """
-    var world = World[Observation, Float32]()
+    var world = World[
+        ComponentTypes[Observation, Float32], ResourceTypes[Samples, Step]
+    ]()
     var config = ThreadedExecutionConfig(workers=4, min_parallel_rows=0)
     with assert_raises():
         world.run[observe, backend=ExecutionBackend.HOST_THREADED](
@@ -346,7 +352,7 @@ def test_empty_matches_and_single_job() raises:
     Raises:
         Error: If empty execution invokes a kernel or a single row is missed.
     """
-    var world = World[Int32]()
+    var world = World[ComponentTypes[Int32]]()
     var config = ThreadedExecutionConfig(workers=128, min_parallel_rows=0)
     world.run[empty_kernel, backend=ExecutionBackend.HOST_THREADED](
         execution_config=config
@@ -369,7 +375,7 @@ def test_range_preparation_is_transactional() raises:
     Raises:
         Error: If preparation partially executes or retains invocation guards.
     """
-    var world = World[Int32]()
+    var world = World[ComponentTypes[Int32]]()
     var entity = world.storage.add_entity(Int32(7))
     var config = ThreadedExecutionConfig(workers=4, min_parallel_rows=0)
     var selection = world._empty_batch()
@@ -429,7 +435,7 @@ def test_partition_staging_and_cluster_selection() raises:
     Raises:
         Error: If spatial maintenance, membership, or row values are incorrect.
     """
-    var world = World[Int32]()
+    var world = World[ComponentTypes[Int32]]()
     var entities = List[Entity]()
     for i in range(97):
         entities.append(world.storage.add_entity(Int32(i)))
@@ -464,7 +470,7 @@ def test_failed_context_preparation_preserves_spatial_state() raises:
     Raises:
         Error: If preparation writes rows, invalidates spatial state, or leaks locks.
     """
-    var world = World[Int32, Float32]()
+    var world = World[ComponentTypes[Int32, Float32]]()
     _ = world.storage.add_entity(Int32(1))
     var damaged = world.storage.add_entity(Int32(2), Float32(0))
     world.register_row_layout[Components.read[Int32]()](Policy())
@@ -506,7 +512,7 @@ def test_public_batch_selections() raises:
         Error: If public selections visit unrelated rows or lose their lock.
     """
     for cutoff in [0, 1000]:
-        var world = World[Int32, Float32]()
+        var world = World[ComponentTypes[Int32, Float32]]()
         var existing = world.storage.add_entity(Int32(100))
         var tagged = world.storage.add_entity(Int32(200), Float32(0))
         var config = ThreadedExecutionConfig(
@@ -589,7 +595,9 @@ def test_actual_concurrency() raises:
             "SKIP: actual threaded overlap requires at least two available CPUs"
         )
         return
-    var world = World[Interval]()
+    var world = World[
+        ComponentTypes[Interval], ResourceTypes[ConcurrencyWindow]
+    ]()
     _ = world.storage.add_entities(Interval(0, 0, 0), count=4)
     world.resources.add(ConcurrencyWindow(2_000_000))
     var config = ThreadedExecutionConfig(
@@ -650,7 +658,7 @@ def test_declared_plain_array_component() raises:
     Raises:
         Error: If any chunk misses a row or element.
     """
-    var world = World[DirectionRow]()
+    var world = World[ComponentTypes[DirectionRow]]()
     var entities = List[Entity]()
     for i in range(257):
         entities.append(
@@ -726,9 +734,9 @@ def test_scheduler_configures_populated_world() raises:
     Raises:
         Error: If either dispatch uses the default chunk size or misses a row.
     """
-    var world = World[Int32]()
+    var world = World[ComponentTypes[Int32]]()
     _ = world.storage.add_entities(Int32(0), count=8)
-    var scheduler = Scheduler[Int32](
+    var scheduler = Scheduler[ComponentTypes[Int32]](
         world^,
         execution_config=ThreadedExecutionConfig(
             workers=2, chunks_per_worker=2, min_parallel_rows=0
@@ -752,7 +760,7 @@ def test_world_batch_uses_library_threading_defaults() raises:
     Raises:
         Error: If execution or a chunk length assertion fails.
     """
-    var world = World[Int32]()
+    var world = World[ComponentTypes[Int32]]()
     _ = world.add_entities(Int32(0), count=4)
     world.run[
         record_chunk_length[False], backend=ExecutionBackend.HOST_THREADED

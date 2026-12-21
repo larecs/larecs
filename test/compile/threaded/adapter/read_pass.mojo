@@ -2,6 +2,7 @@
 # MOJO_BUILD_ARGS: -DASSERT=none
 
 from larecs import (
+    ComponentTypes,
     ExecutionBackend,
     World,
     KernelContext,
@@ -24,7 +25,7 @@ def kernel(
 
 def main() raises:
     """Instantiates threaded runs that read a sequentially mutable adapter."""
-    var world = World[Int32]()
+    var world = World[ComponentTypes[Int32]]()
     world.run[kernel, backend=ExecutionBackend.HOST_THREADED]()
     var selection = world._empty_batch()
     selection.run[kernel, backend=ExecutionBackend.HOST_THREADED]()

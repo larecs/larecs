@@ -2,6 +2,8 @@
 
 from std.testing import assert_equal, assert_false
 from larecs import (
+    ComponentTypes,
+    ResourceTypes,
     DevicePassableResource,
     ResourceAdapter,
     ResourceAccess,
@@ -12,6 +14,12 @@ from larecs import (
     World,
 )
 from .scatter_resources import Scatter, ScatterAdapter, ScatterRead, ScatterFill
+
+
+comptime PairWorld = World[
+    ComponentTypes[Int32], ResourceTypes[Scatter, LaterScatter]
+]
+"""The world shape of the paired-finalizer checks."""
 
 
 @fieldwise_init
@@ -168,7 +176,7 @@ def write_pair(rows: KernelContext[Components.read[Int32](), pair_spec]):
         _ = later.insert(0, entity.get[Int32]())
 
 
-def pair_world(count: Int) raises -> World[Int32]:
+def pair_world(count: Int) raises -> PairWorld:
     """Creates two strict resources with capacities one and two.
 
     Args:
@@ -180,7 +188,7 @@ def pair_world(count: Int) raises -> World[Int32]:
     Returns:
         World containing both resources and the requested input rows.
     """
-    var world = World[Int32]()
+    var world = PairWorld()
     world.resources.add(Scatter(1, 1, strict=True))
     world.resources.add(LaterScatter(Scatter(1, 2, strict=True)))
     for _ in range(count):
@@ -188,7 +196,7 @@ def pair_world(count: Int) raises -> World[Int32]:
     return world^
 
 
-def check_pair(world: World[Int32], count: Int, runs: Int) raises:
+def check_pair(world: PairWorld, count: Int, runs: Int) raises:
     """Checks published data, both finalizers, and released execution leases.
 
     Args:
@@ -212,12 +220,12 @@ def check_pair(world: World[Int32], count: Int, runs: Int) raises:
     assert_equal(Int(first.dropped()), max(count - 1, 0))
     assert_equal(Int(later.dropped()), max(count - 2, 0))
     assert_equal(later.values(0), List[Int32](length=min(count, 2), fill=7))
-    assert_equal(len(world.resources._leases), 0)
+    assert_equal(len(world.resources._table._leases), 0)
     assert_false(world._execution_active)
     assert_false(world.storage.is_locked())
 
 
-def seed_pair(mut world: World[Int32]) raises:
+def seed_pair(mut world: PairWorld) raises:
     """Seeds overflowing preserved outputs for runs without matching rows.
 
     Args:

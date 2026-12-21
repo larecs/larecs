@@ -2,6 +2,7 @@
 
 from larecs.resource import (
     ResourceStorage,
+    ResourceTypes,
     ResourceType,
     constrain_device_safe_resources,
 )
@@ -93,7 +94,9 @@ def test_gpu_resource_movability() raises:
 
 
 def test_reseource_init() raises:
-    var resources = ResourceStorage()
+    var resources = ResourceStorage[
+        ResourceTypes[Resource1, Resource3, Resource2]
+    ]()
     with assert_raises():
         _ = resources.get[Resource1]()
         _ = resources.get[Resource2]()
@@ -114,7 +117,7 @@ def test_reseource_init() raises:
 
 
 def test_resources_add_set() raises:
-    var resources = ResourceStorage()
+    var resources = ResourceStorage[ResourceTypes[Resource1, Resource2]]()
 
     with assert_raises():
         resources.set(Resource1(10))
@@ -149,7 +152,7 @@ def test_resources_add_set() raises:
 
 
 def test_resource_has() raises:
-    var resources = ResourceStorage()
+    var resources = ResourceStorage[ResourceTypes[Resource1, Resource2]]()
 
     assert_false(resources.has[Resource1]())
     assert_false(resources.has[Resource2]())
@@ -162,7 +165,7 @@ def test_resource_has() raises:
 
 
 def test_resources_get() raises:
-    var resources = ResourceStorage()
+    var resources = ResourceStorage[ResourceTypes[Resource1, Resource2]]()
     resources.add(Resource1(value=10), Resource2(value=20))
 
     assert_equal(resources.get[Resource1]().value, 10)
@@ -188,7 +191,7 @@ def test_resources_get() raises:
 
 
 def test_resource_remove() raises:
-    var resources = ResourceStorage()
+    var resources = ResourceStorage[ResourceTypes[Resource1, Resource2]]()
     resources.add(Resource1(10), Resource2(20))
     resources.remove[Resource1]()
     with assert_raises():
@@ -214,7 +217,9 @@ def test_add_distinct_resource_pack() raises:
     Raises:
         Error: If insertion or a storage assertion fails.
     """
-    var resources = ResourceStorage()
+    var resources = ResourceStorage[
+        ResourceTypes[Resource3, Resource1, String, SIMD[DType.int, 1]]
+    ]()
     resources.add()
     assert_equal(len(resources), 0)
     resources.add(Resource3(7))
@@ -232,7 +237,9 @@ def test_add_existing_resource_rejects_entire_pack() raises:
     Raises:
         Error: If setup or a storage assertion fails.
     """
-    var resources = ResourceStorage()
+    var resources = ResourceStorage[
+        ResourceTypes[Resource2, Resource1, String, SIMD[DType.int, 1]]
+    ]()
     resources.add(Int(10), String("unrelated"))
     with assert_raises(contains="Duplicate resource:"):
         resources.add(Resource1(1), Int(20), Resource2(2))
@@ -258,7 +265,7 @@ def test_add_existing_resource_preserves_lifecycles() raises:
     comptime Tracked = MemTestStruct[
         MutUnsafeAnyOrigin, MutUnsafeAnyOrigin, MutUnsafeAnyOrigin
     ]
-    var resources = ResourceStorage()
+    var resources = ResourceStorage[ResourceTypes[Tracked, String, Resource1]]()
     resources.add(
         Tracked(
             copies.unsafe_ptr().as_unsafe_any_origin(),

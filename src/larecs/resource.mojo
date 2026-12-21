@@ -28,6 +28,7 @@ from max.gpu.host import DeviceContext, DevicePointer
 from tracy import Zone
 
 from ._type_list import _TypeChecks
+from ._disjoint_origins import DisjointOrigins
 from .unsafe_box import UnsafeBox
 
 comptime ResourceType = Copyable & Deinitable
@@ -60,6 +61,35 @@ def constrain_device_safe_resources[*Ts: ResourceType]() -> Bool:
             comptime if not _plain_device_value[Ts[i]]():
                 return False
         return True
+
+
+trait ResourceTypeList:
+    """A compile-time list of resource types, such as `ResourceTypes`."""
+
+    comptime count: Int
+    """The number of listed resource types."""
+
+    comptime Type[Idx: Int]: ResourceType
+    """The resource type at position `Idx`."""
+
+
+@fieldwise_init
+struct ResourceTypes[*ResourceTypes: ResourceType](ResourceTypeList):
+    """A compile-time list of resource types.
+
+    Declares the resource types of a [..world.World]:
+    `World[ComponentTypes[Position], ResourceTypes[Parameters]]`. A world
+    stores only declared resource types.
+
+    Parameters:
+        ResourceTypes: The listed resource types.
+    """
+
+    comptime count = len(Self.ResourceTypes)
+    """The number of listed resource types."""
+
+    comptime Type[Idx: Int]: ResourceType = Self.ResourceTypes[Idx]
+    """The resource type at position `Idx`."""
 
 
 @fieldwise_init
@@ -184,7 +214,7 @@ struct _ResourceEntry(Copyable, Movable):
 
 
 @fieldwise_init
-struct ResourceStorage(Copyable, Movable, Sized):
+struct _ResourceTable(Copyable, Movable, Sized):
     """Manages resources.
 
     Every resource carries a revision that conservatively advances on each
@@ -365,7 +395,7 @@ struct ResourceStorage(Copyable, Movable, Sized):
 
     def set[
         *Ts: ResourceType, add_if_not_found: Bool = False
-    ](mut self: ResourceStorage, var *resources: *Ts) raises:
+    ](mut self: _ResourceTable, var *resources: *Ts) raises:
         """Sets the values of resources.
 
         Parameters:
@@ -437,7 +467,7 @@ struct ResourceStorage(Copyable, Movable, Sized):
                 comptime if add_if_not_found:
                     self._add(id, resource^)
 
-    def remove[*Ts: ResourceType](mut self: ResourceStorage) raises:
+    def remove[*Ts: ResourceType](mut self: _ResourceTable) raises:
         """Removes resources.
 
         Parameters:
@@ -667,6 +697,298 @@ struct ResourceStorage(Copyable, Movable, Sized):
             return reflect[T].name() in self._storage
 
 
+struct ResourceStorage[Resources: ResourceTypeList](Copyable, Movable, Sized):
+    """Holds at most one value of each declared resource type.
+
+    References returned by `get` and `read` have one origin per resource type
+    within this storage. The borrow checker therefore accepts references to
+    different resources borrowed mutably together, rejects one resource
+    borrowed mutably twice, and rejects using a reference after a `mut self`
+    call on the storage or its world, such as `add` or `World.run`.
+
+    Every resource carries a revision that conservatively advances on each
+    Larecs access that may mutate it (decision 0021). Worlds that opt into
+    device copy reuse skip uploading resources whose device copy was
+    transferred at the current revision.
+
+    Parameters:
+        Resources: The resource types this storage accepts, as
+            `ResourceTypes[...]`.
+    """
+
+    comptime _Origins = DisjointOrigins[Self.Resources.count]
+    """One origin per declared resource type."""
+
+    comptime _Origin[
+        parent: Origin, T: ResourceType
+    ] = Self._Origins.ValueOrigin[parent, Self._index_of[T]()]
+    """The origin of resource `T` in storage whose origins have `parent`."""
+
+    var _table: _ResourceTable
+    """The type-erased resource values and their bookkeeping."""
+
+    var _origins: Self._Origins
+    """Zero-sized slots naming one origin per declared resource type."""
+
+    def __init__(out self):
+        """Creates an empty resource storage.
+
+        Constraints:
+            The declared resource types must be unique.
+        """
+        comptime for i in range(Self.Resources.count):
+            comptime for j in range(i):
+                comptime assert (
+                    Self.Resources.Type[i] != Self.Resources.Type[j]
+                ), "ResourceTypes must list each resource type once"
+        self._table = _ResourceTable()
+        self._origins = Self._Origins()
+
+    @staticmethod
+    def _index_of[T: ResourceType]() -> Int:
+        """Resolves a resource type to its declared position.
+
+        Parameters:
+            T: The resource type to look up.
+
+        Returns:
+            The position of `T` in `Resources`, or -1 if it is not declared.
+        """
+        comptime for i in range(Self.Resources.count):
+            comptime if T == Self.Resources.Type[i]:
+                return i
+        return -1
+
+    @staticmethod
+    def _assert_declared[T: ResourceType]():
+        """Rejects resource types the world does not declare.
+
+        Parameters:
+            T: The resource type to check.
+
+        Constraints:
+            `T` must be listed in `Resources`.
+        """
+        comptime assert Self._index_of[T]() != -1, (
+            "Resource type '"
+            + reflect[T].name()
+            + "' is not declared by the world; add it to ResourceTypes[...]"
+        )
+
+    def __len__(self) -> Int:
+        """Returns the number of stored resources.
+
+        Returns:
+            The number of stored resources.
+        """
+        return len(self._table)
+
+    def add[*Ts: ResourceType](mut self, var *resources: *Ts) raises:
+        """Adds resources.
+
+        Parameters:
+            Ts: The types of the resources to add.
+
+        Args:
+            resources: The resources to add.
+
+        Raises:
+            Error: If a resource already exists, is leased, or storage is unusable.
+
+        Constraints:
+            Ts must contain each resource type at most once, and every type
+            must be declared in `Resources`.
+        """
+        comptime for i in range(len(Ts)):
+            Self._assert_declared[Ts[i]]()
+        comptime assert _TypeChecks[*Ts].unique(), (
+            "ResourceStorage.add requires unique resource types; pass"
+            " only one value of each type (use set to replace a"
+            " resource)."
+        )
+
+        with Zone(
+            function_name=(
+                "ResourceStorage.add[*Ts: ResourceType](var *resources: *Ts)"
+            )
+        ):
+            var conflicting_ids = List[StringSpan[ImmStaticOrigin]](capacity=0)
+
+            comptime for idx in range(len(Ts)):
+                comptime id = reflect[Ts[idx]].name()
+                self._table._check(id)
+                if id in self._table._storage:
+                    conflicting_ids.append(id)
+
+            if conflicting_ids:
+                raise Error("Duplicate resource: " + ", ".join(conflicting_ids))
+
+            def take_resource[idx: Int](var resource: Ts[idx]) {mut self}:
+                self._table._add(reflect[Ts[idx]].name(), resource^)
+
+            resources^.consume_elements(take_resource)
+
+    def set[
+        *Ts: ResourceType, add_if_not_found: Bool = False
+    ](mut self, var *resources: *Ts) raises:
+        """Sets the values of resources.
+
+        Parameters:
+            Ts: The types of the resources to set.
+            add_if_not_found: If true, adds resources that do not exist.
+
+        Args:
+            resources: The resources to set.
+
+        Raises:
+            Error: If a resource is missing, leased, or storage is unusable.
+
+        Constraints:
+            Every type must be declared in `Resources`.
+        """
+        comptime for i in range(len(Ts)):
+            Self._assert_declared[Ts[i]]()
+
+        with Zone(
+            function_name=(
+                "ResourceStorage.set[*Ts: ResourceType, add_if_not_found:"
+                " Bool](var *resources: *Ts)"
+            )
+        ):
+            comptime for i in range(len(Ts)):
+                self._table._check(reflect[Ts[i]].name())
+            comptime if not add_if_not_found:
+                var conflicting_ids = List[StringSpan[ImmStaticOrigin]]()
+
+                comptime for idx in range(len(Ts)):
+                    comptime id = reflect[Ts[idx]].name()
+                    if id not in self._table._storage:
+                        conflicting_ids.append(id)
+
+                if len(conflicting_ids) > 0:
+                    raise Error(
+                        "Unknown resource: " + ", ".join(conflicting_ids)
+                    )
+
+            def take_resource[idx: Int](var resource: Ts[idx]) {mut self}:
+                self._table._set[add_if_not_found](
+                    reflect[Ts[idx]].name(),
+                    resource^,
+                )
+
+            resources^.consume_elements(take_resource)
+
+    def remove[*Ts: ResourceType](mut self) raises:
+        """Removes resources.
+
+        Parameters:
+            Ts: The types of the resources to remove.
+
+        Raises:
+            Error: If a resource is missing, leased, or storage is unusable.
+
+        Constraints:
+            Every type must be declared in `Resources`.
+        """
+        comptime for i in range(len(Ts)):
+            Self._assert_declared[Ts[i]]()
+        self._table.remove[*Ts]()
+
+    @always_inline
+    def get[
+        T: ResourceType
+    ](ref self) raises -> ref[Self._Origin[origin_of(self._origins), T]] T:
+        """Gets a resource.
+
+        Parameters:
+            T: The type of the resource to get.
+
+        Raises:
+            Error: If the resource is missing, leased, or storage is unusable.
+
+        Returns:
+            A reference with `T`'s origin within this storage, preserving the
+            mutability of the storage access. A `mut self` call on the
+            storage or its world, such as `add` or `World.run`, ends it.
+
+        Constraints:
+            `T` must be declared in `Resources`.
+
+        Note:
+            Through mutable storage, every call counts as a mutation and
+            invalidates the resource's device copy, even if the reference is
+            only read. Use `read` for reads between device runs.
+        """
+        Self._assert_declared[T]()
+        comptime id = reflect[T].name()
+        self._table._check(id)
+        comptime if origin_of(self).mut:
+            _ = Pointer(to=self._table).unsafe_mut_cast[True]()[]._touch(id)
+        return Pointer(to=self._table._get_bound[T]()).unsafe_origin_cast[
+            Self._Origin[origin_of(self._origins), T]
+        ]()[]
+
+    @always_inline
+    def read[
+        T: ResourceType
+    ](self) raises -> ref[Self._Origin[origin_of(self._origins), T]] T:
+        """Gets an immutable resource reference without counting a mutation.
+
+        Unlike `get` through mutable storage, this keeps an unchanged
+        resource's device copy reusable in worlds that opted into
+        `reuse_device_copies`.
+
+        Parameters:
+            T: The type of the resource to read.
+
+        Raises:
+            Error: If the resource is missing, leased, or storage is unusable.
+
+        Returns:
+            An immutable reference with `T`'s origin; see `get`.
+
+        Constraints:
+            `T` must be declared in `Resources`.
+        """
+        Self._assert_declared[T]()
+        self._table._check(reflect[T].name())
+        return Pointer(to=self._table._get_bound[T]()).unsafe_origin_cast[
+            Self._Origin[origin_of(self._origins), T]
+        ]()[]
+
+    def invalidate_device[T: ResourceType](mut self):
+        """Marks one resource's device copy stale.
+
+        Call this after mutating a resource through a raw pointer in a world
+        that reuses device copies. The next device run uploads the resource
+        again.
+
+        Parameters:
+            T: The resource type whose device copy is invalidated.
+
+        Constraints:
+            `T` must be declared in `Resources`.
+        """
+        Self._assert_declared[T]()
+        self._table.invalidate_device[T]()
+
+    @always_inline
+    def has[T: ResourceType](mut self) -> Bool:
+        """Checks if the resource is present.
+
+        Parameters:
+            T: The type of the resource to check.
+
+        Returns:
+            True if the resource is present, otherwise False.
+
+        Constraints:
+            `T` must be declared in `Resources`.
+        """
+        Self._assert_declared[T]()
+        return self._table.has[T]()
+
+
 def _view_device_value[T: AnyType, allow_mutable: Bool = False]() -> Bool:
     """Checks trivial descriptors, permitting adapter-managed pointers.
 
@@ -814,12 +1136,12 @@ struct _ResourceInvocation[spec: ResourceSpec, origin: MutOrigin](Movable):
     ) and Self.spec._mode[T] != 1
     """Whether `T` is an adapted source bound through its mutable view."""
 
-    var _storage: Pointer[ResourceStorage, Self.origin]
+    var _storage: Pointer[_ResourceTable, Self.origin]
     var _views: Array[Optional[UnsafeBox], len(Self.spec)]
     var pointers: Array[Pointer[UInt8, MutUntrackedOrigin], len(Self.spec)]
     var _leased: Bool
 
-    def __init__(out self, ref[Self.origin] storage: ResourceStorage) raises:
+    def __init__(out self, ref[Self.origin] storage: _ResourceTable) raises:
         """Validates every source before acquiring any invocation leases.
 
         Args:
@@ -1155,7 +1477,7 @@ def _synchronize_queue(context: DeviceContext[]) raises:
 def _drain_failed_device[
     Sync: def(DeviceContext[]) raises thin -> None = _synchronize_queue
 ](
-    mut resources: ResourceStorage,
+    mut resources: _ResourceTable,
     context: DeviceContext[],
     var error: Error,
     mut world_unusable: Bool,

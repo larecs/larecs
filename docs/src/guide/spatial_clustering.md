@@ -24,7 +24,15 @@ the world is copied. Registration does not compute keys or move any rows.
 ### Morton-grid clustering
 
 ```mojo {doctest="spatial" global=true}
-from larecs import World, Components, RowLayoutPolicy, RowLayoutMode, grid_cell, morton_key_3d
+from larecs import (
+    World,
+    Components,
+    RowLayoutPolicy,
+    RowLayoutMode,
+    grid_cell,
+    morton_key_3d,
+    ComponentTypes,
+)
 from larecs.entity import EntityAccessor
 from std.testing import assert_equal
 
@@ -69,7 +77,7 @@ def main() raises:
     Raises:
         Error: If world setup, maintenance, or validation fails.
     """
-    var world = World[Position]()
+    var world = World[ComponentTypes[Position]]()
     var a = world.storage.add_entity(Position(12, 0))
     var b = world.storage.add_entity(Position(-1, 0))
     world.register_row_layout[spatial_filter](Grid(cell_size=4))
@@ -87,7 +95,13 @@ renderer can draw each material's entities from one contiguous run. The mode is
 a struct parameter that defaults to `ORDERING`.
 
 ```mojo {doctest="materials" global=true}
-from larecs import World, Components, RowLayoutPolicy, RowLayoutMode
+from larecs import (
+    World,
+    Components,
+    RowLayoutPolicy,
+    RowLayoutMode,
+    ComponentTypes,
+)
 from larecs.entity import EntityAccessor
 from std.testing import assert_equal
 
@@ -126,7 +140,7 @@ def main() raises:
     Raises:
         Error: If setup, registration, or maintenance fails.
     """
-    var world = World[Material]()
+    var world = World[ComponentTypes[Material]]()
     for id in [2, 0, 1, 0, 2, 1]:
         _ = world.storage.add_entity(Material(id))
     world.register_row_layout[Components.read[Material]()](ByMaterial())
@@ -216,7 +230,13 @@ policy when your workload benefits from moving rows between persistent clusters
 rather than reordering entire archetypes:
 
 ```mojo {doctest="partitions" global=true}
-from larecs import World, Components, RowLayoutPolicy, RowLayoutMode
+from larecs import (
+    World,
+    Components,
+    RowLayoutPolicy,
+    RowLayoutMode,
+    ComponentTypes,
+)
 from larecs.entity import EntityAccessor
 from std.testing import assert_equal
 
@@ -247,7 +267,7 @@ def main() raises:
     Raises:
         Error: If registration, maintenance, or selection fails.
     """
-    var world = World[Int]()
+    var world = World[ComponentTypes[Int]]()
     _ = world.storage.add_entity(7)
     _ = world.storage.add_entity(9)
     world.register_row_layout[Components.read[Int]()](Cells())

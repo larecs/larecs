@@ -10,6 +10,8 @@ from std.testing import (
     TestSuite,
 )
 from larecs import (
+    ResourceTypes,
+    ComponentTypes,
     Entity,
     EntityRange,
     Components,
@@ -18,6 +20,7 @@ from larecs import (
     Resources,
     World,
 )
+from larecs.host_storage import HostStorage
 from larecs.experimental import (
     Captures,
     MutCapture,
@@ -71,7 +74,9 @@ def _check_ranges[selected: Bool, closure: Bool]() raises:
     Raises:
         Error: If setup, execution, or verification fails.
     """
-    var world = World[Int32, Float32, UInt8]()
+    var world = World[
+        ComponentTypes[Int32, Float32, UInt8], ResourceTypes[History]
+    ]()
     world.resources.add(History(List[Int](), List[Int32]()))
     var entities = List[Entity]()
     for i in range(6):
@@ -188,7 +193,7 @@ def _check_empty[closure: Bool, selected: Bool]() raises:
     Raises:
         Error: If an empty match invokes a kernel or skips resource validation.
     """
-    var world = World[Int32]()
+    var world = World[ComponentTypes[Int32], ResourceTypes[History]]()
     var calls = 0
 
     def empty_kernel(
@@ -301,7 +306,7 @@ def _check_filtered[selected: Bool]() raises:
     Raises:
         Error: If filtering, execution, or an assertion fails.
     """
-    var world = World[Int32, Float32]()
+    var world = World[ComponentTypes[Int32, Float32]]()
     var plain = world.storage.add_entity(Int32(1))
     var tagged = world.storage.add_entity(Int32(10), Float32(0))
     _ = world.storage.add_entity(Float32(0))
@@ -366,7 +371,12 @@ def test_cpu_exclusion_and_exclusive_filters() raises:
 struct GrowthState(ResourceType):
     """Internal callback probe with an explicitly untracked world pointer."""
 
-    var world: Pointer[World[Int32, Float32, UInt8], MutUntrackedOrigin]
+    var storage: Pointer[
+        HostStorage[
+            *World[ComponentTypes[Int32, Float32, UInt8]].component_types
+        ],
+        MutUntrackedOrigin,
+    ]
     var calls: Int
     var grown: Bool
     var failed: Bool
@@ -390,7 +400,7 @@ def grow_archetypes(
     if not state.grown:
         state.grown = True
         try:
-            ref storage = state.world[].storage
+            ref storage = state.storage[]
             storage._archetypes.reserve(storage._archetypes.capacity() + 1)
             _ = storage.add_entity(Int32(99), Float32(0))
         except:
@@ -409,14 +419,14 @@ def _check_archetype_growth[closure: Bool]() raises:
     Raises:
         Error: If setup, traversal, or an assertion fails.
     """
-    var world = World[Int32, Float32, UInt8]()
+    var world = World[
+        ComponentTypes[Int32, Float32, UInt8], ResourceTypes[GrowthState]
+    ]()
     var first = world.storage.add_entity(Int32(1))
     var second = world.storage.add_entity(Int32(2), UInt8(0))
     world.resources.add(
         GrowthState(
-            Pointer[World[Int32, Float32, UInt8], MutUntrackedOrigin](
-                unsafe_from_address=Int(Pointer(to=world))
-            ),
+            Pointer(to=world.storage).unsafe_origin_cast[MutUntrackedOrigin](),
             0,
             False,
             False,

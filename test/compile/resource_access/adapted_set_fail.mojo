@@ -1,6 +1,6 @@
 # COMPILE-FAIL: DevicePassableResource kernels write through views, not set
 
-from larecs import World, KernelContext, Components, Resources
+from larecs import World, KernelContext, Components, Resources, ComponentTypes
 from utils.resource_access_fixtures import Counter
 
 
@@ -14,5 +14,5 @@ def bad(
 
 def main() raises:
     """Instantiates the operation checked by this fixture."""
-    var world = World[Int32]()
+    var world = World[ComponentTypes[Int32]]()
     world.run[bad]()

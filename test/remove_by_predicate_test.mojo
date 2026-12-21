@@ -11,6 +11,8 @@ from std.testing import (
 )
 
 from larecs import (
+    ResourceTypes,
+    ComponentTypes,
     Entity,
     EntityAccessor,
     Components,
@@ -55,7 +57,9 @@ struct Threshold(Copyable, Movable):
     var value: Int
 
 
-comptime TestWorld = World[Health, Mark, Payload]
+comptime TestWorld = World[
+    ComponentTypes[Health, Mark, Payload], ResourceTypes[Threshold]
+]
 comptime health_filter = Components.read[Health]()
 comptime unmarked_filter = Components.read[Health].exclude[Mark]()
 comptime threshold_resource = Resources.read[Threshold]()
@@ -220,7 +224,9 @@ def one_three_seven_nine(row: EntityAccessor[health_filter]) -> Bool:
 def test_only_holes_below_the_final_length_are_filled() raises:
     """Moves one survivor per hole and drops removed tail rows in place."""
     var counters = LifecycleCounters()
-    var world = World[Health, TrackedComponent]()
+    var world = World[
+        ComponentTypes[Health, TrackedComponent], ResourceTypes[Threshold]
+    ]()
     var entities = List[Entity]()
     for i in range(10):
         entities.append(world.add_entity(Health(i), counters.component()))
@@ -306,7 +312,9 @@ def test_world_accessor_forwards() raises:
     var world = TestWorld()
     for i in range(6):
         _ = world.add_entity(Health(i))
-    var scheduler = Scheduler[Health, Mark, Payload](world^)
+    var scheduler = Scheduler[
+        ComponentTypes[Health, Mark, Payload], ResourceTypes[Threshold]
+    ](world^)
     scheduler.add_system(RemoveOdd())
     scheduler.update()
     assert_equal(len(scheduler.world), 3)
@@ -483,7 +491,9 @@ def test_world_accessor_forwards_context() raises:
     """The accessor forwards resources and captures."""
     var world = _health_world()
     world.resources.add(Threshold(3))
-    var scheduler = Scheduler[Health, Mark, Payload](world^)
+    var scheduler = Scheduler[
+        ComponentTypes[Health, Mark, Payload], ResourceTypes[Threshold]
+    ](world^)
     scheduler.add_system(RemoveOutside())
     scheduler.update()
     assert_equal(len(scheduler.world), 4)

@@ -105,7 +105,8 @@ Mojo's compile-time programming capabilities.
 To that end, it needs to know ahead of time 
 which components might turn up in the world, and the `World` 
 must be statically parameterized with the component types upon 
-creation. This also has the advantage that certain errors
+creation, listed in `ComponentTypes[...]`. A second, optional parameter,
+`ResourceTypes[...]`, lists the [resources](../resources) the world can store. This also has the advantage that certain errors
 can already be prevented at compile time, which makes the
 program safer and faster.
 
@@ -113,9 +114,9 @@ To set up a `World`, simply import it from the `larecs` package
 and create a `World` instance as follows:
 
 ```mojo {doctest="guide_entities_components_world" global=true}
-from larecs import World
+from larecs import World, ComponentTypes
 
 def main():
     # Create a world with the components Position and Velocity
-    var world = World[Position, Velocity]()
+    var world = World[ComponentTypes[Position, Velocity]]()
 ```

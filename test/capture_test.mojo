@@ -6,6 +6,8 @@ from max.gpu import global_idx
 from std.sys.info import is_gpu
 from std.testing import assert_equal, TestSuite
 from larecs import (
+    ResourceTypes,
+    ComponentTypes,
     ExecutionBackend,
     World,
     WorldAccessor,
@@ -68,7 +70,7 @@ def check_capture_round_trip[on_device: Bool]() raises:
     Raises:
         Error: If execution or an assertion fails.
     """
-    var world = World[Int32]()
+    var world = World[ComponentTypes[Int32], ResourceTypes[CaptureBias]]()
     world.resources.add(CaptureBias(0))
     var entity = world.storage.add_entity(Int32(4))
     var factor: Int32 = 3
@@ -118,10 +120,12 @@ def check_scheduled_capture[backend: ExecutionBackend]() raises:
     Raises:
         Error: If setup, dispatch, or a copy-back assertion fails.
     """
-    var world = World[Int32]()
+    var world = World[ComponentTypes[Int32], ResourceTypes[CaptureBias]]()
     world.resources.add(CaptureBias(2))
     var entity = world.add_entity(Int32(4))
-    var scheduler = Scheduler[Int32](world^)
+    var scheduler = Scheduler[
+        ComponentTypes[Int32], ResourceTypes[CaptureBias]
+    ](world^)
     scheduler.add_system(ScheduledCapture[backend]())
     scheduler.update()
     assert_equal(scheduler.world.storage.get[Int32](entity), 20)
@@ -193,10 +197,12 @@ def test_scheduled_closure_capture_bindings() raises:
     Raises:
         Error: If scheduling, execution, or an assertion fails.
     """
-    var world = World[Int32]()
+    var world = World[ComponentTypes[Int32], ResourceTypes[CaptureBias]]()
     world.resources.add(CaptureBias(2))
     var entity = world.add_entity(Int32(4))
-    var scheduler = Scheduler[Int32](world^)
+    var scheduler = Scheduler[
+        ComponentTypes[Int32], ResourceTypes[CaptureBias]
+    ](world^)
     scheduler.add_system(ScheduledClosureCapture())
     scheduler.update()
     assert_equal(scheduler.world.storage.get[Int32](entity), 40)
@@ -230,7 +236,9 @@ def check_repeated_and_empty_bindings[on_device: Bool]() raises:
     Raises:
         Error: If execution or an assertion fails.
     """
-    var world = World[Int32, Float32]()
+    var world = World[
+        ComponentTypes[Int32, Float32], ResourceTypes[CaptureBias]
+    ]()
     world.resources.add(CaptureBias(1))
     var factor: Int32 = 2
     var processed: Int32 = 9
@@ -311,7 +319,7 @@ def test_gpu_plain_struct_capture() raises:
     """
     comptime if not has_accelerator():
         return
-    var world = World[Int32]()
+    var world = World[ComponentTypes[Int32]]()
     _ = world.storage.add_entity(Int32(0))
     var value = CaptureBias(7)
     world.run[update_struct_capture, backend=ExecutionBackend.DEVICE](
@@ -377,7 +385,7 @@ def check_declaration_order[backend: ExecutionBackend]() raises:
     Raises:
         Error: If execution or an assertion fails.
     """
-    var world = World[Int32]()
+    var world = World[ComponentTypes[Int32]]()
     _ = world.storage.add_entity(Int32(0))
     var minuend: Int32 = 10
     var subtrahend: Int32 = 3

@@ -10,7 +10,7 @@ unlocked world. In a system, call the same methods on the scheduler-provided
 {{< api WorldAccessor >}}.
 
 ```mojo {doctest="guide_add_remove_entities" global=true hide=true}
-from larecs import World, Components, KernelContext
+from larecs import World, Components, KernelContext, ComponentTypes
 
 @fieldwise_init
 struct Position(Copyable, Movable):
@@ -30,7 +30,7 @@ def place_batch(rows: KernelContext[Components.read_write[Position]()]):
 
 ```mojo {doctest="guide_add_remove_entities" global=true hide=true}
 def main() raises:
-    var world = World[Position, Velocity]()
+    var world = World[ComponentTypes[Position, Velocity]]()
 ```
 
 ```mojo {doctest="guide_add_remove_entities" global=true}
@@ -142,7 +142,7 @@ returns `Bool`. Here it removes the entities that have left a field:
 
 ```mojo {doctest="guide_remove_by_value" global=true hide=true}
 from std.testing import assert_equal
-from larecs import World, Components, EntityAccessor
+from larecs import World, Components, EntityAccessor, ComponentTypes
 
 @fieldwise_init
 struct Position(Copyable, Movable):
@@ -159,7 +159,7 @@ def left_the_field(entity: EntityAccessor[positioned]) -> Bool:
 
 ```mojo {doctest="guide_remove_by_value" global=true hide=true}
 def main() raises:
-    var world = World[Position]()
+    var world = World[ComponentTypes[Position]]()
 ```
 
 ```mojo {doctest="guide_remove_by_value" global=true}
@@ -189,6 +189,8 @@ resource with `Resources.read`:
 ```mojo {doctest="guide_remove_by_shared_value" global=true hide=true}
 from std.testing import assert_equal
 from larecs import (
+    ResourceTypes,
+    ComponentTypes,
     World,
     Components,
     EntityAccessor,
@@ -218,7 +220,7 @@ def starved(
 
 ```mojo {doctest="guide_remove_by_shared_value" global=true hide=true}
 def main() raises:
-    var world = World[Nutrition]()
+    var world = World[ComponentTypes[Nutrition], ResourceTypes[Threshold]]()
 ```
 
 ```mojo {doctest="guide_remove_by_shared_value" global=true}
@@ -245,7 +247,7 @@ To pass a host local without storing it in a resource, declare it as a
 
 ```mojo {doctest="guide_remove_by_capture" global=true hide=true}
 from std.testing import assert_equal
-from larecs import World, Components, EntityAccessor, PredicateContext
+from larecs import World, Components, EntityAccessor, PredicateContext, ComponentTypes
 from larecs.experimental import Captures, ReadCapture, read_capture
 
 @fieldwise_init
@@ -266,7 +268,7 @@ def below_limit(
 
 ```mojo {doctest="guide_remove_by_capture" global=true hide=true}
 def main() raises:
-    var world = World[Nutrition]()
+    var world = World[ComponentTypes[Nutrition]]()
     for value in [0.5, 0.9]:
         _ = world.add_entity(Nutrition(value))
 ```

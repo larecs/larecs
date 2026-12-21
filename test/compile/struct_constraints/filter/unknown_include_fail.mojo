@@ -1,6 +1,6 @@
 # COMPILE-FAIL: Filter includes component type
 # COMPILE-FAIL: Missing
-# COMPILE-FAIL: add it to World[...]
+# COMPILE-FAIL: add it to ComponentTypes[...]
 
 from larecs import Components
 

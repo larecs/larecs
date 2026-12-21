@@ -104,12 +104,12 @@ def test_scheduled_cluster_and_filtered_batches() raises:
     Raises:
         Error: If setup, a batch operation, or an assertion fails.
     """
-    var world = World[Int, Tag]()
+    var world = World[ComponentTypes[Int, Tag]]()
     _ = world.add_entity(1, Tag(7))
     _ = world.add_entity(1)
     _ = world.add_entity(2)
     world.register_row_layout[Components.read[Int]()](Policy())
-    var scheduler = Scheduler[Int, Tag](world^)
+    var scheduler = Scheduler[ComponentTypes[Int, Tag]](world^)
     scheduler.add_system(EditCluster())
     scheduler.update()
     assert_equal(len(scheduler.world), 3)
@@ -117,7 +117,7 @@ def test_scheduled_cluster_and_filtered_batches() raises:
     assert_false(scheduler.world.storage.is_locked())
 
 
-comptime TestWorld = World[Int, Heap, Tag]
+comptime TestWorld = World[ComponentTypes[Int, Heap, Tag]]
 
 
 def prepare() raises -> TestWorld:
@@ -371,7 +371,7 @@ def test_partition_lifetimes_without_copy_or_early_destruction() raises:
     from utils.component_lifecycle import LifecycleCounters, TrackedComponent
 
     var counters = LifecycleCounters()
-    var world = World[Int, TrackedComponent]()
+    var world = World[ComponentTypes[Int, TrackedComponent]]()
     for i in range(25):
         _ = world.storage.add_entity(i % 3, counters.component())
     world.register_row_layout[Components.read[Int]()](Policy())

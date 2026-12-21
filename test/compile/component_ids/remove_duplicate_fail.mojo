@@ -1,6 +1,6 @@
 # COMPILE-FAIL: Duplicate component type: String
 
-from larecs import World
+from larecs import World, ComponentTypes
 
 
 def main() raises:
@@ -9,6 +9,6 @@ def main() raises:
     Raises:
         LarecsError: If the world rejects the operation.
     """
-    var world = World[Int, String]()
+    var world = World[ComponentTypes[Int, String]]()
     var entity = world.add_entity(Int(1), String("known"))
     world.storage.remove[String, String](entity)

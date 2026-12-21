@@ -1,12 +1,18 @@
 # COMPILE-FAIL: Value-taking kernel callables require ExecutionBackend.HOST
 # MOJO_BUILD_ARGS: -DASSERT=none
 
-from larecs import ExecutionBackend, World, KernelContext, Components
+from larecs import (
+    ExecutionBackend,
+    World,
+    KernelContext,
+    Components,
+    ComponentTypes,
+)
 
 
 def main() raises:
     """Instantiates the operation checked by this fixture."""
-    var world = World[Int32]()
+    var world = World[ComponentTypes[Int32]]()
     var calls = 0
 
     def kernel(rows: KernelContext[Components.read_write[Int32]()]) {mut calls}:

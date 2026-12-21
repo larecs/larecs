@@ -36,7 +36,7 @@ struct Velocity(Copyable, Movable):
 
 ```mojo {doctest="guide_change_entities" global=true hide=true}
 def main() raises:
-    var world = World[Position, Velocity]()
+    var world = World[ComponentTypes[Position, Velocity]]()
 ```
 
 A reference to a component can be obtained
@@ -217,7 +217,7 @@ kernel through its accessor, and matching rows expose mutable references
 for the declared components.
 
 ```mojo {doctest="guide_system_component_writes" global=true hide=true}
-from larecs import Components, KernelContext, Scheduler, System, World, WorldAccessor
+from larecs import Components, KernelContext, Scheduler, System, World, WorldAccessor, ComponentTypes
 from std.testing import assert_equal
 
 @fieldwise_init
@@ -242,12 +242,12 @@ The scheduler calls the system, and the kernel updates the entity added here.
 
 ```mojo {doctest="guide_system_component_writes" global=true hide=true}
 def main() raises:
-    var world = World[Position]()
+    var world = World[ComponentTypes[Position]]()
 ```
 
 ```mojo {doctest="guide_system_component_writes" global=true}
     var moving = world.add_entity(Position(5, 0))
-    var scheduler = Scheduler[Position](world^)
+    var scheduler = Scheduler[ComponentTypes[Position]](world^)
     scheduler.add_system(AdvancePositions())
     scheduler.update()
     assert_equal(scheduler.world.storage.get[Position](moving).x, 6)

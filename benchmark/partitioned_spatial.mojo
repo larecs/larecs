@@ -5,6 +5,8 @@ from std.sys import size_of
 from std.time import perf_counter_ns
 from std.testing import assert_equal, assert_true
 from larecs import (
+    ResourceTypes,
+    ComponentTypes,
     World,
     Entity,
     Components,
@@ -18,7 +20,9 @@ from larecs.entity import EntityAccessor
 
 
 comptime Payload = SIMD[DType.int64, 8]
-comptime BenchWorld = World[Int, Payload, Float64]
+comptime BenchWorld = World[
+    ComponentTypes[Int, Payload, Float64], ResourceTypes[ScanSum]
+]
 
 
 @fieldwise_init
