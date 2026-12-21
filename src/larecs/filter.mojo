@@ -585,12 +585,12 @@ struct BitMaskFilter[
             )
         ):
             comptime if Self.is_excluding:
-                self.exclude_mask[] |= mask^
+                self.exclude_mask[] |= mask
                 filter = Self.ExcludingBitMaskFilter(
-                    self.include_mask^, self.exclude_mask[]
+                    self.include_mask, self.exclude_mask[]
                 )
             else:
-                filter = Self.ExcludingBitMaskFilter(self.include_mask^, mask^)
+                filter = Self.ExcludingBitMaskFilter(self.include_mask, mask^)
 
     @always_inline
     def exclusive(deinit self, out filter: Self.ExcludingBitMaskFilter):
@@ -607,7 +607,7 @@ struct BitMaskFilter[
             )
         ):
             filter = Self.ExcludingBitMaskFilter(
-                self.include_mask^, ~self.include_mask
+                self.include_mask, ~self.include_mask
             )
 
     def matches(self, archetype_mask: BitMask, out is_valid: Bool):

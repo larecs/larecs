@@ -6,12 +6,27 @@ compile time.
 
 from std.sys import size_of
 from std.reflection import call_location
-from std.memory import alloc, dealloc, Layout, Allocation
+from std.memory import alloc, dealloc, Layout, ThinAllocation
 
 from tracy import Zone
 
 
-def _destructor[T: Deinitable](mut box_storage: UnsafeBox.data_type):
+def _byte_layout[T: AnyType]() -> Layout[Byte, alignment=.of[T]()]:
+    """Returns the byte layout of one boxed ``T``.
+
+    `ThinAllocation` does not record the layout it was allocated with, so
+    allocation and deallocation both derive it from ``T`` here.
+
+    Parameters:
+        T: The type of the element stored in the UnsafeBox.
+
+    Returns:
+        The layout of one ``T`` as bytes, keeping ``T``'s alignment.
+    """
+    return Layout[T].single().as_byte_layout()
+
+
+def _destructor[T: Deinitable](var box_storage: UnsafeBox.data_type):
     """
     Destructor for the UnsafeBox.
 
@@ -38,19 +53,25 @@ def _destructor[T: Deinitable](mut box_storage: UnsafeBox.data_type):
             T
         ]().unsafe_deinit_pointee()
 
+        box_storage^.deinit_with(
+            lambda (var allocation: ThinAllocation[Byte]): dealloc(
+                allocation^.unsafe_with_layout(_byte_layout[T]())
+            )
+        )
 
-def _dummy_destructor(box: UnsafeBox.data_type):
+
+def _dummy_destructor(var box: UnsafeBox.data_type):
     """
-    No-op destructor for the UnsafeBox.
+    Destructor for UnsafeBox storage that holds no allocation.
 
     Args:
         box: The UnsafeBox.data_type instance to be destroyed.
-             Note, this will not be touched here.
+             It must be `None`.
     """
     with Zone(
         function_name="unsafe_box._dummy_destructor(box: UnsafeBox.data_type)"
     ):
-        pass
+        box^.deinit_assert_empty()
 
 
 def _copy_initializer[
@@ -85,7 +106,7 @@ def _copy_initializer[
         comptime if size_of[T]() == 0:
             self_data = None
         else:
-            self_data = {alloc(Layout[T].single().as_byte_layout())}
+            self_data = {alloc(_byte_layout[T]()).into_thin()}
             var self_data_ptr = (
                 self_data.unsafe_value().unsafe_ptr().unsafe_bitcast[T]()
             )
@@ -131,7 +152,7 @@ struct UnsafeBox(Copyable, Movable):
     wrong type is used, it can lead to undefined behavior.
     """
 
-    comptime data_type = Optional[Allocation[Byte]]
+    comptime data_type = Optional[ThinAllocation[Byte]]
     """The type of the data stored in the box."""
 
     comptime EltType = Copyable & Deinitable
@@ -145,8 +166,8 @@ struct UnsafeBox(Copyable, Movable):
     nothing to allocate for it. Use `_initialized` to distinguish the two.
     """
 
-    var _destructor: def(mut self: Self.data_type) thin
-    """Type-erased destructor for the boxed allocation."""
+    var _destructor: def(var self: Self.data_type) thin
+    """Type-erased destructor that destroys the value and frees the allocation."""
 
     var _copy_initializer: def(
         existing_box: Self.data_type
@@ -206,7 +227,7 @@ struct UnsafeBox(Copyable, Movable):
                 self._data = None
                 self._destructor = _dummy_destructor
             else:
-                self._data = {alloc(Layout[T].single().as_byte_layout())}
+                self._data = {alloc(_byte_layout[T]()).into_thin()}
                 self._data.unsafe_value().unsafe_ptr().unsafe_bitcast[
                     T
                 ]().unsafe_write(data^)
@@ -256,11 +277,7 @@ struct UnsafeBox(Copyable, Movable):
                 self._initialized,
                 "Attempting to destroy an empty UnsafeBox.",
             )
-            self._destructor(self._data)
-
-            self._data^.deinit_with(
-                lambda (var allocation: Allocation[UInt8]): dealloc(allocation^)
-            )
+            self._destructor(self._data^)
 
     @always_inline
     def unsafe_get[T: Self.EltType](ref self) -> ref[self._data] T:
