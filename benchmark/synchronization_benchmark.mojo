@@ -20,7 +20,7 @@ def measure[mode: Int]() raises:
     """
     var plain = UInt32(0)
     var pointer = Pointer(to=plain)
-    var atomic = AtomicValue[UInt32](0)
+    var atomic = AtomicValue[DType.uint32](0)
     var atomic_view = atomic.write_view()
     var protected = Synchronized[UInt32](0)
     var view = protected.write_view()

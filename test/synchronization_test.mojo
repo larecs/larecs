@@ -41,7 +41,7 @@ def test_views_cannot_use_raw_device_transfer() raises:
     Raises:
         Error: If a borrowed host pointer view permits raw device transfer.
     """
-    var owner = AtomicValue[UInt32](0)
+    var owner = AtomicValue[DType.uint32](0)
     var atomic = owner.write_view()
     comptime A = type_of(atomic)
     var copied = atomic.copy()
@@ -74,7 +74,7 @@ def test_atomic_operations_and_wrapping() raises:
     Raises:
         Error: If an atomic contract differs from its expected value.
     """
-    var owner = AtomicValue[UInt32](0xFFFFFFFF)
+    var owner = AtomicValue[DType.uint32](0xFFFFFFFF)
     var view = owner.write_view()
     assert_equal(view.fetch_add(1), UInt32(0xFFFFFFFF))
     assert_equal(view.load(), UInt32(0))
@@ -90,7 +90,7 @@ def test_atomic_operations_and_wrapping() raises:
     assert_equal(view.fetch_sub[Ordering.ACQUIRE_RELEASE](3), UInt32(10))
     assert_equal(view.fetch_add[Ordering.ACQUIRE](2), UInt32(7))
     assert_equal(view.fetch_add[Ordering.RELEASE](0), UInt32(9))
-    var signed = AtomicValue[Int32](0x7FFFFFFF)
+    var signed = AtomicValue[DType.int32](0x7FFFFFFF)
     var signed_view = signed.write_view()
     assert_equal(signed_view.fetch_add(1), Int32(0x7FFFFFFF))
     assert_equal(signed_view.load(), Int32(-2147483648))
@@ -208,9 +208,9 @@ def test_parallel_atomic_totals() raises:
     Raises:
         Error: If increments are lost or return values duplicate.
     """
-    var owner = AtomicValue[UInt32](0)
+    var owner = AtomicValue[DType.uint32](0)
     var view = owner.write_view()
-    var sum_owner = AtomicValue[UInt32](0)
+    var sum_owner = AtomicValue[DType.uint32](0)
     var totals = sum_owner.write_view()
 
     def worker(index: Int) {imm view, imm totals}:
@@ -235,11 +235,11 @@ def test_parallel_guard_exclusion_and_publication() raises:
     """
     var owner = Synchronized[Pair](Pair(0, 0))
     var view = owner.write_view()
-    var counts_owner = AtomicValue[UInt32](0)
+    var counts_owner = AtomicValue[DType.uint32](0)
     var counts = counts_owner.write_view()
-    var errors_owner = AtomicValue[UInt32](0)
+    var errors_owner = AtomicValue[DType.uint32](0)
     var errors = errors_owner.write_view()
-    var reads_owner = AtomicValue[UInt32](0)
+    var reads_owner = AtomicValue[DType.uint32](0)
     var reads = reads_owner.write_view()
 
     def worker(index: Int) {imm view, imm counts, imm errors, imm reads}:
@@ -274,7 +274,7 @@ def test_parallel_guard_exclusion_and_publication() raises:
     var held_result = view.try_read()
     assert_true(held_result.is_acquired())
     var held = held_result^.take()
-    var blocked_owner = AtomicValue[UInt32](0)
+    var blocked_owner = AtomicValue[DType.uint32](0)
     var blocked = blocked_owner.write_view()
 
     def coordinated(index: Int) {imm view, imm reads, imm errors, imm blocked}:

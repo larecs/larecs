@@ -28,7 +28,7 @@ def main() raises:
     Raises:
         Error: If an example result is incorrect.
     """
-    var counter = AtomicValue[UInt32](0)
+    var counter = AtomicValue[DType.uint32](0)
     var updates = counter.write_view()
     assert_equal(updates.fetch_add(1), UInt32(0))
     var result = updates.compare_exchange(1, 5)

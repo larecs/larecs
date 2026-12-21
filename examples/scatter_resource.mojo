@@ -69,14 +69,14 @@ struct GridFill(TrivialRegisterPassable):
             value: Value to store.
         """
         var slot = Int(
-            AtomicView[True, UInt32, MutUntrackedOrigin](
+            AtomicView[True, DType.uint32, MutUntrackedOrigin](
                 unsafe_pointer=Pointer(to=self.counts[unsafe_offset=cell])
             ).fetch_add(1)
         )
         if slot < self.capacity:
             self.slots[unsafe_offset=cell * self.capacity + slot] = value
         else:
-            _ = AtomicView[True, UInt32, MutUntrackedOrigin](
+            _ = AtomicView[True, DType.uint32, MutUntrackedOrigin](
                 unsafe_pointer=Pointer(to=self.dropped[])
             ).fetch_add(1)
 

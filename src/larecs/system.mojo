@@ -562,7 +562,7 @@ def _run_threaded[
             KernelFunc(job)
     else:
         var jobs = contexts.unsafe_ptr()
-        var cursor_owner = AtomicValue[UInt32](0)
+        var cursor_owner = AtomicValue[DType.uint32](0)
         var cursor = cursor_owner.write_view()
 
         def worker(lane: Int) {imm jobs, imm job_count, imm cursor}:

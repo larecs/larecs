@@ -79,7 +79,7 @@ def run_probe[workers: Int, chunk_rows: Int = 0](rows: Int = 256) raises:
         assert_equal(count, 4 * ((rows + chunk_rows - 1) // chunk_rows))
     else:
         assert_equal(count, 4)
-    var next_owner = AtomicValue[UInt32](0)
+    var next_owner = AtomicValue[DType.uint32](0)
     var next_job = next_owner.write_view()
     var lane_storage = List[UInt64]()
     for _ in range(workers):

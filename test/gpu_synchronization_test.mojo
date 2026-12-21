@@ -31,7 +31,7 @@ def atomic_increment(pointer: Pointer[UInt32, MutUntrackedOrigin]):
     Args:
         pointer: Device-resident atomic counter shared by all blocks.
     """
-    var view = AtomicView[True, UInt32, MutUntrackedOrigin](
+    var view = AtomicView[True, DType.uint32, MutUntrackedOrigin](
         unsafe_pointer=pointer
     )
     for _ in range(32):
@@ -57,13 +57,13 @@ def guarded_update(
     var view = SyncView[True, Pair, MutUntrackedOrigin](
         unsafe_payload=payload.unsafe_bitcast[Pair](), unsafe_state=state
     )
-    var count = AtomicView[True, UInt32, MutUntrackedOrigin](
+    var count = AtomicView[True, DType.uint32, MutUntrackedOrigin](
         unsafe_pointer=completed
     )
-    var failures = AtomicView[True, UInt32, MutUntrackedOrigin](
+    var failures = AtomicView[True, DType.uint32, MutUntrackedOrigin](
         unsafe_pointer=errors
     )
-    var read_count = AtomicView[True, UInt32, MutUntrackedOrigin](
+    var read_count = AtomicView[True, DType.uint32, MutUntrackedOrigin](
         unsafe_pointer=reads
     )
     var index = 0
@@ -107,13 +107,13 @@ def coordinated_access(
     var view = SyncView[True, Pair, MutUntrackedOrigin](
         unsafe_payload=payload.unsafe_bitcast[Pair](), unsafe_state=state
     )
-    var reads = AtomicView[True, UInt32, MutUntrackedOrigin](
+    var reads = AtomicView[True, DType.uint32, MutUntrackedOrigin](
         unsafe_pointer=outcomes
     )
-    var blocked = AtomicView[True, UInt32, MutUntrackedOrigin](
+    var blocked = AtomicView[True, DType.uint32, MutUntrackedOrigin](
         unsafe_pointer=outcomes.unsafe_offset(1)
     )
-    var errors = AtomicView[True, UInt32, MutUntrackedOrigin](
+    var errors = AtomicView[True, DType.uint32, MutUntrackedOrigin](
         unsafe_pointer=outcomes.unsafe_offset(2)
     )
     var index = 0
@@ -162,13 +162,13 @@ def publish_payload(
     comptime if is_gpu():
         block = block_idx.x
         slot = (block // 2) * publication_block + thread_idx.x
-    var flag = AtomicView[True, UInt32, MutUntrackedOrigin](
+    var flag = AtomicView[True, DType.uint32, MutUntrackedOrigin](
         unsafe_pointer=flags.unsafe_offset(slot)
     )
-    var observed = AtomicView[True, UInt32, MutUntrackedOrigin](
+    var observed = AtomicView[True, DType.uint32, MutUntrackedOrigin](
         unsafe_pointer=outcomes
     )
-    var stale = AtomicView[True, UInt32, MutUntrackedOrigin](
+    var stale = AtomicView[True, DType.uint32, MutUntrackedOrigin](
         unsafe_pointer=outcomes.unsafe_offset(1)
     )
     if block % 2 == 0:
@@ -199,7 +199,7 @@ def scalar_contract(results: Pointer[UInt32, MutUntrackedOrigin]):
     var index = 0
     comptime if is_gpu():
         index = global_idx.x
-    var view = AtomicView[True, UInt32, MutUntrackedOrigin](
+    var view = AtomicView[True, DType.uint32, MutUntrackedOrigin](
         unsafe_pointer=results.unsafe_offset(index)
     )
     view.store(7)

@@ -14,37 +14,37 @@ comptime _max_readers = UInt32(0x7FFFFFFF)
 
 
 @fieldwise_init
-struct CompareExchangeResult[T: ImplicitlyCopyable & Deinitable](
-    Copyable, Movable
-):
+struct CompareExchangeResult[dtype: DType](Copyable, Movable):
     """Outcome of one strong compare-exchange.
 
     Parameters:
-        T: The observed scalar's type.
+        dtype: The observed scalar's DType.
     """
 
     var exchanged: Bool
     """Whether this call replaced the expected value."""
-    var observed: Self.T
+    var observed: Scalar[Self.dtype]
     """Value compared by the atomic operation, not a later stable snapshot."""
 
 
-struct AtomicView[
-    writable: Bool, T: ImplicitlyCopyable & Deinitable, origin: Origin
-](Copyable, Movable) where (T == UInt32 or T == Int32) and (
+struct AtomicView[writable: Bool, dtype: DType, origin: Origin](
+    Copyable, Movable
+) where (dtype == DType.uint32 or dtype == DType.int32) and (
     not writable or origin.mut
 ):
     """Atomic-only access to borrowed target-local scalar storage.
 
     Parameters:
         writable: Whether updates are permitted.
-        T: UInt32 or Int32.
+        dtype: DType.uint32 or DType.int32.
         origin: Storage borrow retained by this view.
 
     Notes:
         Construct views through an owner. Raw construction is internal and
         requires aligned live storage accessed exclusively through atomics.
     """
+
+    comptime T = Scalar[Self.dtype]
 
     var _pointer: Pointer[Self.T, Self.origin]
 
@@ -76,24 +76,6 @@ struct AtomicView[
         self._pointer = unsafe_pointer
 
     @always_inline
-    def _bits(self) -> Pointer[UInt32, MutUntrackedOrigin]:
-        """Reinterprets the borrowed storage as its 32-bit pattern.
-
-        Returns:
-            The storage as UInt32 bits.
-
-        Notes:
-            UInt32 and Int32 share layout, and two's-complement addition and
-            bitwise comparison give the same bits for both, so every atomic
-            operation runs on UInt32.
-        """
-        return (
-            self._pointer.unsafe_mut_cast[True]()
-            .unsafe_origin_cast[MutUntrackedOrigin]()
-            .unsafe_bitcast[UInt32]()
-        )
-
-    @always_inline
     def load[ordering: Ordering = Ordering.RELAXED](self) -> Self.T:
         """Loads the current scalar atomically.
 
@@ -109,8 +91,8 @@ struct AtomicView[
         comptime assert (
             ordering == Ordering.RELAXED or ordering == Ordering.ACQUIRE
         ), "Invalid atomic load ordering"
-        return _from_bits[Self.T](
-            Atomic[UInt32, scope=_scope].load[ordering=ordering](self._bits())
+        return Atomic[Self.T, scope=_scope].load[ordering=ordering](
+            self._pointer
         )
 
     @always_inline
@@ -132,14 +114,16 @@ struct AtomicView[
         comptime assert (
             ordering == Ordering.RELAXED or ordering == Ordering.RELEASE
         ), "Invalid atomic store ordering"
-        Atomic[UInt32, scope=_scope].store[ordering=ordering](
-            self._bits(), _to_bits(value)
+        Atomic[Self.T, scope=_scope].store[ordering=ordering](
+            self._pointer.unsafe_mut_cast[True](), value
         )
 
     @always_inline
     def compare_exchange[
         ordering: Ordering = Ordering.RELAXED
-    ](self, expected: Self.T, desired: Self.T) -> CompareExchangeResult[Self.T]:
+    ](self, expected: Self.T, desired: Self.T) -> CompareExchangeResult[
+        Self.dtype
+    ]:
         """Attempts one strong atomic comparison and replacement.
 
         Parameters:
@@ -164,13 +148,13 @@ struct AtomicView[
         comptime assert (
             not is_apple_gpu()
         ), "Strong compare-exchange is unavailable on Apple GPU in Mojo 1.0"
-        var observed = _to_bits(expected)
-        var exchanged = Atomic[UInt32, scope=_scope].compare_exchange[
+        var observed = expected
+        var exchanged = Atomic[Self.T, scope=_scope].compare_exchange[
             success_ordering=ordering,
             failure_ordering=Ordering.RELAXED,
             weak=False,
-        ](self._bits(), observed, _to_bits(desired))
-        return {exchanged, _from_bits[Self.T](observed)}
+        ](self._pointer.unsafe_mut_cast[True](), observed, desired)
+        return {exchanged, observed}
 
     @always_inline
     def fetch_add[
@@ -196,10 +180,8 @@ struct AtomicView[
         ), "Atomic view is read-only"
         _validate_rmw_order[ordering]()
         _validate_target_order[ordering]()
-        return _from_bits[Self.T](
-            Atomic[UInt32, scope=_scope].fetch_add[ordering=ordering](
-                self._bits(), _to_bits(delta)
-            )
+        return Atomic[Self.T, scope=_scope].fetch_add[ordering=ordering](
+            self._pointer.unsafe_mut_cast[True](), delta
         )
 
     @always_inline
@@ -220,42 +202,8 @@ struct AtomicView[
         Constraints:
             The view must allow updates and ordering must be a supported RMW order.
         """
-        # Modular negation of the bits also covers Int32.min.
-        return self.fetch_add[ordering](
-            _from_bits[Self.T](UInt32(0) - _to_bits(delta))
-        )
-
-
-@always_inline
-def _to_bits[T: ImplicitlyCopyable & Deinitable](value: T) -> UInt32:
-    """Reinterprets a 32-bit atomic scalar as UInt32 bits.
-
-    Parameters:
-        T: UInt32 or Int32.
-
-    Args:
-        value: Scalar to reinterpret.
-
-    Returns:
-        The scalar's bit pattern.
-    """
-    return Pointer(to=value).unsafe_bitcast[UInt32]()[]
-
-
-@always_inline
-def _from_bits[T: ImplicitlyCopyable & Deinitable](bits: UInt32) -> T:
-    """Reinterprets UInt32 bits as a 32-bit atomic scalar.
-
-    Parameters:
-        T: UInt32 or Int32.
-
-    Args:
-        bits: Bit pattern to reinterpret.
-
-    Returns:
-        The scalar with these bits.
-    """
-    return Pointer(to=bits).unsafe_bitcast[T]()[]
+        # Wrapping negation, so Int32.min negates to itself.
+        return self.fetch_add[ordering](Self.T(0) - delta)
 
 
 @always_inline
@@ -291,14 +239,16 @@ def _validate_rmw_order[ordering: Ordering]():
     ), "Invalid atomic update ordering"
 
 
-struct AtomicValue[T: ImplicitlyCopyable & Deinitable](Movable) where (
-    T == UInt32 or T == Int32
+struct AtomicValue[dtype: DType](Movable) where (
+    dtype == DType.uint32 or dtype == DType.int32
 ):
     """Owns a noncopyable atomic scalar without exposing ordinary references.
 
     Parameters:
-        T: UInt32 or Int32.
+        dtype: DType.uint32 or DType.int32.
     """
+
+    comptime T = Scalar[Self.dtype]
 
     var _value: Self.T
 
@@ -309,11 +259,11 @@ struct AtomicValue[T: ImplicitlyCopyable & Deinitable](Movable) where (
             value: Initial value, before publication to workers.
 
         Constraints:
-            T must be UInt32 or Int32.
+            dtype must be DType.uint32 or DType.int32.
         """
-        self._value = value.copy()
+        self._value = value
 
-    def read_view(ref self) -> AtomicView[False, Self.T, origin_of(self)]:
+    def read_view(ref self) -> AtomicView[False, Self.dtype, origin_of(self)]:
         """Borrows a view permitting only atomic loads.
 
         Returns:
@@ -325,7 +275,7 @@ struct AtomicValue[T: ImplicitlyCopyable & Deinitable](Movable) where (
             ]()
         }
 
-    def write_view(mut self) -> AtomicView[True, Self.T, origin_of(self)]:
+    def write_view(mut self) -> AtomicView[True, Self.dtype, origin_of(self)]:
         """Borrows an update-capable view, shareable among workers.
 
         Returns:
