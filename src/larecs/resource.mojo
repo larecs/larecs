@@ -5,9 +5,9 @@ Provides the `Resources` builder for compile-time access declarations and
 """
 
 from std.traits import (
-    IsTriviallyCopyable,
-    IsTriviallyDeinitable,
-    IsTriviallyMovable,
+    is_trivially_copyable,
+    is_trivially_deinitable,
+    is_trivially_movable,
 )
 from std.collections.dict import Dict, DictKeyError
 from std.collections import Set
@@ -95,9 +95,9 @@ struct ResourceSpec[
     """
 
     comptime read[*Ts: ResourceType] = ResourceSpec[
-        *TypeList._concat[Self.ResourceTypes.values, Ts.values](),
+        *TypeList._Concat[Self.ResourceTypes.values, Ts.values](),
         _readonly=_ResourceTypes[
-            *TypeList._concat[Self._readonly.Types.values, Ts.values]()
+            *TypeList._Concat[Self._readonly.Types.values, Ts.values]()
         ](),
         _writeonly=Self._writeonly,
     ]
@@ -108,10 +108,10 @@ struct ResourceSpec[
     """
 
     comptime write[*Ts: ResourceType] = ResourceSpec[
-        *TypeList._concat[Self.ResourceTypes.values, Ts.values](),
+        *TypeList._Concat[Self.ResourceTypes.values, Ts.values](),
         _readonly=Self._readonly,
         _writeonly=_ResourceTypes[
-            *TypeList._concat[Self._writeonly.Types.values, Ts.values]()
+            *TypeList._Concat[Self._writeonly.Types.values, Ts.values]()
         ](),
     ]
     """Appends write-only sources.
@@ -125,7 +125,7 @@ struct ResourceSpec[
     """
 
     comptime read_write[*Ts: ResourceType] = ResourceSpec[
-        *TypeList._concat[Self.ResourceTypes.values, Ts.values](),
+        *TypeList._Concat[Self.ResourceTypes.values, Ts.values](),
         _readonly=Self._readonly,
         _writeonly=Self._writeonly,
     ]
@@ -196,7 +196,7 @@ struct ResourceStorage(Copyable, Movable, Sized):
     `invalidate_device[T]()`.
     """
 
-    comptime IdType = StringSlice[ImmStaticOrigin]
+    comptime IdType = StringSpan[ImmStaticOrigin]
     """The type of the internal type IDs."""
 
     var _storage: Dict[Self.IdType, _ResourceEntry]
@@ -324,7 +324,7 @@ struct ResourceStorage(Copyable, Movable, Sized):
                 "ResourceStorage.add[*Ts: ResourceType](var *resources: *Ts)"
             )
         ):
-            var conflicting_ids = List[StringSlice[ImmStaticOrigin]](capacity=0)
+            var conflicting_ids = List[StringSpan[ImmStaticOrigin]](capacity=0)
 
             comptime for idx in range(len(Ts)):
                 comptime id = reflect[Ts[idx]].name()
@@ -388,7 +388,7 @@ struct ResourceStorage(Copyable, Movable, Sized):
             comptime for i in range(len(Ts)):
                 self._check(reflect[Ts[i]].name())
             comptime if not add_if_not_found:
-                var conflicting_ids = List[StringSlice[ImmStaticOrigin]]()
+                var conflicting_ids = List[StringSpan[ImmStaticOrigin]]()
 
                 comptime for idx in range(len(Ts)):
                     comptime id = reflect[Ts[idx]].name()
@@ -474,7 +474,7 @@ struct ResourceStorage(Copyable, Movable, Sized):
                 if id in self._device_cache:
                     _ = self._device_cache.pop(id)
                 self._drop_device_record(id)
-            except DictKeyError:
+            except:
                 raise Error(t"The resource `{id}` does not exist.")
 
     @always_inline
@@ -582,7 +582,7 @@ struct ResourceStorage(Copyable, Movable, Sized):
         var revision = self._next_revision()
         try:
             self._storage[id].revision = revision
-        except DictKeyError:
+        except:
             return 0
         return revision
 
@@ -597,7 +597,7 @@ struct ResourceStorage(Copyable, Movable, Sized):
         """
         try:
             return self._storage[id].revision
-        except DictKeyError:
+        except:
             return 0
 
     def _device_copy_current(self, id: Self.IdType) -> Bool:
@@ -613,7 +613,7 @@ struct ResourceStorage(Copyable, Movable, Sized):
             return False
         try:
             return self._device_revisions[id] == self._storage[id].revision
-        except DictKeyError:
+        except:
             return False
 
     @always_inline
@@ -626,7 +626,7 @@ struct ResourceStorage(Copyable, Movable, Sized):
         if id in self._device_revisions:
             try:
                 _ = self._device_revisions.pop(id)
-            except DictKeyError:
+            except:
                 pass
 
     def _get_bound[
@@ -648,7 +648,7 @@ struct ResourceStorage(Copyable, Movable, Sized):
                 return Pointer(
                     to=self._storage[reflect[T].name()].box.unsafe_get[T]()
                 ).as_unsafe_any_origin()[]
-            except DictKeyError:
+            except:
                 raise Error(
                     t"The resource `{reflect[T].name()}` does not exist."
                 )
@@ -683,9 +683,9 @@ def _view_device_value[T: AnyType, allow_mutable: Bool = False]() -> Bool:
     else:
         comptime assert conforms_to(T, Copyable)
         comptime if not (
-            IsTriviallyCopyable[T]
-            and IsTriviallyDeinitable[T]
-            and IsTriviallyMovable[T]
+            is_trivially_copyable[T]
+            and is_trivially_deinitable[T]
+            and is_trivially_movable[T]
         ):
             return False
         elif not reflect[T].is_struct():
@@ -972,7 +972,7 @@ struct _ResourceInvocation[spec: ResourceSpec, origin: MutOrigin](Movable):
         if first_error:
             raise first_error.value()
 
-    def validate_device(self, context: DeviceContext) raises:
+    def validate_device(self, context: DeviceContext[]) raises:
         """Checks every existing cache's context before any queue work.
 
         Args:
@@ -984,16 +984,13 @@ struct _ResourceInvocation[spec: ResourceSpec, origin: MutOrigin](Movable):
         comptime for i in range(len(Self.spec)):
             comptime id = reflect[Self.spec.ResourceTypes[i]].name()
             if id in self._storage[]._device_cache:
-                if (
-                    self._storage[]._device_cache[id].context._handle
-                    != context._handle
-                ):
+                if self._storage[]._device_cache[id].context != context:
                     raise Error(
                         "Resource cache belongs to a different device context"
                     )
 
     def bind_device(
-        mut self, context: DeviceContext, mut frame: _TransferFrame
+        mut self, context: DeviceContext[], mut frame: _TransferFrame
     ) raises -> Array[
         DevicePointer[mut=True, DType.uint8, MutUntrackedOrigin], len(Self.spec)
     ]:
@@ -1034,7 +1031,7 @@ struct _ResourceInvocation[spec: ResourceSpec, origin: MutOrigin](Movable):
                 storage._drop_device_record(id)
             ref source = storage._get_bound[T]()
             ref cache = storage._device_cache[id]
-            if cache.context._handle != context._handle:
+            if cache.context != context:
                 raise Error(
                     "Resource cache belongs to a different device context"
                 )
@@ -1143,7 +1140,7 @@ struct _ResourceInvocation[spec: ResourceSpec, origin: MutOrigin](Movable):
                 )
 
 
-def _synchronize_queue(context: DeviceContext) raises:
+def _synchronize_queue(context: DeviceContext[]) raises:
     """Confirms completion on the invocation's device queue.
 
     Args:
@@ -1156,10 +1153,10 @@ def _synchronize_queue(context: DeviceContext) raises:
 
 
 def _drain_failed_device[
-    Sync: def(DeviceContext) raises thin -> None = _synchronize_queue
+    Sync: def(DeviceContext[]) raises thin -> None = _synchronize_queue
 ](
     mut resources: ResourceStorage,
-    context: DeviceContext,
+    context: DeviceContext[],
     var error: Error,
     mut world_unusable: Bool,
 ) raises:

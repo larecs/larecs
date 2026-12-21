@@ -30,7 +30,7 @@ def measure[mode: Int]() raises:
             plain += 1
             keep(plain)
         elif mode == 1:
-            var previous = Atomic[UInt32].fetch_add[ordering=Ordering.RELAXED](
+            var previous = Atomic[UInt32].fetch_add[ordering=Ordering.relaxed](
                 pointer, UInt32(1)
             )
             keep(previous)
@@ -40,9 +40,9 @@ def measure[mode: Int]() raises:
             var result = view.try_write()
             if not result.is_acquired():
                 raise Error("Uncontended benchmark acquisition failed")
-            var guard = result^.take()
-            guard.value() += 1
-            keep(guard.value())
+            var write_guard = result^.take()
+            write_guard.value() += 1
+            keep(write_guard.value())
     var elapsed = perf_counter_ns() - start
     comptime if mode < 2:
         assert_equal(plain, UInt32(ITERATIONS))
@@ -51,8 +51,8 @@ def measure[mode: Int]() raises:
     else:
         var result = view.try_read()
         assert_true(result.is_acquired())
-        var guard = result^.take()
-        assert_equal(guard.value(), UInt32(ITERATIONS))
+        var read_guard = result^.take()
+        assert_equal(read_guard.value(), UInt32(ITERATIONS))
     comptime name = "plain" if mode == 0 else "upstream_atomic" if mode == 1 else "larecs_atomic" if mode == 2 else "write_guard"
     print("SYNC", name, ITERATIONS, Float64(elapsed) / Float64(ITERATIONS))
 

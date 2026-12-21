@@ -494,7 +494,7 @@ def _run_threaded[
             raise Error("Invalid threaded row range")
         if not bitmask.matches(store.get_mask()):
             continue
-        if rows.row_count > Int(Int64.MAX) - total:
+        if rows.row_count > Int(Int64.max) - total:
             raise Error("Threaded matched-row count overflows Int")
         total += rows.row_count
     comptime if selected:
@@ -534,7 +534,7 @@ def _run_threaded[
         var remaining = rows.row_count
         while remaining > 0:
             var count = min(chunk_size, remaining)
-            if count > Int(Int32.MAX):
+            if count > Int(Int32.max):
                 raise Error("Threaded context exceeds Int32 row limit")
             contexts.append(
                 _host_kernel_context[filter, required_resources, captures](
@@ -546,7 +546,7 @@ def _run_threaded[
     var job_count = len(contexts)
     var workers = min(config.workers(), job_count)
     # Each worker can make one terminal claim after all useful claims.
-    if UInt64(job_count) + UInt64(workers) > UInt64(UInt32.MAX):
+    if UInt64(job_count) + UInt64(workers) > UInt64(UInt32.max):
         raise Error("Threaded job cursor would overflow UInt32")
     # Publish write invalidation only after every fallible preparation step.
     # Keep this range predicate synchronized with context preparation above.
@@ -1177,9 +1177,7 @@ struct KernelContext[
         *,
         var capture_columns: Array[
             Pointer[UInt8, MutUntrackedOrigin], len(Self.captures)
-        ] = Array[Pointer[UInt8, MutUntrackedOrigin], len(Self.captures)](
-            uninitialized=True
-        ),
+        ],
         length: Int32,
         thread_count: Int32,
     ):
@@ -1351,9 +1349,7 @@ struct HostKernelContext[
         var columns: Self.Columns,
         var resource_pointers: Self.ResourceBuffers,
         *,
-        var capture_pointers: Self.CaptureBuffers = Self.CaptureBuffers(
-            uninitialized=True
-        ),
+        var capture_pointers: Self.CaptureBuffers,
         length: Int32,
         thread_count: Int32,
     ):

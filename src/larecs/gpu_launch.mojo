@@ -38,7 +38,7 @@ def gpu_grid_dim(length: Int, max_grid_dim: Int) -> Int:
     return grid_dim
 
 
-def max_resident_blocks(device_context: DeviceContext) -> Int:
+def max_resident_blocks(device_context: DeviceContext[]) -> Int:
     """Returns a thread-based upper bound on resident `BLOCK_SIZE` blocks.
 
     This is the number of multiprocessors times the number of blocks of
@@ -54,10 +54,10 @@ def max_resident_blocks(device_context: DeviceContext) -> Int:
         report the required attributes.
     """
     try:
-        var multiprocessors = device_context.get_attribute(
+        var multiprocessors = device_context.device().get_attribute(
             DeviceAttribute.MULTIPROCESSOR_COUNT
         )
-        var threads_per_multiprocessor = device_context.get_attribute(
+        var threads_per_multiprocessor = device_context.device().get_attribute(
             DeviceAttribute.MAX_THREADS_PER_MULTIPROCESSOR
         )
         return multiprocessors * max(

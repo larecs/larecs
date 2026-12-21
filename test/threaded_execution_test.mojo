@@ -287,7 +287,7 @@ def test_invalid_settings() raises:
     with assert_raises():
         _ = ThreadedExecutionConfig(workers=2, min_parallel_rows=-1)
     with assert_raises():
-        _ = ThreadedExecutionConfig(workers=Int(Int64.MAX), chunks_per_worker=2)
+        _ = ThreadedExecutionConfig(workers=Int(Int64.max), chunks_per_worker=2)
     assert_equal(ThreadedExecutionConfig().workers(), 1)
 
 

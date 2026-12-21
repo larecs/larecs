@@ -2,7 +2,7 @@
 
 """Ownership, publication, and actual host-worker synchronization checks."""
 
-from std.traits import IsTriviallyDeinitable, IsTriviallyMovable
+from std.traits import is_trivially_deinitable, is_trivially_movable
 from max.algorithm import parallelize
 from std.atomic import Ordering
 from larecs.resource import constrain_device_safe_resources
@@ -48,24 +48,24 @@ def test_views_cannot_use_raw_device_transfer() raises:
     var moved = copied^
     _ = moved.fetch_add(1)
     assert_equal(atomic.load(), UInt32(1))
-    assert_false(IsTriviallyMovable[A])
-    assert_false(IsTriviallyDeinitable[A])
+    assert_false(is_trivially_movable[A])
+    assert_false(is_trivially_deinitable[A])
     assert_false(constrain_device_safe_resources[A]())
     assert_false(constrain_device_safe_resources[WrappedView[A]]())
-    assert_false(IsTriviallyDeinitable[WrappedView[A]])
+    assert_false(is_trivially_deinitable[WrappedView[A]])
     var protected = Synchronized[UInt32](0)
     var view = protected.write_view()
     comptime S = type_of(view)
     var copied_view = view.copy()
     var moved_view = copied_view^
     var acquired = moved_view.try_read()
-    var guard = acquired^.take()
-    assert_equal(guard.value(), UInt32(0))
-    assert_false(IsTriviallyMovable[S])
-    assert_false(IsTriviallyDeinitable[S])
+    var read_guard = acquired^.take()
+    assert_equal(read_guard.value(), UInt32(0))
+    assert_false(is_trivially_movable[S])
+    assert_false(is_trivially_deinitable[S])
     assert_false(constrain_device_safe_resources[S]())
     assert_false(constrain_device_safe_resources[WrappedView[S]]())
-    assert_false(IsTriviallyDeinitable[WrappedView[S]])
+    assert_false(is_trivially_deinitable[WrappedView[S]])
 
 
 def test_atomic_operations_and_wrapping() raises:
@@ -79,17 +79,17 @@ def test_atomic_operations_and_wrapping() raises:
     assert_equal(view.fetch_add(1), UInt32(0xFFFFFFFF))
     assert_equal(view.load(), UInt32(0))
     assert_equal(view.fetch_sub(1), UInt32(0))
-    view.store[Ordering.RELEASE](7)
-    assert_equal(view.load[Ordering.ACQUIRE](), UInt32(7))
+    view.store[Ordering.release](7)
+    assert_equal(view.load[Ordering.acquire](), UInt32(7))
     var failed = view.compare_exchange(8, 9)
     assert_false(failed.exchanged)
     assert_equal(failed.observed, UInt32(7))
-    var changed = view.compare_exchange[Ordering.ACQUIRE_RELEASE](7, 10)
+    var changed = view.compare_exchange[Ordering.acquire_release](7, 10)
     assert_true(changed.exchanged)
     assert_equal(changed.observed, UInt32(7))
-    assert_equal(view.fetch_sub[Ordering.ACQUIRE_RELEASE](3), UInt32(10))
-    assert_equal(view.fetch_add[Ordering.ACQUIRE](2), UInt32(7))
-    assert_equal(view.fetch_add[Ordering.RELEASE](0), UInt32(9))
+    assert_equal(view.fetch_sub[Ordering.acquire_release](3), UInt32(10))
+    assert_equal(view.fetch_add[Ordering.acquire](2), UInt32(7))
+    assert_equal(view.fetch_add[Ordering.release](0), UInt32(9))
     var signed = AtomicValue[Int32](0x7FFFFFFF)
     var signed_view = signed.write_view()
     assert_equal(signed_view.fetch_add(1), Int32(0x7FFFFFFF))
@@ -158,8 +158,8 @@ def _raise_with_guard[
         Error: Deliberate failure to test scope cleanup.
     """
     var result = view.try_write()
-    var guard = result^.take()
-    _ = guard.value()
+    var write_guard = result^.take()
+    _ = write_guard.value()
     raise Error("guard cleanup")
 
 
@@ -252,15 +252,15 @@ def test_parallel_guard_exclusion_and_publication() raises:
             if index % 2 == 0:
                 var result = view.try_write()
                 if result.is_acquired():
-                    var guard = result^.take()
-                    guard.value().first += 1
-                    guard.value().second += 1
+                    var write_guard = result^.take()
+                    write_guard.value().first += 1
+                    write_guard.value().second += 1
                     _ = counts.fetch_add(1)
             else:
                 var result = view.try_read()
                 if result.is_acquired():
-                    var guard = result^.take()
-                    if guard.value().first != guard.value().second:
+                    var read_guard = result^.take()
+                    if read_guard.value().first != read_guard.value().second:
                         _ = errors.fetch_add(1)
                     _ = reads.fetch_add(1)
 
@@ -286,8 +286,8 @@ def test_parallel_guard_exclusion_and_publication() raises:
         if index == 0:
             var result = view.try_read()
             if result.is_acquired():
-                var guard = result^.take()
-                if guard.value().first != guard.value().second:
+                var read_guard = result^.take()
+                if read_guard.value().first != read_guard.value().second:
                     _ = errors.fetch_add(1)
                 _ = reads.fetch_add(1)
             else:
@@ -306,9 +306,9 @@ def test_parallel_guard_exclusion_and_publication() raises:
     assert_equal(errors.load(), UInt32(0))
     var result = view.try_read()
     assert_true(result.is_acquired())
-    var guard = result^.take()
-    assert_equal(guard.value().first, counts.load())
-    assert_equal(guard.value().second, counts.load())
+    var read_guard = result^.take()
+    assert_equal(read_guard.value().first, counts.load())
+    assert_equal(read_guard.value().second, counts.load())
 
 
 def main() raises:

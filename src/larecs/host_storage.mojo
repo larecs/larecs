@@ -1706,7 +1706,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         *Ts: ComponentType,
         rem_size: Int = 0,
         remove_ids: Array[ComponentId, rem_size] = Array[ComponentId, rem_size](
-            uninitialized=True
+            fill=0
         ),
     ](mut self, entity: Entity, var *add_components: *Ts) raises LarecsError:
         """
@@ -1947,7 +1947,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         *Ts: ComponentType,
         rem_size: Int = 0,
         remove_ids: Array[ComponentId, rem_size] = Array[ComponentId, rem_size](
-            uninitialized=True
+            fill=0
         ),
     ](
         mut self,
@@ -2120,7 +2120,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         *Ts: ComponentType,
         rem_size: Int = 0,
         remove_ids: Array[ComponentId, rem_size] = Array[ComponentId, rem_size](
-            uninitialized=True
+            fill=0
         ),
         has_exclude_mask: Bool = False,
     ](
@@ -2247,7 +2247,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         *Ts: ComponentType,
         rem_size: Int = 0,
         remove_ids: Array[ComponentId, rem_size] = Array[ComponentId, rem_size](
-            uninitialized=True
+            fill=0
         ),
         has_exclude_mask: Bool = False,
     ](

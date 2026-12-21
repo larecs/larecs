@@ -8,6 +8,6 @@ def main():
     var owner = Synchronized[UInt32](0)
     var view = owner.write_view()
     var result = view.try_write()
-    var guard = result^.take()
+    var write_guard = result^.take()
     var moved = owner^
-    print(guard.value())
+    print(write_guard.value())

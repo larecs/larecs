@@ -24,7 +24,7 @@ def test_entity_pool() raises:
         Entity(4),
         Entity(5),
     ]
-    expected_all[0]._generation = UInt32(UInt16.MAX)
+    expected_all[0]._generation = UInt32(UInt16.max)
 
     for _ in range(5):
         _ = p.get()
@@ -273,7 +273,7 @@ def test_entity_pool_reset_generation_wrap() raises:
     """
     var pool = EntityPool()
     _ = pool.get()
-    pool._entities[1]._generation = UInt32.MAX
+    pool._entities[1]._generation = UInt32.max
     var stale = pool._entities[1]
     pool.reset()
     assert_false(pool.is_alive(stale))
