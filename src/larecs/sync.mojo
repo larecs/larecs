@@ -6,7 +6,7 @@ to a device or supply deferred execution. Device access is experimental.
 """
 
 from std.atomic import Atomic, Ordering
-from std.sys.info import is_gpu, is_amd_gpu, is_apple_gpu
+from std.sys.info import align_of, is_gpu, is_amd_gpu, is_apple_gpu, size_of
 
 comptime _scope = "agent" if is_amd_gpu() else "device" if is_gpu() and not is_apple_gpu() else ""
 comptime _writer = UInt32(0x80000000)
@@ -202,8 +202,46 @@ struct AtomicView[writable: Bool, dtype: DType, origin: Origin](
         Constraints:
             The view must allow updates and ordering must be a supported RMW order.
         """
-        # Wrapping negation, so Int32.min negates to itself.
-        return self.fetch_add[ordering](Self.T(0) - delta)
+        _validate_target_order[ordering]()
+        comptime assert (
+            Self.writable and Self.origin.mut
+        ), "Atomic view is read-only"
+        _validate_rmw_order[ordering]()
+        return _atomic_fetch_sub[ordering](
+            self._pointer.unsafe_mut_cast[True](), delta
+        )
+
+
+@always_inline
+def _atomic_fetch_sub[
+    dtype: DType, //, ordering: Ordering
+](ptr: Pointer[mut=True, Scalar[dtype], _], rhs: Scalar[dtype]) -> Scalar[
+    dtype
+]:
+    """Subtracts atomically through a pointer, like the static Atomic operations.
+
+    Parameters:
+        dtype: Scalar type of the storage.
+        ordering: Ordering of the read-modify-write operation.
+
+    Args:
+        ptr: Naturally aligned storage, accessed only atomically.
+        rhs: Amount to subtract.
+
+    Returns:
+        The value before this update.
+
+    Notes:
+        Atomic provides fetch_sub only as a method. Atomic[Scalar[dtype]]
+        holds exactly one Scalar[dtype], so the storage is reinterpreted as
+        that Atomic to call it.
+    """
+    comptime _Atomic = Atomic[Scalar[dtype], scope=_scope]
+    comptime assert (
+        size_of[_Atomic]() == size_of[Scalar[dtype]]()
+        and align_of[_Atomic]() == align_of[Scalar[dtype]]()
+    ), "Atomic must have the layout of its scalar"
+    return ptr.unsafe_bitcast[_Atomic]()[].fetch_sub[ordering=ordering](rhs)
 
 
 @always_inline
