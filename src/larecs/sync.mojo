@@ -76,6 +76,24 @@ struct AtomicView[
         self._pointer = unsafe_pointer
 
     @always_inline
+    def _bits(self) -> Pointer[UInt32, MutUntrackedOrigin]:
+        """Reinterprets the borrowed storage as its 32-bit pattern.
+
+        Returns:
+            The storage as UInt32 bits.
+
+        Notes:
+            UInt32 and Int32 share layout, and two's-complement addition and
+            bitwise comparison give the same bits for both, so every atomic
+            operation runs on UInt32.
+        """
+        return (
+            self._pointer.unsafe_mut_cast[True]()
+            .unsafe_origin_cast[MutUntrackedOrigin]()
+            .unsafe_bitcast[UInt32]()
+        )
+
+    @always_inline
     def load[ordering: Ordering = Ordering.RELAXED](self) -> Self.T:
         """Loads the current scalar atomically.
 
@@ -91,13 +109,8 @@ struct AtomicView[
         comptime assert (
             ordering == Ordering.RELAXED or ordering == Ordering.ACQUIRE
         ), "Invalid atomic load ordering"
-        comptime dtype = DType.uint32 if Self.T == UInt32 else DType.int32
-        # Gives the static Atomic operations evidence that T is Scalar[dtype].
-        comptime assert Self.T == Scalar[dtype]
-        return rebind[Self.T](
-            Atomic[Self.T, scope=_scope].load[ordering=ordering](
-                self._pointer.unsafe_bitcast[Scalar[dtype]]()
-            )
+        return _from_bits[Self.T](
+            Atomic[UInt32, scope=_scope].load[ordering=ordering](self._bits())
         )
 
     @always_inline
@@ -119,14 +132,8 @@ struct AtomicView[
         comptime assert (
             ordering == Ordering.RELAXED or ordering == Ordering.RELEASE
         ), "Invalid atomic store ordering"
-        comptime dtype = DType.uint32 if Self.T == UInt32 else DType.int32
-        # Gives the static Atomic operations evidence that T is Scalar[dtype].
-        comptime assert Self.T == Scalar[dtype]
-        Atomic[Self.T, scope=_scope].store[ordering=ordering](
-            self._pointer.unsafe_mut_cast[True]().unsafe_bitcast[
-                Scalar[dtype]
-            ](),
-            rebind[Scalar[dtype]](value),
+        Atomic[UInt32, scope=_scope].store[ordering=ordering](
+            self._bits(), _to_bits(value)
         )
 
     @always_inline
@@ -154,25 +161,16 @@ struct AtomicView[
         ), "Atomic view is read-only"
         _validate_rmw_order[ordering]()
         _validate_target_order[ordering]()
-        comptime dtype = DType.uint32 if Self.T == UInt32 else DType.int32
-        # Gives the static Atomic operations evidence that T is Scalar[dtype].
-        comptime assert Self.T == Scalar[dtype]
         comptime assert (
             not is_apple_gpu()
         ), "Strong compare-exchange is unavailable on Apple GPU in Mojo 1.0"
-        var observed = rebind[Scalar[dtype]](expected)
-        var exchanged = Atomic[Self.T, scope=_scope].compare_exchange[
+        var observed = _to_bits(expected)
+        var exchanged = Atomic[UInt32, scope=_scope].compare_exchange[
             success_ordering=ordering,
             failure_ordering=Ordering.RELAXED,
             weak=False,
-        ](
-            self._pointer.unsafe_mut_cast[True]().unsafe_bitcast[
-                Scalar[dtype]
-            ](),
-            observed,
-            rebind[Scalar[dtype]](desired),
-        )
-        return {exchanged, rebind[Self.T](observed)}
+        ](self._bits(), observed, _to_bits(desired))
+        return {exchanged, _from_bits[Self.T](observed)}
 
     @always_inline
     def fetch_add[
@@ -198,15 +196,9 @@ struct AtomicView[
         ), "Atomic view is read-only"
         _validate_rmw_order[ordering]()
         _validate_target_order[ordering]()
-        comptime dtype = DType.uint32 if Self.T == UInt32 else DType.int32
-        # Gives the static Atomic operations evidence that T is Scalar[dtype].
-        comptime assert Self.T == Scalar[dtype]
-        return rebind[Self.T](
-            Atomic[Self.T, scope=_scope].fetch_add[ordering=ordering](
-                self._pointer.unsafe_mut_cast[True]().unsafe_bitcast[
-                    Scalar[dtype]
-                ](),
-                rebind[Scalar[dtype]](delta),
+        return _from_bits[Self.T](
+            Atomic[UInt32, scope=_scope].fetch_add[ordering=ordering](
+                self._bits(), _to_bits(delta)
             )
         )
 
@@ -228,11 +220,42 @@ struct AtomicView[
         Constraints:
             The view must allow updates and ordering must be a supported RMW order.
         """
-        # Compute modular negation as unsigned bits, including Int32.min.
-        comptime dtype = DType.uint32 if Self.T == UInt32 else DType.int32
-        var bits = rebind[Scalar[dtype]](delta).cast[DType.uint32]()
-        var negated = UInt32(0) - bits
-        return self.fetch_add[ordering](rebind[Self.T](negated.cast[dtype]()))
+        # Modular negation of the bits also covers Int32.min.
+        return self.fetch_add[ordering](
+            _from_bits[Self.T](UInt32(0) - _to_bits(delta))
+        )
+
+
+@always_inline
+def _to_bits[T: ImplicitlyCopyable & Deinitable](value: T) -> UInt32:
+    """Reinterprets a 32-bit atomic scalar as UInt32 bits.
+
+    Parameters:
+        T: UInt32 or Int32.
+
+    Args:
+        value: Scalar to reinterpret.
+
+    Returns:
+        The scalar's bit pattern.
+    """
+    return Pointer(to=value).unsafe_bitcast[UInt32]()[]
+
+
+@always_inline
+def _from_bits[T: ImplicitlyCopyable & Deinitable](bits: UInt32) -> T:
+    """Reinterprets UInt32 bits as a 32-bit atomic scalar.
+
+    Parameters:
+        T: UInt32 or Int32.
+
+    Args:
+        bits: Bit pattern to reinterpret.
+
+    Returns:
+        The scalar with these bits.
+    """
+    return Pointer(to=bits).unsafe_bitcast[T]()[]
 
 
 @always_inline

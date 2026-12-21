@@ -97,6 +97,14 @@ def test_atomic_operations_and_wrapping() raises:
     assert_equal(signed_view.fetch_sub(Int32(-2147483648)), Int32(-2147483648))
     assert_equal(signed_view.load(), Int32(0))
     assert_equal(signed_view.fetch_sub(0), Int32(0))
+    signed_view.store(-5)
+    var signed_failed = signed_view.compare_exchange(5, 1)
+    assert_false(signed_failed.exchanged)
+    assert_equal(signed_failed.observed, Int32(-5))
+    var signed_changed = signed_view.compare_exchange(-5, -7)
+    assert_true(signed_changed.exchanged)
+    assert_equal(signed_view.fetch_add(-1), Int32(-7))
+    assert_equal(signed_view.load(), Int32(-8))
 
 
 def test_shared_reads_and_exclusive_writes() raises:
