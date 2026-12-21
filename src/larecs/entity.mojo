@@ -11,6 +11,7 @@ from std.hash import Hasher
 
 from tracy import Zone
 
+from ._disjoint_origins import DisjointOrigins
 from .component import ComponentType
 from .filter import Filter
 from .types import EntityId
@@ -233,9 +234,10 @@ struct EntityAccessor[
     Kernels, row layout policies, and removal predicates receive this type.
     Its filter declares which components it reads and writes.
 
-    All component references share `origin`, so the borrow checker rejects
-    passing two references obtained from the same accessor mutably into one
-    call, even for different components.
+    Each component's references get their own origin within `origin`, so the
+    borrow checker rejects passing one component mutably twice into a call,
+    including from accessors of nested loops over the same context, and
+    accepts different components.
 
     Parameters:
         mut: Whether `origin` is mutable. Only a mutable accessor writes
@@ -253,13 +255,17 @@ struct EntityAccessor[
         Self.filter._written.ComponentTypes.values
     ]().reduce[False, _match_type[T, _, _]] if Self.mut else False
 
+    comptime _Origins = DisjointOrigins[len(Self.filter)]
+    """One origin per included component, projected from `origin`."""
+
     comptime _ComponentOrigin[T: ComponentType] = type_of(
-        Pointer[NoneType, Self.origin](unsafe_from_address=1).unsafe_mut_cast[
-            Self._writes[T]
-        ]()
+        Pointer[
+            NoneType,
+            Self._Origins.SlotOrigin[Self.origin, Self.filter.index_of[T]()],
+        ](unsafe_from_address=1).unsafe_mut_cast[Self._writes[T]]()
     ).origin
-    """`origin`, immutable unless it is mutable and the filter declares `T`
-    writable."""
+    """The origin of `T` within `origin`, immutable unless it is mutable and
+    the filter declares `T` writable."""
 
     var idx: Int
     """The index of the entity row in the component table."""

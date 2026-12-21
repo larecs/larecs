@@ -1,4 +1,4 @@
-# COMPILE-FAIL: aliasing values passed mutably
+# COMPILE-PASS
 
 from larecs import Components, KernelContext
 
@@ -16,7 +16,7 @@ def add(mut target: Int32, mut source: Int64):
 def kernel(
     context: KernelContext[Components.read_write[Int32, Int64].read[Int8]()]
 ):
-    """Passes different components with the same origin to mutable parameters.
+    """Passes different components of one entity to mutable parameters.
 
     Args:
         context: Kernel context with read-only and writable components.
