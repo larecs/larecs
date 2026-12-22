@@ -6,7 +6,8 @@ to a device or supply deferred execution. Device access is experimental.
 """
 
 from std.atomic import Atomic, Ordering
-from std.sys.info import align_of, is_gpu, is_amd_gpu, is_apple_gpu, size_of
+from std.collections.string.string_span import _get_kgen_string
+from std.sys.info import is_gpu, is_amd_gpu, is_apple_gpu
 
 comptime _scope = "agent" if is_amd_gpu() else "device" if is_gpu() and not is_apple_gpu() else ""
 comptime _writer = UInt32(0x80000000)
@@ -230,18 +231,33 @@ def _atomic_fetch_sub[
 
     Returns:
         The value before this update.
-
-    Notes:
-        Atomic provides fetch_sub only as a method. Atomic[Scalar[dtype]]
-        holds exactly one Scalar[dtype], so the storage is reinterpreted as
-        that Atomic to call it.
     """
-    comptime _Atomic = Atomic[Scalar[dtype], scope=_scope]
-    comptime assert (
-        size_of[_Atomic]() == size_of[Scalar[dtype]]()
-        and align_of[_Atomic]() == align_of[Scalar[dtype]]()
-    ), "Atomic must have the layout of its scalar"
-    return ptr.unsafe_bitcast[_Atomic]()[].fetch_sub[ordering=ordering](rhs)
+    # The comptime interpreter does not run atomic operations.
+    if __is_run_in_comptime_interpreter:
+        var previous = ptr[]
+        ptr[] -= rhs
+        return previous
+
+    # RAW-MLIR[atomic-fetch-sub]: `pop.atomic.rmw` with `#pop.bin_op<sub>`
+    # subtracts `rhs` from the value at `ptr` in one read-modify-write and
+    # returns the previous value. It is the operation `Atomic.fetch_sub` emits
+    # on its own storage, here applied to a pointer.
+    # Why not Mojo: `Atomic` provides `fetch_sub` only as a method, not as a
+    # static operation on a pointer like `load`, `store`, `fetch_add`, and
+    # `compare_exchange`.
+    # Reevaluate: on every Mojo upgrade. Replace this with
+    # `Atomic[Scalar[dtype], scope=_scope].fetch_sub[ordering=ordering](ptr, rhs)`
+    # once the standard library provides a static `fetch_sub`.
+    var previous = __mlir_op.`pop.atomic.rmw`[
+        bin_op=__mlir_attr.`#pop.bin_op<sub>`,
+        ordering=ordering.__mlir_attr(),
+        syncscope=_get_kgen_string[_scope](),
+        _type=Scalar[dtype]._mlir_type,
+    ](
+        ptr.unsafe_bitcast[Scalar[dtype]._mlir_type]()._get_kgen_pointer(),
+        rhs._mlir_value,
+    )
+    return Scalar[dtype](mlir_value=previous)
 
 
 @always_inline
