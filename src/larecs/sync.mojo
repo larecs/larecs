@@ -208,56 +208,33 @@ struct AtomicView[writable: Bool, dtype: DType, origin: Origin](
             Self.writable and Self.origin.mut
         ), "Atomic view is read-only"
         _validate_rmw_order[ordering]()
-        return _atomic_fetch_sub[ordering](
-            self._pointer.unsafe_mut_cast[True](), delta
+        var pointer = self._pointer.unsafe_mut_cast[True]()
+        # The comptime interpreter does not run atomic operations.
+        if __is_run_in_comptime_interpreter:
+            var previous = pointer[]
+            pointer[] -= delta
+            return previous
+
+        # RAW-MLIR[atomic-fetch-sub]: `pop.atomic.rmw` with `#pop.bin_op<sub>`
+        # subtracts `delta` from the viewed value in one read-modify-write and
+        # returns the previous value. It is the operation `Atomic.fetch_sub`
+        # emits on its own storage, here applied to the view's pointer.
+        # Why not Mojo: `Atomic` provides `fetch_sub` only as a method, not as
+        # a static operation on a pointer like `load`, `store`, `fetch_add`,
+        # and `compare_exchange`.
+        # Reevaluate: on every Mojo upgrade. Replace this with
+        # `Atomic[Self.T, scope=_scope].fetch_sub[ordering=ordering](pointer, delta)`
+        # once the standard library provides a static `fetch_sub`.
+        var previous = __mlir_op.`pop.atomic.rmw`[
+            bin_op=__mlir_attr.`#pop.bin_op<sub>`,
+            ordering=ordering.__mlir_attr(),
+            syncscope=_get_kgen_string[_scope](),
+            _type=Self.T._mlir_type,
+        ](
+            pointer.unsafe_bitcast[Self.T._mlir_type]()._get_kgen_pointer(),
+            delta._mlir_value,
         )
-
-
-@always_inline
-def _atomic_fetch_sub[
-    dtype: DType, //, ordering: Ordering
-](ptr: Pointer[mut=True, Scalar[dtype], _], rhs: Scalar[dtype]) -> Scalar[
-    dtype
-]:
-    """Subtracts atomically through a pointer, like the static Atomic operations.
-
-    Parameters:
-        dtype: Scalar type of the storage.
-        ordering: Ordering of the read-modify-write operation.
-
-    Args:
-        ptr: Naturally aligned storage, accessed only atomically.
-        rhs: Amount to subtract.
-
-    Returns:
-        The value before this update.
-    """
-    # The comptime interpreter does not run atomic operations.
-    if __is_run_in_comptime_interpreter:
-        var previous = ptr[]
-        ptr[] -= rhs
-        return previous
-
-    # RAW-MLIR[atomic-fetch-sub]: `pop.atomic.rmw` with `#pop.bin_op<sub>`
-    # subtracts `rhs` from the value at `ptr` in one read-modify-write and
-    # returns the previous value. It is the operation `Atomic.fetch_sub` emits
-    # on its own storage, here applied to a pointer.
-    # Why not Mojo: `Atomic` provides `fetch_sub` only as a method, not as a
-    # static operation on a pointer like `load`, `store`, `fetch_add`, and
-    # `compare_exchange`.
-    # Reevaluate: on every Mojo upgrade. Replace this with
-    # `Atomic[Scalar[dtype], scope=_scope].fetch_sub[ordering=ordering](ptr, rhs)`
-    # once the standard library provides a static `fetch_sub`.
-    var previous = __mlir_op.`pop.atomic.rmw`[
-        bin_op=__mlir_attr.`#pop.bin_op<sub>`,
-        ordering=ordering.__mlir_attr(),
-        syncscope=_get_kgen_string[_scope](),
-        _type=Scalar[dtype]._mlir_type,
-    ](
-        ptr.unsafe_bitcast[Scalar[dtype]._mlir_type]()._get_kgen_pointer(),
-        rhs._mlir_value,
-    )
-    return Scalar[dtype](mlir_value=previous)
+        return Self.T(mlir_value=previous)
 
 
 @always_inline
