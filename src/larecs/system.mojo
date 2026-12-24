@@ -989,32 +989,16 @@ struct EntityBatch[
             Value-taking closures require the HOST backend.
         """
         _ = self._active_lock()
-        # Mojo 1.0 cannot forward a generic typed closure between methods.
-        comptime Context = KernelContext[filter, required_resources, captures]
-        var kernel = Pointer(to=kernel_func)
-
-        @always_inline
-        def invoke[
-            origin: MutOrigin, //
-        ](rows: Pointer[NoneType, origin]) {var kernel}:
-            """Calls the borrowed closure while its host context is live.
-
-            Parameters:
-                origin: Origin of the temporary host context.
-
-            Args:
-                rows: Erased pointer to the host context.
-            """
-            kernel[](_host_context_from_erased[Context](rows))
-
         _run_closure[
-            filter,
-            required_resources,
-            captures,
             backend=backend,
             selected=True,
             world_types=ComponentTypes[*Self.WorldTs](),
-        ](self._world[], *bindings, ranges=self._ranges, invoke=invoke)
+        ](
+            self._world[],
+            *bindings,
+            ranges=self._ranges,
+            kernel_func=kernel_func,
+        )
 
 
 @fieldwise_init
@@ -1878,28 +1862,7 @@ struct WorldAccessor[
         Constraints:
             Value-taking closures require the HOST backend.
         """
-        # Mojo 1.0 cannot forward a generic typed closure between methods.
-        comptime Context = KernelContext[filter, required_resources, captures]
-        var kernel = Pointer(to=kernel_func)
-
-        @always_inline
-        def invoke[
-            origin: MutOrigin, //
-        ](rows: Pointer[NoneType, origin]) {var kernel}:
-            """Calls the borrowed closure while its host context is live.
-
-            Parameters:
-                origin: Origin of the temporary host context.
-
-            Args:
-                rows: Erased pointer to the host context.
-            """
-            kernel[](_host_context_from_erased[Context](rows))
-
         _run_closure[
-            filter,
-            required_resources,
-            captures,
             backend=backend,
             selected=False,
             world_types=ComponentTypes[*Self.WorldTs](),
@@ -1907,7 +1870,7 @@ struct WorldAccessor[
             self._world[],
             *bindings,
             ranges=List[EntityRange](capacity=0),
-            invoke=invoke,
+            kernel_func=kernel_func,
         )
 
 

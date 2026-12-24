@@ -4,7 +4,7 @@ import std.random
 from std.testing import *
 from std.benchmark import keep
 from larecs.bitmask import BitMask, _BitMask
-from std.io.write import Writable, Writer
+from std.format import Writable, Writer
 
 
 # ------ Helper functions ------
