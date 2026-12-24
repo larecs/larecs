@@ -193,9 +193,7 @@ def test_storage_copies_get_a_new_identity() raises:
     var world = _world()
     _ = world.storage.add_entity(Int32(0))
     var copied = world.copy()
-    assert_true(
-        copied.storage._id.unsafe_ptr() != world.storage._id.unsafe_ptr()
-    )
+    assert_true(copied.storage._id.ptr() != world.storage._id.ptr())
     for index in range(len(world.storage._archetypes)):
         assert_true(world.storage._archetypes[index]._storage._incarnation != 0)
 
@@ -513,11 +511,9 @@ def test_fresh_and_sibling_storage_identities() raises:
     var second = _world()
     var left = first.storage.copy()
     var right = first.storage.copy()
-    assert_true(
-        first.storage._id.unsafe_ptr() != second.storage._id.unsafe_ptr()
-    )
-    assert_true(left._id.unsafe_ptr() != right._id.unsafe_ptr())
-    assert_true(left._id.unsafe_ptr() != first.storage._id.unsafe_ptr())
+    assert_true(first.storage._id.ptr() != second.storage._id.ptr())
+    assert_true(left._id.ptr() != right._id.ptr())
+    assert_true(left._id.ptr() != first.storage._id.ptr())
     left.set(Entity(1), Float32(4))
     right.set(Entity(1), Float32(7))
     assert_equal(

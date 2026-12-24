@@ -1,12 +1,12 @@
 """Explicit bindings of host-local values for synchronous host/device kernels."""
 
-from std.memory import is_trivially_copyable, is_trivially_deletable
+from std.traits import IsTriviallyCopyable, IsTriviallyDeinitable
 from std.sys import size_of
 from max.gpu.host import DeviceContext, DeviceBuffer
 from ..resource_adapter import _TransferFrame
 
 
-# RAW-MLIR[capture-name-equality]: `#kgen.param.expr<eq, a, b>` compares
+# RAW-MLIR[capture-name-equality]: `#kgen.param.identical<a, b>` compares
 # two compile-time strings while the kernel body is parsed. Capture names are
 # carried as `!kgen.string`, the raw string inside `StringLiteral`.
 # Why not Mojo: the type of `capture.get[name]()` must be known to parse the
@@ -20,7 +20,7 @@ from ..resource_adapter import _TransferFrame
 comptime _same_name[
     a: __mlir_type.`!kgen.string`, b: __mlir_type.`!kgen.string`
 ] = Bool(
-    __mlir_attr[`#kgen.param.expr<eq,`, a, `, `, b, `> : !kgen.scalar<bool>`]
+    __mlir_attr[`#kgen.param.identical<`, a, `, `, b, `> : !kgen.scalar<bool>`]
 )
 """Whether two capture name strings are equal."""
 
@@ -446,7 +446,7 @@ struct DeviceCaptureStorage[captures: Captures]:
         comptime for i in range(len(Self.captures)):
             comptime T = Self.captures.Specs[i].ValueType
             comptime assert (
-                is_trivially_copyable[T]() and is_trivially_deletable[T]()
+                IsTriviallyCopyable[T] and IsTriviallyDeinitable[T]
             ), (
                 "Device captures require plain values without owned heap"
                 " allocations"

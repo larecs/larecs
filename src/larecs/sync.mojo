@@ -6,6 +6,7 @@ to a device or supply deferred execution. Device access is experimental.
 """
 
 from std.atomic import Atomic, Ordering
+from std.collections.string.string_span import _get_kgen_string
 from std.sys.info import is_gpu, is_amd_gpu, is_apple_gpu
 
 comptime _scope = "agent" if is_amd_gpu() else "device" if is_gpu() and not is_apple_gpu() else ""
@@ -14,37 +15,37 @@ comptime _max_readers = UInt32(0x7FFFFFFF)
 
 
 @fieldwise_init
-struct CompareExchangeResult[T: ImplicitlyCopyable & Deinitable](
-    Copyable, Movable
-):
+struct CompareExchangeResult[dtype: DType](Copyable, Movable):
     """Outcome of one strong compare-exchange.
 
     Parameters:
-        T: The observed scalar's type.
+        dtype: The observed scalar's DType.
     """
 
     var exchanged: Bool
     """Whether this call replaced the expected value."""
-    var observed: Self.T
+    var observed: Scalar[Self.dtype]
     """Value compared by the atomic operation, not a later stable snapshot."""
 
 
-struct AtomicView[
-    writable: Bool, T: ImplicitlyCopyable & Deinitable, origin: Origin
-](Copyable, Movable) where (T == UInt32 or T == Int32) and (
+struct AtomicView[writable: Bool, dtype: DType, origin: Origin](
+    Copyable, Movable
+) where (dtype == DType.uint32 or dtype == DType.int32) and (
     not writable or origin.mut
 ):
     """Atomic-only access to borrowed target-local scalar storage.
 
     Parameters:
         writable: Whether updates are permitted.
-        T: UInt32 or Int32.
+        dtype: DType.uint32 or DType.int32.
         origin: Storage borrow retained by this view.
 
     Notes:
         Construct views through an owner. Raw construction is internal and
         requires aligned live storage accessed exclusively through atomics.
     """
+
+    comptime T = Scalar[Self.dtype]
 
     var _pointer: Pointer[Self.T, Self.origin]
 
@@ -91,11 +92,8 @@ struct AtomicView[
         comptime assert (
             ordering == Ordering.RELAXED or ordering == Ordering.ACQUIRE
         ), "Invalid atomic load ordering"
-        comptime dtype = DType.uint32 if Self.T == UInt32 else DType.int32
-        return rebind[Self.T](
-            Atomic[dtype, scope=_scope].load[ordering=ordering](
-                self._pointer.unsafe_bitcast[Scalar[dtype]]()
-            )
+        return Atomic[Self.T, scope=_scope].load[ordering=ordering](
+            self._pointer
         )
 
     @always_inline
@@ -117,18 +115,16 @@ struct AtomicView[
         comptime assert (
             ordering == Ordering.RELAXED or ordering == Ordering.RELEASE
         ), "Invalid atomic store ordering"
-        comptime dtype = DType.uint32 if Self.T == UInt32 else DType.int32
-        Atomic[dtype, scope=_scope].store[ordering=ordering](
-            self._pointer.unsafe_mut_cast[True]().unsafe_bitcast[
-                Scalar[dtype]
-            ](),
-            rebind[Scalar[dtype]](value),
+        Atomic[Self.T, scope=_scope].store[ordering=ordering](
+            self._pointer.unsafe_mut_cast[True](), value
         )
 
     @always_inline
     def compare_exchange[
         ordering: Ordering = Ordering.RELAXED
-    ](self, expected: Self.T, desired: Self.T) -> CompareExchangeResult[Self.T]:
+    ](self, expected: Self.T, desired: Self.T) -> CompareExchangeResult[
+        Self.dtype
+    ]:
         """Attempts one strong atomic comparison and replacement.
 
         Parameters:
@@ -150,23 +146,16 @@ struct AtomicView[
         ), "Atomic view is read-only"
         _validate_rmw_order[ordering]()
         _validate_target_order[ordering]()
-        comptime dtype = DType.uint32 if Self.T == UInt32 else DType.int32
         comptime assert (
             not is_apple_gpu()
         ), "Strong compare-exchange is unavailable on Apple GPU in Mojo 1.0"
-        var observed = rebind[Scalar[dtype]](expected)
-        var exchanged = Atomic[dtype, scope=_scope].compare_exchange[
+        var observed = expected
+        var exchanged = Atomic[Self.T, scope=_scope].compare_exchange[
             success_ordering=ordering,
             failure_ordering=Ordering.RELAXED,
             weak=False,
-        ](
-            self._pointer.unsafe_mut_cast[True]().unsafe_bitcast[
-                Scalar[dtype]
-            ](),
-            observed,
-            rebind[Scalar[dtype]](desired),
-        )
-        return {exchanged, rebind[Self.T](observed)}
+        ](self._pointer.unsafe_mut_cast[True](), observed, desired)
+        return {exchanged, observed}
 
     @always_inline
     def fetch_add[
@@ -192,14 +181,8 @@ struct AtomicView[
         ), "Atomic view is read-only"
         _validate_rmw_order[ordering]()
         _validate_target_order[ordering]()
-        comptime dtype = DType.uint32 if Self.T == UInt32 else DType.int32
-        return rebind[Self.T](
-            Atomic[dtype, scope=_scope].fetch_add[ordering=ordering](
-                self._pointer.unsafe_mut_cast[True]().unsafe_bitcast[
-                    Scalar[dtype]
-                ](),
-                rebind[Scalar[dtype]](delta),
-            )
+        return Atomic[Self.T, scope=_scope].fetch_add[ordering=ordering](
+            self._pointer.unsafe_mut_cast[True](), delta
         )
 
     @always_inline
@@ -220,11 +203,38 @@ struct AtomicView[
         Constraints:
             The view must allow updates and ordering must be a supported RMW order.
         """
-        # Compute modular negation as unsigned bits, including Int32.min.
-        comptime dtype = DType.uint32 if Self.T == UInt32 else DType.int32
-        var bits = rebind[Scalar[dtype]](delta).cast[DType.uint32]()
-        var negated = UInt32(0) - bits
-        return self.fetch_add[ordering](rebind[Self.T](negated.cast[dtype]()))
+        _validate_target_order[ordering]()
+        comptime assert (
+            Self.writable and Self.origin.mut
+        ), "Atomic view is read-only"
+        _validate_rmw_order[ordering]()
+        var pointer = self._pointer.unsafe_mut_cast[True]()
+        # The comptime interpreter does not run atomic operations.
+        if __is_run_in_comptime_interpreter:
+            var previous = pointer[]
+            pointer[] -= delta
+            return previous
+
+        # RAW-MLIR[atomic-fetch-sub]: `pop.atomic.rmw` with `#pop.bin_op<sub>`
+        # subtracts `delta` from the viewed value in one read-modify-write and
+        # returns the previous value. It is the operation `Atomic.fetch_sub`
+        # emits on its own storage, here applied to the view's pointer.
+        # Why not Mojo: `Atomic` provides `fetch_sub` only as a method, not as
+        # a static operation on a pointer like `load`, `store`, `fetch_add`,
+        # and `compare_exchange`.
+        # Reevaluate: on every Mojo upgrade. Replace this with
+        # `Atomic[Self.T, scope=_scope].fetch_sub[ordering=ordering](pointer, delta)`
+        # once the standard library provides a static `fetch_sub`.
+        var previous = __mlir_op.`pop.atomic.rmw`[
+            bin_op=__mlir_attr.`#pop.bin_op<sub>`,
+            ordering=ordering.__mlir_attr(),
+            syncscope=_get_kgen_string[_scope](),
+            _type=Self.T._mlir_type,
+        ](
+            pointer.unsafe_bitcast[Self.T._mlir_type]()._get_kgen_pointer(),
+            delta._mlir_value,
+        )
+        return Self.T(mlir_value=previous)
 
 
 @always_inline
@@ -260,14 +270,16 @@ def _validate_rmw_order[ordering: Ordering]():
     ), "Invalid atomic update ordering"
 
 
-struct AtomicValue[T: ImplicitlyCopyable & Deinitable](Movable) where (
-    T == UInt32 or T == Int32
+struct AtomicValue[dtype: DType](Movable) where (
+    dtype == DType.uint32 or dtype == DType.int32
 ):
     """Owns a noncopyable atomic scalar without exposing ordinary references.
 
     Parameters:
-        T: UInt32 or Int32.
+        dtype: DType.uint32 or DType.int32.
     """
+
+    comptime T = Scalar[Self.dtype]
 
     var _value: Self.T
 
@@ -278,11 +290,11 @@ struct AtomicValue[T: ImplicitlyCopyable & Deinitable](Movable) where (
             value: Initial value, before publication to workers.
 
         Constraints:
-            T must be UInt32 or Int32.
+            dtype must be DType.uint32 or DType.int32.
         """
-        self._value = value.copy()
+        self._value = value
 
-    def read_view(ref self) -> AtomicView[False, Self.T, origin_of(self)]:
+    def read_view(ref self) -> AtomicView[False, Self.dtype, origin_of(self)]:
         """Borrows a view permitting only atomic loads.
 
         Returns:
@@ -294,7 +306,7 @@ struct AtomicValue[T: ImplicitlyCopyable & Deinitable](Movable) where (
             ]()
         }
 
-    def write_view(mut self) -> AtomicView[True, Self.T, origin_of(self)]:
+    def write_view(mut self) -> AtomicView[True, Self.dtype, origin_of(self)]:
         """Borrows an update-capable view, shareable among workers.
 
         Returns:
@@ -343,11 +355,11 @@ struct _AccessGuard[writable: Bool, T: Movable & Deinitable, origin: Origin](
     def _unlock(self):
         """Releases state after every borrowed payload reference has ended."""
         comptime if Self.writable:
-            Atomic[DType.uint32, scope=_scope].store[ordering=Ordering.RELEASE](
+            Atomic[UInt32, scope=_scope].store[ordering=Ordering.RELEASE](
                 self._state, UInt32(0)
             )
         else:
-            _ = Atomic[DType.uint32, scope=_scope].fetch_add[
+            _ = Atomic[UInt32, scope=_scope].fetch_add[
                 ordering=Ordering.RELEASE
             ](self._state, UInt32(0xFFFFFFFF))
 
@@ -482,12 +494,12 @@ struct SyncView[writable: Bool, T: Movable & Deinitable, origin: Origin](
         comptime assert (
             not is_apple_gpu()
         ), "Reader/writer guards are unavailable on Apple GPU in Mojo 1.0"
-        var state = Atomic[DType.uint32, scope=_scope].load[
+        var state = Atomic[UInt32, scope=_scope].load[
             ordering=Ordering.RELAXED
         ](self._state)
         if state >= _max_readers:
             return {None}
-        var acquired = Atomic[DType.uint32, scope=_scope].compare_exchange[
+        var acquired = Atomic[UInt32, scope=_scope].compare_exchange[
             success_ordering=Ordering.ACQUIRE,
             failure_ordering=Ordering.RELAXED,
             weak=False,
@@ -514,7 +526,7 @@ struct SyncView[writable: Bool, T: Movable & Deinitable, origin: Origin](
             not is_apple_gpu()
         ), "Reader/writer guards are unavailable on Apple GPU in Mojo 1.0"
         var state = UInt32(0)
-        var acquired = Atomic[DType.uint32, scope=_scope].compare_exchange[
+        var acquired = Atomic[UInt32, scope=_scope].compare_exchange[
             success_ordering=Ordering.ACQUIRE,
             failure_ordering=Ordering.RELAXED,
             weak=False,

@@ -1,11 +1,11 @@
 """Shared sample types and upload check for resource-cache compile fixtures."""
 
-from larecs import ResourceDeviceCache
-from std.memory import (
-    is_trivially_copyable,
-    is_trivially_deletable,
-    is_trivially_movable,
+from std.traits import (
+    IsTriviallyCopyable,
+    IsTriviallyDeinitable,
+    IsTriviallyMovable,
 )
+from larecs import ResourceDeviceCache
 
 
 @fieldwise_init
@@ -49,12 +49,12 @@ def check_sample[Sample: Copyable & Deinitable]() raises:
     """
     from max.gpu.host import DeviceContext
 
-    comptime assert not is_trivially_copyable[SampleWithCopy]()
-    comptime assert is_trivially_movable[SampleWithCopy]()
-    comptime assert is_trivially_deletable[SampleWithCopy]()
-    comptime assert is_trivially_copyable[SampleWithDestructor]()
-    comptime assert is_trivially_movable[SampleWithDestructor]()
-    comptime assert not is_trivially_deletable[SampleWithDestructor]()
+    comptime assert not IsTriviallyCopyable[SampleWithCopy]
+    comptime assert IsTriviallyMovable[SampleWithCopy]
+    comptime assert IsTriviallyDeinitable[SampleWithCopy]
+    comptime assert IsTriviallyCopyable[SampleWithDestructor]
+    comptime assert IsTriviallyMovable[SampleWithDestructor]
+    comptime assert not IsTriviallyDeinitable[SampleWithDestructor]
 
     var cache = ResourceDeviceCache(DeviceContext())
     var samples = List[Sample]()

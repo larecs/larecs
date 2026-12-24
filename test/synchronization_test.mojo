@@ -2,9 +2,9 @@
 
 """Ownership, publication, and actual host-worker synchronization checks."""
 
+from std.traits import IsTriviallyDeinitable, IsTriviallyMovable
 from max.algorithm import parallelize
 from std.atomic import Ordering
-from std.memory import is_trivially_movable, is_trivially_deletable
 from larecs.resource import constrain_device_safe_resources
 from std.testing import (
     assert_equal,
@@ -41,18 +41,18 @@ def test_views_cannot_use_raw_device_transfer() raises:
     Raises:
         Error: If a borrowed host pointer view permits raw device transfer.
     """
-    var owner = AtomicValue[UInt32](0)
+    var owner = AtomicValue[DType.uint32](0)
     var atomic = owner.write_view()
     comptime A = type_of(atomic)
     var copied = atomic.copy()
     var moved = copied^
     _ = moved.fetch_add(1)
     assert_equal(atomic.load(), UInt32(1))
-    assert_false(is_trivially_movable[A]())
-    assert_false(is_trivially_deletable[A]())
+    assert_false(IsTriviallyMovable[A])
+    assert_false(IsTriviallyDeinitable[A])
     assert_false(constrain_device_safe_resources[A]())
     assert_false(constrain_device_safe_resources[WrappedView[A]]())
-    assert_false(is_trivially_deletable[WrappedView[A]]())
+    assert_false(IsTriviallyDeinitable[WrappedView[A]])
     var protected = Synchronized[UInt32](0)
     var view = protected.write_view()
     comptime S = type_of(view)
@@ -61,11 +61,11 @@ def test_views_cannot_use_raw_device_transfer() raises:
     var acquired = moved_view.try_read()
     var guard = acquired^.take()
     assert_equal(guard.value(), UInt32(0))
-    assert_false(is_trivially_movable[S]())
-    assert_false(is_trivially_deletable[S]())
+    assert_false(IsTriviallyMovable[S])
+    assert_false(IsTriviallyDeinitable[S])
     assert_false(constrain_device_safe_resources[S]())
     assert_false(constrain_device_safe_resources[WrappedView[S]]())
-    assert_false(is_trivially_deletable[WrappedView[S]]())
+    assert_false(IsTriviallyDeinitable[WrappedView[S]])
 
 
 def test_atomic_operations_and_wrapping() raises:
@@ -74,7 +74,7 @@ def test_atomic_operations_and_wrapping() raises:
     Raises:
         Error: If an atomic contract differs from its expected value.
     """
-    var owner = AtomicValue[UInt32](0xFFFFFFFF)
+    var owner = AtomicValue[DType.uint32](0xFFFFFFFF)
     var view = owner.write_view()
     assert_equal(view.fetch_add(1), UInt32(0xFFFFFFFF))
     assert_equal(view.load(), UInt32(0))
@@ -90,13 +90,21 @@ def test_atomic_operations_and_wrapping() raises:
     assert_equal(view.fetch_sub[Ordering.ACQUIRE_RELEASE](3), UInt32(10))
     assert_equal(view.fetch_add[Ordering.ACQUIRE](2), UInt32(7))
     assert_equal(view.fetch_add[Ordering.RELEASE](0), UInt32(9))
-    var signed = AtomicValue[Int32](0x7FFFFFFF)
+    var signed = AtomicValue[DType.int32](0x7FFFFFFF)
     var signed_view = signed.write_view()
     assert_equal(signed_view.fetch_add(1), Int32(0x7FFFFFFF))
     assert_equal(signed_view.load(), Int32(-2147483648))
     assert_equal(signed_view.fetch_sub(Int32(-2147483648)), Int32(-2147483648))
     assert_equal(signed_view.load(), Int32(0))
     assert_equal(signed_view.fetch_sub(0), Int32(0))
+    signed_view.store(-5)
+    var signed_failed = signed_view.compare_exchange(5, 1)
+    assert_false(signed_failed.exchanged)
+    assert_equal(signed_failed.observed, Int32(-5))
+    var signed_changed = signed_view.compare_exchange(-5, -7)
+    assert_true(signed_changed.exchanged)
+    assert_equal(signed_view.fetch_add(-1), Int32(-7))
+    assert_equal(signed_view.load(), Int32(-8))
 
 
 def test_shared_reads_and_exclusive_writes() raises:
@@ -200,9 +208,9 @@ def test_parallel_atomic_totals() raises:
     Raises:
         Error: If increments are lost or return values duplicate.
     """
-    var owner = AtomicValue[UInt32](0)
+    var owner = AtomicValue[DType.uint32](0)
     var view = owner.write_view()
-    var sum_owner = AtomicValue[UInt32](0)
+    var sum_owner = AtomicValue[DType.uint32](0)
     var totals = sum_owner.write_view()
 
     def worker(index: Int) {imm view, imm totals}:
@@ -227,11 +235,11 @@ def test_parallel_guard_exclusion_and_publication() raises:
     """
     var owner = Synchronized[Pair](Pair(0, 0))
     var view = owner.write_view()
-    var counts_owner = AtomicValue[UInt32](0)
+    var counts_owner = AtomicValue[DType.uint32](0)
     var counts = counts_owner.write_view()
-    var errors_owner = AtomicValue[UInt32](0)
+    var errors_owner = AtomicValue[DType.uint32](0)
     var errors = errors_owner.write_view()
-    var reads_owner = AtomicValue[UInt32](0)
+    var reads_owner = AtomicValue[DType.uint32](0)
     var reads = reads_owner.write_view()
 
     def worker(index: Int) {imm view, imm counts, imm errors, imm reads}:
@@ -266,7 +274,7 @@ def test_parallel_guard_exclusion_and_publication() raises:
     var held_result = view.try_read()
     assert_true(held_result.is_acquired())
     var held = held_result^.take()
-    var blocked_owner = AtomicValue[UInt32](0)
+    var blocked_owner = AtomicValue[DType.uint32](0)
     var blocked = blocked_owner.write_view()
 
     def coordinated(index: Int) {imm view, imm reads, imm errors, imm blocked}:

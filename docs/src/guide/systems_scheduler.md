@@ -413,7 +413,7 @@ from larecs.experimental import (
     read_capture,
     mut_capture,
 )
-from std.gpu import global_idx
+from max.gpu import global_idx
 from std.sys import has_accelerator
 from std.sys.info import is_gpu
 from std.testing import assert_equal
