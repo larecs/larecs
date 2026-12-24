@@ -4,8 +4,6 @@ Provides `Archetype`, which stores component data for all entities with an
 identical component composition in contiguous, SIMD-friendly columns.
 """
 
-from std.sys.defines import is_defined
-from std.reflection import reflect
 from std.memory import (
     Layout,
     ThinAllocation,
@@ -28,7 +26,6 @@ from .component import (
 from .bitmask import BitMask
 from .filter import Filter
 from .pool import EntityPool
-from .types import ComponentId
 from ._utils import (
     _assert_range_in_bounds,
     assert_unreachable,

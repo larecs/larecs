@@ -5,7 +5,6 @@ compile time.
 """
 
 from std.sys import size_of
-from std.reflection import call_location
 from std.memory import alloc, dealloc, Layout, ThinAllocation
 
 from tracy import Zone

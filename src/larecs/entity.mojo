@@ -5,7 +5,6 @@ entities, and `EntityAccessor`, a non-owning accessor to a single entity's
 components.
 """
 
-from std.bit import bit_reverse
 from std.builtin.variadics import TypeList
 from std.hash import Hasher
 
@@ -14,7 +13,7 @@ from tracy import Zone
 from .component import ComponentType
 from .filter import Filter
 from .types import EntityId
-from .archetype import Archetype, ArchetypeRowAccessor
+from .archetype import ArchetypeRowAccessor
 
 # # Reflection type of an [Entity].
 # var entityType = reflect.TypeOf(Entity{})

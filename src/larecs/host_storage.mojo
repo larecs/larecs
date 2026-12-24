@@ -10,7 +10,6 @@ from .archetype import (
     _retained_component_mask,
 )
 from .bitmask import BitMask
-from .debug_utils import debug_warn
 from .component import (
     ComponentType,
     ComponentManager,
