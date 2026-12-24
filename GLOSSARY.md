@@ -33,9 +33,11 @@ A nested `def` that borrows local variables through a capture list, such as
 `{imm scale, mut visits}`, and is passed to `run` as a value. Lexical closures
 run only on the sequential host.
 
-**Capture slot**:
-One ordered entry of a kernel's `Captures` declaration, bound to a local value
-with `read_capture` or `mut_capture` when the kernel runs.
+**Named capture**:
+One entry of a kernel's `Captures` declaration, with a compile-time name and a
+type. `read_capture` or `mut_capture` binds a local value to that name when the
+kernel runs. Declaration and binding order do not matter.
+_Avoid_: Capture slot.
 
 **Grid-stride iteration**:
 The device row loop in which each thread starts at its global thread index and
@@ -69,31 +71,39 @@ shared writes or protect against previously escaped aliases.
 **Staging buffer**:
 Invocation-owned host memory that holds upload snapshots or downloaded device
 output until publication.
-_Avoid_: Staging store, which holds rows awaiting spatial maintenance.
+_Avoid_: Staging store, which holds rows awaiting row layout maintenance.
 
 **Publication**:
 Writing a device call's downloaded outputs from staging buffers to their host
 destinations, after successful synchronization.
 
-**Spatial classifier**:
-A world's registered `SpatialClassifier` that computes a cluster key for each
-eligible entity during spatial maintenance.
+**Row layout policy**:
+A world's registered `RowLayoutPolicy`, which computes a cluster key for each
+eligible entity during row layout maintenance. Its compile-time `mode` is
+`ORDERING` or `GROUPING`.
+_Avoid_: Spatial classifier.
+
+**Row layout maintenance**:
+The explicit pass, started with `World.maintain_row_layout`, that reclassifies
+dirty entities and moves rows to match their keys. The pass requires an unlocked
+world.
+_Avoid_: Spatial maintenance.
 
 **Cluster key**:
-An application classifier's UInt64 identity for a locality group. Equal keys
-identify a cluster; key proximity does not establish exact spatial neighbors.
+A row layout policy's `UInt64` identity for a cluster. Equal keys identify a
+cluster; key proximity does not establish exact spatial neighbors.
 
 **Partition**:
-In partition mode (`partitioned=True`), the growable physical store that holds
-one cluster of one logical archetype.
+With `RowLayoutMode.GROUPING`, the growable physical store that holds one
+cluster of one logical archetype.
 
 **Staging store**:
-A partitioned logical archetype's physical store for rows awaiting explicit
-spatial maintenance. Ordinary matching queries and kernels still visit them.
+In grouping mode, a logical archetype's physical store for rows awaiting row
+layout maintenance. Ordinary matching queries and kernels still visit them.
 
 **Dirty entity**:
-An entity whose classifier inputs may have changed since its key was last
-computed. The next spatial maintenance pass reclassifies it.
+An entity whose policy inputs may have changed since its key was last computed.
+The next row layout maintenance pass reclassifies it.
 
 **Device copy**:
 The device-held bytes of one resource or of one store's component column,
@@ -117,11 +127,12 @@ Creating or deleting an entity, or adding or removing a component type on one.
 Structural changes can move rows; value assignments do not.
 
 **Structural lock**:
-A guard, held by a live query, storage batch range, or entity selection, that
-makes unrelated structural changes raise a locked-world error.
+A guard, held by a live query, storage batch range, or entity batch, that makes
+unrelated structural changes raise a locked-world error.
 _Avoid_: Mutex, lock, when referring to thread synchronization.
 
-**Entity selection**:
-An exact, noncopyable set of entity rows returned by a structural operation,
-such as `SystemContext.add_entities`, that holds a structural lock until it is
-released.
+**Entity batch**:
+An exact, noncopyable set of entity rows (`EntityBatch`) returned by an
+operation such as `WorldAccessor.add_entities`. It holds a structural lock until
+it is released.
+_Avoid_: Entity selection.

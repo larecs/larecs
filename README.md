@@ -14,7 +14,8 @@ its storage and execution architecture has since diverged.
 Larecs 1.0 is currently in beta, so public APIs may still change before the
 stable release. After that release, public APIs follow semantic
 versioning unless they are explicitly marked experimental: threaded host
-execution, device execution, mutable resource adapters, and device-copy reuse.
+execution, device execution, mutable resource adapters, device-copy reuse, and
+named kernel captures.
 
 ## Features
 
@@ -32,26 +33,22 @@ Larecs has no other external dependencies.
 
 ## What is an ECS?
 
-ECS stands for Entity Component System. It is a software architecture pattern
-centered around the idea that physical resources (execution time, memory,
-etc.) should be used efficiently. In an ECS the application domain is modelled
-using the three concepts the pattern is named after: entities, components and
-systems.
+ECS stands for Entity Component System, a software architecture pattern. It
+separates identity (entities), data (components), and behavior (systems). This
+separation lets a program process the same kind of data for many entities
+together. The program can also choose a memory layout for that work.
 
-**Entities** are handles that refer to a certain individual, in
-OOP these are called _objects_. Apart from OOP entities do not store the
-data associated with them directly but only hold a unique identifier which
-can be used to look up the data which is stored in components.
+**Entities** are handles, and each handle identifies one individual. An entity
+is like an object's identity in OOP, but the entity holds no data itself. You
+use the handle to look up the entity's components.
 
-**Components** are user-defined data types and hold the concrete data of the
-entities. They are stored in a cache-optimized data structure that can be
-indexed using the identifier of an entity to retrieve its data.
+**Components** are user-defined structs. Each component holds one aspect of an
+entity's data, such as a position.
 
-**Systems** implement the behavior of the program by pairing a query with a
-function. The query names the component types an entity must have, and
-optionally those it must not have. The ECS runs the function once for every
-entity that matches the query, to transform the ECS state by giving it access
-to each entity’s component values.
+**Systems** hold application logic, and each system runs once per simulation
+step. A system runs kernels. A kernel is a function that loops over every
+entity that matches a filter. The filter names the components that an entity
+must have and, optionally, the components that it must not have.
 
 For more in-depth guides read through the [docs](https://larecs.github.io/larecs).
 

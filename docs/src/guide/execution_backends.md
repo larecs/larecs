@@ -4,52 +4,55 @@ title = "Run kernels on threads and devices"
 weight = 7
 +++
 
-Choose where a particle kernel runs and how it receives data. By default,
-{{< api WorldAccessor.run >}} calls a kernel sequentially on the host. You can
-split one call into chunks on host worker threads, run it on an accelerator
-such as a GPU, pass it step-local values, and skip device uploads of data that
-has not changed. Threaded execution, device execution, and device-copy reuse are
-experimental.
+By default, {{< api WorldAccessor.run >}} calls a kernel sequentially on the
+host. This page shows how to:
+
+- Split one call across host worker threads.
+- Run a kernel on an accelerator such as a GPU.
+- Pass step-local values to a kernel.
+- Skip device uploads of unchanged data.
+
+Threaded execution, device execution, and device-copy reuse are experimental.
+Named captures are experimental too.
 
 Start with [Update entities with systems and kernels](../systems_kernels) and
 [Share time and configuration](../../start/shared_configuration).
 
 ## Choose a target
 
-[](#tbl-backend-contracts) compares the three targets.
+[](#tbl-choose-target) summarizes when to use each execution target.
 
-:::table[What each execution target accepts and how often it runs the kernel]{#tbl-backend-contracts}
-| Contract | Sequential host | Threaded host | Device |
-| --- | --- | --- | --- |
-| Call form | `context.run[move]()` | `context.run[move, backend=ExecutionBackend.HOST_THREADED]()` | `context.run[move, backend=ExecutionBackend.DEVICE]()` |
-| Kernel | Thin kernel or lexical closure | Thin kernel without captures | Thin kernel |
-| Accessed components | Any `ComponentType`, including owning ones | Pointer-free values that own no memory | Trivially copyable and trivially deletable values |
-| Ordinary resources | Any declared access | `read` only, pointer-free values | `read` or `read_write`, pointer-free values |
-| Owning resource data | Ordinary resource | [Portable resource](../shared_resources#read-owning-data-on-any-target) | Portable resource |
-| Explicit captures | Read and mutable bindings | Rejected | Read and mutable bindings |
-| Kernel invocations | One per matching physical store | One per kernel chunk | One launch over all matching rows |
+:::table[When to use each execution target]{#tbl-choose-target}
+| Target | Use it when | Call form |
+| --- | --- | --- |
+| Sequential host (default) | Neither of the other cases applies, or the kernel needs components or resources that the other targets reject | `context.run[move]()` |
+| Threaded host | One kernel call covers many independent rows and dominates a step | `context.run[move, backend=ExecutionBackend.HOST_THREADED]()` |
+| Device | The kernel does enough arithmetic per entity to outweigh copying data to the device and back | `context.run[move, backend=ExecutionBackend.DEVICE]()` |
 :::
 
-A *thin kernel* is a named `def` function that `run` receives as a compile-time
-parameter, as in `context.run[move]()`. It captures no local variables. Every
-target is synchronous: `run` returns after all invocations finish and, on a
-device, after written data is back on the host. A failed call does not roll back
-writes that already happened.
+The targets differ in the data and kernels they accept. See
+[Compare target requirements](#compare-target-requirements) for the full list.
 
-On every target, a row's `idx` counts from zero within one invocation, so the
-same entity can have a different `idx` in the next call. Identify entities with
-{{< api Entity >}} handles, and do not index shared output with `idx`.
+A *thin kernel* is a named `def` function that `run` receives as a compile-time
+parameter, as in `context.run[move]()`. A thin kernel captures no local
+variables. Every target is synchronous, so `run` returns only after all
+invocations finish. On a device, `run` also waits until written data is back on
+the host. A failed call does not roll back writes that already happened.
+
+On every target, a row's `idx` counts from zero within one invocation. As a
+result, the same entity can have a different `idx` in the next call. Identify
+entities with {{< api Entity >}} handles. Do not index shared output with `idx`.
 
 ## The portable particle model
 
-Every program on this page uses the same variant of the particle types,
-shown in [](#lst-portable-model).
+Every program on this page uses the same variant of the particle types, shown in
+[](#lst-portable-model).
 
 :::listing[The portable particle model]{#lst-portable-model}
 {{< example file="particles/device.mojo" region="model" >}}
 :::
 
-It differs from the first simulation in two ways, both needed for device
+This model differs from the first simulation in two ways, both needed for device
 execution:
 
 - The fields are `Float32`, because Apple GPUs have no 64-bit floating-point
@@ -57,22 +60,22 @@ execution:
   same values.
 - `Position` and `Velocity` conform to `TrivialRegisterPassable`, which makes
   them trivially copyable and trivially deletable. Device execution requires
-  that of every component a kernel accesses, because Larecs copies those
-  components to the device byte by byte. Pointers a component holds must refer
-  to device-accessible memory.
+  these properties for every component that a kernel accesses, because Larecs
+  copies those components to the device byte by byte. Pointers that a component
+  holds must refer to device-accessible memory.
 
 Threaded host execution needs neither change. It accepts any component whose
-fields hold no pointers and own no memory, such as the `Float64` types of the
+fields hold no pointers and own no memory, such as the `Float64` types from the
 first simulation. `Time` needs no trait on any target, because Larecs checks
 resources by their fields.
 
 ## Run threaded host kernels
 
 Split one movement call into chunks that run concurrently on host worker
-threads. Use this when a single kernel call covers many independent rows and
-dominates a step. Only the rows of one call are split; systems still run one
-after another in registration order. [](#lst-threaded-kernel) shows the
-kernel.
+threads. Use threaded execution when a single kernel call covers many
+independent rows and dominates a step. Larecs splits only the rows of one call.
+Systems still run one after another in registration order.
+[](#lst-threaded-kernel) shows the kernel.
 
 :::listing[The movement kernel for threaded execution]{#lst-threaded-kernel}
 {{< example file="particles/threaded.mojo" region="kernel" >}}
@@ -80,8 +83,8 @@ kernel.
 
 Each row writes only its own `Position`, so no two chunks write the same data.
 `Resources.read[Time]()` declares `Time` read-only, so all chunks share one
-immutable value. Opt in for one call with `backend=ExecutionBackend.HOST_THREADED`,
-as in [](#lst-threaded-system).
+immutable value. Opt in for one call with
+`backend=ExecutionBackend.HOST_THREADED`, as in [](#lst-threaded-system).
 
 :::listing[Opt in to threaded execution for one call]{#lst-threaded-system}
 {{< example file="particles/threaded.mojo" region="system" >}}
@@ -93,18 +96,22 @@ Then give the scheduler more than one worker, as in [](#lst-threaded-check).
 {{< example file="particles/threaded.mojo" region="check" >}}
 :::
 
-{{< api ThreadedExecutionConfig >}} sets the number of tasks Larecs submits per
-call, not reserved cores. `chunks_per_worker=2` targets two chunks per worker,
-and `min_parallel_rows=0` removes the row cutoff, so the 4097 particles split
-into chunks. The driver runs the same two steps sequentially, threaded with one
-worker, and threaded with four workers, each in a fresh world, and checks that
-every particle ends at `(0.5, 1.0)`.
+{{< api ThreadedExecutionConfig >}} sets the number of tasks that Larecs
+submits per call, not reserved cores. `chunks_per_worker=2` targets two chunks
+per worker. `min_parallel_rows=0` removes the row cutoff, so the 4097 particles
+split into chunks.
+
+The driver runs the same two steps in three modes: sequentially, threaded with
+one worker, and threaded with four workers. Each mode uses a fresh world. The
+driver checks that every particle ends at `(0.5, 1.0)`.
 
 ### How Larecs splits the rows
 
-Larecs splits each matching physical store into *kernel chunks*: contiguous row
-ranges, each passed to one kernel invocation. Workers claim chunks in an
-unspecified order. This changes what code outside the row loop sees:
+A [physical store](../data_model#declare-the-worlds-component-types) is the
+contiguous rows that hold entities with the same components. Larecs splits each
+matching physical store into *kernel chunks*. Each kernel chunk is a contiguous
+row range passed to one kernel invocation. Workers claim chunks in an
+unspecified order. Chunking changes what code outside the row loop sees:
 
 - Code before or after the `for` loop runs once per chunk, not once per store.
 - A row's `idx` restarts at zero in each chunk.
@@ -112,23 +119,24 @@ unspecified order. This changes what code outside the row loop sees:
 
 The default configuration has one worker, four chunks per worker, and a cutoff
 of 65,536 matched rows. With one worker, or with fewer matched rows than
-`min_parallel_rows`, a `backend=ExecutionBackend.HOST_THREADED` call runs sequentially, once per physical
-store. Keep `backend=ExecutionBackend.HOST_THREADED` in the system and set the worker budget per world;
-the compile-time eligibility checks apply either way.
+`min_parallel_rows`, a `backend=ExecutionBackend.HOST_THREADED` call runs
+sequentially, once per physical store. Keep
+`backend=ExecutionBackend.HOST_THREADED` in the system. Set the worker budget
+per world. The compile-time eligibility checks apply either way.
 
-Each threaded call takes one structural lock in addition to those already held,
-even when it runs sequentially. A structural lock keeps rows in place; it does
-not serialize threads, so shared state still needs a race-free write strategy,
-as in [Coordinate shared writes](../shared_resources#coordinate-shared-writes).
+Each threaded call takes one structural lock in addition to any locks already
+held, even when it runs sequentially. A structural lock keeps rows in place, but
+it does not serialize threads. Shared state still needs a race-free write
+strategy, as in [Coordinate shared writes](../shared_resources#coordinate-shared-writes).
 
 ## Execute on a device
 
-Run the same movement kernel on an accelerator and check that it produces the
-same positions as the host. Use this when a kernel does enough arithmetic per
-particle to outweigh copying data to the device and back. Device execution needs
-the repository's pinned Mojo and MAX environment and a supported accelerator.
-[](#lst-device-kernel) and [](#lst-device-system) show the kernel and the
-system.
+Run the same movement kernel on an accelerator. Check that it produces the same
+positions as the host. Use device execution when a kernel does enough arithmetic
+per particle to outweigh copying data to the device and back. Device execution
+needs the repository's pinned Mojo and MAX environment and a supported
+accelerator. [](#lst-device-kernel) and [](#lst-device-system) show the kernel
+and the system.
 
 :::listing[The movement kernel for device execution]{#lst-device-kernel}
 {{< example file="particles/device.mojo" region="kernel" >}}
@@ -138,17 +146,21 @@ system.
 {{< example file="particles/device.mojo" region="system" >}}
 :::
 
-`Move[ExecutionBackend.DEVICE]()` runs `move` on the device, and
-`Move[ExecutionBackend.HOST]()` runs it sequentially on the host, which is also
-the default when you omit `backend`. The {{< api ExecutionBackend >}} value is a
-compile-time parameter, so each system specialization runs on one target.
+`Move[ExecutionBackend.DEVICE]()` runs `move` on the device.
+`Move[ExecutionBackend.HOST]()` runs `move` sequentially on the host, which is
+also the default when you omit `backend`. The {{< api ExecutionBackend >}}
+value is a compile-time parameter, so each system specialization runs on one
+target.
 
 ### Let the filter decide what moves
 
-Larecs copies only the data the kernel declares. For each call, it packs the
-matching rows of every physical store into contiguous device columns, runs the
-kernel once over all of them, and copies written columns back to their original
-rows.
+Larecs copies only the data that the kernel declares. For each call, Larecs
+takes three steps:
+
+1. Larecs packs the matching rows of every physical store into contiguous device
+   columns.
+2. It runs the kernel once over all packed rows.
+3. It copies written columns back to their original rows.
 
 ![Readable Position and Velocity ranges pack from two host stores into device columns; only written Position scatters back after synchronization.](/images/device-transfer.svg)
 
@@ -165,31 +177,31 @@ rows.
 :::
 
 Rows that the filter does not match stay untouched. When no rows match, Larecs
-still validates the declared resources but allocates, uploads, and launches
+still validates the declared resources, but it allocates, uploads, and launches
 nothing.
 
 ### Compare the device with the host
 
 The driver in [](#lst-device-parity) runs two steps on 37 moving particles and
-one unmatched marker, once per target, each in a fresh world.
+one unmatched marker. It runs the steps once per target, each in a fresh world.
 
 :::listing[Compare device and host results]{#lst-device-parity}
 {{< example file="particles/device.mojo" region="parity" >}}
 :::
 
-Every mover ends at `(0.5, 1.0)`, the marker stays at `(-3, -3)`, and the device
-sums match the host sums. `backend=ExecutionBackend.DEVICE` never falls back to
-the host: without a usable accelerator, `run` raises, even when no rows match.
-To choose at run time, branch on `has_accelerator()` and call each
-specialization explicitly, as [](#lst-device-parity) does.
+Every mover ends at `(0.5, 1.0)`, while the marker stays at `(-3, -3)`. The
+device sums match the host sums. `backend=ExecutionBackend.DEVICE` never falls
+back to the host. Without a usable accelerator, `run` raises, even when no rows
+match. To choose a target at run time, branch on `has_accelerator()` and call
+each specialization explicitly, as [](#lst-device-parity) does.
 
 ### How device threads visit rows
 
 On the host, a kernel invocation covers one physical store or one kernel chunk.
 On a device, one launch covers all packed rows, and each device thread runs the
-kernel body. The `for` loop over the context uses *grid-stride iteration*: each
+kernel body. The `for` loop over the context uses *grid-stride iteration*. Each
 thread starts at its global thread index and advances by the total number of
-launched threads, so every row is visited exactly once.
+launched threads. Together, the threads visit every row exactly once.
 
 ![Sequential host calls each matching store, threaded host calls disjoint chunks, and device threads stride through packed matching rows.](/images/execution-mapping.svg)
 
@@ -202,14 +214,14 @@ offset in the packed rows.
 
 Give the kernel a step-local scale and get a particle count back without storing
 either value as a resource. Use a lexical closure when the kernel runs
-sequentially on the host, and named captures when it must also run on a
-device. Threaded execution accepts neither; pass its inputs through read-only
-resources or components.
+sequentially on the host. Use named captures when the kernel must also run on a
+device. Threaded execution accepts neither option. Pass its inputs through
+read-only resources or components.
 
 ### Borrow locals with a closure on the host
 
-A *lexical closure* is a `def` nested inside another function that names the
-local variables it uses in a capture list, as in [](#lst-closure).
+A *lexical closure* is a `def` nested inside another function. The closure names
+the local variables that it uses in a capture list, as in [](#lst-closure).
 
 :::listing[A lexical closure that borrows a scale and a counter]{#lst-closure}
 {{< example file="particles/lexical_closure.mojo" region="closure" >}}
@@ -217,16 +229,16 @@ local variables it uses in a capture list, as in [](#lst-closure).
 
 The capture list `{imm scale, mut visits}` borrows `scale` read-only and
 `visits` mutably. `context.run(move)` selects the overload that takes a callable
-value; it runs only sequentially on the host. Larecs calls `move` once per
-matching physical store, and `visits` increases once per row.
+value. This overload runs only sequentially on the host. Larecs calls `move` once
+per matching physical store, and `visits` increases once per row.
 
 :::listing[Check the positions and the visit count]{#lst-closure-check}
 {{< example file="particles/lexical_closure.mojo" region="check" >}}
 :::
 
 In [](#lst-closure-check), the extra `Int32` component gives `climber` its own
-physical store, so `move`
-runs twice and `visits` counts rows across both calls.
+physical store. As a result, `move` runs twice, and `visits` counts rows across
+both calls.
 
 ### Bind named captures to a thin kernel
 
@@ -235,15 +247,15 @@ Import {{< api experimental.Captures Captures >}},
 {{< api experimental.MutCapture MutCapture >}},
 {{< api experimental.read_capture read_capture >}}, and
 {{< api experimental.mut_capture mut_capture >}} from
-[`larecs.experimental`](/larecs/experimental/).
-These APIs are experimental. A declaration gives each capture a name and a
-type, as in [](#lst-captures-kernel).
+[`larecs.experimental`](/larecs/experimental/). These APIs are experimental. A
+declaration gives each capture a name and a type, as in
+[](#lst-captures-kernel).
 
 :::listing[A thin kernel with named captures]{#lst-captures-kernel}
 {{< example file="particles/captures.mojo" region="kernel" >}}
 :::
 
-`scale` is read-only and `processed` is mutable. All invocations share
+`scale` is read-only, and `processed` is mutable. All invocations share
 `processed`. Sequential host invocations can each add their count. On the
 device, only the thread with global index zero writes, so there is no race.
 
@@ -252,18 +264,17 @@ device, only the thread with global index zero writes, so there is no race.
 :::
 
 [](#lst-captures-system) binds the captures. A binding's name matches its
-declaration, so the bindings can appear in either
-order. Use distinct values for mutable bindings because the compiler does not
-prove that they refer to separate storage. Larecs borrows the values for one
-call. On a device it uploads the bindings and copies mutable values back before
-`run` returns.
+declaration, so the bindings can appear in either order. Use distinct values for
+mutable bindings, because the compiler does not prove that they refer to
+separate storage. Larecs borrows the values for one call. On a device, Larecs
+uploads the bindings and copies mutable values back before `run` returns.
 
 ## Reuse unchanged device copies
 
-Skip uploading data that has not changed since the last device call. Use this
-after the kernel matches the host and a measurement shows that uploads matter.
-Reuse is off by default and set per world. Written outputs still copy back after
-every call.
+Skip uploading data that has not changed since the last device call. Use
+device-copy reuse after the kernel matches the host and a measurement shows that
+uploads matter. Reuse is off by default, and you set it per world. Written
+outputs still copy back after every call.
 
 The kernel and system stay unchanged. Enable reuse on the world with
 {{< api World.reuse_device_copies >}}, as in [](#lst-copy-reuse).
@@ -273,15 +284,16 @@ The kernel and system stay unchanged. Enable reuse on the world with
 :::
 
 Larecs keeps a *revision* for each resource and for each component column of a
-physical store, and advances it whenever the host may have changed that data.
-With reuse enabled, a device call uploads a resource or column only when the
-revision of its *device copy*, the bytes already on the device, differs from the
+physical store. It advances the revision whenever the host may have changed that
+data. A *device copy* is the bytes already on the device. Larecs records the
+revision that a device copy was made from. With reuse enabled, a device call
+uploads a resource or column only when that recorded revision differs from the
 current one. In [](#lst-copy-reuse):
 
 - `read` calls leave the revisions unchanged, so the second step reuses every
   input.
-- `get` through mutable storage advances the revision whether or not you write,
-  so the step after `get[Time]().delta = 0.5` uploads `Time` again.
+- `get` through mutable storage advances the revision whether or not you write.
+  As a result, the step after `get[Time]().delta = 0.5` uploads `Time` again.
 - A successful device call leaves the written `Position` current on both sides,
   so the next call can skip its upload too.
 
@@ -289,29 +301,29 @@ current one. In [](#lst-copy-reuse):
 
 *Retained capacity does not prove that its contents are current.*
 
-Structural changes, spatial maintenance, and kernels that declare writes also
-advance revisions. A component copy is reused only for the same contiguous row
-range at the same packed offset, so alternating filters or selections can cause
-uploads of unchanged values.
+Structural changes, row layout maintenance, and kernels that declare writes also
+advance revisions. Larecs reuses a component copy only for the same contiguous
+row range at the same packed offset. As a result, alternating filters or batches
+can cause uploads of unchanged values.
 
 ### Invalidate a write Larecs cannot see
 
 Larecs advances a revision when you call `get`, not when you later write through
-the reference it returned. [](#lst-copy-reuse) keeps `time_ptr` across a run and then
-writes through it, so Larecs cannot see that write.
+the reference that `get` returned. [](#lst-copy-reuse) keeps `time_ptr` across a
+run and then writes through it, so Larecs cannot see that write.
 `scheduler.world.resources.invalidate_device[Time]()` marks the device copy of
 `Time` stale. For writes through raw pointers to several resources or columns,
 {{< api World.invalidate_device_copies >}} marks every device copy stale.
-Reacquiring references with `get` after each run avoids the problem.
+Reacquire references with `get` after each run to avoid the problem.
 
 :::listing[Compare host, default device, and reuse results]{#lst-copy-reuse-check}
 {{< example file="particles/copy_reuse.mojo" region="check" >}}
 :::
 
 [](#lst-copy-reuse-check) checks that the host, default device transfers, and
-device transfers with reuse all end at
-`(4.5, 7.0)`. `world.reuse_device_copies(False)` discards the reuse records; the
-next device call uploads every input again.
+device transfers with reuse all end at `(4.5, 7.0)`.
+`world.reuse_device_copies(False)` discards the reuse records. The next device
+call then uploads every input again.
 
 ## Run kernels on a world or batch
 
@@ -319,10 +331,11 @@ Call {{< api World.run >}} to run a kernel outside a system. For a threaded
 call, pass `execution_config` to set the worker and chunk counts. Calls through
 `WorldAccessor.run` use the scheduler's settings.
 
-{{< api EntityBatch.run >}} runs only on batch members that match the kernel
-filter. A batch from a `WorldAccessor` inherits scheduler settings. Pass
-`execution_config` on a threaded batch call to override the defaults for that
-call. A device call packs only the matching rows.
+A [batch](../structural_changes#select-exactly-the-entities-you-change) is an
+`EntityBatch`. {{< api EntityBatch.run >}} runs only on batch members that match
+the kernel filter. A batch from a `WorldAccessor` inherits the scheduler's
+settings. For a threaded batch call, pass `execution_config` to override the
+defaults for that call. A device call packs only the matching rows.
 
 ## Run the programs
 
@@ -339,9 +352,25 @@ pixi run mojo run -I src examples/particles/copy_reuse.mojo
 ```
 :::
 
-A PASS line for the device means the kernel ran on the accelerator and matched
-the host; a SKIP line means this machine has no supported accelerator and only
-the host ran.
+A PASS line for the device means that the kernel ran on the accelerator and
+matched the host. A SKIP line means that this machine has no supported
+accelerator, so only the host ran.
+
+## Compare target requirements
+
+[](#tbl-backend-contracts) compares what each target accepts and how often it
+runs the kernel.
+
+:::table[What each execution target accepts and how often it runs the kernel]{#tbl-backend-contracts}
+| Contract | Sequential host | Threaded host | Device |
+| --- | --- | --- | --- |
+| Kernel | Thin kernel or lexical closure | Thin kernel without captures | Thin kernel |
+| Accessed components | Any `ComponentType`, including owning ones | Pointer-free values that own no memory | Trivially copyable and trivially deletable values |
+| Ordinary resources | Any declared access | `read` only, pointer-free values | `read` or `read_write`, pointer-free values |
+| Owning resource data | Ordinary resource | [Portable resource](../shared_resources#read-owning-data-on-any-target) | Portable resource |
+| Named captures | Read and mutable bindings | Rejected | Read and mutable bindings |
+| Kernel invocations | One per matching physical store | One per kernel chunk | One launch over all matching rows |
+:::
 
 ## Failures and limits
 
@@ -354,7 +383,7 @@ the host ran.
 | `Threaded resources require explicit read access` | The kernel declares an ordinary resource writable, for example with `Resources.read_write[Time]()`. Declare it with `read`, or write per-particle output. |
 | `Threaded resources require pointer-free plain values or DevicePassableResource adapters` | A `read` resource owns memory or holds a pointer. Use a [portable resource](../shared_resources#read-owning-data-on-any-target). |
 | `ThreadedExecutionConfig` raises | `workers` and `chunks_per_worker` must be positive, their product must fit in an `Int`, and `min_parallel_rows` must not be negative. |
-| Structural lock exhaustion in a threaded call | Live queries and selections, even empty ones, hold the other locks. End those you no longer need. |
+| Structural lock exhaustion in a threaded call | Live queries and batches, even empty ones, hold the other locks. End those you no longer need. |
 | `run` raises that DEVICE requires accelerator support or a working device context | No usable accelerator. Fix the toolchain or select `ExecutionBackend.HOST`; there is no fallback. |
 | Compile error: every accessed component type must be device-safe | Give the component trivial copy and destruction, for example by conforming to `TrivialRegisterPassable`. Only accessed components are checked. |
 | Compile error: device resources require pointer-free trivial plain values | The resource owns memory. Use a portable resource. |
@@ -367,9 +396,9 @@ the host ran.
 | No speedup | Dispatch, transfers, and preparation cost time. Measure complete steps before you keep a target or change the threaded cutoff. |
 :::
 
-If a device transfer or synchronization fails, Larecs discards outputs it has
-not yet written to the host. When completion stays unknown, the world rejects
-further execution and must be replaced.
+If a device transfer or synchronization fails, Larecs discards outputs that it
+has not yet written to the host. When completion stays unknown, the world
+rejects further execution, so you must replace the world.
 
 ## Complete programs
 

@@ -10,8 +10,8 @@ open = true
 Build a particle simulation one feature at a time. Each stage is a complete
 program in `examples/particles/`.
 
-1. [Install Larecs](installation): set up the locked environment and
-   run the first program.
+1. [Install Larecs](installation): add the published package to a project,
+   or clone the source to run the tutorials.
 2. [Your first simulation](first_simulation): move particles with a system and
    a kernel, and check where they end up.
 3. [Create and remove particles](growing_simulation): create a batch of

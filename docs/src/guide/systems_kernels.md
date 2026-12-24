@@ -167,12 +167,14 @@ if `initialize` or `update` raises, `finalize` is skipped. To step the
 simulation in several batches, call `initialize`, `update(steps=...)`, and
 `finalize` yourself.
 
-## Troubleshooting
+{{< legacy-anchor troubleshooting >}}
 
-[](#tbl-kernel-troubleshooting) lists common symptoms and their fixes.
+## Failures and limits
 
-:::table[Kernel and system troubleshooting]{#tbl-kernel-troubleshooting}
-| Symptom | Cause and fix |
+[](#tbl-kernel-troubleshooting) lists common failures and their fixes.
+
+:::table[Kernel and system failures]{#tbl-kernel-troubleshooting}
+| Failure | Cause and fix |
 | --- | --- |
 | `run` raises about a missing resource | The kernel declares a resource the world lacks. Add it during setup. |
 | Compile error on component access | The filter does not guarantee the component, or grants only `read` access. Adjust the filter. |

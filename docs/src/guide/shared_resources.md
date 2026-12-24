@@ -4,11 +4,12 @@ title = "Share values with resources"
 weight = 6
 +++
 
-Store a value that exists once per world, such as the step length, as a
-resource, and let kernels and systems read or change it. Owning data, such as a
-list of samples, reaches threaded and device kernels through a portable
-resource. Results that many kernel invocations contribute to go into
-per-particle output that one caller combines.
+A *resource* is a value that exists once per world, such as the step length.
+Store shared values as resources so that kernels and systems can read or change
+them. This page covers ordinary resources first. Then it explains how a
+portable resource passes owning data, such as a list of samples, to threaded and
+device kernels. Finally, it shows how to store results from many kernel
+invocations in per-particle output that one caller combines.
 [Share time and configuration](../../start/shared_configuration) runs the code
 in [](#lst-time), [](#lst-configuration), and [](#lst-resources-world).
 
@@ -30,11 +31,10 @@ value of each, and `ConfigureTime` changes `Time` through
 
 ## Define a resource
 
-A resource is a struct that conforms to
-{{< api ResourceType >}}, which requires `Copyable` and
-`Deinitable`. Use `ResourceType` to name this constraint in your type
-declaration. A world holds at most one value per resource type, and resource
-types do not appear in the world's component list.
+A resource is a struct that conforms to {{< api ResourceType >}}, which requires
+`Copyable` and `Deinitable`. Use `ResourceType` to name this constraint in your
+type declaration. A world holds at most one value per resource type, and
+resource types do not appear in the world's component list.
 
 ## Add, read, replace, and remove resources
 
@@ -62,8 +62,8 @@ Do not keep a resource reference across removal or replacement.
 
 A kernel declares its resources with {{< api Resources >}}, separately from its
 component filter. Chain the steps and call the result once, as in
-`Resources.read[Config].read_write[Time]()`. [](#tbl-resource-access) lists the
-declarations.
+`Resources.read[Configuration].read_write[Time]()`. [](#tbl-resource-access)
+lists the declarations.
 
 :::table[Resource declarations and the access they grant]{#tbl-resource-access}
 | Declaration | Access through the kernel |
@@ -78,21 +78,26 @@ Every declared resource must exist in the world when you call
 match.
 
 Every kernel call in one `run` sees the same resource value. Because one `run`
-can call the kernel several times, change per-step values in a system's
-`update`, as `ConfigureTime` does, rather than in the kernel.
+can call the kernel several times, do not change per-step values inside the
+kernel. Change them in a system's `update`, as `ConfigureTime` does.
 
 On the sequential host, a resource can own collections such as a `List`.
-[Threaded and device kernels](../execution_backends#choose-a-target) accept only
-pointer-free resources that own no memory; threaded kernels must also declare
-them with `read`.
+[Threaded and device kernels](../execution_backends#compare-target-requirements)
+accept only pointer-free resources that own no memory. Threaded kernels must
+also declare those resources with `read`.
 
 ## Read owning data on any target
 
-Read an owning collection from the particle kernel on both the host and a
-device. A *portable resource* is a resource source with an adapter. It keeps the
-owner on the host and gives each kernel a *kernel view*, a plain value that
-points to the data on the kernel's target. This section and the next use the
-[portable particle model](../execution_backends#the-portable-particle-model).
+Threaded and device kernels accept only pointer-free resources, so they cannot
+take an owning collection such as a `List`. A *portable resource* is a
+host-owned resource with an adapter. The *adapter* builds a *kernel view* for
+each target. A kernel view is a plain value that points to the data on the
+kernel's target, while the owner stays on the host.
+
+This section and the next use `Float32` fields and components that conform to
+`TrivialRegisterPassable`, so that the kernels also run on devices. The
+[portable particle model](../execution_backends#the-portable-particle-model)
+explains why.
 
 ### Separate the owner from the kernel view
 
@@ -105,9 +110,9 @@ points to the data on the kernel's target. This section and the next use the
 `Samples` is a {{< api BufferResource >}}, the built-in source for a contiguous
 buffer of scalars. Its kernel view is {{< api ReadBuffer >}}, which has a length
 and bounds-checked indexing. `Grid` is a custom
-{{< api DevicePassableResource >}}: it owns a `List` and names the adapter that
-creates its view, `GridView`. `GridView` holds a pointer to the samples and the
-grid's dimensions, and `last()` reads the final sample. The pointer is
+{{< api DevicePassableResource >}}. It owns a `List` and names the adapter that
+creates `GridView`, its kernel view. `GridView` holds a pointer to the samples
+and the grid's dimensions, and `last()` reads the final sample. The pointer is
 target-local: it refers to host memory in a host run and to device memory in a
 device run.
 
@@ -145,15 +150,15 @@ there is no separate registration call.
 {{< example file="particles/portable_resources.mojo" region="check" >}}
 :::
 
-In [](#lst-portable-check), the first step scales movement by `1 + 2` and ends at `x=0.75`. The edit changes
-the last grid sample, so the second step scales by `1 + 3` and ends at
-`(1.75, 3.5)`.
+In [](#lst-portable-check), the first step scales movement by `1 + 2` and ends
+at `x=0.75`. The edit changes the last grid sample, so the second step scales by
+`1 + 3` and ends at `(1.75, 3.5)`.
 
 ### Keep sources and views valid during a call
 
-For the duration of a call, Larecs holds a *lease* on every bound source: it
-keeps the source alive and in place, and looking it up, replacing it, or
-removing it from inside the call raises. Two rules keep views valid:
+During a call, Larecs holds a *lease* on every bound source to keep the source
+alive and in place. Looking up, replacing, or removing a leased source from
+inside the call raises. Two rules keep views valid:
 
 - Keep views, their pointers, and references obtained from them inside the
   kernel invocation.
@@ -164,12 +169,12 @@ A lease protects the source's lifetime; it does not synchronize threads.
 
 ### Write through an adapter
 
-`GridAdapter` supports reading only, so declare its source with `read`;
-`Resources.read_write[Grid]()` fails to compile. An adapter
-that sets `supports_mutation` can provide a writable view for sequential host
-calls, and one that also sets `supports_concurrent_mutation` can provide it for
-threaded and device calls; both are guarantees from the adapter author.
-Mutable adapters are experimental. The
+`GridAdapter` supports reading only, so declare its source with `read`.
+`Resources.read_write[Grid]()` fails to compile. An adapter that sets
+`supports_mutation` can provide a writable view for sequential host calls. An
+adapter that also sets `supports_concurrent_mutation` can provide a writable
+view for threaded and device calls. Both are guarantees that the adapter author
+makes. Mutable adapters are experimental. The
 [scatter example](https://github.com/larecs/larecs/blob/main/examples/scatter_resource.mojo)
 shows the hooks and an atomic slot reservation. For most shared output, prefer
 per-particle results.
@@ -178,9 +183,9 @@ per-particle results.
 
 Compute one shared result, the total displacement of all particles, without a
 data race. Each particle writes its own output in the kernel, and one caller
-sums the outputs after `run` returns. This works on every target, including
-threaded chunks and device threads, where many invocations run at once. A
-resource or a mutable capture slot, by contrast, is one value that every
+sums the outputs after `run` returns. This pattern works on every target,
+including threaded chunks and device threads, where many invocations run at
+once. A resource or a mutable capture, by contrast, is one value that every
 invocation would write. [](#lst-displacement-kernel) writes the outputs, and
 [](#lst-reduction) sums them.
 
@@ -196,10 +201,11 @@ share an output, so the kernel needs no synchronization on any target.
 {{< example file="particles/shared_outputs.mojo" region="reduction" >}}
 :::
 
-`run` is synchronous, so the query sees every written `Displacement`. One caller
-sums all 37 outputs to `(9.25, 18.5)`; nothing writes `total` concurrently. For a
-parallel reduction, write partial results to disjoint per-particle or per-group
-components, then combine them in a later `run`.
+`run` is synchronous, so the query sees every written `Displacement`. The
+program creates 37 particles, and one caller sums all 37 outputs to
+`(9.25, 18.5)`. Nothing writes `total` concurrently. For a parallel reduction,
+write partial results to disjoint per-particle or per-group components, then
+combine the partial results in a later `run`.
 
 ### Update data you own with atomic or guarded values
 
@@ -220,8 +226,8 @@ acquire load where the target supports them.
 
 {{< api Synchronized >}} guards the snapshot. A reader sees both fields under
 one guard. An update that meets a reader returns Busy immediately, so the
-caller can defer it. Check `is_acquired` before taking the guard. Scope exit or
-`release` frees the guard and lets another caller proceed.
+caller can defer the update. Check `is_acquired` before taking the guard. Scope
+exit or `release` frees the guard and lets another caller proceed.
 
 ## Run the programs
 
@@ -249,7 +255,7 @@ a SKIP line means only the host ran.
 | Compile error on resource access | Check the kernel's `Resources` declaration; the component filter does not grant resource access. |
 | `run` raises a grid validation error, even with no matching entities | The owner is invalid. Make the dimensions match the sample count before the call. |
 | Compile error: mutable access requires `Adapter.supports_mutation` | The source is declared writable. Declare it with `read`, or implement a writer view. |
-| Crash or wrong values from a view pointer | The view points to memory that does not belong to the owner or the device cache, or an earlier reference changed the owner during the call. Return owner-backed or cache-backed memory only. |
+| Crash or wrong values from a view pointer | The view points to memory outside the owner or the device cache, or an earlier reference changed the owner during the call. Return owner-backed or cache-backed memory only. |
 | Wrong totals from a shared resource or capture | Several invocations wrote one value. Write per-particle output and reduce after `run`. |
 | `try_read` or `try_write` returns Busy | Do not spin; defer the work to a later pass. |
 | Compile error for an ordering, compare-exchange, or guard on an Apple GPU | Apple devices support only relaxed or acquire loads, relaxed or release stores, and relaxed add and subtract. Use per-particle output instead. |

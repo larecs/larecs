@@ -72,14 +72,14 @@ Iterating the context visits every entity that matches the kernel's filter.
 
 `move_filter` declares two things at compile time:
 
-- **Which entities match.** Only entities with both `Position` and `Velocity`
-  are visited.
+- **Which entities match.** The kernel visits only entities with both `Position`
+  and `Velocity`.
 - **How the kernel accesses each component.** `read_write[Position]` grants
   read-write access, and `read[Velocity]` grants read-only access. Larecs
   rejects writes to `Velocity` at compile time.
 
 `move_resources` declares that the kernel reads `Time`. A kernel can access
-only the resources it declares.
+only the resources that it declares.
 
 `ref` binds a reference to the stored component, so assigning to
 `position.x` changes the stored component in place.
@@ -96,17 +96,18 @@ in [](#lst-system), runs the kernel.
 `Move` implements the {{< api System >}} trait. The scheduler calls its
 `update` method once per step and passes a {{< api WorldAccessor >}}.
 `WorldAccessor[...]` lets the compiler infer the context's parameters from the
-world it belongs to. {{< api WorldAccessor.run "context.run[move]()" >}} calls
-`move` for the particles that match `move_filter`.
+world that the context belongs to.
+{{< api WorldAccessor.run "context.run[move]()" >}} calls `move` for the
+particles that match `move_filter`.
 
 `System` also offers `initialize` and `finalize`, which run once before the
-first and after the last step. `Move` keeps their default empty
+first step and once after the last step. `Move` keeps their default empty
 implementations.
 
 ## Create the world
 
 A {{< api World >}} stores all entities, components, and resources. Its
-parameters list every component type the world can hold. [](#lst-world)
+parameters list every component type that the world can hold. [](#lst-world)
 creates a world and three particles.
 
 :::listing[Create the world and three particles]{#lst-world}
@@ -127,15 +128,15 @@ you add them. [](#lst-scheduler) adds `Move` and runs ten steps.
 :::
 
 `Scheduler[Position, Velocity]` repeats the world's component types because the
-scheduler's type must match the world it owns. `world^` transfers ownership of
-the world to the scheduler; `world` is no longer usable afterwards.
-`run(steps=10)` initializes every system, calls each `update` ten times, and
-finalizes every system.
+scheduler's type must match the world that it owns. `world^` transfers ownership
+of the world to the scheduler, so `world` is no longer usable. `run(steps=10)`
+initializes every system, calls each `update` ten times, and finalizes every
+system.
 
 ## Check the result
 
-After ten steps of `0.1`, `walker` has moved one unit along x and `climber` two
-units along y. `marker` has not moved. [](#lst-check) checks all three
+After ten steps of `0.1`, `walker` moved one unit along x and `climber` moved
+two units along y. `marker` did not move. [](#lst-check) checks all three
 positions.
 
 :::listing[Check the final positions]{#lst-check}
@@ -156,15 +157,15 @@ walker and then climber. The Position-only store gets no context and no
 call.](/images/host-execution.svg)
 
 _One `context.run[move]()` call. Larecs keeps entities with the same set of
-components together in one store. The filter decides which stores `move` sees:
-the store with `Position` and `Velocity` gets a `KernelContext`, and `move`
-visits its rows in order. The store without `Velocity` is skipped entirely._
+components together in one store. The filter decides which stores `move` sees.
+The store with `Position` and `Velocity` gets a `KernelContext`, and `move`
+visits its rows in order. Larecs skips the store without `Velocity`._
 
 On the host, `context.run[move]()` calls `move` once for each non-empty store
-that matches the filter, one after the other, and returns when all calls have
-finished. Write kernels so that each call handles only the rows of its own
-context; a world with more component combinations has more stores and
-therefore more calls per step.
+that matches the filter, one after the other. It returns when all calls finish.
+Write kernels so that each call handles only the rows of its own context. A
+world with more component combinations has more stores, and therefore more calls
+per step.
 
 ## Next steps
 
@@ -172,7 +173,7 @@ Continue with [Create and remove particles](../growing_simulation), then
 [Share time and configuration](../shared_configuration).
 
 - {{< api WorldAccessor.run >}} lists every way to run a kernel, including the
-  errors it raises.
+  errors that it raises.
 - [Read many entities with a query](../../guide/data_model#read-many-entities-with-a-query)
   shows how to read entities with a query.
 - [Share values with resources](../../guide/shared_resources) covers adding,
