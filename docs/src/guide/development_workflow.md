@@ -20,13 +20,13 @@ gh issue develop <issue> --name <branch> --base main --checkout
 
 Record user-visible changes in a
 [changelog fragment](https://github.com/larecs/larecs/blob/main/CONTRIBUTING.md#land-a-change).
-Open a PR and merge it after the required checks pass. Changes to the release
-tooling also require code-owner review.
+Open a PR and merge it after one approving review and the required checks.
 
 ## Test the nightly package
 
 The nightly workflow builds from `main`. In a Pixi workspace, put the nightly
-channel before the stable channel, as in [](#lst-nightly-channel).
+channel before the stable channel, as in [](#lst-nightly-channel). The workspace
+also needs the channels from [Install Larecs](../../start/installation).
 
 :::listing[Add the nightly channel before the stable one]{#lst-nightly-channel}
 ```sh

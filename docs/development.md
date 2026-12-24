@@ -17,7 +17,7 @@ performance-sensitive code or benchmark checks.
 - Include comprehensive type hints with Mojo's progressive typing
 - Use `comptime` for compile-time constants, `@always_inline` for critical paths
 - Leverage SIMD types `SIMD[type, width]` for vectorization
-- Apply traits: `Copyable`, `ImplicitlyCopyable`, `Movable`, `Writable`, `Deinitable`, `RegisterPassable`, `TriviallyRegisterPassable` appropriately
+- Apply traits: `Copyable`, `ImplicitlyCopyable`, `Movable`, `Writable`, `Deinitable`, `RegisterPassable`, `TrivialRegisterPassable` appropriately
 - Use manual memory management with `Allocation[T]` ONLY when needed
 - Every function needs a docstrings including a description of all parameters, raises and returns.
   Use this example as a template:

@@ -1,7 +1,7 @@
 # Build documentation and figures
 
 Run the publishing checks after changing a page, example, API contract, or
-figure. Work from the repository root with the [locked setup](../CONTRIBUTING.md).
+figure. Work from the repository root with the [locked setup](#prepare-the-environment).
 `mojo doc` supplies declarations. Astro’s content loader reads compiler JSON
 and authored pages directly, resolves examples and type links, and formats
 declarations. Starlight renders the content; Pagefind indexes the site.

@@ -10,8 +10,7 @@
    ```
 
 2. Describe user-visible changes in a [changelog fragment](changelog.d/).
-3. Open a PR and merge it after the required checks pass. Changes to GitHub
-   workflow files and release verification also require a maintainer review.
+3. Open a PR and merge it after one approving review and the required checks.
 
 ## Try a nightly build
 
