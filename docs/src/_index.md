@@ -31,7 +31,7 @@ architecture has since diverged.
 ECS stands for Entity Component System, a software architecture pattern. It
 separates identity (entities), data (components), and behavior (systems). This
 separation lets a program process the same kind of data for many entities
-together. The program can also choose a memory layout for that work.
+together and choose a memory layout for that work.
 
 **Entities** are handles, and each handle identifies one individual. An entity
 is like an object's identity in OOP, but the entity holds no data itself. You

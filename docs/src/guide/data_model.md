@@ -34,9 +34,9 @@ particles advance by the same step length. Model it as follows:
   not a component.
 
 :::note
-Real applications rarely reach this ideal. Sometimes kernels need overlapping
-parts of an object's data. In that case, split the components to serve the
-kernels that run most often or cost the most.
+Real applications rarely reach this ideal. When kernels need overlapping parts
+of an object's data, split the components to serve the kernels that run most
+often or cost the most.
 :::
 
 :::listing[The `Position` and `Velocity` components]{#lst-components}
@@ -71,8 +71,8 @@ and filters can require or exclude it like any other component.
 storage and do not appear in this list.
 
 Internally, Larecs groups entities with the same set of components into a
-*logical archetype* and stores their components together. The contiguous rows in
-which Larecs stores a logical archetype's entities form a *physical store*. An
+*logical archetype* and stores their components together. It keeps a logical
+archetype's entities in contiguous rows, which form a *physical store*. An
 archetype normally has one physical store, but the `GROUPING` mode described in
 [Maintain particle locality](../spatial_locality) can give it several. This
 layout is an implementation detail, so you do not need to think about
@@ -126,10 +126,10 @@ in [](#lst-read).
 :::
 
 {{< api HostStorage.get >}} returns a mutable reference. Change a field through
-that reference or assign a whole new value, as in [](#lst-get). Use `read` when
-you only read. `get` counts as a possible write, so it marks the component's
-device copy as stale in a world that
-[reuses device copies](../execution_backends).
+that reference or assign a whole new value, as in [](#lst-get). If you only
+read, use `read`, because `get` counts as a possible write. In a world that
+[reuses device copies](../execution_backends), `get` therefore marks the
+component's device copy as stale.
 
 :::listing[Change a component through a mutable reference]{#lst-get}
 {{< example file="particles/entity_access.mojo" region="get" >}}
@@ -183,8 +183,8 @@ the entity's handle. Calling `exclusive()` restricts a query to entities with
 exactly the listed components, so the last assertion in [](#lst-query) counts
 only `marker`.
 
-A query from `World.query` or `WorldAccessor.query` borrows its rows immutably.
-Use a kernel to change component values.
+A query from `World.query` or `WorldAccessor.query` borrows its rows immutably,
+so use a kernel to change component values.
 
 A *structural lock* is a guard that keeps rows in place, so structural changes
 raise a locked-world error while the lock is held. A live query holds one until

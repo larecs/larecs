@@ -12,8 +12,8 @@ host. This page shows how to:
 - Pass step-local values to a kernel.
 - Skip device uploads of unchanged data.
 
-Threaded execution, device execution, and device-copy reuse are experimental.
-Named captures are experimental too.
+Threaded execution, device execution, device-copy reuse, and named captures are
+experimental.
 
 Start with [Update entities with systems and kernels](../systems_kernels) and
 [Share time and configuration](../../start/shared_configuration).
@@ -72,8 +72,8 @@ resources by their fields.
 ## Run threaded host kernels
 
 Split one movement call into chunks that run concurrently on host worker
-threads. Use threaded execution when a single kernel call covers many
-independent rows and dominates a step. Larecs splits only the rows of one call.
+threads. When a single kernel call covers many independent rows and dominates a
+step, use threaded execution. Larecs splits only the rows of one call.
 Systems still run one after another in registration order.
 [](#lst-threaded-kernel) shows the kernel.
 
@@ -126,14 +126,14 @@ per world. The compile-time eligibility checks apply either way.
 
 Each threaded call takes one structural lock in addition to any locks already
 held, even when it runs sequentially. A structural lock keeps rows in place, but
-it does not serialize threads. Shared state still needs a race-free write
+it does not serialize threads, so shared state still needs a race-free write
 strategy, as in [Coordinate shared writes](../shared_resources#coordinate-shared-writes).
 
 ## Execute on a device
 
 Run the same movement kernel on an accelerator. Check that it produces the same
-positions as the host. Use device execution when a kernel does enough arithmetic
-per particle to outweigh copying data to the device and back. Device execution
+positions as the host. When a kernel does enough arithmetic per particle to
+outweigh copying data to the device and back, use device execution. It
 needs the repository's pinned Mojo and MAX environment and a supported
 accelerator. [](#lst-device-kernel) and [](#lst-device-system) show the kernel
 and the system.
@@ -213,10 +213,10 @@ offset in the packed rows.
 ## Pass local values to kernels
 
 Give the kernel a step-local scale and get a particle count back without storing
-either value as a resource. Use a lexical closure when the kernel runs
-sequentially on the host. Use named captures when the kernel must also run on a
-device. Threaded execution accepts neither option. Pass its inputs through
-read-only resources or components.
+either value as a resource. If the kernel runs only sequentially on the host,
+use a lexical closure. If it must also run on a device, use named captures.
+Threaded execution accepts neither option, so pass its inputs through read-only
+resources or components.
 
 ### Borrow locals with a closure on the host
 
@@ -271,9 +271,9 @@ uploads the bindings and copies mutable values back before `run` returns.
 
 ## Reuse unchanged device copies
 
-Skip uploading data that has not changed since the last device call. Use
-device-copy reuse after the kernel matches the host and a measurement shows that
-uploads matter. Reuse is off by default, and you set it per world. Written
+Skip uploading data that has not changed since the last device call. Once the
+kernel matches the host and a measurement shows that uploads matter, use
+device-copy reuse. Reuse is off by default, and you set it per world. Written
 outputs still copy back after every call.
 
 The kernel and system stay unchanged. Enable reuse on the world with
@@ -314,7 +314,7 @@ run and then writes through it, so Larecs cannot see that write.
 `scheduler.world.resources.invalidate_device[Time]()` marks the device copy of
 `Time` stale. For writes through raw pointers to several resources or columns,
 {{< api World.invalidate_device_copies >}} marks every device copy stale.
-Reacquire references with `get` after each run to avoid the problem.
+To avoid the problem, reacquire references with `get` after each run.
 
 :::listing[Compare host, default device, and reuse results]{#lst-copy-reuse-check}
 {{< example file="particles/copy_reuse.mojo" region="check" >}}

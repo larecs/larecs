@@ -181,10 +181,11 @@ before moving rows, so each predicate sees the original components. Do not rely
 on the order predicates run.
 
 > [!Tip]
-> Use `remove_entities[filter, predicate]()` when you delete many entities at
-> once. It evaluates all entities first, then compacts each archetype with the
-> fewest row moves that leave it dense. Collecting IDs needs an extra query pass
-> and one {{< api World.remove_entity >}} call per entity. Tagging first moves
+> When you delete many entities at once, use
+> `remove_entities[filter, predicate]()`. It evaluates all entities first, then
+> compacts each archetype with the fewest row moves that leave it dense.
+> Collecting IDs needs an extra query pass and one
+> {{< api World.remove_entity >}} call per entity. Tagging first moves
 > each tagged entity to another archetype. The
 > {{< repo docs/benchmarks/README.md#removal-by-predicate "removal benchmark" >}}
 > measures all three methods.

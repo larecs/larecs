@@ -5,9 +5,9 @@ weight = 8
 +++
 
 Keep particles of the same grid cell next to each other in memory. You can also
-select exactly the particles of one cell. Use this approach when a measurement
-shows that a pass reads nearby particles together and suffers from scattered
-rows. Grouping changes only where rows live, so entity handles and component
+select exactly the particles of one cell. If a measurement shows that a pass
+reads nearby particles together and suffers from scattered rows, use this
+approach. Grouping changes only where rows live, so entity handles and component
 values stay the same. It does not find exact neighbors.
 
 Start with [Update entities with systems and kernels](../systems_kernels) and
@@ -17,7 +17,7 @@ Start with [Update entities with systems and kernels](../systems_kernels) and
 
 A row layout policy maps each matching entity to a `UInt64` key. Entities with
 equal keys form a *cluster*. The policy on this page uses each particle's grid
-cell as the key. You can also use a non-spatial key, such as a material ID.
+cell as the key. A non-spatial key, such as a material ID, works the same way.
 
 The example program uses the [portable particle
 model](../execution_backends#the-portable-particle-model) and an `Int32` marker
@@ -38,7 +38,8 @@ for particles that should not be grouped, as in [](#lst-spatial-model).
 {{< api RowLayoutPolicy >}}. Its `Accessor` must use exactly that filter, with
 read-only access.
 
-{{< api grid_cell >}} rounds a coordinate down to its cell, so `-0.1` with cell width 1 lies in cell -1. {{< api morton_key_3d >}} combines
+{{< api grid_cell >}} rounds a coordinate down to its cell, so `-0.1` with cell
+width 1 lies in cell -1. {{< api morton_key_3d >}} combines
 the cell coordinates into one key, and the planar simulation leaves z at 0. Both
 functions raise for coordinates outside their documented bounds instead of
 clamping.
@@ -158,8 +159,8 @@ compare the locality-sensitive pass on its own as well.
 ### Report writes that Larecs cannot see
 
 Larecs marks particles dirty when you write positions through `set`, a mutable
-`get`, or a kernel that declares the write. Use `read` or read-only queries to
-look at positions without marking them. After a write through a raw pointer,
+`get`, or a kernel that declares the write. To look at positions without marking
+them, use `read` or read-only queries. After a write through a raw pointer,
 call `world.storage.mark_row_layout_dirty(entity)` for each changed particle, or
 {{< api World.invalidate_row_layout >}} to reclassify everything.
 

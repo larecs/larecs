@@ -100,9 +100,9 @@ world that the context belongs to.
 {{< api WorldAccessor.run "context.run[move]()" >}} calls `move` for the
 particles that match `move_filter`.
 
-`System` also offers `initialize` and `finalize`, which run once before the
-first step and once after the last step. `Move` keeps their default empty
-implementations.
+`System` has two optional methods. `initialize` runs once before the first
+step, and `finalize` runs once after the last step. `Move` keeps their default
+empty implementations.
 
 ## Create the world
 
