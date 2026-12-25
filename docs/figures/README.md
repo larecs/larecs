@@ -13,7 +13,7 @@ source and tests for contracts; the thesis is historical explanatory material.
 
 | Export | Thesis source | Adaptation and published explanation |
 | --- | --- | --- |
-| `architecture.svg` | `larecs-architecture`, architecture section | Current SystemContext borrow, owned resource/device state, physical stores, and invocation views. |
+| `architecture.svg` | `larecs-architecture`, architecture section | Current `WorldAccessor` borrow, owned resource/device state, physical stores, and invocation views. |
 | `component-memory.svg` | `archetype-memory`, `aos-soa-memory` | Descriptor-owned typed allocations/lifecycles; complete component structs rather than scalar-field columns or a historical header ABI. |
 | `structural-transition.svg` | `archetype-add-component` | Retained-value move, added-value initialization, source swap-removal and both location repairs; canonical staging destination. |
 | `host-execution.svg` | `host-execution` | Physical-store ranges, `Move`/`move` particle names; [first simulation](../src/start/first_simulation.md). |

@@ -41,7 +41,9 @@ from the test environment. Diagnostics identify the original source lines.
 
 Both commands also run backend, resource, and spatial rejection checks, compare
 figure exports, and validate symbol targets, source lines, site links, images,
-anchors, and legacy URLs. `verify-docs` additionally runs regression fixtures,
+anchors, and legacy URLs. They fail when current documentation or a figure names
+a type that no Mojo source declares; `EXTERNAL_NAMES` in `scripts/check_docs.py`
+lists the exceptions. `verify-docs` additionally runs regression fixtures,
 Chromium layout, search, and redirect checks, then requires byte-identical clean
 regeneration at the same revision and deployment URL.
 

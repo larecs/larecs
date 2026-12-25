@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from check_docs import Page, Site, check
+from check_docs import Page, Site, check, check_names
 from build_figures import check_inventory
 from docs_versions import build_manifest, releases, update_pages
 from doc_examples import coverage, inventory, regions, source_doctests
@@ -185,6 +185,28 @@ class ExampleTests(unittest.TestCase):
         self.assertEqual(len(skipped["hardware_skips"]), 1)
         with self.assertRaisesRegex(ValueError, "Missing or ambiguous"):
             coverage(prefix + 'PASS\n' + doctests, [program], self.root)
+
+
+class NameTests(unittest.TestCase):
+    """Keep removed type names out of prose that the site build does not check."""
+
+    def test_stale_names_fail_in_prose_and_figures_only(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "src").mkdir()
+            (root / "docs/figures").mkdir(parents=True)
+            (root / "src/world.mojo").write_text("struct WorldAccessor:\n    pass\n")
+            glossary = root / "GLOSSARY.md"
+            glossary.write_text("GitHub `WorldAccessor.run`\n\n```mojo\nOldName()\n```\n")
+            (root / "changelog.md").write_text("Rename `SystemContext`.\n")
+            check_names(root)
+            glossary.write_text("Use `SystemContext.run`.\n")
+            with self.assertRaisesRegex(ValueError, "GLOSSARY.md: SystemContext"):
+                check_names(root)
+            glossary.unlink()
+            (root / "docs/figures/a.typ").write_text("[System → SystemContext]")
+            with self.assertRaisesRegex(ValueError, "a.typ: SystemContext"):
+                check_names(root)
 
 
 class FigureTests(unittest.TestCase):

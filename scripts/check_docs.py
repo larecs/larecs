@@ -11,6 +11,13 @@ from urllib.parse import unquote, urljoin, urlsplit
 from check_api_reference import check as check_api
 
 ROOT = Path(__file__).resolve().parent.parent
+# Current prose only: ADRs, reports, research, and changelogs keep historical names.
+NAME_SOURCES = ("*.md", "docs/*.md", "docs/src/**/*.md", "docs/figures/README.md",
+                "docs/figures/*.typ", ".agents/skills/larecs-docs/SKILL.md")
+HISTORY = {"changelog.md"}
+# Names that Mojo, the toolchain, or a font declares instead of this repository.
+EXTERNAL_NAMES = {"DejaVu", "DiagnosticReports", "ImplicitlyCopyable",
+                  "RegisterPassable", "StopIteration", "TrivialRegisterPassable"}
 
 
 class Page(HTMLParser):
@@ -158,9 +165,32 @@ class Site:
         print(f"Verified {len(self.pages)} HTML pages, links/assets/anchors and {len(legacy)} legacy routes")
 
 
+def check_names(root=ROOT):
+    """Reject CamelCase names in current docs that no Mojo source declares."""
+    declared = set(EXTERNAL_NAMES)
+    for directory in ("src", "examples"):
+        for path in (root / directory).rglob("*.mojo"):
+            declared.update(re.findall(r"(?m)^\s*(?:struct|trait|comptime|def) (\w+)", path.read_text()))
+    stale = []
+    paths = {path for pattern in NAME_SOURCES for path in root.glob(pattern)}
+    for path in sorted(paths):
+        if path.name in HISTORY:
+            continue
+        text = path.read_text()
+        if path.suffix == ".md":
+            # Fenced programs compile elsewhere; prose names types in inline code.
+            text = re.sub(r"(?ms)^\s*(`{3,}|~{3,}).*?^\s*\1", "", text)
+            text = "\n".join(re.findall(r"(?<!`)`([^`]+)`(?!`)", text))
+        names = set(re.findall(r"\b[A-Z][a-z0-9]+[A-Z]\w*", text))
+        stale += [f"{path.relative_to(root)}: {name}" for name in sorted(names - declared)]
+    if stale:
+        raise ValueError("Documented names missing from Mojo sources: " + ", ".join(stale))
+    print(f"Verified type names in {len(paths)} documentation sources")
+
 
 def check(root=ROOT, public=None, base=None):
-    """Run generated API and ordinary site checks against the same output."""
+    """Run generated API, documented name and ordinary site checks."""
+    check_names(root)
     check_api(root, public=public, base=base)
     Site(root, public, base).check()
 
