@@ -26,6 +26,11 @@ Larecs is a performance-critical Entity Component System library written in Mojo
   the developer which ones need a manual Development link, because GitHub only
   links closing keywords for PRs into `main`.
 
+- Before reviewing or editing an existing branch, run `git fetch origin` and
+  compare the branch with its upstream. Before pushing to a PR, check
+  `gh pr view <N> --json mergeable` and report conflicts: the PR's tests and
+  docs preview do not run while it conflicts with its base.
+
 ## Pull Request Descriptions
 
 Use the `pr` skill to write or revise a title and description; `.github/pull_request_template.md` holds the skeleton.

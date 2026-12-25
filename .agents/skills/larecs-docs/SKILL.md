@@ -7,9 +7,7 @@ description: "Larecs documentation conventions for guide pages under docs/src, t
 
 Apply the global `writing-docs` skill when it is installed; this skill adds
 the Larecs specifics and stands alone without it. Use the `mojo-syntax` skill
-for every Mojo snippet. The structure plan and known defects live in
-`docs/documentation-review.md` (issue #220 and its sub-issues); check it
-before adding or moving a page.
+for every Mojo snippet.
 
 ## Core rules
 
@@ -31,12 +29,7 @@ before adding or moving a page.
 | Guides | Task-oriented how-to pages | "you" |
 | API | Generated from `mojo doc` | "you", or neutral |
 
-The site has seven task guides: data model, systems and kernels, single entity,
-structural changes, shared resources (including portable resources and shared
-writes), execution backends (threaded, device, captures, and copy reuse), and
-spatial locality. Extend one of them before adding a page. The Guides section
-also publishes the development lifecycle guide,
-`docs/src/guide/development_workflow.md`. Each guide states the
+Extend a page in `docs/src/guide/` before adding one. Each guide states the
 limits of its feature beside it; there are no curated reference or architecture
 pages. Never label a page or section by audience. Other maintainer material lives
 outside the site: `docs/benchmarks/` and `docs/documentation.md`.
@@ -124,8 +117,7 @@ edits unless the finding requires changing them.
   ids, duplicate ids, and directives holding anything but one code block or
   table fail the build (`docs/site/src/pipeline/listings.mjs`).
 - Figures are Typst/CeTZ sources in `docs/figures/` (adapted from the master
-  thesis with current names such as physical store, partition, selection,
-  kernel chunk). `pixi run figures` writes deterministic SVGs to
+  thesis with the terms in `GLOSSARY.md`). `pixi run figures` writes deterministic SVGs to
   `docs/site/static/images/`; reference them as `/images/<name>.svg`, with alt
   text describing what the figure shows and an italic caption naming what to
   notice. Commit source and SVG together.
