@@ -148,7 +148,7 @@ struct AtomicView[writable: Bool, dtype: DType, origin: Origin](
         _validate_target_order[ordering]()
         comptime assert (
             not is_apple_gpu()
-        ), "Strong compare-exchange is unavailable on Apple GPU in Mojo 1.0"
+        ), "Strong compare-exchange is unavailable on Apple GPU"
         var observed = expected
         var exchanged = Atomic[Self.T, scope=_scope].compare_exchange[
             success_ordering=ordering,
@@ -493,7 +493,7 @@ struct SyncView[writable: Bool, T: Movable & Deinitable, origin: Origin](
         """
         comptime assert (
             not is_apple_gpu()
-        ), "Reader/writer guards are unavailable on Apple GPU in Mojo 1.0"
+        ), "Reader/writer guards are unavailable on Apple GPU"
         var state = Atomic[UInt32, scope=_scope].load[
             ordering=Ordering.relaxed
         ](self._state)
@@ -524,7 +524,7 @@ struct SyncView[writable: Bool, T: Movable & Deinitable, origin: Origin](
         ), "Synchronized view is read-only"
         comptime assert (
             not is_apple_gpu()
-        ), "Reader/writer guards are unavailable on Apple GPU in Mojo 1.0"
+        ), "Reader/writer guards are unavailable on Apple GPU"
         var state = UInt32(0)
         var acquired = Atomic[UInt32, scope=_scope].compare_exchange[
             success_ordering=Ordering.acquire,

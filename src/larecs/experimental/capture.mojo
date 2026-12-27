@@ -10,7 +10,7 @@ from ..resource_adapter import _TransferFrame
 # two compile-time strings while the kernel body is parsed. Capture names are
 # carried as `!kgen.string`, the raw string inside `StringLiteral`.
 # Why not Mojo: the type of `capture.get[name]()` must be known to parse the
-# kernel body. Mojo 1.0 does not call functions such as string equality there
+# kernel body. Mojo 1.3 does not call functions such as string equality there
 # and leaves the equality of two differently parameterized `StringLiteral`
 # types unresolved. A trait member or reducer parameter that accepts any name
 # cannot be typed as `StringLiteral`, because each name is its own type.
