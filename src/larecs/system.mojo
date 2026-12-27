@@ -251,25 +251,6 @@ def _host_kernel_context[
     )
 
 
-@always_inline
-def _host_context_from_erased[
-    origin: MutOrigin, //, Context: AnyType
-](rows: Pointer[NoneType, origin],) -> ref[origin] Context:
-    """Recovers the exact context type passed to a synchronous host adapter.
-
-    Parameters:
-        origin: Origin of the temporary host context.
-        Context: Context type used by the dispatcher for this invocation.
-
-    Args:
-        rows: Erased pointer supplied by the dispatcher.
-
-    Returns:
-        A reference to the original context.
-    """
-    return rows.unsafe_bitcast[Context]()[]
-
-
 def _stage_device_columns[
     filter: Filter, *WorldTs: ComponentType
 ](
