@@ -307,6 +307,11 @@ This broad threshold catches substantial regressions on shared runners;
 smaller changes need dedicated measurements. No machine-specific timing
 baseline is checked in.
 
+If a breaking API change keeps the base commit from compiling the current
+driver, the checker says so and builds the baseline with the driver that commit
+ships. Keep the workload of both drivers the same in such a PR, because the
+comparison then attributes any difference between them to the library.
+
 The baseline comes from the GitHub PR event's base SHA. Local runs default to
 committed `HEAD`; pass `--base` to compare another revision. An unavailable full
 SHA is fetched over public HTTPS. Since release PR #174 predates the spatial
@@ -316,9 +321,9 @@ has the spatial API use their actual base. Compilation, malformed/missing
 records, checksum failures, and sustained regressions all fail the check.
 
 The baseline is compiled with the current toolchain. If a PR changes the Mojo
-pin in `pixi.toml` and its baseline no longer compiles, the checker prints a
-notice and skips the timing comparison. The current driver must still compile
-and produce a valid report.
+pin in `pixi.toml` and its baseline no longer compiles with either driver, the
+checker prints a notice and skips the timing comparison. The current driver
+must still compile and produce a valid report.
 
 
 ## Deferred dirty classification

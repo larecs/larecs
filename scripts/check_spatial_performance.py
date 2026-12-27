@@ -18,6 +18,7 @@ import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
 BOOTSTRAP = "42234f3b43d4dda58a674842374115f78ec2f08d"
+DRIVER = "benchmark/spatial_smoke.mojo"
 # Broad shared-runner guard: require a repeatable >30% and >500ns slowdown.
 RATIO_LIMIT = 1.30
 ABSOLUTE_LIMIT_NS = 500
@@ -218,8 +219,26 @@ def build(source, program, binary):
     print(f"Compiled {binary.name} in {time.monotonic() - before:.1f}s", flush=True)
 
 
+def baseline_driver(revision):
+    """Read the driver that a baseline ships for its own API.
+
+    Args:
+        revision: Resolved baseline commit.
+
+    Returns:
+        The driver source, or None if the baseline has no driver."""
+    result = subprocess.run(
+        ["git", "show", f"{revision}:{DRIVER}"], cwd=ROOT, text=True, capture_output=True,
+    )
+    return result.stdout if result.returncode == 0 else None
+
+
 def build_baseline(revision, source, program, binary):
     """Compile the baseline, tolerating failure only across a Mojo upgrade.
+
+    Both versions normally run the current driver, so they measure the same
+    workload. If a breaking API change keeps the baseline from compiling it,
+    the baseline runs its own driver instead.
 
     Args:
         revision: Resolved baseline commit.
@@ -228,13 +247,23 @@ def build_baseline(revision, source, program, binary):
         binary: Output executable path.
 
     Raises:
-        subprocess.CalledProcessError: If compilation fails with an unchanged pin.
+        subprocess.CalledProcessError: If neither driver compiles with an unchanged pin.
         subprocess.TimeoutExpired: If compilation exceeds its deadline.
 
     Returns:
         Whether a baseline executable is available for comparison."""
     try:
-        build(source, program, binary)
+        try:
+            build(source, program, binary)
+        except subprocess.CalledProcessError:
+            own_source = baseline_driver(revision)
+            if own_source is None:
+                raise
+            print("The baseline does not compile the current driver; "
+                  "building it with its own driver.", flush=True)
+            own_program = binary.with_name("spatial_smoke_own.mojo")
+            own_program.write_text(own_source)
+            build(source, own_program, binary)
     except subprocess.CalledProcessError:
         pins = toolchain_change(revision)
         if pins is None:
@@ -377,7 +406,7 @@ def main():
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(source.extractfile(member).read())
         binaries = [scratch / "base", scratch / "head"]
-        driver = ROOT / "benchmark/spatial_smoke.mojo"
+        driver = ROOT / DRIVER
         base_driver = driver
         if not (scratch / "src/larecs/row_layout.mojo").exists():
             base_driver = scratch / "spatial_smoke_base.mojo"
