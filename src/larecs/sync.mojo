@@ -77,7 +77,7 @@ struct AtomicView[writable: Bool, dtype: DType, origin: Origin](
         self._pointer = unsafe_pointer
 
     @always_inline
-    def load[ordering: Ordering = Ordering.relaxed](self) -> Self.T:
+    def load[ordering: Ordering = .relaxed](self) -> Self.T:
         """Loads the current scalar atomically.
 
         Parameters:
@@ -90,14 +90,14 @@ struct AtomicView[writable: Bool, dtype: DType, origin: Origin](
             Ordering must be relaxed or acquire.
         """
         comptime assert (
-            ordering == Ordering.relaxed or ordering == Ordering.acquire
+            ordering == .relaxed or ordering == .acquire
         ), "Invalid atomic load ordering"
         return Atomic[Self.T, scope=_scope].load[ordering=ordering](
             self._pointer
         )
 
     @always_inline
-    def store[ordering: Ordering = Ordering.relaxed](self, value: Self.T):
+    def store[ordering: Ordering = .relaxed](self, value: Self.T):
         """Stores a scalar atomically.
 
         Parameters:
@@ -113,7 +113,7 @@ struct AtomicView[writable: Bool, dtype: DType, origin: Origin](
             Self.writable and Self.origin.mut
         ), "Atomic view is read-only"
         comptime assert (
-            ordering == Ordering.relaxed or ordering == Ordering.release
+            ordering == .relaxed or ordering == .release
         ), "Invalid atomic store ordering"
         Atomic[Self.T, scope=_scope].store[ordering=ordering](
             self._pointer.unsafe_mut_cast[True](), value
@@ -121,7 +121,7 @@ struct AtomicView[writable: Bool, dtype: DType, origin: Origin](
 
     @always_inline
     def compare_exchange[
-        ordering: Ordering = Ordering.relaxed
+        ordering: Ordering = .relaxed
     ](self, expected: Self.T, desired: Self.T) -> CompareExchangeResult[
         Self.dtype
     ]:
@@ -152,15 +152,13 @@ struct AtomicView[writable: Bool, dtype: DType, origin: Origin](
         var observed = expected
         var exchanged = Atomic[Self.T, scope=_scope].compare_exchange[
             success_ordering=ordering,
-            failure_ordering=Ordering.relaxed,
+            failure_ordering=.relaxed,
             weak=False,
         ](self._pointer.unsafe_mut_cast[True](), observed, desired)
         return {exchanged, observed}
 
     @always_inline
-    def fetch_add[
-        ordering: Ordering = Ordering.relaxed
-    ](self, delta: Self.T) -> Self.T:
+    def fetch_add[ordering: Ordering = .relaxed](self, delta: Self.T) -> Self.T:
         """Adds with fixed-width wrapping arithmetic.
 
         Parameters:
@@ -186,9 +184,7 @@ struct AtomicView[writable: Bool, dtype: DType, origin: Origin](
         )
 
     @always_inline
-    def fetch_sub[
-        ordering: Ordering = Ordering.relaxed
-    ](self, delta: Self.T) -> Self.T:
+    def fetch_sub[ordering: Ordering = .relaxed](self, delta: Self.T) -> Self.T:
         """Subtracts with fixed-width wrapping arithmetic.
 
         Parameters:
@@ -248,7 +244,7 @@ def _validate_target_order[ordering: Ordering]():
         Apple GPU read-modify-write operations must use relaxed ordering.
     """
     comptime assert (
-        not is_apple_gpu() or ordering == Ordering.relaxed
+        not is_apple_gpu() or ordering == .relaxed
     ), "Apple GPU read-modify-write ordering must be relaxed"
 
 
@@ -263,10 +259,10 @@ def _validate_rmw_order[ordering: Ordering]():
         Ordering must be relaxed, acquire, release, or acquire-release.
     """
     comptime assert (
-        ordering == Ordering.relaxed
-        or ordering == Ordering.acquire
-        or ordering == Ordering.release
-        or ordering == Ordering.acquire_release
+        ordering == .relaxed
+        or ordering == .acquire
+        or ordering == .release
+        or ordering == .acquire_release
     ), "Invalid atomic update ordering"
 
 
@@ -355,13 +351,13 @@ struct _AccessGuard[writable: Bool, T: Movable & Deinitable, origin: Origin](
     def _unlock(self):
         """Releases state after every borrowed payload reference has ended."""
         comptime if Self.writable:
-            Atomic[UInt32, scope=_scope].store[ordering=Ordering.release](
+            Atomic[UInt32, scope=_scope].store[ordering=.release](
                 self._state, UInt32(0)
             )
         else:
-            _ = Atomic[UInt32, scope=_scope].fetch_add[
-                ordering=Ordering.release
-            ](self._state, UInt32(0xFFFFFFFF))
+            _ = Atomic[UInt32, scope=_scope].fetch_add[ordering=.release](
+                self._state, UInt32(0xFFFFFFFF)
+            )
 
     def value(mut self) -> ref[origin_of(self)] Self.T where Self.writable:
         """Lends the writer payload for no longer than this guard's borrow.
@@ -494,14 +490,14 @@ struct SyncView[writable: Bool, T: Movable & Deinitable, origin: Origin](
         comptime assert (
             not is_apple_gpu()
         ), "Reader/writer guards are unavailable on Apple GPU"
-        var state = Atomic[UInt32, scope=_scope].load[
-            ordering=Ordering.relaxed
-        ](self._state)
+        var state = Atomic[UInt32, scope=_scope].load[ordering=.relaxed](
+            self._state
+        )
         if state >= _max_readers:
             return {None}
         var acquired = Atomic[UInt32, scope=_scope].compare_exchange[
-            success_ordering=Ordering.acquire,
-            failure_ordering=Ordering.relaxed,
+            success_ordering=.acquire,
+            failure_ordering=.relaxed,
             weak=False,
         ](self._state, state, state + UInt32(1))
         if not acquired:
@@ -527,8 +523,8 @@ struct SyncView[writable: Bool, T: Movable & Deinitable, origin: Origin](
         ), "Reader/writer guards are unavailable on Apple GPU"
         var state = UInt32(0)
         var acquired = Atomic[UInt32, scope=_scope].compare_exchange[
-            success_ordering=Ordering.acquire,
-            failure_ordering=Ordering.relaxed,
+            success_ordering=.acquire,
+            failure_ordering=.relaxed,
             weak=False,
         ](self._state, state, _writer)
         if not acquired:

@@ -1,6 +1,6 @@
 """Focused sequential synchronization costs with equivalent scalar updates."""
 
-from std.atomic import Atomic, Ordering
+from std.atomic import Atomic
 from std.benchmark import keep
 from std.time import perf_counter_ns
 from std.testing import assert_equal, assert_true
@@ -30,7 +30,7 @@ def measure[mode: Int]() raises:
             plain += 1
             keep(plain)
         elif mode == 1:
-            var previous = Atomic[UInt32].fetch_add[ordering=Ordering.relaxed](
+            var previous = Atomic[UInt32].fetch_add[ordering=.relaxed](
                 pointer, UInt32(1)
             )
             keep(previous)

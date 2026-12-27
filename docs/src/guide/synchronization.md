@@ -19,7 +19,6 @@ through that call. A read view permits loads only.
 
 ```mojo {doctest="guide_synchronization" global=true}
 from larecs import AtomicValue, Synchronized
-from std.atomic import Ordering
 from std.testing import assert_equal, assert_false, assert_true
 
 def main() raises:
@@ -34,8 +33,8 @@ def main() raises:
     var result = updates.compare_exchange(1, 5)
     assert_true(result.exchanged)
     assert_equal(result.observed, UInt32(1))
-    updates.store[Ordering.release](7)
-    assert_equal(updates.load[Ordering.acquire](), UInt32(7))
+    updates.store[.release](7)
+    assert_equal(updates.load[.acquire](), UInt32(7))
 
     var state = Synchronized[UInt32](10)
     var access = state.write_view()

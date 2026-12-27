@@ -3,7 +3,6 @@
 """Device-wide synchronization validation on actual available accelerators."""
 
 from max.gpu.host import DeviceContext, default_accelerator
-from std.atomic import Ordering
 from max.gpu import block_idx, global_idx, thread_idx
 from std.sys import has_accelerator
 from std.sys.info import is_apple_gpu, is_gpu
@@ -174,11 +173,11 @@ def publish_payload(
     if block % 2 == 0:
         for word in range(publication_words):
             data.unsafe_offset(word * publication_slots + slot)[] = round
-        flag.store[Ordering.release](round)
+        flag.store[.release](round)
     else:
         # Bounded polling avoids assuming the producer block is co-resident.
         for _ in range(1 << 14):
-            if flag.load[Ordering.acquire]() == round:
+            if flag.load[.acquire]() == round:
                 for word in range(publication_words):
                     if (
                         data.unsafe_offset(word * publication_slots + slot)[]
@@ -206,8 +205,8 @@ def scalar_contract(results: Pointer[UInt32, MutUntrackedOrigin]):
     var correct = view.fetch_add(2) == UInt32(7)
     correct = correct and view.fetch_sub(1) == UInt32(9)
     correct = correct and view.load() == UInt32(8)
-    view.store[Ordering.release](8)
-    correct = correct and view.load[Ordering.acquire]() == UInt32(8)
+    view.store[.release](8)
+    correct = correct and view.load[.acquire]() == UInt32(8)
     comptime if not is_apple_gpu():
         var outcome = view.compare_exchange(8, 10)
         correct = (

@@ -4,7 +4,6 @@
 
 from std.traits import is_trivially_deinitable, is_trivially_movable
 from max.algorithm import parallelize
-from std.atomic import Ordering
 from larecs.resource import constrain_device_safe_resources
 from std.testing import (
     assert_equal,
@@ -79,17 +78,17 @@ def test_atomic_operations_and_wrapping() raises:
     assert_equal(view.fetch_add(1), UInt32(0xFFFFFFFF))
     assert_equal(view.load(), UInt32(0))
     assert_equal(view.fetch_sub(1), UInt32(0))
-    view.store[Ordering.release](7)
-    assert_equal(view.load[Ordering.acquire](), UInt32(7))
+    view.store[.release](7)
+    assert_equal(view.load[.acquire](), UInt32(7))
     var failed = view.compare_exchange(8, 9)
     assert_false(failed.exchanged)
     assert_equal(failed.observed, UInt32(7))
-    var changed = view.compare_exchange[Ordering.acquire_release](7, 10)
+    var changed = view.compare_exchange[.acquire_release](7, 10)
     assert_true(changed.exchanged)
     assert_equal(changed.observed, UInt32(7))
-    assert_equal(view.fetch_sub[Ordering.acquire_release](3), UInt32(10))
-    assert_equal(view.fetch_add[Ordering.acquire](2), UInt32(7))
-    assert_equal(view.fetch_add[Ordering.release](0), UInt32(9))
+    assert_equal(view.fetch_sub[.acquire_release](3), UInt32(10))
+    assert_equal(view.fetch_add[.acquire](2), UInt32(7))
+    assert_equal(view.fetch_add[.release](0), UInt32(9))
     var signed = AtomicValue[DType.int32](0x7FFFFFFF)
     var signed_view = signed.write_view()
     assert_equal(signed_view.fetch_add(1), Int32(0x7FFFFFFF))
