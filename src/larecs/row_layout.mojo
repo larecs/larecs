@@ -37,8 +37,8 @@ struct _PartitionId(Equatable, Hashable, ImplicitlyCopyable):
         Args:
             hasher: Accumulator receiving the node and cluster key.
         """
-        hasher.update(self.node)
-        hasher.update(self.key)
+        self.node.__hash__(hasher)
+        self.key.__hash__(hasher)
 
 
 struct RowLayoutMode(Equatable, TrivialRegisterPassable):

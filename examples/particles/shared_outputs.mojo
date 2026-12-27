@@ -117,7 +117,7 @@ def check_primitives() raises:
     Raises:
         Error: If the count or snapshot differs from the expected result.
     """
-    var completed = AtomicValue[UInt32](0)
+    var completed = AtomicValue[DType.uint32](0)
     var counter = completed.write_view()
     # Two callers can claim distinct completion numbers with one operation each.
     assert_equal(counter.fetch_add(1), UInt32(0))

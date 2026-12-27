@@ -6,7 +6,7 @@ from std.atomic import Ordering
 
 def main():
     """Uses the permitted atomic orderings and guard access forms."""
-    var atomic = AtomicValue[Int32](0)
+    var atomic = AtomicValue[DType.int32](0)
     var writer = atomic.write_view()
     writer.store[Ordering.RELEASE](1)
     _ = writer.fetch_add[Ordering.ACQUIRE_RELEASE](1)

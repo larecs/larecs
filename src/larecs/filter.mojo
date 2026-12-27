@@ -17,9 +17,9 @@ comptime _seen_in[
 """Reduces a component list to whether it contains ``T``, using builtin operations only."""
 
 comptime _seen_before[
-    T: ComponentType, Idx: Int, Prev: Bool, From: ComponentType, I: Int
-] = True if Prev else (True if (I < Idx and From == T) else False)
-"""Reduces a component list to whether ``T`` occurs before position ``Idx``."""
+    T: ComponentType, Pos: Int, Prev: Bool, From: ComponentType, Idx: Int
+] = True if Prev else (True if (Idx < Pos and From == T) else False)
+"""Reduces a component list to whether ``T`` occurs before position ``Pos``."""
 
 comptime _is_new_component[
     Base: ComponentTypes,

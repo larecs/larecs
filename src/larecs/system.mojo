@@ -546,7 +546,7 @@ def _run_threaded[
     var job_count = len(contexts)
     var workers = min(config.workers(), job_count)
     # Each worker can make one terminal claim after all useful claims.
-    if job_count > Int(UInt32.MAX) - workers:
+    if UInt64(job_count) + UInt64(workers) > UInt64(UInt32.MAX):
         raise Error("Threaded job cursor would overflow UInt32")
     # Publish write invalidation only after every fallible preparation step.
     # Keep this range predicate synchronized with context preparation above.
@@ -562,7 +562,7 @@ def _run_threaded[
             KernelFunc(job)
     else:
         var jobs = contexts.unsafe_ptr()
-        var cursor_owner = AtomicValue[UInt32](0)
+        var cursor_owner = AtomicValue[DType.uint32](0)
         var cursor = cursor_owner.write_view()
 
         def worker(lane: Int) {imm jobs, imm job_count, imm cursor}:

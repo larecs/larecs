@@ -5,7 +5,7 @@
 # GPU kernel reliably crashes Apple's Metal compiler when compiled with
 # `-g`. See "Known issues" in AGENTS.md for the full writeup.
 
-from std.gpu import global_idx
+from max.gpu import global_idx
 from std.sys import has_accelerator
 from std.sys.info import is_gpu
 from std.testing import *

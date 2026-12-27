@@ -24,9 +24,9 @@ build:
 
 requirements:
   build:
-    - mojo-compiler >=1.0.0, <1.1.0
-    - mojo-tracy >=1.1.0, <1.2.0
-    - max >=26.5.0, <26.6.0
+    - mojo-compiler >=1.1.0, <1.2.0
+    - mojo-tracy >=2.0.0, <2.1.0
+    - max >=26.6.0, <26.7.0
   host:
     - ${{ pin_compatible('mojo-compiler', upper_bound='x.x') }}
     - ${{ pin_compatible('mojo-tracy', upper_bound='x.x') }}
@@ -46,7 +46,7 @@ tests:
     requirements:
       run:
         - clang >=22.1.7, <23
-        - mojo-compiler >=1.0.0, <1.1.0
+        - mojo-compiler >=1.1.0, <1.2.0
         - pixi >=0.82.1
         - python
     files:

@@ -166,7 +166,7 @@ def run() -> None:
     expected_doctests = source_doctests()
     prefix = os.environ["CONDA_PREFIX"]
     # The runner needs Mojo 1.2's runtime, while its child compiler must stay
-    # on the project's Mojo 1.0 PATH. Install separately and invoke it directly.
+    # on the project's Mojo 1.1 PATH. Install separately and invoke it directly.
     subprocess.run(["pixi", "install", "--locked", "-e", "test-runner"],
                    cwd=ROOT, check=True)
     runner = ROOT / ".pixi/envs/test-runner/bin/mogo-tester"

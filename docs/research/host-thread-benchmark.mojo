@@ -139,7 +139,7 @@ def invoke[
                     first += count
         var jobs = contexts.unsafe_ptr()
         var count = len(contexts)
-        var next_owner = AtomicValue[UInt32](0)
+        var next_owner = AtomicValue[DType.uint32](0)
         var next_job = next_owner.write_view()
 
         def worker(lane: Int) {imm jobs, imm count, imm next_job}:

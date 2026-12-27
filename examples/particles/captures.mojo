@@ -17,7 +17,7 @@ from larecs import (
     World,
 )
 from std.sys import has_accelerator
-from std.gpu import global_idx
+from max.gpu import global_idx
 from std.sys.info import is_gpu
 from larecs.experimental import (
     Captures,

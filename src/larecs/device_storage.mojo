@@ -206,7 +206,7 @@ struct DeviceComponentStorage[*ComponentTypes: ComponentType](Copyable):
         """
         if (
             self._host_id is None
-            or self._host_id.unsafe_value().unsafe_ptr() != host_id.unsafe_ptr()
+            or self._host_id.unsafe_value().ptr() != host_id.ptr()
         ):
             self._invalidate_records()
             self._host_id = host_id.copy()
@@ -319,8 +319,8 @@ struct DeviceComponentStorage[*ComponentTypes: ComponentType](Copyable):
             T: The component type of the column to copy.
 
         Returns:
-            The output list ``data`` containing the valid column contents, or
-            an empty list when the column is not initialized.
+            The valid column contents, or an empty list when the column is
+            not initialized.
 
         Raises:
             Error: If synchronizing the device context fails.

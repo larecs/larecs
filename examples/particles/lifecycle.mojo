@@ -10,6 +10,7 @@ from std.testing import assert_almost_equal, assert_equal
 
 from larecs import (
     Components,
+    Entity,
     EntityAccessor,
     KernelContext,
     Resources,
@@ -165,21 +166,16 @@ struct Move(System):
 # endregion system
 
 
-def main() raises:
-    """Runs the simulation and checks the final positions.
+def inspect(mut world: World[Position, Velocity], marker: Entity) raises:
+    """Checks that only the marker is stationary.
+
+    Args:
+        world: The world before the scheduler takes it.
+        marker: The stationary particle.
 
     Raises:
-        Error: If the simulation fails or a position differs from the expected value.
+        Error: If another particle is stationary.
     """
-    # region world
-    var world = World[Position, Velocity]()
-    world.resources.add(Time(delta=0.1))
-
-    var walker = world.storage.add_entity(Position(0, 0), Velocity(1, 0))
-    var climber = world.storage.add_entity(Position(5, 0), Velocity(0, 2))
-    var marker = world.storage.add_entity(Position(-3, -3))
-    # endregion world
-
     # region inspection
     var query = world.query[Components.read[Position].exclude[Velocity]()]()
     var query_copy = query.copy()
@@ -191,13 +187,22 @@ def main() raises:
     assert_equal(len(world.query[Components.read[Position].exclusive()]()), 1)
     # endregion inspection
 
-    # region scheduler
-    var scheduler = Scheduler[Position, Velocity](world^)
-    scheduler.add_system(Spawn())
-    scheduler.add_system(Move())
-    scheduler.run(steps=10)
-    # endregion scheduler
 
+def check(
+    mut scheduler: Scheduler[Position, Velocity],
+    walker: Entity,
+    climber: Entity,
+) raises:
+    """Checks the final particles.
+
+    Args:
+        scheduler: The scheduler after its run.
+        walker: The particle that moves along x.
+        climber: The particle that moves along y.
+
+    Raises:
+        Error: If a particle is missing or in the wrong place.
+    """
     # region check
     ref storage = scheduler.world.storage
     assert_almost_equal(storage.get[Position](walker).x, 1.0)
@@ -213,3 +218,30 @@ def main() raises:
     assert_equal(spawned_count, 3)
     print("Created three particles and removed the stationary marker.")
     # endregion check
+
+
+def main() raises:
+    """Runs the simulation and checks the final positions.
+
+    Raises:
+        Error: If the simulation fails or a position differs from the expected value.
+    """
+    # region world
+    var world = World[Position, Velocity]()
+    world.resources.add(Time(delta=0.1))
+
+    var walker = world.storage.add_entity(Position(0, 0), Velocity(1, 0))
+    var climber = world.storage.add_entity(Position(5, 0), Velocity(0, 2))
+    var marker = world.storage.add_entity(Position(-3, -3))
+    # endregion world
+
+    inspect(world, marker)
+
+    # region scheduler
+    var scheduler = Scheduler[Position, Velocity](world^)
+    scheduler.add_system(Spawn())
+    scheduler.add_system(Move())
+    scheduler.run(steps=10)
+    # endregion scheduler
+
+    check(scheduler, walker, climber)

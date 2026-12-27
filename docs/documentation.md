@@ -36,7 +36,7 @@ publishing. There is no exclusion list.
 
 `pixi run doctest` runs the source doctests and examples independently of site
 generation. Its locked `test-runner` environment supplies mogo-tester 3
-and its Mojo 1.2 runtime; the runner invokes the project’s Mojo 1.0 compiler
+and its Mojo 1.2 runtime; the runner invokes the project’s Mojo 1.1 compiler
 from the test environment. Diagnostics identify the original source lines.
 
 Both commands also run backend, resource, and spatial rejection checks, compare

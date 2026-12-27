@@ -150,8 +150,8 @@ struct Entity(
             hasher: The hasher to update with the entity's ID and generation.
         """
         with Zone(function_name="Entity.__hash__[H: Hasher](mut hasher: H)"):
-            hasher.update(self._id)
-            hasher.update(self._generation)
+            self._id.__hash__(hasher)
+            self._generation.__hash__(hasher)
 
     @always_inline
     def get_id(self) -> EntityId:

@@ -1,7 +1,7 @@
 # SKIP_ASAN
 # SKIP_DEBUG
 
-from std.gpu import global_idx
+from max.gpu import global_idx
 from std.reflection import reflect
 from std.sys import has_accelerator, size_of
 from std.sys.info import is_gpu

@@ -80,8 +80,8 @@ because it does all its work once.
 
 ## Inspect the world before it starts
 
-Before the scheduler takes the world, `main` reads the world with the queries in
-[](#lst-inspection).
+Before the scheduler takes the world, `main` calls `inspect`, which reads the
+world with the queries in [](#lst-inspection).
 
 :::listing[Inspect the world with queries before the scheduler starts]{#lst-inspection}
 {{< example file="particles/lifecycle.mojo" region="inspection" >}}

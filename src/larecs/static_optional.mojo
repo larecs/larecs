@@ -4,7 +4,6 @@ Provides `StaticOptional`, which decides at compile time whether it stores
 an `ElementType` value or a zero-sized empty placeholder.
 """
 
-from std.utils.type_functions import ConditionalType
 
 from tracy import Zone
 
@@ -60,7 +59,7 @@ struct StaticOptional[
     """Selected backing storage type."""
 
     var _value: Self.Storage
-    """Backing storage selected by `ConditionalType`."""
+    """Stores the value if `has_value`, or nothing if `not has_value`."""
 
     @always_inline
     @implicit

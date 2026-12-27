@@ -85,18 +85,18 @@ struct ScatterFill(TrivialRegisterPassable):
             Whether a slot was available; full cells count a dropped write.
         """
         var slot = Int(
-            AtomicView[True, UInt32, MutUntrackedOrigin](
+            AtomicView[True, DType.uint32, MutUntrackedOrigin](
                 unsafe_pointer=Pointer(to=self.counts[unsafe_offset=cell])
             ).fetch_add(1)
         )
         if slot >= self.capacity:
-            _ = AtomicView[True, Int32, MutUntrackedOrigin](
+            _ = AtomicView[True, DType.int32, MutUntrackedOrigin](
                 unsafe_pointer=Pointer(to=self.stats[unsafe_offset=1])
             ).fetch_add(1)
             return False
         # Reserved slots are disjoint, so this plain store cannot race.
         self.slots[unsafe_offset=cell * self.capacity + slot] = value
-        _ = AtomicView[True, Int32, MutUntrackedOrigin](
+        _ = AtomicView[True, DType.int32, MutUntrackedOrigin](
             unsafe_pointer=Pointer(to=self.stats[unsafe_offset=0])
         ).fetch_add(value)
         return True

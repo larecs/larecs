@@ -77,7 +77,7 @@ struct Scheduler[*ComponentTypes: ComponentType](Copyable):
     ```
 
     ```mojo {doctest="scheduler"}
-    scheduler = Scheduler[Position, Velocity]()
+    var scheduler = Scheduler[Position, Velocity]()
     scheduler.add_system(MySystem(internal_variable=42))
     scheduler.run(10)
     ```

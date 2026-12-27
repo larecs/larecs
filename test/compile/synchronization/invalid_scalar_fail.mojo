@@ -1,8 +1,8 @@
-# COMPILE-FAIL: invalid bindings for 'AtomicValue'
+# COMPILE-FAIL: 'AtomicValue' declared here
 
 from larecs.sync import AtomicValue
 
 
 def main():
     """Instantiates the contract under test."""
-    var owner = AtomicValue[UInt64](0)
+    var owner = AtomicValue[DType.uint64](0)

@@ -217,12 +217,12 @@ fields that readers need to see together.
 {{< example file="particles/shared_outputs.mojo" region="primitives" >}}
 :::
 
-{{< api AtomicValue >}} supports `UInt32` and `Int32` because Larecs limits the
-portable host and device API to 32-bit integer atomics. `fetch_add` increments
-and returns the previous value in one operation, so callers get distinct
-completion numbers. Relaxed ordering is enough for the counter itself. To
-publish other memory through an atomic flag, use a release store and a matching
-acquire load where the target supports them.
+{{< api AtomicValue >}} supports only `DType.uint32` and `DType.int32` because
+Larecs limits the portable host and device API to 32-bit integer atomics.
+`fetch_add` increments and returns the previous value in one operation, so
+callers get distinct completion numbers. Relaxed ordering is enough for the
+counter itself. To publish other memory through an atomic flag, use a release
+store and a matching acquire load where the target supports them.
 
 {{< api Synchronized >}} guards the snapshot. A reader sees both fields under
 one guard. An update that meets a reader returns Busy immediately, so the
