@@ -11,11 +11,9 @@ from std.format import Writable, Writer
 from tracy import Zone
 
 
-# TODO: Implement `Iterable` for this
-# TODO: Implement `IterableOwned` for this
 @fieldwise_init
 struct _BitMaskIndexIter[total_bits: Int](
-    ImplicitlyCopyable, Iterator, Sized
+    ImplicitlyCopyable, Iterable, IterableOwned, Iterator, Sized
 ) where (total_bits >= 8 and total_bits.is_power_of_two()):
     """Iterator for BitMask indices.
 
@@ -28,6 +26,19 @@ struct _BitMaskIndexIter[total_bits: Int](
 
     comptime Element = Int
     """The index of a set bit."""
+
+    comptime IteratorType[
+        mut: Bool, //, origin: Origin[mut=mut]
+    ]: Iterator = Self
+    """The iterator over a borrowed instance, which is a copy of it.
+
+    Parameters:
+        mut: Whether the borrow is mutable.
+        origin: The origin of the borrow.
+    """
+
+    comptime IteratorOwnedType: Iterator = Self
+    """The iterator over an owned instance, which is the instance itself."""
 
     var _byte_index: Int
     """Current byte index while scanning the byte vector."""
@@ -66,10 +77,23 @@ struct _BitMaskIndexIter[total_bits: Int](
             self._index = 0
             self._size = self._bytes.reduce_bit_count()
 
-    def __iter__(self) -> Self:
-        """Returns this iterator."""
-        with Zone(function_name="_BitMaskIndexIter.__iter__()"):
-            return self
+    def __iter__(ref self) -> Self.IteratorType[origin_of(self)]:
+        """Returns a copy of this iterator.
+
+        Returns:
+            An iterator over the indices this iterator has not yielded yet.
+        """
+        with Zone(function_name="_BitMaskIndexIter.__iter__(ref self)"):
+            return self.copy()
+
+    def __iter__(var self) -> Self.IteratorOwnedType:
+        """Returns this iterator.
+
+        Returns:
+            This iterator.
+        """
+        with Zone(function_name="_BitMaskIndexIter.__iter__(var self)"):
+            return self^
 
     def __next__(mut self) raises StopIteration -> Int:
         """Returns the next set-bit index.

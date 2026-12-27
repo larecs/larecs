@@ -228,6 +228,17 @@ def test_bitmask_get_indices() raises:
     assert_equal(len(unique_indices), size)
 
 
+def test_bitmask_get_indices_iterator_adapters() raises:
+    """Index iterators work in comprehensions and with `enumerate`."""
+    var indices = BitMask(0, 8, 200).get_indices()
+    var doubled = [index * 2 for index in indices]
+    var expected: List[Int] = [0, 16, 400]
+    assert_equal(doubled, expected)
+    # The comprehension iterated over a copy, so `indices` starts over.
+    for position, index in enumerate(indices):
+        assert_equal(index * 2, expected[position])
+
+
 def test_bitmask_get_indices_non_256() raises:
     """A non-default bitmask yields indices from all of its bytes."""
     comptime SmallBitMask = _BitMask[64]
