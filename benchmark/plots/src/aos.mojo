@@ -322,24 +322,26 @@ struct PayloadComponent[i: Int](lx.ComponentType):
 
 
 comptime World = lx.World[
-    Position,
-    Velocity,
-    PayloadComponent[0],
-    PayloadComponent[1],
-    PayloadComponent[2],
-    PayloadComponent[3],
-    PayloadComponent[4],
-    PayloadComponent[5],
-    PayloadComponent[6],
-    PayloadComponent[7],
-    PayloadComponent[8],
-    PayloadComponent[9],
-    PayloadComponent[10],
-    PayloadComponent[11],
-    PayloadComponent[12],
-    PayloadComponent[13],
-    PayloadComponent[14],
-    PayloadComponent[15],
+    lx.ComponentTypes[
+        Position,
+        Velocity,
+        PayloadComponent[0],
+        PayloadComponent[1],
+        PayloadComponent[2],
+        PayloadComponent[3],
+        PayloadComponent[4],
+        PayloadComponent[5],
+        PayloadComponent[6],
+        PayloadComponent[7],
+        PayloadComponent[8],
+        PayloadComponent[9],
+        PayloadComponent[10],
+        PayloadComponent[11],
+        PayloadComponent[12],
+        PayloadComponent[13],
+        PayloadComponent[14],
+        PayloadComponent[15],
+    ]
 ]
 
 

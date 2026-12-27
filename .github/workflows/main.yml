@@ -146,7 +146,7 @@ jobs:
           mkdir -p /tmp/larecs_pkg_smoke_test
           cp larecs.mojoc /tmp/larecs_pkg_smoke_test/
           printf '%s\n' \
-            'from larecs import World' \
+            'from larecs import ComponentTypes, World' \
             '' \
             '' \
             '@fieldwise_init' \
@@ -156,7 +156,7 @@ jobs:
             '' \
             '' \
             'def main() raises:' \
-            '    var world = World[Position]()' \
+            '    var world = World[ComponentTypes[Position]]()' \
             '    var entity = world.storage.add_entity(Position(1.0, 2.0))' \
             '    print("packaged larecs.mojoc works:", world.storage.get[Position](entity).x)' \
             > /tmp/larecs_pkg_smoke_test/smoke.mojo
