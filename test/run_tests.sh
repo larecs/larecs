@@ -15,11 +15,10 @@
 # large host test can use about 4 GiB.
 #
 # Each test file is compiled with debug info, all assertions, and AddressSanitizer.
-# `pixi run tests` selects Mogo Tester 3 through MOGO_TESTER_BIN, and it compiles
-# with the active Larecs Mojo. Host tests request line tables through their
-# `# MOJO_BUILD_ARGS: -g1` header, which keeps sanitizer reports' file and line
-# numbers at a fraction of the compile time of full debug info.
-# Without MOGO_TESTER_BIN, such as in package tests, `mogo-tester` comes from PATH.
+# Host tests request line tables through their `# MOJO_BUILD_ARGS: -g1` header,
+# which keeps sanitizer reports' file and line numbers at a fraction of the
+# compile time of full debug info.
+# `mogo-tester` comes from PATH; set MOGO_TESTER_BIN to use another build.
 # Test binaries run in a PTY to preserve ASAN's colored output while capturing
 # it to check for ASAN error messages.
 #
@@ -101,7 +100,7 @@ run_compile_fixtures() (
     log="$(mktemp)" || return
     trap 'rm -f "$log"' EXIT
     set -o pipefail
-    "${MOGO_TESTER_BIN:-"$larecs_test_directory/../.pixi/envs/test-runner/bin/mogo-tester"}" \
+    "${MOGO_TESTER_BIN:-mogo-tester}" \
         --recursive \
         --mojo-build-arg -I --mojo-build-arg "$larecs_test_directory/../src" \
         --mojo-build-arg -I --mojo-build-arg "$larecs_test_directory" \

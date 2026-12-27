@@ -40,20 +40,16 @@ tests:
   - script:
       - if: unix
         then:
-          # Keep the fixture runner's Mojo runtime separate from the package compiler.
-          - pixi install --locked -e test-runner
-          - MOGO_TESTER_BIN="$PWD/.pixi/envs/test-runner/bin/mogo-tester" test/run_tests.sh --no-precompile --parallel auto test
+          - test/run_tests.sh --no-precompile --parallel auto test
     requirements:
       run:
         - clang >=22.1.7, <23
         - mojo-compiler >=1.3.0, <1.4.0
-        - pixi >=0.82.1
+        - mogo-tester >=3.6.0, <4
         - python
     files:
       source:
         - test/
-        - pixi.toml
-        - pixi.lock
 
 about:
   homepage: https://larecs.github.io/larecs/
