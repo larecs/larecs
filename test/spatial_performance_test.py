@@ -4,6 +4,7 @@ from contextlib import redirect_stdout
 import importlib.util
 import io
 from pathlib import Path
+import subprocess
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -86,6 +87,28 @@ class PerformanceGuardTest(unittest.TestCase):
                 after, change = ("15.000", "+50.0%") if case in slow_cases else ("10.000", "+0.0%")
                 verdict = status if case in flagged else "ACCEPTABLE"
                 self.assertEqual(line.split()[-4:], ["10.000", after, change, verdict])
+
+    def test_baseline_compile_failure_needs_changed_mojo_pin(self):
+        """Only a Mojo upgrade excuses a baseline that does not compile."""
+        failure = subprocess.CalledProcessError(1, "mojo")
+        arguments = ("revision", Path("src"), Path("driver.mojo"), Path("base"))
+        output = io.StringIO()
+        with patch.object(check, "build", side_effect=failure), redirect_stdout(output):
+            with patch.object(check, "toolchain_change", return_value=("1.1", "1.2")):
+                self.assertFalse(check.build_baseline(*arguments))
+            with patch.object(check, "toolchain_change", return_value=None):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    check.build_baseline(*arguments)
+        self.assertIn("changed from 1.1 to 1.2", output.getvalue())
+
+    def test_toolchain_change_compares_mojo_pins(self):
+        """Equal pins report no change and different pins report both."""
+        current = (check.ROOT / "pixi.toml").read_text()
+        pin = check.tomllib.loads(current)["dependencies"]["mojo"]
+        older = '[dependencies]\nmojo = "==0.1"\n'
+        for manifest, expected in ((current, None), (older, ("==0.1", pin))):
+            with patch.object(check, "run", return_value=SimpleNamespace(stdout=manifest)):
+                self.assertEqual(check.toolchain_change("revision"), expected)
 
     def test_missing_duplicate_nonfinite_records_fail(self):
         """Incomplete reports and invalid timers cannot silently pass CI."""

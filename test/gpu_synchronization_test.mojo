@@ -5,8 +5,8 @@
 from max.gpu.host import DeviceContext
 from std.atomic import Ordering
 from max.gpu import block_idx, global_idx, thread_idx
-from std.sys import has_accelerator
-from std.sys.info import has_apple_gpu_accelerator, is_apple_gpu, is_gpu
+from std.sys import default_accelerator, has_accelerator
+from std.sys.info import is_apple_gpu, is_gpu
 from std.testing import assert_equal, assert_true, TestSuite
 from larecs.sync import AtomicView, SyncView
 
@@ -290,7 +290,7 @@ def test_device_guarded_updates() raises:
     Raises:
         Error: If device execution or result verification fails.
     """
-    comptime if has_accelerator() and not has_apple_gpu_accelerator():
+    comptime if has_accelerator() and not default_accelerator().is_apple_gpu():
         var device = DeviceContext()
         var payload = device.enqueue_create_buffer[DType.uint32](2)
         var state = device.enqueue_create_buffer[DType.uint32](1)

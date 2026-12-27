@@ -4,8 +4,6 @@ Provides `Archetype`, which stores component data for all entities with an
 identical component composition in contiguous, SIMD-friendly columns.
 """
 
-from std.sys.defines import is_defined
-from std.reflection import reflect
 from std.memory import (
     Layout,
     ThinAllocation,
@@ -28,7 +26,6 @@ from .component import (
 from .bitmask import BitMask
 from .filter import Filter
 from .pool import EntityPool
-from .types import ComponentId
 from ._utils import (
     _assert_range_in_bounds,
     assert_unreachable,
@@ -1212,7 +1209,7 @@ struct _ComponentTable[*ComponentTypes: ComponentType](
             @always_inline
             def set_component[
                 comp_id: Int
-            ](var component: Ts[comp_id]) capturing -> None:
+            ](var component: Ts[comp_id]) {mut self, imm entity_idx}:
                 comptime T = Ts[comp_id]
                 var base_comp_ptr: Pointer[
                     T, UntrackedOrigin[mut=origin_of(self).mut]
@@ -1226,7 +1223,7 @@ struct _ComponentTable[*ComponentTypes: ComponentType](
                     )
                 base_comp_ptr[unsafe_offset=entity_idx] = component^
 
-            (components^).consume_elements[set_component]()
+            (components^).consume_elements(set_component)
 
     @always_inline
     def init_components[
@@ -1260,7 +1257,7 @@ struct _ComponentTable[*ComponentTypes: ComponentType](
             @always_inline
             def init_component[
                 comp_id: Int
-            ](var component: Ts[comp_id]) capturing -> None:
+            ](var component: Ts[comp_id]) {mut self, imm entity_idx}:
                 comptime T = Ts[comp_id]
                 var base_comp_ptr: Pointer[
                     T, UntrackedOrigin[mut=origin_of(self).mut]
@@ -1274,7 +1271,7 @@ struct _ComponentTable[*ComponentTypes: ComponentType](
                     )
                 base_comp_ptr.unsafe_offset(entity_idx).unsafe_write(component^)
 
-            (components^).consume_elements[init_component]()
+            (components^).consume_elements(init_component)
 
     @always_inline
     def unsafe_move_shared_components_from[

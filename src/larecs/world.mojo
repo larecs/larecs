@@ -54,7 +54,6 @@ from .system import (
     ResourceAccessor,
     _bind_host_resources,
     _commit_device_columns,
-    _host_context_from_erased,
     _host_kernel_context,
     _run_threaded,
     _stage_device_columns,
@@ -978,32 +977,16 @@ struct World[*component_types: ComponentType](Copyable, Sized):
         Constraints:
             Value-taking closures require the HOST backend.
         """
-        # Mojo 1.0 cannot forward a generic typed closure between methods.
-        comptime Context = KernelContext[filter, required_resources, captures]
-        var kernel = Pointer(to=kernel_func)
-
-        @always_inline
-        def invoke[
-            origin: MutOrigin, //
-        ](rows: Pointer[NoneType, origin]) {var kernel}:
-            """Calls the borrowed closure while its host context is live.
-
-            Parameters:
-                origin: Origin of the temporary host context.
-
-            Args:
-                rows: Erased pointer to the host context.
-            """
-            kernel[](_host_context_from_erased[Context](rows))
-
         _run_closure[
-            filter,
-            required_resources,
-            captures,
             backend=backend,
             selected=False,
             world_types=ComponentTypes[*Self.component_types](),
-        ](self, *bindings, ranges=List[EntityRange](capacity=0), invoke=invoke)
+        ](
+            self,
+            *bindings,
+            ranges=List[EntityRange](capacity=0),
+            kernel_func=kernel_func,
+        )
 
 
 def _run_thin[
@@ -1067,24 +1050,17 @@ def _run_thin[
         comptime if backend == ExecutionBackend.HOST:
 
             @always_inline
-            def invoke[origin: MutOrigin, //](rows: Pointer[NoneType, origin]):
-                """Invokes the thin kernel on its typed host context.
-
-                Parameters:
-                    origin: Origin of the temporary host context.
+            def invoke(
+                context: KernelContext[filter, required_resources, captures]
+            ):
+                """Wraps the thin kernel in the closure type the host loop takes.
 
                 Args:
-                    rows: Erased pointer to the host context.
+                    context: Host context for one matching range.
                 """
-                KernelFunc(
-                    _host_context_from_erased[
-                        KernelContext[filter, required_resources, captures]
-                    ](rows)
-                )
+                KernelFunc(context)
 
-            _run_host[filter, required_resources, captures, selected](
-                world, ranges, host_captures, invoke
-            )
+            _run_host[selected=selected](world, ranges, host_captures, invoke)
         elif has_accelerator():
             _run_device[KernelFunc, selected=selected](
                 world, ranges, host_captures
@@ -1092,11 +1068,13 @@ def _run_thin[
 
 
 def _run_closure[
-    Invoke: def[origin: MutOrigin, //](Pointer[NoneType, origin]) -> None,
-    //,
     filter: Filter,
     required_resources: ResourceSpec,
     captures: Captures,
+    //,
+    KernelFunc: def(
+        KernelContext[filter, required_resources, captures]
+    ) -> None,
     *Bindings: CaptureBindingType,
     world_types: ComponentTypes,
     backend: ExecutionBackend,
@@ -1105,15 +1083,15 @@ def _run_closure[
     mut world: World[*world_types.ComponentTypes],
     *bindings: *Bindings,
     ranges: List[EntityRange],
-    invoke: Invoke,
+    kernel_func: KernelFunc,
 ) raises:
     """Binds a value-taking closure for synchronous host dispatch.
 
     Parameters:
-        Invoke: Adapter for the caller's typed closure.
         filter: Component access declarations and matching constraints.
         required_resources: Resources available to the kernel.
         captures: Named captures available to the closure.
+        KernelFunc: The caller's typed closure.
         Bindings: Types of the supplied capture bindings.
         world_types: Component types supported by the world.
         backend: Requested execution target.
@@ -1123,7 +1101,7 @@ def _run_closure[
         world: World whose rows and resources the kernel uses.
         bindings: Bindings matched to ``captures`` by name.
         ranges: Exact batch ranges. Whole-world execution ignores this argument.
-        invoke: Adapter called while each context is live.
+        kernel_func: Closure invoked once per matching nonempty range.
 
     Raises:
         Error: If the world cannot execute or binding and finalization fail.
@@ -1139,32 +1117,32 @@ def _run_closure[
         world._check_execution()
         _validate_resource_spec[required_resources, False]()
         var host_captures = _bind_captures[captures](*bindings)
-        _run_host[filter, required_resources, captures, selected](
-            world, ranges, host_captures, invoke
-        )
+        _run_host[selected=selected](world, ranges, host_captures, kernel_func)
 
 
 def _run_host[
-    Invoke: def[origin: MutOrigin, //](Pointer[NoneType, origin]) -> None,
-    //,
     filter: Filter,
     required_resources: ResourceSpec,
     captures: Captures,
+    //,
+    KernelFunc: def(
+        KernelContext[filter, required_resources, captures]
+    ) -> None,
     selected: Bool,
     *WorldTs: ComponentType,
 ](
     mut world: World[*WorldTs],
     ranges: List[EntityRange],
     host_captures: CaptureAccessor[captures],
-    invoke: Invoke,
+    kernel_func: KernelFunc,
 ) raises:
     """Runs a synchronous host kernel once per matching nonempty range.
 
     Parameters:
-        Invoke: Adapter for the erased temporary host context.
         filter: Component access declarations and matching constraints.
         required_resources: Resources available to the kernel.
         captures: Named captures available to the kernel.
+        KernelFunc: Closure type of the kernel.
         selected: Whether to restrict execution to the supplied ranges.
         WorldTs: Component types supported by the world.
 
@@ -1172,7 +1150,7 @@ def _run_host[
         world: World whose rows and resources the kernel uses.
         ranges: Exact batch ranges. Whole-world execution discovers its own.
         host_captures: Host binding for each declared capture.
-        invoke: Adapter called while each context is live.
+        kernel_func: Kernel called while each context is live.
 
     Raises:
         Error: If required resources cannot be bound or finalized.
@@ -1213,7 +1191,7 @@ def _run_host[
             resource_accessor,
             host_captures,
         )
-        invoke(Pointer(to=context).unsafe_bitcast[NoneType]())
+        kernel_func(context)
     resource_binding.finalize()
     resource_binding.release()
 

@@ -4,12 +4,9 @@ Provides `BitMask`, a 256-bit mask used throughout the ECS to represent
 which components an archetype or query includes or excludes.
 """
 
-from std.bit import pop_count, bit_not
 from std.collections.check_bounds import check_bounds
-from .types import ComponentId
-from std.hashlib import Hasher
-from std.io.write import Writable, Writer
-from std.sys import bit_width_of
+from std.hash import Hasher
+from std.format import Writable, Writer
 
 from tracy import Zone
 

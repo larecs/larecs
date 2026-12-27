@@ -315,6 +315,11 @@ the implementation before this benchmark addition. Subsequent PRs whose base
 has the spatial API use their actual base. Compilation, malformed/missing
 records, checksum failures, and sustained regressions all fail the check.
 
+The baseline is compiled with the current toolchain. If a PR changes the Mojo
+pin in `pixi.toml` and its baseline no longer compiles, the checker prints a
+notice and skips the timing comparison. The current driver must still compile
+and produce a valid report.
+
 
 ## Deferred dirty classification
 

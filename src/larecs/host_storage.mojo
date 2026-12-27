@@ -10,7 +10,6 @@ from .archetype import (
     _retained_component_mask,
 )
 from .bitmask import BitMask
-from .debug_utils import debug_warn
 from .component import (
     ComponentType,
     ComponentManager,
@@ -664,7 +663,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
 
             var node_index = self._archetype_map.add_node(mask.copy())
             var archetype_index = len(self._archetypes)
-            self._archetypes.append(Self.Archetype(node_index, mask^))
+            self._archetypes.append(Self.Archetype(node_index, mask))
             self._archetype_map[node_index] = archetype_index
             self._stamp_store(archetype_index)
             return archetype_index

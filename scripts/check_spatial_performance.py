@@ -14,6 +14,7 @@ import sys
 import tarfile
 import tempfile
 import time
+import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
 BOOTSTRAP = "42234f3b43d4dda58a674842374115f78ec2f08d"
@@ -182,6 +183,87 @@ def ensure_commit(revision):
     return revision
 
 
+def toolchain_change(revision):
+    """Compare the Mojo pin of a baseline with the current one.
+
+    Args:
+        revision: Resolved baseline commit.
+
+    Raises:
+        OSError: If the current manifest cannot be read.
+        KeyError: If a manifest does not pin Mojo.
+        subprocess.CalledProcessError: If the baseline has no manifest.
+
+    Returns:
+        The baseline and current pins, or None if they are equal."""
+    base = run("git", "show", f"{revision}:pixi.toml", capture_output=True).stdout
+    head = (ROOT / "pixi.toml").read_text()
+    pins = tuple(tomllib.loads(text)["dependencies"]["mojo"] for text in (base, head))
+    return None if pins[0] == pins[1] else pins
+
+
+def build(source, program, binary):
+    """Compile a spatial driver against one version of the library.
+
+    Args:
+        source: Directory containing the larecs package.
+        program: Driver source file.
+        binary: Output executable path.
+
+    Raises:
+        subprocess.CalledProcessError: If compilation fails.
+        subprocess.TimeoutExpired: If compilation exceeds its deadline."""
+    before = time.monotonic()
+    run("mojo", "build", "-I", str(source), str(program), "-o", str(binary), timeout=180)
+    print(f"Compiled {binary.name} in {time.monotonic() - before:.1f}s", flush=True)
+
+
+def build_baseline(revision, source, program, binary):
+    """Compile the baseline, tolerating failure only across a Mojo upgrade.
+
+    Args:
+        revision: Resolved baseline commit.
+        source: Directory containing the baseline's larecs package.
+        program: Driver source file for the baseline.
+        binary: Output executable path.
+
+    Raises:
+        subprocess.CalledProcessError: If compilation fails with an unchanged pin.
+        subprocess.TimeoutExpired: If compilation exceeds its deadline.
+
+    Returns:
+        Whether a baseline executable is available for comparison."""
+    try:
+        build(source, program, binary)
+    except subprocess.CalledProcessError:
+        pins = toolchain_change(revision)
+        if pins is None:
+            raise
+        # A workflow command makes the missing comparison visible on the PR.
+        prefix = "::notice title=Spatial comparison skipped::" if (
+            os.environ.get("GITHUB_ACTIONS") == "true") else ""
+        print(f"{prefix}Spatial comparison skipped: the Mojo pin changed from "
+              f"{pins[0]} to {pins[1]} and the baseline does not compile with "
+              "the current toolchain.", flush=True)
+        return False
+    return True
+
+
+def sample(binary):
+    """Execute one bounded batch and validate its complete report.
+
+    Args:
+        binary: Executable path.
+
+    Raises:
+        ValueError: If the report is invalid.
+        subprocess.SubprocessError: If execution fails or times out.
+
+    Returns:
+        A complete scenario timing report."""
+    return parse_report(run(str(binary), capture_output=True, timeout=30).stdout)
+
+
 def compare(base_binary, head_binary, *, initial_failures=None):
     """Warm both binaries, then alternate five paired samples and report medians.
 
@@ -196,20 +278,6 @@ def compare(base_binary, head_binary, *, initial_failures=None):
 
     Returns:
         Scenarios flagged for recheck or confirmed critical."""
-    def sample(binary):
-        """Execute one bounded batch and validate its complete report.
-
-        Args:
-            binary: Executable path.
-
-        Raises:
-            ValueError: If the report is invalid.
-            subprocess.SubprocessError: If execution fails or times out.
-
-        Returns:
-            A complete scenario timing report."""
-        return parse_report(run(str(binary), capture_output=True, timeout=30).stdout)
-
     sample(base_binary)
     sample(head_binary)
     base, head = [], []
@@ -314,13 +382,13 @@ def main():
         if not (scratch / "src/larecs/row_layout.mojo").exists():
             base_driver = scratch / "spatial_smoke_base.mojo"
             base_driver.write_text(legacy_driver(driver.read_text()))
-        for source, binary, program in zip(
-            (scratch / "src", ROOT / "src"), binaries, (base_driver, driver)
-        ):
-            before = time.monotonic()
-            run("mojo", "build", "-I", str(source),
-                str(program), "-o", str(binary), timeout=180)
-            print(f"Compiled {binary.name} in {time.monotonic() - before:.1f}s", flush=True)
+        has_baseline = build_baseline(
+            revision, scratch / "src", base_driver, binaries[0])
+        build(ROOT / "src", driver, binaries[1])
+        if not has_baseline:
+            sample(binaries[1])
+            print("Current driver report is valid; no timings were compared.", flush=True)
+            return
         failures = compare(*binaries)
         if failures:
             print(f"\nRechecking {len(failures)} flagged case(s) with a new set of pairs.",
