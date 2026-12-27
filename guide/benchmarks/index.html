@@ -35,7 +35,7 @@ baseline; use the benchmark on target hardware for regression decisions." />
 
   <meta itemprop="name" content="Benchmarks">
   <meta itemprop="description" content="The focused entity_selection_benchmark.mojo workload compares ordinary full-world host execution with contiguous and disjoint 64-row selections in a 100,000-row world, a selected add/remove chain, and selected device execution when an accelerator is available. The contiguous host case also runs a lexical closure and verifies its invocation count and changed rows after timing. The deletion cases time one removal of 64 contiguous or alternating rows. They build the world and batch before timing, then verify the deleted handles and a surviving row after timing. On the Apple Metal development host used for the 1.0.0b2 work, one bounded run measured approximately 0.0253 ms for the 100k-row host path, 0.0000664 ms for the contiguous selection, 0.000556 ms for 64 disjoint single-row ranges, 0.00727 ms for the add/remove chain, and 0.379 ms for the device selection. These are development measurements, not a cross-version historical baseline; use the benchmark on target hardware for regression decisions.">
-  <meta itemprop="wordCount" content="5077">
+  <meta itemprop="wordCount" content="5121">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Benchmarks">
   <meta name="twitter:description" content="The focused entity_selection_benchmark.mojo workload compares ordinary full-world host execution with contiguous and disjoint 64-row selections in a 100,000-row world, a selected add/remove chain, and selected device execution when an accelerator is available. The contiguous host case also runs a lexical closure and verifies its invocation count and changed rows after timing. The deletion cases time one removal of 64 contiguous or alternating rows. They build the world and batch before timing, then verify the deleted handles and a surviving row after timing. On the Apple Metal development host used for the 1.0.0b2 work, one bounded run measured approximately 0.0253 ms for the 100k-row host path, 0.0000664 ms for the contiguous selection, 0.000556 ms for 64 disjoint single-row ranges, 0.00727 ms for the add/remove chain, and 0.379 ms for the device selection. These are development measurements, not a cross-version historical baseline; use the benchmark on target hardware for regression decisions.">
@@ -945,6 +945,10 @@ API, spatial PR #175 bootstraps against <code>42234f3b43d4dda58a674842374115f78e
 the implementation before this benchmark addition. Subsequent PRs whose base
 has the spatial API use their actual base. Compilation, malformed/missing
 records, checksum failures, and sustained regressions all fail the check.</p>
+<p>The baseline is compiled with the current toolchain. If a PR changes the Mojo
+pin in <code>pixi.toml</code> and its baseline no longer compiles, the checker prints a
+notice and skips the timing comparison. The current driver must still compile
+and produce a valid report.</p>
 <h2>Deferred dirty classification<span class="hx-absolute -hx-mt-20" id="deferred-dirty-classification"></span>
     <a href="#deferred-dirty-classification" class="subheading-anchor" aria-label="Permalink for this section"></a></h2><p>Build <code>pixi run mojo build -I src benchmark/dirty_spatial.mojo -o /tmp/larecs-dirty-spatial</code>,
 then run that binary with no concurrent compilation or benchmark jobs.
