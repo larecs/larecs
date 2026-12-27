@@ -62,7 +62,7 @@ To change component values without moving rows, see
 <a href="https://larecs.github.io/larecs/pr-preview/pr-367/guide/data_model/#read-and-change-components-by-handle">Read and change components by handle</a>
 or use a <a href="https://larecs.github.io/larecs/pr-preview/pr-367/guide/systems_kernels/">kernel</a>.</p>
 <p><a href="#lst-lifecycle">Listing 2</a> creates a batch, changes it, and removes entities after
-the batch ends; it uses the write-only kernel in <a href="#lst-reset-position">Listing 1</a>.
+the batch ends. It uses the write-only kernel in <a href="#lst-reset-position">Listing 1</a>.
 <a href="https://larecs.github.io/larecs/pr-preview/pr-367/start/growing_simulation/">Create and remove particles</a> runs this code
 and checks the result.</p>
 <figure class="numbered listing" id="lst-reset-position"><div class="expressive-code"><link rel="stylesheet" href="/larecs/pr-preview/pr-367/_astro/ec.w36nc.css"><script type="module" src="/larecs/pr-preview/pr-367/_astro/ec.0vx5m.js"></script><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="mojo"><code><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">def</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">reset_position</span><span style="--0:#D9F5DD;--1:#111111">(</span><span style="--0:#7FDBCA;--1:#096E72">context</span><span style="--0:#D6DEEB;--1:#403F53">: KernelContext[Components.write[Position]()]</span><span style="--0:#D9F5DD;--1:#111111">)</span><span style="--0:#D6DEEB;--1:#403F53">:</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#D9F5DD;--1:#111111">"""</span><span style="--0:#ECC48D;--1:#984E4D">Initializes every selected position without reading it.</span></div></div><div class="ec-line"><div class="code">
@@ -76,10 +76,13 @@ and checks the result.</p>
 <p><code dir="auto">context.add_entities</code> creates three particles and returns a batch of
 exactly those three. Inside the <code dir="auto">with</code> block, <code dir="auto">selected.add</code>, <code dir="auto">selected.run</code>,
 and other batch methods act on those particles only. After the block,
-<code dir="auto">remove_entities</code> deletes the stationary particles selected by the predicate below.</p>
-<p>The batch holds a structural lock so that its member list stays valid while
-you work on it. <code dir="auto">remove_entities</code> needs an unlocked world, so the batch’s lock
-must end first. The <code dir="auto">with</code> block ends it when the block ends, even if a call
+<code dir="auto">remove_entities</code> deletes the stationary particles selected by the predicate
+in <a href="#lst-predicate">Listing 9</a>.</p>
+<p>The batch holds a <em>structural lock</em> so that its member list stays valid while
+you work on it. A structural lock is a guard that keeps rows in place. While
+the lock is held, other structural changes raise a locked-world error.
+<code dir="auto">remove_entities</code> needs an unlocked world, so the batch’s lock must end
+first. The <code dir="auto">with</code> block ends the lock when the block exits, even if a call
 inside raises.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="values-versus-structure">Values versus structure</h2><a class="sl-anchor-link" href="#values-versus-structure"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Values versus structure”</span></a></div>
 <p>Assigning <code dir="auto">position.x</code> in a kernel changes a value. Creating or deleting an
@@ -89,9 +92,12 @@ component references and row accessors are invalid; look components up again
 by entity handle. Kernels cannot change structure because their row ranges and
 component references would become invalid during iteration.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="change-one-entitys-components">Change one entity’s components</h2><a class="sl-anchor-link" href="#change-one-entitys-components"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Change one entity’s components”</span></a></div>
-<p>The examples in this section use one more component, <code dir="auto">Frozen</code>, which replaces
-<code dir="auto">Velocity</code> when a particle stops, defined in <a href="#lst-structure-setup">Listing 3</a>, and the
-two particles in <a href="#lst-structure-entities">Listing 4</a>.</p>
+<p>The examples in this section use one more component, <code dir="auto">Frozen</code>, in
+<a href="#lst-structure-setup">Listing 3</a>, and two particles in <a href="#lst-structure-entities">Listing 4</a>.
+<code dir="auto">Frozen</code> replaces <code dir="auto">Velocity</code> when a particle stops.</p>
+<p>In a system, <code dir="auto">WorldAccessor</code> offers <code dir="auto">add_entity</code>, <code dir="auto">remove_entity</code>, and the
+single-entity <code dir="auto">set_or_add</code>. The calls on <code dir="auto">world.storage</code> in this section are
+for code outside a system.</p>
 <figure class="numbered listing" id="lst-structure-setup"><div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="mojo"><code><div class="ec-line"><div class="code"><span style="--0:#C5E478;--1:#3B61B0">@fieldwise_init</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">struct</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#FFCB8B;--1:#111111">Position</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#C5E478;--1:#3B61B0">ComponentType</span><span style="--0:#D6DEEB;--1:#403F53">):</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#D9F5DD;--1:#111111">"""</span><span style="--0:#ECC48D;--1:#984E4D">Where a particle is.</span><span style="--0:#D9F5DD;--1:#111111">"""</span></div></div><div class="ec-line"><div class="code">
 </div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#C792EA;--1:#8844AE">var</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C5E478;--1:#3B61B0">x</span><span style="--0:#D6DEEB;--1:#403F53">: Float64</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#D9F5DD;--1:#111111">"""</span><span style="--0:#ECC48D;--1:#984E4D">Horizontal coordinate.</span><span style="--0:#D9F5DD;--1:#111111">"""</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#C792EA;--1:#8844AE">var</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C5E478;--1:#3B61B0">y</span><span style="--0:#D6DEEB;--1:#403F53">: Float64</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#D9F5DD;--1:#111111">"""</span><span style="--0:#ECC48D;--1:#984E4D">Vertical coordinate.</span><span style="--0:#D9F5DD;--1:#111111">"""</span></div></div><div class="ec-line"><div class="code">
 </div></div><div class="ec-line"><div class="code">
@@ -112,9 +118,9 @@ a separate <code dir="auto">remove</code> followed by <code dir="auto">add</code
 <code dir="auto">walker</code>’s velocity with a <code dir="auto">Frozen</code> marker.</p>
 <figure class="numbered listing" id="lst-replace"><div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="mojo"><code><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">world.storage.replace[Velocity]().</span><span style="--0:#B2CCD6;--1:#096E72">by</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#B2CCD6;--1:#096E72">Frozen</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#F78C6C;--1:#AA0982">2</span><span style="--0:#D6DEEB;--1:#403F53">)</span><span style="--0:#D9F5DD;--1:#111111">,</span><span style="--0:#82AAFF;--1:#3B61B0"> </span><span style="--0:#D7DBE0;--1:#403F53">entity</span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#82AAFF;--1:#3B61B0">walker</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#B2CCD6;--1:#096E72">assert_false</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#82AAFF;--1:#3B61B0">world.storage.has</span><span style="--0:#D6DEEB;--1:#403F53">[</span><span style="--0:#82AAFF;--1:#3B61B0">Velocity</span><span style="--0:#D6DEEB;--1:#403F53">](</span><span style="--0:#82AAFF;--1:#3B61B0">walker</span><span style="--0:#D6DEEB;--1:#403F53">))</span></div></div><div class="ec-line"><div class="code"><span style="--0:#B2CCD6;--1:#096E72">assert_almost_equal</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#82AAFF;--1:#3B61B0">world.storage.read</span><span style="--0:#D6DEEB;--1:#403F53">[</span><span style="--0:#82AAFF;--1:#3B61B0">Frozen</span><span style="--0:#D6DEEB;--1:#403F53">](</span><span style="--0:#82AAFF;--1:#3B61B0">walker</span><span style="--0:#D6DEEB;--1:#403F53">)</span><span style="--0:#82AAFF;--1:#3B61B0">.speed</span><span style="--0:#D9F5DD;--1:#111111">,</span><span style="--0:#82AAFF;--1:#3B61B0"> </span><span style="--0:#F78C6C;--1:#AA0982">2</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="world.storage.replace[Velocity]().by(Frozen(2), entity=walker)assert_false(world.storage.has[Velocity](walker))assert_almost_equal(world.storage.read[Frozen](walker).speed, 2)"><div></div></button></div></figure></div><figcaption><strong>Listing 6.</strong> Replace <code dir="auto">Velocity</code> with <code dir="auto">Frozen</code> in one move</figcaption></figure>
 <p>When the composition is unknown, <a href="https://larecs.github.io/larecs/pr-preview/pr-367/larecs/world/World/#set_or_add">World.set_or_add</a> overwrites the
-components the entity has and adds the missing ones. <a href="#lst-upsert">Listing 7</a> overwrites
-the marker’s position and adds its velocity. A filtered form updates every
-matching entity and returns a batch, as described in the next section.</p>
+components that the entity has and adds the missing ones. <a href="#lst-upsert">Listing 7</a>
+overwrites the marker’s position and adds its velocity. A filtered form updates
+every matching entity and returns a batch, as described in the next section.</p>
 <figure class="numbered listing" id="lst-upsert"><div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="mojo"><code><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">world.</span><span style="--0:#B2CCD6;--1:#096E72">set_or_add</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#82AAFF;--1:#3B61B0">marker</span><span style="--0:#D9F5DD;--1:#111111">,</span><span style="--0:#82AAFF;--1:#3B61B0"> </span><span style="--0:#B2CCD6;--1:#096E72">Position</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#F78C6C;--1:#AA0982">3</span><span style="--0:#D9F5DD;--1:#111111">,</span><span style="--0:#82AAFF;--1:#3B61B0"> </span><span style="--0:#F78C6C;--1:#AA0982">3</span><span style="--0:#D6DEEB;--1:#403F53">)</span><span style="--0:#D9F5DD;--1:#111111">,</span><span style="--0:#82AAFF;--1:#3B61B0"> </span><span style="--0:#B2CCD6;--1:#096E72">Velocity</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#F78C6C;--1:#AA0982">0</span><span style="--0:#D9F5DD;--1:#111111">,</span><span style="--0:#82AAFF;--1:#3B61B0"> </span><span style="--0:#F78C6C;--1:#AA0982">1</span><span style="--0:#D6DEEB;--1:#403F53">))</span></div></div><div class="ec-line"><div class="code"><span style="--0:#B2CCD6;--1:#096E72">assert_true</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#82AAFF;--1:#3B61B0">world.storage.has</span><span style="--0:#D6DEEB;--1:#403F53">[</span><span style="--0:#82AAFF;--1:#3B61B0">Velocity</span><span style="--0:#D6DEEB;--1:#403F53">](</span><span style="--0:#82AAFF;--1:#3B61B0">marker</span><span style="--0:#D6DEEB;--1:#403F53">))</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">world.storage.remove[Velocity](</span><span style="--0:#82AAFF;--1:#3B61B0">marker</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="world.set_or_add(marker, Position(3, 3), Velocity(0, 1))assert_true(world.storage.has[Velocity](marker))world.storage.remove[Velocity](marker)"><div></div></button></div></figure></div><figcaption><strong>Listing 7.</strong> Set or add components</figcaption></figure>
 <p><a href="#tbl-entity-failures">Table 1</a> lists when these calls raise, and <a href="#lst-failures">Listing 8</a>
 checks each case.</p>
@@ -131,16 +137,16 @@ checks each case.</p>
 <td>Every operation on its handle raises.</td>
 </tr>
 <tr>
-<td><code dir="auto">remove</code> names a component the entity lacks</td>
+<td><code dir="auto">remove</code> names a component that the entity lacks</td>
 <td>The call raises.</td>
 </tr>
 <tr>
-<td><code dir="auto">add</code> names a component the entity already has</td>
+<td><code dir="auto">add</code> names a component that the entity already has</td>
 <td>The call raises and names the component. Use <code dir="auto">set_or_add</code> if either composition is valid.</td>
 </tr>
 <tr>
 <td>A query or entity batch holds a structural lock</td>
-<td><code dir="auto">add</code>, <code dir="auto">remove</code>, and <code dir="auto">replace</code> raise; end the query or close the <code dir="auto">with</code> block first.</td>
+<td><code dir="auto">add</code>, <code dir="auto">remove</code>, <code dir="auto">replace</code>, and <code dir="auto">set_or_add</code> raise; end the query or close the <code dir="auto">with</code> block first.</td>
 </tr>
 </tbody>
 </table><figcaption><strong>Table 1.</strong> When single-entity structural changes raise</figcaption></figure>
@@ -151,28 +157,30 @@ checks each case.</p>
 <li><a href="https://larecs.github.io/larecs/pr-preview/pr-367/larecs/system/WorldAccessor/#add_entities">WorldAccessor.add_entities</a> selects exactly the new entities.</li>
 <li><a href="https://larecs.github.io/larecs/pr-preview/pr-367/larecs/system/WorldAccessor/#add">WorldAccessor.add</a>, <a href="https://larecs.github.io/larecs/pr-preview/pr-367/larecs/system/WorldAccessor/#remove">WorldAccessor.remove</a>, and
 <a href="https://larecs.github.io/larecs/pr-preview/pr-367/larecs/system/WorldAccessor/#replace">WorldAccessor.replace</a> select the entities that match the filter
-you pass. <a href="https://larecs.github.io/larecs/pr-preview/pr-367/larecs/world/World/#set_or_add">World.set_or_add</a> also returns those rows after overwriting
-present components and adding missing ones.</li>
+you pass. <a href="https://larecs.github.io/larecs/pr-preview/pr-367/larecs/world/World/#set_or_add">World.set_or_add</a> also returns those rows after
+overwriting present components and adding missing ones.</li>
 </ul>
 <p><code dir="auto">replace</code> takes its filter as <code dir="auto">matching=</code>, as in
 <code dir="auto">world.replace[ComponentTypes[Position](), matching=moving](Velocity(2.0, 2.0))</code>.
 <code dir="auto">add</code> and <code dir="auto">remove</code> take <code dir="auto">filter=</code>.</p>
-<p>A batch keeps its members when their components change. Its <code dir="auto">add</code>,
-<code dir="auto">remove</code>, and <code dir="auto">replace</code> methods change the members’ components in place and
-return nothing; <code dir="auto">remove</code> removes components, not entities. Its <code dir="auto">run</code> method
-visits the members that also match the kernel’s filter, and never other
-entities with the same components.</p>
+<p><code dir="auto">add</code>, <code dir="auto">remove</code>, and <code dir="auto">replace</code> on <code dir="auto">World</code> and <code dir="auto">WorldAccessor</code> take a filter,
+whereas the batch’s own <code dir="auto">add</code>, <code dir="auto">remove</code>, and <code dir="auto">replace</code> act on its members. A
+batch keeps its members when their components change. The batch methods change
+the members’ components in place and return nothing. On a batch, <code dir="auto">remove</code>
+removes components, not entities. The batch’s <code dir="auto">run</code> method visits the members
+that also match the kernel’s filter, and never other entities with the same
+components.</p>
 <p><a href="https://larecs.github.io/larecs/pr-preview/pr-367/larecs/system/EntityBatch/">EntityBatch</a>
 documents every batch method.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="end-the-structural-lock-with-with">End the structural lock with <code dir="auto">with</code></h2><a class="sl-anchor-link" href="#end-the-structural-lock-with-with"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “End the structural lock with with”</span></a></div>
-<p>A batch holds a structural lock until it is released. While any lock is
-held, unrelated entity creation, entity deletion, and component additions or
-removals raise a locked-world error because moving rows would invalidate the
-active query or batch.</p>
+<p>A batch holds a structural lock until the batch is released. While any lock is
+held, unrelated structural changes raise a locked-world error because moving
+rows would invalidate the active query or batch. Those changes include creating
+or deleting entities and adding or removing components.</p>
 <ul>
 <li>Use <code dir="auto">with</code> so the lock ends when the block ends, including on an error or an
 early return.</li>
-<li>To scope a batch you already hold, write <code dir="auto">with batch^ as selected:</code>.</li>
+<li>To scope a batch that you already hold, write <code dir="auto">with batch^ as selected:</code>.</li>
 <li>Inside <code dir="auto">with</code>, the lock lasts until the block ends, even if you release the
 bound batch earlier.</li>
 <li>Without <code dir="auto">with</code>, the lock ends when you call the consuming <code dir="auto">release</code> method
@@ -181,8 +189,8 @@ or the batch is destroyed.</li>
 <p>Batches are movable but not copyable.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="empty-and-invalid-batches">Empty and invalid batches</h2><a class="sl-anchor-link" href="#empty-and-invalid-batches"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Empty and invalid batches”</span></a></div>
 <ul>
-<li><code dir="auto">add_entities</code> with <code dir="auto">count=0</code> returns an empty batch that
-still holds a lock.</li>
+<li><code dir="auto">add_entities</code> with <code dir="auto">count=0</code> returns an empty batch that still holds a
+lock.</li>
 <li>Running a kernel on an empty batch never runs the kernel body.</li>
 <li>A negative <code dir="auto">count</code> raises.</li>
 </ul>
@@ -191,13 +199,13 @@ still holds a lock.</li>
 <a href="https://larecs.github.io/larecs/pr-preview/pr-367/larecs/world/World/#remove_entity">World.remove_entity</a> or all entities matching a filter with
 <a href="https://larecs.github.io/larecs/pr-preview/pr-367/larecs/world/World/#remove_entities">World.remove_entities</a>. Both operations require an unlocked world.
 To delete only a batch’s members, call <a href="https://larecs.github.io/larecs/pr-preview/pr-367/larecs/system/EntityBatch/#remove_entities">EntityBatch.remove_entities</a>.
-The batch must hold the world’s only structural lock. It becomes empty and
-retains that lock until release.</p>
+The batch must hold the world’s only structural lock. The batch becomes empty
+and retains that lock until release.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="remove-entities-by-component-value">Remove entities by component value</h3><a class="sl-anchor-link" href="#remove-entities-by-component-value"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Remove entities by component value”</span></a></div>
-<p>Pass a non-raising predicate as the second compile-time
-argument to <code dir="auto">remove_entities</code>. In <a href="#lst-predicate">Listing 9</a>, <code dir="auto">stationary</code> selects
-particles with a position and no velocity, and <code dir="auto">is_outside</code> chooses those left
-of the origin.</p>
+<p>Pass a non-raising predicate as the second compile-time argument to
+<code dir="auto">remove_entities</code>. In <a href="#lst-predicate">Listing 9</a>, <code dir="auto">stationary</code> selects particles with
+a position and no velocity, and <code dir="auto">is_outside</code> chooses those left of the
+origin.</p>
 <figure class="numbered listing" id="lst-predicate"><div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="mojo"><code><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">comptime</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C5E478;--1:#3B61B0">stationary</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> Components.read[Position].exclude[Velocity]()</span></div></div><div class="ec-line"><div class="code">
 </div></div><div class="ec-line"><div class="code">
 </div></div><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">def</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">is_outside</span><span style="--0:#D9F5DD;--1:#111111">(</span><span style="--0:#7FDBCA;--1:#096E72">row</span><span style="--0:#D6DEEB;--1:#403F53">: EntityAccessor[stationary]</span><span style="--0:#D9F5DD;--1:#111111">)</span><span style="--0:#D6DEEB;--1:#403F53"> -&gt; Bool:</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#D9F5DD;--1:#111111">"""</span><span style="--0:#ECC48D;--1:#984E4D">Tests whether a stationary particle is left of the simulation origin.</span></div></div><div class="ec-line"><div class="code">
@@ -208,20 +216,23 @@ before moving rows, so each predicate sees the original components. Do not rely
 on the order predicates run.</p>
 <blockquote>
 <p>[!Tip]
-Use <code dir="auto">remove_entities[filter, predicate]()</code> when you delete many entities at
-once. It determines all results first and then compacts each archetype with
-the fewest row moves that leave it dense. Collecting IDs for
-<a href="https://larecs.github.io/larecs/pr-preview/pr-367/larecs/world/World/#remove_entity">World.remove_entity</a>, or tagging entities for filtered removal,
-is slower; the
-<a href="https://github.com/larecs/larecs/blob/92b14385996ef375fc0b48bb4eabf7d7a00bf86d/docs/benchmarks/README.md#removal-by-predicate">removal benchmark</a>
-compares the three.</p>
+When you delete many entities at once, use
+<code dir="auto">remove_entities[filter, predicate]()</code>. It evaluates all entities first, then
+compacts each archetype with the fewest row moves that leave it dense.
+Collecting IDs needs an extra query pass and one
+<a href="https://larecs.github.io/larecs/pr-preview/pr-367/larecs/world/World/#remove_entity">World.remove_entity</a> call per entity. Tagging first moves
+each tagged entity to another archetype. The
+<a href="https://github.com/larecs/larecs/blob/d412eabf7e174af51c615cf9b4c16dba680bcd85/docs/benchmarks/README.md#removal-by-predicate">removal benchmark</a>
+measures all three methods.</p>
 </blockquote>
 <div class="sl-heading-wrapper level-h3"><h3 id="compare-against-a-shared-value">Compare against a shared value</h3><a class="sl-anchor-link" href="#compare-against-a-shared-value"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Compare against a shared value”</span></a></div>
-<p>Compute a value that all entities are compared with, such as this year’s
-nutrition threshold, once before the call. To read it from a resource, give the
-predicate a second argument of type <code dir="auto">PredicateContext</code> that declares the
+<p>This section’s examples remove trees whose nutrition is below a threshold.
+The predicate compares all entities with one shared value, such as this year’s
+nutrition threshold, so compute it once before the call. To read it from a
+resource, give the predicate a second <code dir="auto">PredicateContext</code> argument. Declare the
 resource with <code dir="auto">Resources.read</code>, as in <a href="#lst-threshold-predicate">Listing 10</a>.
-<a href="#lst-threshold-removal">Listing 11</a> adds the threshold and removes the entities below it.</p>
+<a href="#lst-threshold-removal">Listing 11</a> adds the threshold and removes the entities below
+the threshold.</p>
 <figure class="numbered listing" id="lst-threshold-predicate"><div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="mojo"><code><div class="ec-line"><div class="code"><span style="--0:#C5E478;--1:#3B61B0">@fieldwise_init</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">struct</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#FFCB8B;--1:#111111">Threshold</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#C5E478;--1:#3B61B0">Copyable</span><span style="--0:#D6DEEB;--1:#403F53">, </span><span style="--0:#C5E478;--1:#3B61B0">Movable</span><span style="--0:#D6DEEB;--1:#403F53">):</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#C792EA;--1:#8844AE">var</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C5E478;--1:#3B61B0">value</span><span style="--0:#D6DEEB;--1:#403F53">: Float64</span></div></div><div class="ec-line"><div class="code">
 </div></div><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">comptime</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C5E478;--1:#3B61B0">trees</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> Components.read[Nutrition]()</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">comptime</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C5E478;--1:#3B61B0">yearly</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> Resources.read[Threshold]()</span></div></div><div class="ec-line"><div class="code">
 </div></div><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">def</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">starved</span><span style="--0:#D9F5DD;--1:#111111">(</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#7FDBCA;--1:#096E72">tree</span><span style="--0:#D6DEEB;--1:#403F53">: EntityAccessor[trees], </span><span style="--0:#7FDBCA;--1:#096E72">context</span><span style="--0:#D6DEEB;--1:#403F53">: PredicateContext[yearly]</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D9F5DD;--1:#111111">)</span><span style="--0:#D6DEEB;--1:#403F53"> -&gt; Bool:</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#C792EA;--1:#8844AE">var</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C5E478;--1:#3B61B0">threshold</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> context.resources.get[Threshold]().value</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#C792EA;--1:#8844AE">return</span><span style="--0:#D6DEEB;--1:#403F53"> tree.get[Nutrition]().value </span><span style="--0:#C792EA;--1:#8844AE">&lt;</span><span style="--0:#D6DEEB;--1:#403F53"> threshold</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="@fieldwise_initstruct Threshold(Copyable, Movable):    var value: Float64comptime trees = Components.read[Nutrition]()comptime yearly = Resources.read[Threshold]()def starved(    tree: EntityAccessor[trees], context: PredicateContext[yearly]) -> Bool:    var threshold = context.resources.get[Threshold]().value    return tree.get[Nutrition]().value < threshold"><div></div></button></div></figure></div><figcaption><strong>Listing 10.</strong> A predicate that reads a threshold resource</figcaption></figure>
@@ -235,8 +246,8 @@ raises before it removes any entity.</p>
 Captures are experimental. Import them from <code dir="auto">larecs.experimental</code>, which the
 stable API guarantee does not cover.</p>
 </blockquote>
-<p>To pass a host local without storing it in a resource, declare it as a
-<a href="https://larecs.github.io/larecs/pr-preview/pr-367/larecs/experimental/capture/ReadCapture/">ReadCapture</a> and bind it with
+<p>You can pass a host local without storing it in a resource. Declare the local
+as a <a href="https://larecs.github.io/larecs/pr-preview/pr-367/larecs/experimental/capture/ReadCapture/">ReadCapture</a> and bind it with
 <a href="https://larecs.github.io/larecs/pr-preview/pr-367/larecs/experimental/capture/read_capture/">read_capture</a>, as for
 <a href="https://larecs.github.io/larecs/pr-preview/pr-367/guide/execution_backends/#bind-named-captures-to-a-thin-kernel">kernel captures</a>.
 <a href="#lst-capture-predicate">Listing 12</a> declares the capture, and <a href="#lst-capture-removal">Listing 13</a>
