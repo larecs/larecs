@@ -13,7 +13,6 @@ from tracy import Zone
 
 # TODO: Implement `Iterable` for this
 # TODO: Implement `IterableOwned` for this
-# TODO: Implement `Iterator` for this
 @fieldwise_init
 struct _BitMaskIndexIter[total_bits: Int](
     ImplicitlyCopyable, Iterator, Sized

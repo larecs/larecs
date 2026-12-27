@@ -166,10 +166,9 @@ struct BitMaskGraph[
 
             var new_mask = self._nodes[from_node_index].bit_mask
             new_mask.flip(changed_bit)
-            var optional_to_index = self._map.get(new_mask)
             var to_node_index: Int
-            if optional_to_index:
-                to_node_index = optional_to_index.value()
+            if case .some(existing_index) = self._map.get(new_mask):
+                to_node_index = existing_index
             else:
                 to_node_index = self.add_node(new_mask)
 

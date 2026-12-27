@@ -9,7 +9,7 @@ from std.traits import (
     is_trivially_deinitable,
     is_trivially_movable,
 )
-from std.collections.dict import Dict, DictKeyError
+from std.collections.dict import Dict
 from std.collections import Set
 from .resource_representation import _plain_device_value
 from .resource_adapter import (
@@ -470,12 +470,12 @@ struct ResourceStorage(Copyable, Movable, Sized):
         ):
             try:
                 _ = self._storage.pop(id)
-                self._bindings.discard(id)
-                if id in self._device_cache:
-                    _ = self._device_cache.pop(id)
-                self._drop_device_record(id)
             except:
                 raise Error(t"The resource `{id}` does not exist.")
+            self._bindings.discard(id)
+            if id in self._device_cache:
+                _ = self._device_cache.pop(id)
+            self._drop_device_record(id)
 
     @always_inline
     def get[
@@ -611,10 +611,9 @@ struct ResourceStorage(Copyable, Movable, Sized):
         """
         if not self._reuse_device or id not in self._device_cache:
             return False
-        try:
-            return self._device_revisions[id] == self._storage[id].revision
-        except:
+        guard case .some(revision) = self._device_revisions.get(id) else:
             return False
+        return revision == self._revision(id)
 
     @always_inline
     def _drop_device_record(mut self, id: Self.IdType):
@@ -623,11 +622,7 @@ struct ResourceStorage(Copyable, Movable, Sized):
         Args:
             id: Source identity.
         """
-        if id in self._device_revisions:
-            try:
-                _ = self._device_revisions.pop(id)
-            except:
-                pass
+        _ = self._device_revisions.pop(id, 0)
 
     def _get_bound[
         T: ResourceType

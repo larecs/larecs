@@ -921,9 +921,7 @@ struct EntityBatch[
                 or device execution fails.
         """
         _ = self._active_lock()
-        var config = (
-            execution_config.value() if execution_config else self._execution_config
-        )
+        var config = execution_config.or_else(self._execution_config)
         _run_thin[
             KernelFunc,
             backend=backend,
