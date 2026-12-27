@@ -31,7 +31,7 @@ from .iteration import (
 )
 from .filter import Components, Filter, BitMaskFilter
 from .static_optional import StaticOptional
-from .types import ComponentId
+from .types import _INVALID_COMPONENT_ID, ComponentId
 from ._utils import concatenate_arrays, assert_unreachable
 
 from std.sys import size_of
@@ -1705,7 +1705,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         *Ts: ComponentType,
         rem_size: Int = 0,
         remove_ids: Array[ComponentId, rem_size] = Array[ComponentId, rem_size](
-            fill=0
+            fill=_INVALID_COMPONENT_ID
         ),
     ](mut self, entity: Entity, var *add_components: *Ts) raises LarecsError:
         """
@@ -1946,7 +1946,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         *Ts: ComponentType,
         rem_size: Int = 0,
         remove_ids: Array[ComponentId, rem_size] = Array[ComponentId, rem_size](
-            fill=0
+            fill=_INVALID_COMPONENT_ID
         ),
     ](
         mut self,
@@ -2119,7 +2119,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         *Ts: ComponentType,
         rem_size: Int = 0,
         remove_ids: Array[ComponentId, rem_size] = Array[ComponentId, rem_size](
-            fill=0
+            fill=_INVALID_COMPONENT_ID
         ),
         has_exclude_mask: Bool = False,
     ](
@@ -2246,7 +2246,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         *Ts: ComponentType,
         rem_size: Int = 0,
         remove_ids: Array[ComponentId, rem_size] = Array[ComponentId, rem_size](
-            fill=0
+            fill=_INVALID_COMPONENT_ID
         ),
         has_exclude_mask: Bool = False,
     ](

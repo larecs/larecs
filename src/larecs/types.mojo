@@ -8,6 +8,9 @@ comptime EntityId = Int
 comptime ComponentId = Int
 """The integer type used for compact component identifiers."""
 
+comptime _INVALID_COMPONENT_ID: ComponentId = -1
+"""An ID that no component has. Valid IDs start at 0."""
+
 
 # # ResID is the resource identifier type.
 # type ResID = uint8
