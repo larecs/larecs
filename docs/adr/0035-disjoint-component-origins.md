@@ -77,8 +77,8 @@ calls, but every kernel would have to declare an origin parameter.
 - References from row accessors and `Archetype.get_component` do not become
   invalid when the archetype changes structurally. Reallocation replaces the
   allocation inside a column, while the column that the reference borrows from
-  stays alive. The structural lock remains responsible for query rows
-  ([#389](https://github.com/larecs/larecs/issues/389)). References from
+  stays alive. The structural lock protects query rows while their query is
+  alive; using a row after that is undefined behavior. References from
   `HostStorage.get[T]()` are invalidated by any later `mut self` call on the
   storage.
 - Column pointers are read through an origin cast, because the values live in

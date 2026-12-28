@@ -190,10 +190,12 @@ checks at runtime and raises if the component is missing.
 ```
 
 > [!Note]
-> The `ArchetypeRowAccessor` is a temporary object that is
-> created for each iteration. Therefore, it should not be
-> stored in a container. Use {{< api ArchetypeRowAccessor.get_entity >}}
-> instead if you need to store the entity for later use.
+> The `ArchetypeRowAccessor` is only valid while its query is alive.
+> Using it, or a component reference obtained from it, after the query
+> ends is undefined behavior: the query's lock is released, and a later
+> structural change can move or free the row. Use
+> {{< api ArchetypeRowAccessor.get_entity >}} if you need to keep the
+> entity for later.
 
 ## Processing components with kernels
 
