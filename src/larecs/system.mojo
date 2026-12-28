@@ -535,8 +535,8 @@ def _run_threaded[
                 rows.archetype_index, rows.first_row, rows.row_count
             )
     if not parallel or workers <= 1:
-        for index in range(job_count):
-            KernelFunc(contexts[index])
+        for job in contexts^:
+            KernelFunc(job)
     else:
         var jobs = contexts.unsafe_ptr()
         var cursor_owner = AtomicValue[DType.uint32](0)
@@ -555,7 +555,7 @@ def _run_threaded[
                 KernelFunc(jobs[unsafe_offset=index])
 
         parallelize(worker, workers, workers)
-    _ = contexts^
+        _ = contexts^
     # All workers joined: complete shared adapter outputs exactly once.
     binding.finalize()
     binding.release()
