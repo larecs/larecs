@@ -3,7 +3,7 @@
 from std.hash import Hasher
 
 from .component import ComponentType
-from .entity import Entity, EntityAccessor, EntityLocation
+from .entity import Entity, EntityAccessor, EntityLocation, _KernelColumns
 from .error import LarecsError
 from .filter import Filter, BitMaskFilter
 from .host_storage import HostStorage
@@ -188,14 +188,10 @@ def _maintain_row_layout[
                 or not mask.matches(archetype.get_mask())
             ):
                 continue
-            var columns = Array[
-                Pointer[UInt8, MutUntrackedOrigin], len(filter)
-            ](uninitialized=True)
+            var columns = _KernelColumns[filter]()
             comptime for column in range(len(filter)):
                 comptime T = filter._include.ComponentTypes[column]
-                columns[column] = archetype._storage.get_component_ptr[
-                    T
-                ]().unsafe_bitcast[UInt8]()
+                columns.bind(archetype._storage.get_component_ptr[T]())
             if storage._row_layout_full:
                 if not storage._row_layout_grouping:
                     affected[index] = True
@@ -218,14 +214,10 @@ def _maintain_row_layout[
                 ref archetype = storage._archetypes[location.archetype_index]
                 if not mask.matches(archetype.get_mask()):
                     continue
-                var columns = Array[
-                    Pointer[UInt8, MutUntrackedOrigin], len(filter)
-                ](uninitialized=True)
+                var columns = _KernelColumns[filter]()
                 comptime for column in range(len(filter)):
                     comptime T = filter._include.ComponentTypes[column]
-                    columns[column] = archetype._storage.get_component_ptr[
-                        T
-                    ]().unsafe_bitcast[UInt8]()
+                    columns.bind(archetype._storage.get_component_ptr[T]())
                 try:
                     pending[Int(entity.get_id())] = policy.row_layout_key(
                         rebind[C.Accessor](

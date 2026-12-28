@@ -14,7 +14,13 @@ from .component import (
     ComponentType,
     ComponentManager,
 )
-from .entity import Entity, EntityAccessor, EntityLocation, EntityRange
+from .entity import (
+    Entity,
+    EntityAccessor,
+    EntityLocation,
+    EntityRange,
+    _KernelColumns,
+)
 from .error import (
     LarecsError,
     WorldError,
@@ -1074,14 +1080,10 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
                     archetype.get_mask()
                 ):
                     continue
-                var columns = Array[
-                    Pointer[UInt8, MutUntrackedOrigin], len(filter)
-                ](uninitialized=True)
+                var columns = _KernelColumns[filter]()
                 comptime for column in range(len(filter)):
                     comptime T = filter._include.ComponentTypes[column]
-                    columns[column] = archetype._storage.get_component_ptr[
-                        T
-                    ]().unsafe_bitcast[UInt8]()
+                    columns.bind(archetype._storage.get_component_ptr[T]())
                 var first = len(rows)
                 for row in range(len(archetype)):
                     if Predicate(

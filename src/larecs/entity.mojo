@@ -10,7 +10,6 @@ from std.hash import Hasher
 
 from tracy import Zone
 
-from ._disjoint_origins import DisjointOrigins
 from .component import ComponentType
 from .filter import Filter
 from .types import EntityId
@@ -221,6 +220,97 @@ comptime _match_type[
 """Reduces a component type list to whether it contains ``T``."""
 
 
+struct _KernelColumn[T: ComponentType](
+    Defaultable, ImplicitlyCopyable, TrivialRegisterPassable
+):
+    """Points to the first row of one component column.
+
+    Parameters:
+        T: The component type stored by the column.
+    """
+
+    var data: Pointer[Self.T, MutUntrackedOrigin]
+    """The column's first row, in host or device memory."""
+
+    @always_inline
+    def __init__(out self):
+        """Creates a dangling pointer, to be replaced before the first read."""
+        self.data = Pointer[Self.T, MutUntrackedOrigin].unsafe_dangling()
+
+
+struct _KernelColumns[filter: Filter](Copyable, Defaultable):
+    """Points to the component columns a filter includes.
+
+    The pointers are tuple elements, so Mojo gives each component its own
+    origin within an instance. Component references from kernels borrow from
+    these elements, because a kernel sees columns of its filter only and never
+    the archetype that owns them.
+
+    Parameters:
+        filter: The comptime [..filter.Filter] whose included components have
+            a column.
+    """
+
+    comptime _ColumnTrait = Copyable & Defaultable & Deinitable
+    """Requirements of the tuple elements, so the tuple is copyable and default
+    constructible."""
+
+    comptime _Column[i: Int]: Self._ColumnTrait = _KernelColumn[
+        Self.filter._include.ComponentTypes[i]
+    ]
+    """The column pointer type at a filter position."""
+
+    comptime ColumnOrigin[parent: Origin, T: ComponentType] = origin_of(
+        Pointer[Self, parent](unsafe_from_address=1)[]._columns[
+            Self.filter.index_of[T]()
+        ]
+    )
+    """The origin of `T`'s column in an instance whose origin is `parent`.
+
+    Columns of different component types do not alias.
+    """
+
+    var _columns: Tuple[
+        *TypeList.Tabulate[
+            Trait=Self._ColumnTrait, len(Self.filter), Self._Column[_]
+        ]()
+    ]
+    """One column pointer per included component, in filter order."""
+
+    @always_inline
+    def __init__(out self):
+        """Creates unbound columns. Call `bind` for every included component."""
+        self._columns = type_of(self._columns)()
+
+    @always_inline
+    def bind[T: ComponentType](mut self, data: Pointer[T, MutUntrackedOrigin]):
+        """Sets the first row of one column.
+
+        Parameters:
+            T: The component type, which the filter must include.
+
+        Args:
+            data: The column's first row, in host or device memory.
+        """
+        rebind[_KernelColumn[T]](
+            self._columns[Self.filter.index_of[T]()]
+        ).data = data
+
+    @always_inline
+    def get_ptr[T: ComponentType](self) -> Pointer[T, MutUntrackedOrigin]:
+        """Returns the first row of one column.
+
+        Parameters:
+            T: The component type, which the filter must include.
+
+        Returns:
+            The pointer passed to `bind`.
+        """
+        return rebind[_KernelColumn[T]](
+            self._columns[Self.filter.index_of[T]()]
+        ).data
+
+
 @fieldwise_init
 struct EntityAccessor[
     mut: Bool,
@@ -233,7 +323,7 @@ struct EntityAccessor[
     Kernels, row layout policies, and removal predicates receive this type.
     Its filter declares which components it reads and writes.
 
-    Each component's references get their own origin within `origin`, so the
+    Each component's references borrow from that component's column, so the
     borrow checker rejects passing one component mutably twice into a call,
     including from accessors of nested loops over the same context, and
     accepts different components.
@@ -242,9 +332,10 @@ struct EntityAccessor[
         mut: Whether `origin` is mutable. Only a mutable accessor writes
             components.
         filter: The comptime [..filter.Filter] controlling which components are accessible via this accessor.
-        origin: The origin the component references borrow from. Kernels use
-            their context's origin. The default is immutable and untracked, as
-            used for row layout policies and removal predicates.
+        origin: The origin of the columns the component references borrow
+            from. Kernels use the origin of their context's columns. The
+            default is immutable and untracked, as used for row layout policies
+            and removal predicates.
     """
 
     # Mojo checks a reference's mutability while parsing the call, before
@@ -254,25 +345,20 @@ struct EntityAccessor[
         Self.filter._written.ComponentTypes.values
     ]().reduce[False, _match_type[T, _, _]] if Self.mut else False
 
-    comptime _Origins = DisjointOrigins[len(Self.filter)]
-    """One origin per included component, projected from `origin`."""
-
     comptime _ComponentOrigin[T: ComponentType] = type_of(
         Pointer[
             NoneType,
-            Self._Origins.SlotOrigin[Self.origin, Self.filter.index_of[T]()],
+            _KernelColumns[Self.filter].ColumnOrigin[Self.origin, T],
         ](unsafe_from_address=1).unsafe_mut_cast[Self._writes[T]]()
     ).origin
-    """The origin of `T` within `origin`, immutable unless it is mutable and
-    the filter declares `T` writable."""
+    """The origin of `T`'s column, immutable unless `origin` is mutable and the
+    filter declares `T` writable."""
 
     var idx: Int
     """The index of the entity row in the component table."""
 
-    var _component_table_base: Array[
-        Pointer[UInt8, MutUntrackedOrigin], len(Self.filter)
-    ]
-    """The base pointers to the component columns in the component table."""
+    var _columns: _KernelColumns[Self.filter]
+    """The first rows of the component columns."""
 
     def get[T: ComponentType](self) -> ref[Self._ComponentOrigin[T]] T:
         """Loads an included component value for this entity.
@@ -307,8 +393,7 @@ struct EntityAccessor[
             " Filter.read_write to make it readable."
         )
         return (
-            self._component_table_base[comp_idx]
-            .unsafe_bitcast[T]()
+            self._columns.get_ptr[T]()
             .unsafe_offset(self.idx)
             .unsafe_mut_cast[Self._writes[T]]()
             .unsafe_origin_cast[Self._ComponentOrigin[T]]()[]
@@ -341,6 +426,4 @@ struct EntityAccessor[
             " (via Filter.read) -- it cannot be written. Use Filter.write"
             " or Filter.read_write to make it writable."
         )
-        self._component_table_base[comp_idx].unsafe_bitcast[T]()[
-            unsafe_offset=self.idx
-        ] = (component^)
+        self._columns.get_ptr[T]()[unsafe_offset=self.idx] = component^
