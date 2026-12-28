@@ -107,7 +107,6 @@ Exports:
  - device_storage.DeviceComponentStorage
  - device_storage.DeviceResourceStorage
  - entity.Entity
- - entity.EntityAccessor
  - error.ComponentError
  - error.EntityError
  - error.LarecsError
@@ -116,6 +115,7 @@ Exports:
  - filter.BitMaskFilter
  - filter.Filter
  - filter.Components
+ - filtered_rows.EntityAccessor
  - host_storage.HostStorage
  - host_storage.Replacer
  - lock.LockGuard
@@ -155,9 +155,10 @@ from .component import ComponentType, ComponentTypes
 from .types import ComponentId
 from .archetype import MutArchetypeRowAccessor, ArchetypeRowAccessor
 from .resource import Resources, ResourceSpec, ResourceStorage, ResourceType
-from .entity import Entity, EntityAccessor
+from .entity import Entity
 from .lock import LockGuard, LockManager
 from .filter import Components, Filter, BitMaskFilter
+from .filtered_rows import EntityAccessor
 from .system import (
     System,
     WorldAccessor,

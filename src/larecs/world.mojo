@@ -35,7 +35,8 @@ from .filter import Components, Filter
 from .row_layout import RowLayoutPolicy, RowLayoutMode, _maintain_row_layout
 from .unsafe_box import UnsafeBox
 from .error import LarecsError, WorldError
-from .entity import Entity, EntityAccessor, EntityRange
+from .entity import Entity, EntityRange
+from .filtered_rows import EntityAccessor
 
 from .execution import ExecutionBackend, ThreadedExecutionConfig
 from .experimental.capture import (

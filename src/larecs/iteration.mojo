@@ -1,26 +1,23 @@
-"""Iteration over entities, archetypes, and filtered component rows.
+"""Host iteration over entities and archetypes.
 
 Provides `LockedEntityRange` for read-only queries and mutable low-level
-batch results, and `EntityAccessorIterator`, which
-walks the dense component rows seen by a kernel.
+batch results.
 """
 
-from max.gpu import global_idx
 from std.memory import ArcPointer
 from std.math import min
 
-from std.sys import is_gpu, size_of
+from std.sys import size_of
 
 from tracy import Zone
 
-from .entity import Entity, EntityAccessor, EntityRange
+from .entity import Entity, EntityRange
 from .component import ComponentType
 from .archetype import Archetype as _Archetype, ArchetypeRowAccessor
 from .lock import LockManager, LockGuard
 from .static_optional import StaticOptional
 from .error import LarecsError, WorldError
 from .filter import Filter, BitMaskFilter
-from .system import KernelContext
 
 
 struct _ArchetypeIterator[
@@ -194,94 +191,6 @@ struct _ArchetypeIterator[
         """
         with Zone(function_name="_ArchetypeIterator.__bool__()"):
             return self._has_next()
-
-
-struct EntityAccessorIterator[filter: Filter, origin: MutOrigin](
-    Iterator, Movable
-):
-    """Iterates filtered component rows with host or device-appropriate strides.
-
-    The iterator does not enumerate entity IDs or archetypes. It walks the
-    dense rows described by ``KernelContext`` and yields an
-    ``EntityAccessor`` containing a row offset and one typed pointer per
-    included component. The accessor's ``get`` and ``set`` methods use the
-    filter's compile-time component order to select a column, then use the
-    row offset to access that column's structure-of-arrays (SoA) element.
-
-    On the host, iteration starts at row ``0`` and advances by ``1``. The
-    context therefore describes one homogeneous component range, normally a
-    single matching archetype. On a device, ``is_gpu()`` removes the host path at
-    compile time: each thread starts at ``global_idx.x`` and advances by the
-    total number of threads in the launch. This gives every thread the rows
-    ``global_idx.x``, ``global_idx.x + thread_count``, and so on, while the
-    bounds check stops at ``context.length``.
-
-    The same kernel source is consequently valid on both targets. Host
-    contexts contain host pointers, while the device-passable host context is
-    converted to device pointers before a device launch. The iterator itself
-    performs no host/device copy or synchronization; callers must ensure the
-    columns are initialized, have at least ``context.length`` rows, and that
-    each row is written by at most one concurrent thread.
-
-    Parameters:
-        filter: The comptime [..filter.Filter] describing the accessed components.
-        origin: The origin of the kernel context's columns, which the yielded
-            accessors borrow.
-    """
-
-    comptime Element = EntityAccessor[Self.filter, Self.origin]
-    """The type yielded by the iterator."""
-
-    var _entity: Self.Element
-    var _length: Int32
-    var _stride: Int32
-    var _done: Bool
-
-    def __init__(out self, context: KernelContext[Self.filter, _, _]):
-        """Initializes row traversal for the current execution target.
-
-        Args:
-            context: The component-column pointers, row count, and device launch
-                thread count used by the iterator.
-        """
-        var start: Int32 = 0
-        var stride: Int32 = 1
-        comptime if is_gpu():
-            start = Int32(global_idx.x)
-            stride = context.thread_count
-
-        self._entity = Self.Element(
-            idx=Int(start),
-            _rows=context._rows.copy(),
-        )
-        self._length = context.length
-        self._stride = stride
-        self._done = False
-
-    def __iter__(deinit self) -> Self:
-        """Returns this iterator for use in a ``for`` loop.
-
-        Returns:
-            This iterator.
-        """
-        return self^
-
-    def __next__(mut self) raises StopIteration -> Self.Element:
-        """Returns the next row accessor and advances by the target stride.
-
-        Raises:
-            ``StopIteration``: When all rows assigned to this iterator have
-                been visited.
-
-        Returns:
-            An accessor whose ``id`` is the current row offset into every
-            included component column.
-        """
-        if self._done or self._entity.idx >= Int(self._length):
-            raise StopIteration()
-        var entity = self._entity.copy()
-        self._entity.idx += Int(self._stride)
-        return entity^
 
 
 struct _ArchetypeEntityIterator[

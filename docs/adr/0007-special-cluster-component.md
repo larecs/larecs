@@ -63,6 +63,6 @@ types and does not decide a general-purpose shared-component feature.
 
 - Accepted classifier and maintenance model: [decision 0005](0005-filtered-spatial-row-reordering.md).
 - Requirement reflecting the chosen alternative: [ECS-15](../requirements.md).
-- Writable filtered access: [EntityAccessor](../../src/larecs/entity.mojo).
+- Writable filtered access: [EntityAccessor](../../src/larecs/filtered_rows.mojo).
 - Structural lock and membership constraints: [decision 0001](0001-locked-entity-selections.md).
 - This records an architectural rejection, not a measured performance comparison.

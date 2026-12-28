@@ -326,3 +326,9 @@ struct ComponentManager[
                     return reflect[Self.ComponentTypes[i]].name()
 
             return "<UNKNOWN_COMPONENT>"
+
+
+comptime _match_type[
+    T: ComponentType, Prev: Bool, From: ComponentType
+] = True if Prev else (True if From == T else False)
+"""Reduces a component type list to whether it contains ``T``."""

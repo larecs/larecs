@@ -4,8 +4,13 @@
 
 from std.testing import assert_equal, assert_raises, assert_true, TestSuite
 
-from larecs import World, Components, RowLayoutPolicy, RowLayoutMode
-from larecs.entity import EntityAccessor
+from larecs import (
+    EntityAccessor,
+    World,
+    Components,
+    RowLayoutPolicy,
+    RowLayoutMode,
+)
 
 
 @fieldwise_init

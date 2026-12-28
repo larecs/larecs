@@ -1,7 +1,13 @@
 # COMPILE-FAIL: Policy Accessor must match its registration filter
 
-from larecs import World, Components, Filter, RowLayoutPolicy, RowLayoutMode
-from larecs.entity import EntityAccessor
+from larecs import (
+    EntityAccessor,
+    World,
+    Components,
+    Filter,
+    RowLayoutPolicy,
+    RowLayoutMode,
+)
 
 
 @fieldwise_init

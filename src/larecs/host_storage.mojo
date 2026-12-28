@@ -16,7 +16,6 @@ from .component import (
 )
 from .entity import (
     Entity,
-    EntityAccessor,
     EntityLocation,
     EntityRange,
 )
@@ -35,6 +34,7 @@ from .iteration import (
     _ArchetypeIterator,
 )
 from .filter import Components, Filter, BitMaskFilter
+from .filtered_rows import EntityAccessor
 from .static_optional import StaticOptional
 from .types import _INVALID_COMPONENT_ID, ComponentId
 from ._utils import concatenate_arrays, assert_unreachable

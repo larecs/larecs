@@ -4,6 +4,7 @@ from std.benchmark import keep
 from std.time import perf_counter_ns
 from std.testing import assert_equal, assert_true
 from larecs import (
+    EntityAccessor,
     Entity,
     Components,
     RowLayoutPolicy,
@@ -11,7 +12,6 @@ from larecs import (
     World,
     morton_key_3d,
 )
-from larecs.entity import EntityAccessor
 
 
 @fieldwise_init

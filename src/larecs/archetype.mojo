@@ -19,13 +19,15 @@ from std.collections.check_bounds import check_bounds
 
 from tracy import Zone
 
-from .entity import Entity, _ColumnSource, _FilteredRows, _match_type
+from .entity import Entity
 from .component import (
     ComponentType,
     ComponentManager,
+    _match_type,
 )
 from .bitmask import BitMask
 from .filter import Filter
+from .filtered_rows import _ColumnSource, _FilteredRows
 from .pool import EntityPool
 from ._utils import (
     _assert_range_in_bounds,
