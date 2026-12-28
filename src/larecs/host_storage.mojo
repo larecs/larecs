@@ -1083,7 +1083,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
                 var columns = _KernelColumns[filter]()
                 comptime for column in range(len(filter)):
                     comptime T = filter._include.ComponentTypes[column]
-                    columns.bind(archetype._storage.get_component_ptr[T]())
+                    columns.set_ptr(archetype._storage.get_component_ptr[T]())
                 var first = len(rows)
                 for row in range(len(archetype)):
                     if Predicate(

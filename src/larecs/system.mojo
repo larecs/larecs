@@ -235,7 +235,7 @@ def _host_kernel_context[
     var columns = _KernelColumns[filter]()
     comptime for i in range(len(filter)):
         comptime T = filter._include.ComponentTypes[i]
-        columns.bind(
+        columns.set_ptr(
             archetype._storage.get_component_ptr[T]().unsafe_offset(first_row)
         )
     return KernelContext[filter, required_resources, captures](
@@ -1354,7 +1354,7 @@ struct HostKernelContext[
             var columns = _KernelColumns[Self.filter]()
             comptime for i in range(len(Self.filter)):
                 comptime T = Self.filter._include.ComponentTypes[i]
-                columns.bind(
+                columns.set_ptr(
                     self._columns[i].buffer().unsafe_ptr().unsafe_bitcast[T]()
                 )
             dst[]._columns = columns^

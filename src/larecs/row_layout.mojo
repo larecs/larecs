@@ -191,7 +191,7 @@ def _maintain_row_layout[
             var columns = _KernelColumns[filter]()
             comptime for column in range(len(filter)):
                 comptime T = filter._include.ComponentTypes[column]
-                columns.bind(archetype._storage.get_component_ptr[T]())
+                columns.set_ptr(archetype._storage.get_component_ptr[T]())
             if storage._row_layout_full:
                 if not storage._row_layout_grouping:
                     affected[index] = True
@@ -217,7 +217,7 @@ def _maintain_row_layout[
                 var columns = _KernelColumns[filter]()
                 comptime for column in range(len(filter)):
                     comptime T = filter._include.ComponentTypes[column]
-                    columns.bind(archetype._storage.get_component_ptr[T]())
+                    columns.set_ptr(archetype._storage.get_component_ptr[T]())
                 try:
                     pending[Int(entity.get_id())] = policy.row_layout_key(
                         rebind[C.Accessor](
