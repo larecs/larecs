@@ -7,6 +7,7 @@ from larecs.archetype import Archetype as _Archetype
 from larecs.bitmask import BitMask
 from larecs.component import ComponentManager
 from larecs.entity import Entity
+from larecs import Components
 from larecs.pool import EntityPool
 from larecs.test_utils import *
 from utils.component_lifecycle import LifecycleCounters, TrackedComponent
@@ -504,6 +505,30 @@ def test_archetype_reserve_inactive_non_trivial_column() raises:
     assert_equal(archetype._storage._capacity, 16)
     assert_equal(archetype.get_component[LargerComponent](idx0).x, 1.0)
     assert_equal(archetype.get_component[LargerComponent](idx1).x, 4.0)
+
+    _ = archetype^
+
+
+def test_archetype_rows_start_at_first_row() raises:
+    """Filtered rows count from the requested row and only read the columns.
+
+    Raises:
+        Error: If a row is misplaced, a revision advances, or a missing
+            component is accepted.
+    """
+    var archetype = MixedArchetype(0, larger_only_mask)
+    for i in range(3):
+        var index = archetype.add_entity(Entity())
+        archetype.get_component[LargerComponent](index).x = Float64(i)
+
+    var revision = archetype._storage._column_revision(1)
+    var rows = archetype.rows[Components.read[LargerComponent]()](1)
+    assert_equal(rows.at(0).get[LargerComponent]().x, 1.0)
+    assert_equal(rows.at(1).get[LargerComponent]().x, 2.0)
+    assert_equal(archetype._storage._column_revision(1), revision)
+
+    with assert_raises():
+        _ = archetype.rows[Components.read[TrackedComponent]()]()
 
     _ = archetype^
 

@@ -238,17 +238,35 @@ struct _KernelColumn[T: ComponentType](
         self.data = Pointer[Self.T, MutUntrackedOrigin].unsafe_dangling()
 
 
-struct _KernelColumns[filter: Filter](Copyable, Defaultable):
-    """Points to the component columns a filter includes.
+trait _ColumnSource:
+    """Holds component columns that `_FilteredRows` can point to."""
 
-    The pointers are tuple elements, so Mojo gives each component its own
-    origin within an instance. Component references from kernels borrow from
-    these elements, because a kernel sees columns of its filter only and never
-    the archetype that owns them.
+    def _get_column_ptr[
+        T: ComponentType
+    ](self) -> Pointer[T, MutUntrackedOrigin]:
+        """Returns the first row of one column.
+
+        Parameters:
+            T: The component type, whose column must exist in the source.
+
+        Returns:
+            The column's first row, in host or device memory.
+        """
+        ...
+
+
+struct _FilteredRows[filter: Filter](Copyable):
+    """The rows of one physical store or kernel chunk, limited to the
+    components a filter includes.
+
+    Holds one pointer per included component. The pointers are tuple elements,
+    so Mojo gives each component its own origin within an instance. Component
+    references from kernels borrow from these elements, because a kernel sees
+    columns of its filter only and never the archetype that owns them.
 
     Parameters:
-        filter: The comptime [..filter.Filter] whose included components have
-            a column.
+        filter: The comptime [..filter.Filter] whose included components the
+            rows have.
     """
 
     comptime _ColumnTrait = Copyable & Defaultable & Deinitable
@@ -292,27 +310,42 @@ struct _KernelColumns[filter: Filter](Copyable, Defaultable):
     ]
     """One column pointer per included component, in filter order."""
 
-    @always_inline
-    def __init__(out self):
-        """Creates dangling pointers. Call `set_ptr` for every included
-        component."""
-        self._columns = type_of(self._columns)()
+    def __init__[
+        Source: _ColumnSource
+    ](out self, source: Source, *, first_row: Int = 0):
+        """Points to the columns of a source.
 
-    @always_inline
-    def set_ptr[
-        T: ComponentType
-    ](mut self, data: Pointer[T, MutUntrackedOrigin]):
-        """Sets the first row of one column.
+        Does not record writes: callers that let a kernel write through these
+        rows advance the column revisions themselves (decision 0021).
 
         Parameters:
-            T: The component type, which the filter must include.
+            Source: The type that holds the columns.
 
         Args:
-            data: The column's first row, in host or device memory.
+            source: Holds a column for every component the filter includes, and
+                must outlive these rows.
+            first_row: The row of the source that index 0 refers to.
         """
-        rebind[_KernelColumn[T]](
-            self._columns[Self.filter.index_of[T]()]
-        ).data = data
+        self._columns = type_of(self._columns)()
+        comptime for i in range(len(Self.filter)):
+            comptime T = Self.filter._include.ComponentTypes[i]
+            rebind[_KernelColumn[T]](
+                self._columns[i]
+            ).data = source._get_column_ptr[T]().unsafe_offset(first_row)
+
+    @always_inline
+    def at(self, index: Int) -> EntityAccessor[Self.filter]:
+        """Returns a read-only accessor for one row.
+
+        Kernels receive writable accessors from their context instead.
+
+        Args:
+            index: The row, counted from the first row of this instance.
+
+        Returns:
+            An accessor that must not outlive the columns.
+        """
+        return EntityAccessor[Self.filter](index, self.copy())
 
     @always_inline
     def get_ptr[
@@ -328,7 +361,7 @@ struct _KernelColumns[filter: Filter](Copyable, Defaultable):
             T: The component type, which the filter must include.
 
         Returns:
-            The pointer passed to `set_ptr`, mutable only when `parent` is
+            The column's first row, mutable only when `parent` is
             mutable and the filter declares `T` writable.
         """
         return (
@@ -365,7 +398,7 @@ struct EntityAccessor[
             and removal predicates.
     """
 
-    comptime _ComponentOrigin[T: ComponentType] = _KernelColumns[
+    comptime _ComponentOrigin[T: ComponentType] = _FilteredRows[
         Self.filter
     ].ComponentOrigin[Self.origin, T]
     """The origin of `T`'s column, immutable unless `origin` is mutable and the
@@ -374,8 +407,8 @@ struct EntityAccessor[
     var idx: Int
     """The index of the entity row in the component table."""
 
-    var _columns: _KernelColumns[Self.filter]
-    """The first rows of the component columns."""
+    var _rows: _FilteredRows[Self.filter]
+    """The rows that `idx` counts from."""
 
     def get[T: ComponentType](self) -> ref[Self._ComponentOrigin[T]] T:
         """Loads an included component value for this entity.
@@ -409,7 +442,7 @@ struct EntityAccessor[
             " to the kernel. Use set[T]() to write it, or Filter.read /"
             " Filter.read_write to make it readable."
         )
-        return self._columns.get_ptr[Self.origin, T]()[unsafe_offset=self.idx]
+        return self._rows.get_ptr[Self.origin, T]()[unsafe_offset=self.idx]
 
     def set[T: ComponentType](self, var component: T):
         """Stores a component value for this entity.
@@ -440,6 +473,6 @@ struct EntityAccessor[
         )
         # The checks above prove write access, which the pointer type cannot
         # express for a component type computed in a `comptime for` loop.
-        self._columns.get_ptr[Self.origin, T]().unsafe_mut_cast[True]()[
+        self._rows.get_ptr[Self.origin, T]().unsafe_mut_cast[True]()[
             unsafe_offset=self.idx
         ] = (component^)

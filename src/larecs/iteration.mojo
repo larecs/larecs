@@ -252,7 +252,7 @@ struct EntityAccessorIterator[filter: Filter, origin: MutOrigin](
 
         self._entity = Self.Element(
             idx=Int(start),
-            _columns=context._columns.copy(),
+            _rows=context._rows.copy(),
         )
         self._length = context.length
         self._stride = stride

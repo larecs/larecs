@@ -19,7 +19,7 @@ from std.collections.check_bounds import check_bounds
 
 from tracy import Zone
 
-from .entity import Entity, _match_type
+from .entity import Entity, _ColumnSource, _FilteredRows, _match_type
 from .component import (
     ComponentType,
     ComponentManager,
@@ -530,7 +530,7 @@ struct _ComponentColumn[T: ComponentType](_ColumnLifecycle):
 
 
 struct _ComponentTable[*ComponentTypes: ComponentType](
-    Copyable, Deinitable, Movable, Sized
+    Copyable, Deinitable, Movable, Sized, _ColumnSource
 ):
     """
     Internal struct to store component data for an archetype.
@@ -911,6 +911,25 @@ struct _ComponentTable[*ComponentTypes: ComponentType](
             self.assert_has_components[T]()
 
             return rebind[_ComponentColumn[T]](self._columns[id]).get_ptr()
+
+    @always_inline
+    def _get_column_ptr[
+        T: ComponentType
+    ](self) -> Pointer[T, MutUntrackedOrigin]:
+        """Returns the first row of one column without checking that it exists.
+
+        Parameters:
+            T: The component type, which the storage must contain.
+
+        Returns:
+            The first row of the column.
+        """
+        comptime id = Self.component_manager.get_id[T]()
+        return (
+            rebind[_ComponentColumn[T]](self._columns[id])
+            .get_ptr()
+            .unsafe_mut_cast[True]()
+        )
 
     @always_inline
     def get_component_span[
@@ -1479,6 +1498,29 @@ struct Archetype[
             check_bounds(idx, length=self._storage._length)
 
             return self._entities[idx]
+
+    def rows[
+        filter: Filter
+    ](self, first_row: Int = 0) raises LarecsError -> _FilteredRows[filter]:
+        """Returns the rows of this archetype with the components of a filter.
+
+        Does not advance column revisions, so callers that write through the
+        rows must record the writes themselves.
+
+        Parameters:
+            filter: The compile-time filter whose components the rows have.
+
+        Args:
+            first_row: The row that index 0 refers to.
+
+        Raises:
+            LarecsError: If the archetype lacks a component the filter includes.
+
+        Returns:
+            Untracked rows, valid until the archetype changes structurally.
+        """
+        self.assert_has_components[*filter._include.ComponentTypes]()
+        return _FilteredRows[filter](self._storage, first_row=first_row)
 
     @__unsafe_nested_origins_read_only
     @always_inline

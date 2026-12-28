@@ -19,7 +19,6 @@ from .entity import (
     EntityAccessor,
     EntityLocation,
     EntityRange,
-    _KernelColumns,
 )
 from .error import (
     LarecsError,
@@ -1080,15 +1079,10 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
                     archetype.get_mask()
                 ):
                     continue
-                var columns = _KernelColumns[filter]()
-                comptime for column in range(len(filter)):
-                    comptime T = filter._include.ComponentTypes[column]
-                    columns.set_ptr(archetype._storage.get_component_ptr[T]())
+                var candidates = archetype.rows[filter]()
                 var first = len(rows)
                 for row in range(len(archetype)):
-                    if Predicate(
-                        EntityAccessor[filter](row, columns.copy()), context
-                    ):
+                    if Predicate(candidates.at(row), context):
                         rows.append(row)
                 if len(rows) > first:
                     spans.append(

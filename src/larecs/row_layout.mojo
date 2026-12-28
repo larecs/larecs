@@ -3,7 +3,7 @@
 from std.hash import Hasher
 
 from .component import ComponentType
-from .entity import Entity, EntityAccessor, EntityLocation, _KernelColumns
+from .entity import Entity, EntityAccessor, EntityLocation
 from .error import LarecsError
 from .filter import Filter, BitMaskFilter
 from .host_storage import HostStorage
@@ -188,10 +188,7 @@ def _maintain_row_layout[
                 or not mask.matches(archetype.get_mask())
             ):
                 continue
-            var columns = _KernelColumns[filter]()
-            comptime for column in range(len(filter)):
-                comptime T = filter._include.ComponentTypes[column]
-                columns.set_ptr(archetype._storage.get_component_ptr[T]())
+            var rows = archetype.rows[filter]()
             if storage._row_layout_full:
                 if not storage._row_layout_grouping:
                     affected[index] = True
@@ -200,9 +197,7 @@ def _maintain_row_layout[
                         pending[
                             Int(archetype.get_entity(row).get_id())
                         ] = policy.row_layout_key(
-                            rebind[C.Accessor](
-                                EntityAccessor[filter](row, columns.copy())
-                            )
+                            rebind[C.Accessor](rows.at(row))
                         )
                     except err:
                         raise LarecsError(err^)
@@ -214,17 +209,10 @@ def _maintain_row_layout[
                 ref archetype = storage._archetypes[location.archetype_index]
                 if not mask.matches(archetype.get_mask()):
                     continue
-                var columns = _KernelColumns[filter]()
-                comptime for column in range(len(filter)):
-                    comptime T = filter._include.ComponentTypes[column]
-                    columns.set_ptr(archetype._storage.get_component_ptr[T]())
+                var rows = archetype.rows[filter]()
                 try:
                     pending[Int(entity.get_id())] = policy.row_layout_key(
-                        rebind[C.Accessor](
-                            EntityAccessor[filter](
-                                location.entity_index, columns.copy()
-                            )
-                        )
+                        rebind[C.Accessor](rows.at(location.entity_index))
                     )
                 except err:
                     raise LarecsError(err^)

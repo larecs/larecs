@@ -34,9 +34,12 @@ reference is the origin of the element it is read through:
   with one typed column per component of the world, indexed by component ID.
   `Archetype.get_component[T]()` and the row accessor's `get[T]()` and
   `unsafe_get[T]()` return the origin of `T`'s column in that archetype.
-- A kernel context stores `_KernelColumns[filter]`, a tuple with one typed
-  column pointer per included component, in filter order.
+- A kernel context stores `_FilteredRows[filter]`, which holds a tuple with one
+  typed column pointer per included component, in filter order.
   `EntityAccessor.get[T]()` returns the origin of `T`'s pointer in that context.
+  Filtered rows are always built complete, from an archetype or from uploaded
+  device columns. Building them does not advance revisions, because removal
+  predicates and row layout policies only read through them.
 
 A kernel context is movable but not copyable. A copy would hold pointers to the
 same columns under a new origin, so references from both could alias unnoticed.
