@@ -25,6 +25,7 @@ from std.testing import *
 from max.gpu.host import DeviceContext
 
 from larecs.device_storage import DeviceComponentStorage
+from larecs.test_utils import download, stage_download, upload
 
 
 # DeviceComponentStorage copies raw bytes. Its callers must supply trivially
@@ -36,88 +37,68 @@ struct Vec3(Copyable, TrivialRegisterPassable):
     var z: Float32
 
 
-def test_copy_to_host_list_overload_reports_element_count() raises:
-    """`copy_to_host(out data: List[T])` must report `self._length`
-    elements, not `self._length * size_of[T]()`.
+def test_download_scales_rows_by_component_size() raises:
+    """Transfers whole components, not bytes, of a type larger than a byte.
 
-    The previous implementation built a `List[UInt8]` sized in *bytes* and
-    reinterpreted it as `List[T]` via `rebind_var`, which bit-copies the
-    list's `length`/`capacity` fields without rescaling them from a byte
-    count to an element count. For `Vec3` (12 bytes), a 4-row column came
-    back reporting `len() == 48`, not `4`.
+    Raises:
+        Error: If a device operation or assertion fails.
     """
     comptime if has_accelerator():
         var storage = DeviceComponentStorage[Vec3](DeviceContext(), 4)
-
         var host_data = List[Vec3]()
-        host_data.append(Vec3(1, 2, 3))
-        host_data.append(Vec3(4, 5, 6))
-        host_data.append(Vec3(7, 8, 9))
-        host_data.append(Vec3(10, 11, 12))
-        storage.copy_from_host[Vec3](Span(host_data))
+        for i in range(1, 5):
+            var x = Float32(i)
+            host_data.append(Vec3(x, x + 10, x + 20))
+        upload(storage, host_data)
 
-        var result = storage.copy_to_host[Vec3]()
+        var result = download[Vec3](storage)
 
         assert_equal(len(result), 4)
-        assert_equal(result[0].x, 1)
-        assert_equal(result[0].z, 3)
-        assert_equal(result[3].x, 10)
-        assert_equal(result[3].z, 12)
+        for i in range(4):
+            assert_equal(result[i].x, host_data[i].x)
+            assert_equal(result[i].y, host_data[i].y)
+            assert_equal(result[i].z, host_data[i].z)
 
 
-def test_copy_to_host_pointer_overload_default_length_copies_remainder() raises:
+def test_download_default_length_copies_remainder() raises:
     """A negative (default) `length` copies every row from `offset` onward.
 
-    Previously `length` defaulted to `-1` with no special handling, so an
-    unspecified `length` multiplied out to a negative byte count in
-    `create_sub_buffer` instead of meaning "the rest of the column".
+    Raises:
+        Error: If a device operation or assertion fails.
     """
     comptime if has_accelerator():
         var storage = DeviceComponentStorage[Vec3](DeviceContext(), 4)
-
         var host_data = List[Vec3]()
-        host_data.append(Vec3(1, 1, 1))
-        host_data.append(Vec3(2, 2, 2))
-        host_data.append(Vec3(3, 3, 3))
-        host_data.append(Vec3(4, 4, 4))
-        storage.copy_from_host[Vec3](Span(host_data))
+        for i in range(1, 5):
+            var x = Float32(i)
+            host_data.append(Vec3(x, x + 10, x + 20))
+        upload(storage, host_data)
 
-        var out = List[Vec3](unsafe_uninit_length=2)
-        storage.copy_to_host[Vec3](
-            out.unsafe_ptr().unsafe_origin_cast[MutUntrackedOrigin](),
-            offset=2,
-        )
+        var result = download[Vec3](storage, offset=2)
 
-        assert_equal(out[0].x, 3)
-        assert_equal(out[1].x, 4)
+        assert_equal(len(result), 2)
+        assert_equal(result[0].x, 3)
+        assert_equal(result[1].x, 4)
 
 
-def test_copy_to_host_pointer_overload_rejects_out_of_bounds_range() raises:
+def test_download_rejects_out_of_bounds_range() raises:
     """An `offset`/`length` range outside the column raises, rather than
     handing `create_sub_buffer` a range past the end of the device buffer.
+
+    Raises:
+        Error: If a device operation or assertion fails.
     """
     comptime if has_accelerator():
         var storage = DeviceComponentStorage[Vec3](DeviceContext(), 4)
-
         var host_data = List[Vec3]()
-        host_data.append(Vec3(1, 1, 1))
-        host_data.append(Vec3(2, 2, 2))
-        host_data.append(Vec3(3, 3, 3))
-        host_data.append(Vec3(4, 4, 4))
-        storage.copy_from_host[Vec3](Span(host_data))
+        for i in range(1, 5):
+            var x = Float32(i)
+            host_data.append(Vec3(x, x + 10, x + 20))
+        upload(storage, host_data)
 
         var out = List[Vec3](unsafe_uninit_length=4)
-        var raised = False
-        try:
-            storage.copy_to_host[Vec3](
-                out.unsafe_ptr().unsafe_origin_cast[MutUntrackedOrigin](),
-                offset=2,
-                length=4,
-            )
-        except:
-            raised = True
-
-        assert_true(raised)
+        with assert_raises():
+            stage_download(storage, out, offset=2, length=4)
 
 
 def check_independent_columns[reverse: Bool]() raises:
@@ -136,17 +117,17 @@ def check_independent_columns[reverse: Bool]() raises:
         var narrow: List[Float32] = [1, 2]
         var wide: List[Float64] = [10, 20, 30, 40]
         comptime if reverse:
-            storage.copy_from_host[Float64](Span(wide))
-            storage.copy_from_host[Float32](Span(narrow))
+            upload(storage, wide)
+            upload(storage, narrow)
         else:
-            storage.copy_from_host[Float32](Span(narrow))
-            storage.copy_from_host[Float64](Span(wide))
+            upload(storage, narrow)
+            upload(storage, wide)
 
-        var result = storage.copy_to_host[Float32]()
+        var result = download[Float32](storage)
         assert_equal(len(result), 2)
         assert_equal(result[0], 1)
         assert_equal(result[1], 2)
-        var wide_result = storage.copy_to_host[Float64]()
+        var wide_result = download[Float64](storage)
         assert_equal(len(wide_result), 4)
         for i in range(4):
             assert_equal(wide_result[i], wide[i])
@@ -155,8 +136,8 @@ def check_independent_columns[reverse: Bool]() raises:
         assert_true(copied.has_component[Float32]())
         assert_true(copied.has_component[Float64]())
         assert_false(copied.has_component[UInt8]())
-        var copied_narrow = copied.copy_to_host[Float32]()
-        var copied_wide = copied.copy_to_host[Float64]()
+        var copied_narrow = download[Float32](copied)
+        var copied_wide = download[Float64](copied)
         assert_equal(len(copied_narrow), 2)
         assert_equal(len(copied_wide), 4)
         for i in range(2):
@@ -164,57 +145,45 @@ def check_independent_columns[reverse: Bool]() raises:
         for i in range(4):
             assert_equal(copied_wide[i], wide[i])
 
-        var tail = List[Float32](unsafe_uninit_length=1)
-        storage.copy_to_host[Float32](
-            tail.unsafe_ptr().unsafe_origin_cast[MutUntrackedOrigin](), offset=1
-        )
-        storage.synchronize()
+        var tail = download[Float32](storage, offset=1)
+        assert_equal(len(tail), 1)
         assert_equal(tail[0], 2)
         with assert_raises():
-            storage.copy_to_host[Float32](
-                tail.unsafe_ptr().unsafe_origin_cast[MutUntrackedOrigin](),
-                offset=2,
-                length=1,
-            )
+            stage_download(storage, tail, offset=2, length=1)
         with assert_raises():
-            storage.copy_to_host[Float32](
-                tail.unsafe_ptr().unsafe_origin_cast[MutUntrackedOrigin](),
-                offset=3,
-            )
+            stage_download(storage, tail, offset=3)
         # An empty range at the logical end is valid.
-        storage.copy_to_host[Float32](
-            tail.unsafe_ptr().unsafe_origin_cast[MutUntrackedOrigin](), offset=2
-        )
+        stage_download(storage, tail, offset=2)
 
         # Growing the smaller column must preserve its prefix and leave the
         # other column's valid range alone.
         var append: List[Float32] = [3, 4, 5]
-        storage.copy_from_host[Float32](Span(append), offset=2)
+        upload(storage, append, offset=2)
         var replacement: List[Float32] = [9]
-        storage.copy_from_host[Float32](Span(replacement))
-        storage.copy_from_host[Float32](Span(replacement), offset=3)
+        upload(storage, replacement)
+        upload(storage, replacement, offset=3)
         storage.ensure_column[Float32](1)
-        result = storage.copy_to_host[Float32]()
+        result = download[Float32](storage)
         assert_equal(len(result), 5)
         assert_equal(result[0], 9)
         assert_equal(result[1], 2)
         assert_equal(result[2], 3)
         assert_equal(result[3], 9)
         assert_equal(result[4], 5)
-        wide_result = storage.copy_to_host[Float64]()
+        wide_result = download[Float64](storage)
         assert_equal(len(wide_result), 4)
         for i in range(4):
             assert_equal(wide_result[i], wide[i])
-        copied_narrow = copied.copy_to_host[Float32]()
+        copied_narrow = download[Float32](copied)
         assert_equal(len(copied_narrow), 2)
         assert_equal(copied_narrow[0], 1)
         assert_equal(copied_narrow[1], 2)
         var grown_copy = storage.copy()
-        copied_narrow = grown_copy.copy_to_host[Float32]()
+        copied_narrow = download[Float32](grown_copy)
         assert_equal(len(copied_narrow), 5)
         for i in range(5):
             assert_equal(copied_narrow[i], result[i])
-        copied_wide = grown_copy.copy_to_host[Float64]()
+        copied_wide = download[Float64](grown_copy)
         assert_equal(len(copied_wide), 4)
         for i in range(4):
             assert_equal(copied_wide[i], wide[i])
@@ -249,33 +218,29 @@ def test_initial_capacity_does_not_expose_unwritten_rows() raises:
             DeviceContext(), 8
         )
         var empty = List[Float32]()
-        storage.copy_from_host[Float32](Span(empty))
+        upload(storage, empty)
         assert_false(storage.has_component[Float32]())
-        var missing = storage.copy_to_host[Float32]()
-        assert_equal(len(missing), 0)
+        with assert_raises():
+            stage_download(storage, empty)
         var data: List[Float32] = [1, 2]
-        storage.copy_from_host[Float32](Span(data))
-        var result = storage.copy_to_host[Float32]()
+        upload(storage, data)
+        var result = download[Float32](storage)
         assert_equal(len(result), 2)
         var copied = storage.copy()
         assert_true(copied.has_component[Float32]())
-        result = copied.copy_to_host[Float32]()
+        result = download[Float32](copied)
         assert_equal(len(result), 2)
         assert_equal(result[0], 1)
         assert_equal(result[1], 2)
         with assert_raises():
-            storage.copy_to_host[Float32](
-                data.unsafe_ptr().unsafe_origin_cast[MutUntrackedOrigin](),
-                offset=2,
-                length=1,
-            )
+            stage_download(storage, data, offset=2, length=1)
         with assert_raises():
-            storage.copy_from_host[Float32](Span(data), offset=-1)
+            upload(storage, data, offset=-1)
         with assert_raises():
-            storage.copy_from_host[Float32](Span(data), offset=3)
+            upload(storage, data, offset=3)
         with assert_raises():
             storage.ensure_column[Float32](-1)
-        result = storage.copy_to_host[Float32]()
+        result = download[Float32](storage)
         assert_equal(len(result), 2)
 
         # Ensured columns are promises of kernel output, even without upload.
@@ -283,17 +248,17 @@ def test_initial_capacity_does_not_expose_unwritten_rows() raises:
         assert_true(storage.has_component[Float64]())
         var empty_copy = storage.copy()
         assert_true(empty_copy.has_component[Float64]())
-        var empty_result = empty_copy.copy_to_host[Float64]()
+        var empty_result = download[Float64](empty_copy)
         assert_equal(len(empty_result), 0)
 
         var zero_capacity = DeviceComponentStorage[Float32](DeviceContext(), 0)
         zero_capacity.ensure_column[Float32](0)
         var zero_copy = zero_capacity.copy()
         assert_true(zero_copy.has_component[Float32]())
-        var zero_result = zero_copy.copy_to_host[Float32]()
+        var zero_result = download[Float32](zero_copy)
         assert_equal(len(zero_result), 0)
-        zero_capacity.copy_from_host[Float32](Span(data))
-        zero_result = zero_capacity.copy_to_host[Float32]()
+        upload(zero_capacity, data)
+        zero_result = download[Float32](zero_capacity)
         assert_equal(len(zero_result), 2)
         assert_equal(zero_result[0], 1)
         assert_equal(zero_result[1], 2)
@@ -312,34 +277,31 @@ def test_reservation_keeps_rows_private_and_columns_independent() raises:
         storage.reserve_column[Float32](2)
         assert_equal(len(storage._columns[0].unsafe_value()), 8 * 4)
         assert_false(storage.has_component[Float64]())
-        var result = storage.copy_to_host[Float32]()
+        var result = download[Float32](storage)
         assert_equal(len(result), 0)
         var data: List[Float32] = [1, 2]
         with assert_raises():
-            storage.copy_from_host[Float32](Span(data), offset=1)
+            upload(storage, data, offset=1)
         with assert_raises():
-            storage.copy_to_host[Float32](
-                data.unsafe_ptr().unsafe_origin_cast[MutUntrackedOrigin](),
-                length=1,
-            )
+            stage_download(storage, data, length=1)
         var copied = storage.copy()
-        result = copied.copy_to_host[Float32]()
+        result = download[Float32](copied)
         assert_equal(len(result), 0)
         assert_true(copied.has_component[Float32]())
-        storage.copy_from_host[Float32](Span(data))
+        upload(storage, data)
         storage.reserve_column[Float32](9)
         assert_equal(len(storage._columns[0].unsafe_value()), 16 * 4)
-        result = storage.copy_to_host[Float32]()
+        result = download[Float32](storage)
         assert_equal(len(result), 2)
         assert_equal(result[0], 1)
         assert_equal(result[1], 2)
         with assert_raises():
-            storage.copy_from_host[Float32](Span(data), offset=3)
+            upload(storage, data, offset=3)
         with assert_raises():
             storage.reserve_column[Float64](-1)
         assert_false(storage.has_component[Float64]())
         storage.reserve_column[Float64](0)
-        result = copied.copy_to_host[Float32]()
+        result = download[Float32](copied)
         assert_equal(len(result), 0)
         assert_equal(storage._lengths[1], 0)
 
@@ -356,7 +318,7 @@ def test_incremental_uploads_amortize_growth_and_retain_suffixes() raises:
         var allocations = 0
         for i in range(65):
             var data: List[Float32] = [Float32(i)]
-            storage.copy_from_host[Float32](Span(data), offset=i)
+            upload(storage, data, offset=i)
             var next_capacity = len(storage._columns[0].unsafe_value())
             if next_capacity != capacity:
                 allocations += 1
@@ -364,11 +326,11 @@ def test_incremental_uploads_amortize_growth_and_retain_suffixes() raises:
         assert_equal(allocations, 8)
         assert_equal(capacity, 128 * 4)
         var replacement: List[Float32] = [99]
-        storage.copy_from_host[Float32](Span(replacement))
+        upload(storage, replacement)
         storage.reserve_column[Float32](1)
         storage.ensure_column[Float32](1)
         assert_equal(len(storage._columns[0].unsafe_value()), capacity)
-        var result = storage.copy_to_host[Float32]()
+        var result = download[Float32](storage)
         assert_equal(len(result), 65)
         assert_equal(result[0], 99)
         for i in range(1, 65):
@@ -387,7 +349,7 @@ def test_full_reservation_prevents_segment_reallocation() raises:
         var pointer = storage.get_device_ptr[Float32]()
         for i in range(8):
             var data: List[Float32] = [Float32(i), 2, 3, 4]
-            storage.copy_from_host[Float32](Span(data), offset=i * 4)
+            upload(storage, data, offset=i * 4)
             assert_equal(storage.get_device_ptr[Float32](), pointer)
             assert_equal(len(storage._columns[0].unsafe_value()), 32 * 4)
             assert_equal(storage._lengths[0], (i + 1) * 4)
@@ -395,7 +357,7 @@ def test_full_reservation_prevents_segment_reallocation() raises:
         # device before downloading, just as a write-only kernel must do.
         storage.ensure_column[Float32](33)
         storage._columns[0].unsafe_value().enqueue_fill(0)
-        var result = storage.copy_to_host[Float32]()
+        var result = download[Float32](storage)
         assert_equal(len(result), 33)
         for value in result:
             assert_equal(value, 0)

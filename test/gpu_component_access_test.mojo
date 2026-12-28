@@ -85,7 +85,7 @@ def test_gpu_write_only_component_downloads_without_a_prior_upload() raises:
 
     `Value` has no device column yet, so `run`'s upload branch must take the
     write-only path (`DeviceComponentStorage.ensure_column`, which sizes a
-    column without transferring host data) rather than `copy_from_host`.
+    column without transferring host data) rather than `stage_from_host`.
     Seeding each entity with a different `Value` that the kernel never reads
     confirms the downloaded result depends only on what the kernel wrote.
     """
