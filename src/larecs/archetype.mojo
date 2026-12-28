@@ -4,6 +4,7 @@ Provides `Archetype`, which stores component data for all entities with an
 identical component composition in contiguous, SIMD-friendly columns.
 """
 
+from std.builtin.variadics import TypeList
 from std.memory import (
     Layout,
     ThinAllocation,
@@ -23,7 +24,6 @@ from .component import (
     ComponentType,
     ComponentManager,
 )
-from ._disjoint_origins import DisjointOrigins
 from .bitmask import BitMask
 from .filter import Filter
 from .pool import EntityPool
@@ -95,22 +95,18 @@ struct ArchetypeRowAccessor[
         False, _match_type[T, _, _]
     ] if Self.archetype_mutability else False
 
-    comptime _Origins = DisjointOrigins[len(Self.ComponentTypes)]
-    """One origin per component type, projected from `archetype_origin`."""
-
-    comptime _StoredOrigin[T: ComponentType] = Self._Origins.SlotOrigin[
-        Self.archetype_origin,
-        ComponentManager[*Self.ComponentTypes].get_id[T](),
+    comptime _StoredOrigin[T: ComponentType] = Self.Archetype.ColumnOrigin[
+        Self.archetype_origin, T
     ]
-    """The origin of `T` within `archetype_origin`."""
+    """The origin of `T`'s column in the archetype."""
 
     comptime _ComponentOrigin[T: ComponentType] = type_of(
         Pointer[NoneType, Self._StoredOrigin[T]](
             unsafe_from_address=1
         ).unsafe_mut_cast[Self._writes[T]]()
     ).origin
-    """The origin of `T` within `archetype_origin`, immutable unless it is
-    mutable and the filter declares `T` writable."""
+    """The origin of `T`'s column in the archetype, immutable unless
+    `archetype_origin` is mutable and the filter declares `T` writable."""
 
     var _archetype: Pointer[Self.Archetype, Self.archetype_origin]
     """Pointer to the archetype that owns this entity row."""
@@ -228,11 +224,9 @@ struct ArchetypeRowAccessor[
         ):
             self._archetype[].assert_has_components[T]()
 
-            return Pointer(
-                to=self._archetype[].get_component[T](
-                    self._index_in_archetype,
-                )
-            ).unsafe_origin_cast[Self._StoredOrigin[T]]()[]
+            return self._archetype[].get_component[T](
+                self._index_in_archetype,
+            )
 
     @always_inline
     def set[
@@ -298,358 +292,109 @@ struct ArchetypeRowAccessor[
             return self._archetype[].has_components[T]()
 
 
-struct _ComponentColumn(Copyable, Deinitable, Movable):
-    """Owns one type-erased component column allocation.
+trait _ColumnLifecycle(Defaultable, Deinitable, Movable):
+    """Row operations every component column supports.
 
-    The allocation is erased only while it is stored. Lifecycle operations keep
-    the concrete component type through callbacks installed by the constructor.
+    `_ComponentTable` selects a column by its component ID. Inside a generic
+    table the element type depends on that ID, so the table reaches the
+    column's operations through this trait.
     """
 
-    comptime Data = Optional[ThinAllocation[Byte]]
-    """Type-erased optional allocation used to store component data."""
+    def is_allocated(self) -> Bool:
+        """Returns whether the column owns an allocation.
 
-    var _data: Self.Data
-    """The allocation containing the column's component values."""
-    var _destroy: def(
-        var allocation: ThinAllocation[Byte], length: Int, capacity: Int
-    ) thin
-    """Callback that destroys initialized values and frees a column allocation."""
-    var _copy: def(
-        data: Self.Data, length: Int, capacity: Int
-    ) thin -> Self.Data
-    """Callback that copies initialized values into a new allocation."""
-    var _resize: def(
-        mut data: Self.Data,
-        length: Int,
-        old_capacity: Int,
-        new_capacity: Int,
-    ) thin -> Self.Data
-    """Callback that moves values into an allocation with a new capacity."""
-    var _swap_remove: def(
-        mut data: Self.Data, length: Int, remove_idx: Int
-    ) thin
-    """Callback that removes and destroys one value from a column."""
-    var _swap_rows: def(mut data: Self.Data, first: Int, second: Int) thin
-    """Callback that exchanges two initialized values using typed movement."""
-    var _clear_values: def(mut data: Self.Data, length: Int) thin
-    """Callback that destroys initialized values without freeing the allocation."""
+        Returns:
+            True when the column was resized and not destroyed since.
+        """
+        ...
 
-    @staticmethod
-    def _empty_destroy(
-        var data: ThinAllocation[Byte], length: Int, capacity: Int
-    ):
-        """Frees an empty column allocation without destroying values."""
-        with Zone(
-            function_name=(
-                "_ComponentColumn._empty_destroy(var data:"
-                " ThinAllocation[Byte], length: Int, capacity: Int)"
-            )
-        ):
-            dealloc(data^.unsafe_with_layout(Layout[Byte](length=capacity)))
-
-    @staticmethod
-    def _empty_copy(data: Self.Data, length: Int, capacity: Int) -> Self.Data:
-        """Returns no allocation for an untyped empty column."""
-        with Zone(
-            function_name=(
-                "_ComponentColumn._empty_copy(data: Self.Data, length: Int,"
-                " capacity: Int)"
-            )
-        ):
-            return None
-
-    @staticmethod
-    def _empty_resize(
-        mut data: Self.Data,
-        length: Int,
-        old_capacity: Int,
-        new_capacity: Int,
-    ) -> Self.Data:
-        """Leaves an untyped empty column without allocating storage."""
-        with Zone(
-            function_name=(
-                "_ComponentColumn._empty_resize(mut data: Self.Data, length:"
-                " Int, old_capacity: Int, new_capacity: Int)"
-            )
-        ):
-            return None
-
-    @staticmethod
-    def _empty_swap_remove(mut data: Self.Data, length: Int, remove_idx: Int):
-        """Does nothing because an untyped empty column has no values."""
-        with Zone(
-            function_name=(
-                "_ComponentColumn._empty_swap_remove(mut data: Self.Data,"
-                " length: Int, remove_idx: Int)"
-            )
-        ):
-            pass
-
-    @staticmethod
-    def _empty_swap_rows(mut data: Self.Data, first: Int, second: Int):
-        """Leaves an untyped empty column unchanged.
+    def copy_data_from(mut self, source: Self, length: Int, capacity: Int):
+        """Copies initialized values from another column into this column.
 
         Args:
-            data: The absent column allocation.
-            first: The first row index.
-            second: The second row index.
-        """
-        pass
-
-    @staticmethod
-    def _swap_rows_t[
-        T: ComponentType
-    ](mut data: Self.Data, first: Int, second: Int):
-        """Exchanges two initialized values without copying or destroying them.
-
-        Parameters:
-            T: The component type stored by this column.
-
-        Args:
-            data: The active column allocation.
-            first: The first row index.
-            second: The second row index.
-        """
-        var ptr = data.value().unsafe_ptr().unsafe_bitcast[T]()
-        var first_ptr = ptr.unsafe_offset(first)
-        var second_ptr = ptr.unsafe_offset(second)
-        var temporary = first_ptr.unsafe_take_pointee()
-        first_ptr.unsafe_write(second_ptr.unsafe_take_pointee())
-        second_ptr.unsafe_write(temporary^)
-
-    @staticmethod
-    def _empty_clear_values(mut data: Self.Data, length: Int):
-        """Does nothing because an untyped empty column has no values."""
-        with Zone(
-            function_name=(
-                "_ComponentColumn._empty_clear_values(mut data: Self.Data,"
-                " length: Int)"
-            )
-        ):
-            pass
-
-    def __init__(out self):
-        """
-        Initializes an empty _ComponentColumn.
-        """
-        with Zone(function_name="_ComponentColumn.__init__()"):
-            self._data = None
-            self._destroy = Self._empty_destroy
-            self._copy = Self._empty_copy
-            self._resize = Self._empty_resize
-            self._swap_remove = Self._empty_swap_remove
-            self._clear_values = Self._empty_clear_values
-            self._swap_rows = Self._empty_swap_rows
-
-    @staticmethod
-    def _destroy_t[
-        T: ComponentType
-    ](var byte_thin: ThinAllocation[Byte], length: Int, capacity: Int):
-        """Destroys initialized values of type `T` and frees their allocation.
-
-        Parameters:
-            T: The component type stored by this column.
-
-        Args:
-            byte_thin: The type-erased allocation containing the values.
-            length: The number of initialized values.
-            capacity: The allocation capacity.
-        """
-        with Zone(
-            function_name=(
-                "_ComponentColumn._destroy_t[T: ComponentType](var byte_thin:"
-                " ThinAllocation[Byte], length: Int, capacity: Int)"
-            )
-        ):
-            var allocation = rebind_var[ThinAllocation[T]](
-                byte_thin^
-            ).unsafe_with_layout(Layout[T](length=capacity))
-            unsafe_destroy_n(pointer=allocation.unsafe_ptr(), count=length)
-            dealloc(allocation^)
-
-    @staticmethod
-    def _copy_t[
-        T: ComponentType
-    ](data: Self.Data, length: Int, capacity: Int) -> Self.Data:
-        """Copies initialized values of type `T` into a new allocation.
-
-        Parameters:
-            T: The component type stored by this column.
-
-        Args:
-            data: The source allocation, if present.
+            source: The source column.
             length: The number of values to copy.
-            capacity: The capacity of the new allocation.
-
-        Returns:
-            A type-erased allocation containing the copied values, or `None`.
+            capacity: The capacity of the copied allocation.
         """
-        with Zone(
-            function_name=(
-                "_ComponentColumn._copy_t[T: ComponentType](data: Self.Data,"
-                " length: Int, capacity: Int)"
-            )
-        ):
-            if data:
-                var copy_allocation = alloc(Layout[T](length=capacity))
-                unsafe_uninit_copy_n[overlapping=False](
-                    dest=copy_allocation.unsafe_ptr(),
-                    src=data.value().unsafe_ptr().unsafe_bitcast[T](),
-                    count=length,
-                )
-                return {
-                    rebind_var[ThinAllocation[Byte]](
-                        copy_allocation^.into_thin()
-                    )
-                }
-            return None
+        ...
 
-    @staticmethod
-    def _resize_t[
-        T: ComponentType
-    ](
-        mut data: Self.Data,
-        length: Int,
-        old_capacity: Int,
-        new_capacity: Int,
-    ) -> Self.Data:
-        """Moves values of type `T` into storage with a new capacity.
-
-        Parameters:
-            T: The component type stored by this column.
+    def resize(mut self, length: Int, old_capacity: Int, new_capacity: Int):
+        """Moves the values into an allocation with a new capacity.
 
         Args:
-            data: The existing allocation, if present.
             length: The number of initialized values.
-            old_capacity: The capacity of the existing allocation.
-            new_capacity: The capacity of the new allocation.
-
-        Returns:
-            A type-erased allocation with the moved values.
+            old_capacity: The current allocation capacity.
+            new_capacity: The requested allocation capacity.
         """
-        with Zone(
-            function_name=(
-                "_ComponentColumn._resize_t[T: ComponentType](mut data:"
-                " Self.Data, length: Int, old_capacity: Int, new_capacity: Int)"
-            )
-        ):
-            var new_allocation = alloc[T](Layout[T](length=new_capacity))
-            if data:
-                var old_data = data.take()
-                unsafe_uninit_move_n[overlapping=False](
-                    dest=new_allocation.unsafe_ptr(),
-                    src=old_data.unsafe_ptr().unsafe_bitcast[T](),
-                    count=length,
-                )
-                dealloc(
-                    old_data
-                    ^.unsafe_with_layout(
-                        Layout[T](length=old_capacity).as_byte_layout()
-                    )
-                )
-            return {
-                rebind_var[ThinAllocation[Byte]](new_allocation^.into_thin())
-            }
+        ...
 
-    @staticmethod
-    def _swap_remove_t[
-        T: ComponentType
-    ](mut data: Self.Data, length: Int, remove_idx: Int):
-        """Destroys one value of type `T` and fills its slot from the end.
-
-        Parameters:
-            T: The component type stored by this column.
+    def swap_remove(mut self, length: Int, remove_idx: Int):
+        """Destroys one value and fills its slot with the final value.
 
         Args:
-            data: The column allocation.
             length: The current number of values.
             remove_idx: The index of the value to remove.
         """
-        with Zone(
-            function_name=(
-                "_ComponentColumn._swap_remove_t[T: ComponentType](mut data:"
-                " Self.Data, length: Int, remove_idx: Int)"
-            )
-        ):
-            var ptr = data.value().unsafe_ptr().unsafe_bitcast[T]()
-            unsafe_destroy_n(ptr.unsafe_offset(remove_idx), count=1)
-            if remove_idx != length - 1:
-                unsafe_uninit_move_n[overlapping=False](
-                    dest=ptr.unsafe_offset(remove_idx).as_unsafe_any_origin(),
-                    src=ptr.unsafe_offset(length - 1),
-                    count=1,
-                )
+        ...
 
-    @staticmethod
-    def _clear_values_t[T: ComponentType](mut data: Self.Data, length: Int):
-        """Destroys all initialized values of type `T` without freeing the allocation.
-
-        Parameters:
-            T: The component type stored by this column.
+    def swap_rows(mut self, first: Int, second: Int):
+        """Exchanges two initialized values without copying or destroying them.
 
         Args:
-            data: The column allocation, if present.
+            first: The first row index.
+            second: The second row index.
+        """
+        ...
+
+    def clear_values(mut self, length: Int):
+        """Destroys all initialized values, retaining the allocation.
+
+        Args:
+            length: The number of initialized values to destroy.
+        """
+        ...
+
+    def destroy(mut self, length: Int, capacity: Int):
+        """Destroys initialized values and releases the column allocation.
+
+        Args:
             length: The number of initialized values.
+            capacity: The allocation capacity.
         """
-        with Zone(
-            function_name=(
-                "_ComponentColumn._clear_values_t[T: ComponentType](mut"
-                " data: Self.Data, length: Int)"
-            )
-        ):
-            if data:
-                unsafe_destroy_n(
-                    data.value().unsafe_ptr().unsafe_bitcast[T](),
-                    count=length,
-                )
+        ...
 
-    @staticmethod
-    def create[
-        T: ComponentType
-    ](out column: Self, *, preallocate: Bool, capacity: Int):
-        """Creates a column whose callbacks operate on component type `T`.
 
-        Parameters:
-            T: The component type stored by this column.
+struct _ComponentColumn[T: ComponentType](_ColumnLifecycle):
+    """Owns the allocation holding one component type's values.
 
-        Args:
-            preallocate: Whether to allocate storage immediately.
-            capacity: The initial allocation capacity.
-        """
-        with Zone(
-            function_name=(
-                "_ComponentColumn.create[T: ComponentType](out column: Self,"
-                " preallocate: Bool, capacity: Int)"
-            )
-        ):
-            column = Self()
-            column._destroy = Self._destroy_t[T]
-            column._copy = Self._copy_t[T]
-            column._resize = Self._resize_t[T]
-            column._swap_remove = Self._swap_remove_t[T]
-            column._clear_values = Self._clear_values_t[T]
-            column._swap_rows = Self._swap_rows_t[T]
-            var empty: Self.Data = None
-            if preallocate and capacity > 0:
-                column._data^.deinit_assert_empty()
-                column._data = Self._resize_t[T](empty, 0, 0, capacity)
-            empty^.deinit_assert_empty()
+    The column stores neither its length nor its capacity; the owning table
+    keeps both, because all its columns share them.
 
-    def __init__(out self, *, copy: Self):
-        """Initializes an empty column with the source column's callbacks."""
-        with Zone(function_name="_ComponentColumn.__init__(copy: Self)"):
+    Parameters:
+        T: The component type stored by this column.
+    """
+
+    var _data: Optional[ThinAllocation[Self.T]]
+    """The allocation containing the values, or `None` when the archetype does
+    not contain the component."""
+
+    def __init__(out self):
+        """Creates a column without an allocation."""
+        with Zone(function_name="_ComponentColumn.__init__()"):
             self._data = None
-            self._destroy = copy._destroy
-            self._copy = copy._copy
-            self._resize = copy._resize
-            self._swap_remove = copy._swap_remove
-            self._clear_values = copy._clear_values
-            self._swap_rows = copy._swap_rows
 
     def __deinit__(deinit self):
         """Asserts that the column allocation was explicitly destroyed."""
         with Zone(function_name="_ComponentColumn.__del__()"):
             self._data^.deinit_assert_empty()
+
+    def is_allocated(self) -> Bool:
+        """Returns whether the column owns an allocation.
+
+        Returns:
+            True when the column was resized and not destroyed since.
+        """
+        return Bool(self._data)
 
     def copy_data_from(mut self, source: Self, length: Int, capacity: Int):
         """Copies initialized values from another column into this column.
@@ -665,11 +410,19 @@ struct _ComponentColumn(Copyable, Deinitable, Movable):
                 " capacity: Int)"
             )
         ):
+            if not source._data:
+                return
+            var allocation = alloc(Layout[Self.T](length=capacity))
+            unsafe_uninit_copy_n[overlapping=False](
+                dest=allocation.unsafe_ptr(),
+                src=source._data.value().unsafe_ptr(),
+                count=length,
+            )
             self._data^.deinit_assert_empty()
-            self._data = self._copy(source._data, length, capacity)
+            self._data = {allocation^.into_thin()}
 
     def resize(mut self, length: Int, old_capacity: Int, new_capacity: Int):
-        """Resizes the column allocation while preserving initialized values.
+        """Moves the values into an allocation with a new capacity.
 
         Args:
             length: The number of initialized values.
@@ -682,14 +435,23 @@ struct _ComponentColumn(Copyable, Deinitable, Movable):
                 " new_capacity: Int)"
             )
         ):
-            var old_data = self._data^
-            self._data = self._resize(
-                old_data, length, old_capacity, new_capacity
-            )
-            old_data^.deinit_assert_empty()
+            var allocation = alloc(Layout[Self.T](length=new_capacity))
+            if self._data:
+                var old_data = self._data.take()
+                unsafe_uninit_move_n[overlapping=False](
+                    dest=allocation.unsafe_ptr(),
+                    src=old_data.unsafe_ptr(),
+                    count=length,
+                )
+                dealloc(
+                    old_data
+                    ^.unsafe_with_layout(Layout[Self.T](length=old_capacity))
+                )
+            self._data^.deinit_assert_empty()
+            self._data = {allocation^.into_thin()}
 
     def swap_remove(mut self, length: Int, remove_idx: Int):
-        """Removes a value by replacing it with the final value in the column.
+        """Destroys one value and fills its slot with the final value.
 
         Args:
             length: The current number of values.
@@ -700,7 +462,28 @@ struct _ComponentColumn(Copyable, Deinitable, Movable):
                 "_ComponentColumn.swap_remove(length: Int, remove_idx: Int)"
             )
         ):
-            self._swap_remove(self._data, length, remove_idx)
+            var ptr = self.get_ptr()
+            unsafe_destroy_n(ptr.unsafe_offset(remove_idx), count=1)
+            if remove_idx != length - 1:
+                unsafe_uninit_move_n[overlapping=False](
+                    dest=ptr.unsafe_offset(remove_idx).as_unsafe_any_origin(),
+                    src=ptr.unsafe_offset(length - 1),
+                    count=1,
+                )
+
+    def swap_rows(mut self, first: Int, second: Int):
+        """Exchanges two initialized values without copying or destroying them.
+
+        Args:
+            first: The first row index.
+            second: The second row index.
+        """
+        var ptr = self.get_ptr()
+        var first_ptr = ptr.unsafe_offset(first)
+        var second_ptr = ptr.unsafe_offset(second)
+        var temporary = first_ptr.unsafe_take_pointee()
+        first_ptr.unsafe_write(second_ptr.unsafe_take_pointee())
+        second_ptr.unsafe_write(temporary^)
 
     def clear_values(mut self, length: Int):
         """Destroys all initialized values, retaining the allocation.
@@ -709,7 +492,8 @@ struct _ComponentColumn(Copyable, Deinitable, Movable):
             length: The number of initialized values to destroy.
         """
         with Zone(function_name="_ComponentColumn.clear_values(length: Int)"):
-            self._clear_values(self._data, length)
+            if self._data:
+                unsafe_destroy_n(self.get_ptr(), count=length)
 
     def destroy(mut self, length: Int, capacity: Int):
         """Destroys initialized values and releases the column allocation.
@@ -722,24 +506,25 @@ struct _ComponentColumn(Copyable, Deinitable, Movable):
             function_name="_ComponentColumn.destroy(length: Int, capacity: Int)"
         ):
             if self._data:
-                self._destroy(self._data.take(), length, capacity)
+                unsafe_destroy_n(self.get_ptr(), count=length)
+                dealloc(
+                    self._data.take().unsafe_with_layout(
+                        Layout[Self.T](length=capacity)
+                    )
+                )
 
-    def get_ptr[
-        T: ComponentType
-    ](ref self) -> Pointer[T, UntrackedOrigin[mut=origin_of(self).mut]]:
-        """Returns a typed pointer to the first value in the column.
-
-        Parameters:
-            T: The component type stored by this column.
+    def get_ptr(
+        ref self,
+    ) -> Pointer[Self.T, UntrackedOrigin[mut=origin_of(self).mut]]:
+        """Returns a pointer to the first value in the column.
 
         Returns:
             A pointer to the column's component values.
         """
-        with Zone(function_name="_ComponentColumn.get_ptr[T: ComponentType]()"):
+        with Zone(function_name="_ComponentColumn.get_ptr()"):
             return (
                 self._data.value()
                 .unsafe_ptr()
-                .unsafe_bitcast[T]()
                 .unsafe_origin_cast[UntrackedOrigin[mut=origin_of(self).mut]]()
             )
 
@@ -750,8 +535,8 @@ struct _ComponentTable[*ComponentTypes: ComponentType](
     """
     Internal struct to store component data for an archetype.
 
-    Optional[ThinAllocation] to the component buffers are stored in a sparse Array indexed by component ID (position in the ComponentTypes TypeList).
-    Only Optional[ThinAllocation] for active components (those contained in the archetype) have a value and are allocated; inactive components are stored as None and must not be dereferenced.
+    The columns are stored in a tuple indexed by component ID (position in the ComponentTypes TypeList), so Mojo gives each column its own origin.
+    Only columns for active components (those contained in the archetype) have a value and are allocated; inactive components are stored as None and must not be dereferenced.
 
     Layout example for 3 component types where only components 0 and 2 are active:
     ```
@@ -770,15 +555,24 @@ struct _ComponentTable[*ComponentTypes: ComponentType](
     """The component manager for the component types. Provides utilities for mapping component types to IDs and validating component types.
     """
 
-    comptime _Columns = Array[_ComponentColumn, length=len(Self.ComponentTypes)]
-    """Homogeneous storage for type-erased component columns."""
+    comptime _Column[id: Int]: _ColumnLifecycle = _ComponentColumn[
+        Self.ComponentTypes[id]
+    ]
+    """The column type of the component with the given ID."""
+
+    comptime _Columns = Tuple[
+        *TypeList.Tabulate[
+            Trait=_ColumnLifecycle, len(Self.ComponentTypes), Self._Column[_]
+        ]()
+    ]
+    """One typed column per component type, indexed by component ID."""
 
     var _capacity: Int
     """The capacity of the component storage, i.e. how many entities can be stored without reallocating."""
     var _length: Int
     """The current length of the component storage, i.e. how many entities are currently stored."""
     var _columns: Self._Columns
-    """The component data, with lifecycle operations erased per column."""
+    """The component data. References to components borrow from its elements."""
 
     var _active_component_mask: BitMask
     """Ids of the active components in the archetype."""
@@ -816,7 +610,7 @@ struct _ComponentTable[*ComponentTypes: ComponentType](
                 " length: Int, capacity: Int)"
             )
         ):
-            self._columns = Self._Columns(fill=_ComponentColumn())
+            self._columns = Self._Columns()
             self._capacity = capacity
             self._length = length
             self._active_component_mask = active_component_mask
@@ -826,11 +620,8 @@ struct _ComponentTable[*ComponentTypes: ComponentType](
             self._column_revisions = {fill = 0}
 
             comptime for id in range(len(Self.ComponentTypes)):
-                comptime T = Self.ComponentTypes[id]
-                self._columns[id] = _ComponentColumn.create[T](
-                    preallocate=active_component_mask.get(id),
-                    capacity=capacity,
-                )
+                if active_component_mask.get(id) and capacity > 0:
+                    self._columns[id].resize(0, 0, capacity)
 
     def __init__(out self, *, copy: Self):
         """Deep-copies the component storage to a new instance, including allocating new buffers and copying component data.
@@ -839,7 +630,7 @@ struct _ComponentTable[*ComponentTypes: ComponentType](
             A deep copy of the component storage with its own allocations.
         """
         with Zone(function_name="_ComponentTable.__init__(copy: Self)"):
-            self._columns = Self._Columns(fill=_ComponentColumn())
+            self._columns = Self._Columns()
             self._capacity = copy._capacity
             self._length = copy._length
             self._active_component_mask = copy._active_component_mask
@@ -849,10 +640,6 @@ struct _ComponentTable[*ComponentTypes: ComponentType](
             self._column_revisions = copy._column_revisions.copy()
 
             comptime for id in range(len(Self.ComponentTypes)):
-                comptime T = Self.ComponentTypes[id]
-                self._columns[id] = _ComponentColumn.create[T](
-                    preallocate=False, capacity=self._capacity
-                )
                 self._columns[id].copy_data_from(
                     copy._columns[id],
                     self._length,
@@ -903,13 +690,8 @@ struct _ComponentTable[*ComponentTypes: ComponentType](
         """Destroys and frees all active component buffers."""
 
         with Zone(function_name="_ComponentTable.__del__()"):
-            var capacity = self._capacity
-            var length = self._length
-
-            def destroy_column(var column: _ComponentColumn) {imm}:
-                column.destroy(length, capacity)
-
-            self._columns^.deinit_with(destroy_column)
+            comptime for id in range(len(Self.ComponentTypes)):
+                self._columns[id].destroy(self._length, self._capacity)
 
     @always_inline
     def get_component_count(self) -> Int:
@@ -976,13 +758,10 @@ struct _ComponentTable[*ComponentTypes: ComponentType](
             var old_capacity = self._capacity
 
             if old_capacity > 0 or self._length == 0:
-                # Only resize columns for active components. `_resize_t`
-                # unconditionally allocates a buffer for a `None` input (it
-                # is also used to perform a column's very first allocation),
-                # so calling it on an inactive column would wrongly turn its
-                # `_data` from `None` into `Some(uninitialized allocation)`,
-                # making the column look initialized to code that branches
-                # on `column._data`.
+                # Only resize columns for active components. `resize` also
+                # performs a column's first allocation, so calling it on an
+                # inactive column would make that column look initialized to
+                # code that checks `is_allocated()`.
                 comptime for id in range(len(Self.ComponentTypes)):
                     if self._active_component_mask.get(id):
                         self._columns[id].resize(
@@ -1029,9 +808,9 @@ struct _ComponentTable[*ComponentTypes: ComponentType](
 
             var need_swap = remove_idx != self._length
 
-            for ref column in self._columns:
-                if column._data:
-                    column.swap_remove(self._length + 1, remove_idx)
+            comptime for id in range(len(Self.ComponentTypes)):
+                if self._columns[id].is_allocated():
+                    self._columns[id].swap_remove(self._length + 1, remove_idx)
             return need_swap
 
     @always_inline
@@ -1073,8 +852,7 @@ struct _ComponentTable[*ComponentTypes: ComponentType](
 
                 if destination_mask.get(id):
                     if need_swap:
-                        comptime T = Self.ComponentTypes[id]
-                        var ptr = self._columns[id].get_ptr[T]()
+                        var ptr = self._column[id]().get_ptr()
                         unsafe_uninit_move_n[overlapping=False](
                             dest=ptr.unsafe_offset(
                                 remove_idx
@@ -1086,6 +864,24 @@ struct _ComponentTable[*ComponentTypes: ComponentType](
                     self._columns[id].swap_remove(self._length + 1, remove_idx)
 
             return need_swap
+
+    @always_inline
+    def _column[
+        id: Int
+    ](ref self) -> ref[self._columns[id]] _ComponentColumn[
+        Self.ComponentTypes[id]
+    ]:
+        """Returns a column with its concrete type.
+
+        Parameters:
+            id: Component ID of the column.
+
+        Returns:
+            The column, borrowed from its tuple element.
+        """
+        return rebind[_ComponentColumn[Self.ComponentTypes[id]]](
+            self._columns[id]
+        )
 
     @always_inline
     def get_component_ptr[
@@ -1114,7 +910,7 @@ struct _ComponentTable[*ComponentTypes: ComponentType](
 
             self.assert_has_components[T]()
 
-            return self._columns[id].get_ptr[T]()
+            return rebind[_ComponentColumn[T]](self._columns[id]).get_ptr()
 
     @always_inline
     def get_component_span[
@@ -1148,7 +944,7 @@ struct _ComponentTable[*ComponentTypes: ComponentType](
                 return Span[T, UntrackedOrigin[mut=origin_of(self).mut]]()
 
             return Span(
-                unsafe_ptr=self._columns[id].get_ptr[T](), length=len(self)
+                unsafe_ptr=self.get_component_ptr[T](), length=len(self)
             )
 
     @always_inline
@@ -1479,6 +1275,16 @@ struct Archetype[
     comptime max_size = BitMask.total_bits
     """The maximal number of components in the archetype."""
 
+    comptime ColumnOrigin[parent: Origin, T: ComponentType] = origin_of(
+        Pointer[Self, parent](unsafe_from_address=1)[]._storage._columns[
+            ComponentManager[*Self.ComponentTypes].get_id[T]()
+        ]
+    )
+    """The origin of `T`'s column in an archetype whose origin is `parent`.
+
+    Columns of different component types do not alias.
+    """
+
     comptime RowAccessor = ArchetypeRowAccessor[
         _,
         *Self.ComponentTypes,
@@ -1716,7 +1522,9 @@ struct Archetype[
     @always_inline
     def get_component[
         T: ComponentType
-    ](ref self, entity_idx: Int) raises LarecsError -> ref[origin_of(self)] T:
+    ](ref self, entity_idx: Int) raises LarecsError -> ref[
+        Self.ColumnOrigin[origin_of(self), T]
+    ] T:
         """Returns the component with the given Type T at the given index.
 
         Parameters:
@@ -1746,9 +1554,11 @@ struct Archetype[
                     True
                 ]()[]
                 storage._touch_column(storage.component_manager.get_id[T]())
-            return self._storage.get_component_ptr[T]()[
-                unsafe_offset=entity_idx
-            ]
+            return (
+                self._storage.get_component_ptr[T]()
+                .unsafe_offset(entity_idx)
+                .unsafe_origin_cast[Self.ColumnOrigin[origin_of(self), T]]()[]
+            )
 
     @always_inline
     def set_components[
@@ -2008,10 +1818,9 @@ struct Archetype[
             var other = plan[row]
             if row == other:
                 continue
-            for column_id in range(len(Self.ComponentTypes)):
-                if self._mask.get(column_id):
-                    ref column = self._storage._columns[column_id]
-                    column._swap_rows(column._data, row, other)
+            comptime for id in range(len(Self.ComponentTypes)):
+                if self._mask.get(id):
+                    self._storage._columns[id].swap_rows(row, other)
             self._entities[row], self._entities[other] = (
                 self._entities[other],
                 self._entities[row],

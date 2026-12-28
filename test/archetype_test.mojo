@@ -496,11 +496,11 @@ def test_archetype_reserve_inactive_non_trivial_column() raises:
         idx1, LargerComponent(4.0, 5.0, 6.0)
     )
 
-    assert_false(Bool(archetype._storage._columns[0]._data))
+    assert_false(archetype._storage._columns[0].is_allocated())
 
     archetype.reserve(16)
 
-    assert_false(Bool(archetype._storage._columns[0]._data))
+    assert_false(archetype._storage._columns[0].is_allocated())
     assert_equal(archetype._storage._capacity, 16)
     assert_equal(archetype.get_component[LargerComponent](idx0).x, 1.0)
     assert_equal(archetype.get_component[LargerComponent](idx1).x, 4.0)
