@@ -4,4 +4,4 @@
 
 ### Removed
 
-- **Breaking:** Remove `DeviceComponentStorage.copy_from_host` and `DeviceComponentStorage.copy_to_host`. Run kernels with `ExecutionBackend.DEVICE` instead, which transfers the component columns the filter declares. (PRLINK)
+- **Breaking:** Remove `DeviceComponentStorage.copy_from_host` and `DeviceComponentStorage.copy_to_host`. Run kernels with `ExecutionBackend.DEVICE` instead, which transfers the component columns the filter declares. ([#402](https://github.com/larecs/larecs/pull/402))
