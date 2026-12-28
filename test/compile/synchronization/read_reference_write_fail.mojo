@@ -8,5 +8,5 @@ def main():
     var owner = Synchronized[UInt32](0)
     var view = owner.read_view()
     var result = view.try_read()
-    var guard = result^.take()
-    guard.value() = 1
+    var read_guard = result^.take()
+    read_guard.value() = 1

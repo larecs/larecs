@@ -1,17 +1,16 @@
 # COMPILE-PASS
 
 from larecs.sync import AtomicValue, Synchronized
-from std.atomic import Ordering
 
 
 def main():
     """Uses the permitted atomic orderings and guard access forms."""
     var atomic = AtomicValue[DType.int32](0)
     var writer = atomic.write_view()
-    writer.store[Ordering.RELEASE](1)
-    _ = writer.fetch_add[Ordering.ACQUIRE_RELEASE](1)
+    writer.store[.release](1)
+    _ = writer.fetch_add[.acquire_release](1)
     var reader = atomic.read_view()
-    _ = reader.load[Ordering.ACQUIRE]()
+    _ = reader.load[.acquire]()
     var moved_atomic = atomic^
     _ = moved_atomic.read_view().load()
 

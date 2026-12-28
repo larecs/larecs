@@ -161,15 +161,14 @@ struct BitMaskGraph[
                 " Int)"
             )
         ):
-            check_bounds(from_node_index, len(self._nodes))
-            check_bounds(changed_bit, BitMask.total_bits)
+            check_bounds(from_node_index, length=len(self._nodes))
+            check_bounds(changed_bit, length=BitMask.total_bits)
 
             var new_mask = self._nodes[from_node_index].bit_mask
             new_mask.flip(changed_bit)
-            var optional_to_index = self._map.get(new_mask)
             var to_node_index: Int
-            if optional_to_index:
-                to_node_index = optional_to_index.value()
+            if case .some(existing_index) = self._map.get(new_mask):
+                to_node_index = existing_index
             else:
                 to_node_index = self.add_node(new_mask)
 
@@ -208,13 +207,13 @@ struct BitMaskGraph[
             )
         ):
             comptime assert 0 <= size, "Size must be non-negative"
-            check_bounds(start_node_index, len(self._nodes))
+            check_bounds(start_node_index, length=len(self._nodes))
 
             var current_node = start_node_index
 
             comptime for i in range(size):
                 var differing_bit = different_bits[i]
-                check_bounds(differing_bit, BitMask.total_bits)
+                check_bounds(differing_bit, length=BitMask.total_bits)
 
                 var next_node = self._nodes[current_node].neighbours[
                     differing_bit
@@ -238,7 +237,7 @@ struct BitMaskGraph[
             The mask of the node.
         """
         with Zone(function_name="BitMaskGraph.get_node_mask(node_index: Int)"):
-            check_bounds(node_index, len(self._nodes))
+            check_bounds(node_index, length=len(self._nodes))
             return self._nodes[node_index].bit_mask
 
     @always_inline
@@ -254,7 +253,7 @@ struct BitMaskGraph[
             The value stored in the node.
         """
         with Zone(function_name="BitMaskGraph.__getitem__(node_index: Int)"):
-            check_bounds(node_index, len(self._nodes))
+            check_bounds(node_index, length=len(self._nodes))
             return self._nodes[node_index].value
 
     @always_inline
@@ -268,5 +267,5 @@ struct BitMaskGraph[
             True if the node's value differs from `null_value`, False otherwise.
         """
         with Zone(function_name="BitMaskGraph.has_value(node_index: Int)"):
-            check_bounds(node_index, len(self._nodes))
+            check_bounds(node_index, length=len(self._nodes))
             return self[node_index] != materialize[Self.null_value]()

@@ -1,4 +1,5 @@
-from std.os import os
+from std.os import mkdir
+from std.os.path import exists, join
 from std.python import Python, PythonObject
 from std.time import perf_counter_ns
 
@@ -34,7 +35,7 @@ def plot(config: BenchConfig, results: List[BenchResult]) raises:
     var component_ticks: PythonObject = [2, 4, 8, 16, 32]
     var legend_point: PythonObject = [0]
 
-    var csv_file = os.path.join(RESULTS_DIR, FILE_NAME + ".csv")
+    var csv_file = join(RESULTS_DIR, FILE_NAME + ".csv")
 
     var df = to_dataframe(results)
     df.to_csv(csv_file, index=False)
@@ -181,8 +182,8 @@ def plot(config: BenchConfig, results: List[BenchResult]) raises:
     )
 
     fig.tight_layout()
-    fig.savefig(os.path.join(RESULTS_DIR, FILE_NAME + ".svg"))
-    fig.savefig(os.path.join(RESULTS_DIR, FILE_NAME + ".png"))
+    fig.savefig(join(RESULTS_DIR, FILE_NAME + ".svg"))
+    fig.savefig(join(RESULTS_DIR, FILE_NAME + ".png"))
 
 
 def to_dataframe(results: List[BenchResult]) raises -> PythonObject:
@@ -349,7 +350,7 @@ def main() raises:
 
     var results = run_benchmarks(config)
 
-    if not os.path.exists(RESULTS_DIR):
-        os.mkdir(RESULTS_DIR)
+    if not exists(RESULTS_DIR):
+        mkdir(RESULTS_DIR)
 
     plot(config, results)

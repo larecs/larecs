@@ -235,7 +235,7 @@ def _set_grid_cap[grid_cap: Int](mut world: WorldType) raises:
         device_storage._max_grid_dim = UNCAPPED_GRID
     else:
         device_storage._max_grid_dim = (
-            device_storage._device_context.get_attribute(
+            device_storage._device_context.device().get_attribute(
                 DeviceAttribute.MULTIPROCESSOR_COUNT
             )
             * grid_cap

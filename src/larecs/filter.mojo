@@ -38,10 +38,10 @@ comptime _is_new_component[
 comptime _merge_components[
     Base: ComponentTypes, Added: ComponentTypes
 ] = ComponentTypes[
-    *TypeList._concat[
+    *TypeList._Concat[
         Base.ComponentTypes.values,
         TypeList[Added.ComponentTypes.values]
-        .filter_idx[_is_new_component[Base, Added, _, _]]
+        .FilterIdx[_is_new_component[Base, Added, _, _]]
         .values,
     ]()
 ]()
@@ -146,10 +146,10 @@ struct Filter[
         Self._exclude,
         Self._is_exclusive,
         ComponentTypes[
-            *TypeList._concat[Self._read.ComponentTypes.values, Ts.values]()
+            *TypeList._Concat[Self._read.ComponentTypes.values, Ts.values]()
         ](),
         ComponentTypes[
-            *TypeList._concat[Self._written.ComponentTypes.values, Ts.values]()
+            *TypeList._Concat[Self._written.ComponentTypes.values, Ts.values]()
         ](),
     ]
     """Returns a Filter also including the given component types for both reading and writing.
@@ -164,7 +164,7 @@ struct Filter[
         Self._exclude,
         Self._is_exclusive,
         ComponentTypes[
-            *TypeList._concat[Self._read.ComponentTypes.values, Ts.values]()
+            *TypeList._Concat[Self._read.ComponentTypes.values, Ts.values]()
         ](),
         Self._written,
     ]
@@ -185,7 +185,7 @@ struct Filter[
         Self._is_exclusive,
         Self._read,
         ComponentTypes[
-            *TypeList._concat[Self._written.ComponentTypes.values, Ts.values]()
+            *TypeList._Concat[Self._written.ComponentTypes.values, Ts.values]()
         ](),
     ]
     """Returns a Filter also including the given component types, accessible only for writing.

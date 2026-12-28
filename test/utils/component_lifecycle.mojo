@@ -127,13 +127,13 @@ struct LifecycleCounters(Movable):
         return TrackedComponent(
             self._copy_counter.unsafe_ptr()
             .as_unsafe_any_origin()
-            .mut_cast[True](),
+            .unsafe_mut_cast[True](),
             self._move_counter.unsafe_ptr()
             .as_unsafe_any_origin()
-            .mut_cast[True](),
+            .unsafe_mut_cast[True](),
             self._del_counter.unsafe_ptr()
             .as_unsafe_any_origin()
-            .mut_cast[True](),
+            .unsafe_mut_cast[True](),
         )
 
     def assert_delta(

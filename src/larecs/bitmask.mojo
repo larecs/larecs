@@ -11,13 +11,10 @@ from std.format import Writable, Writer
 from tracy import Zone
 
 
-# TODO: Implement `Iterable` for this
-# TODO: Implement `IterableOwned` for this
-# TODO: Implement `Iterator` for this
 @fieldwise_init
-struct _BitMaskIndexIter[total_bits: Int](ImplicitlyCopyable, Sized) where (
-    total_bits >= 8 and total_bits.is_power_of_two()
-):
+struct _BitMaskIndexIter[total_bits: Int](
+    ImplicitlyCopyable, Iterable, IterableOwned, Iterator, Sized
+) where (total_bits >= 8 and total_bits.is_power_of_two()):
     """Iterator for BitMask indices.
 
     Iterates over the indices of all bits that are set to True in a BitMask,
@@ -26,6 +23,22 @@ struct _BitMaskIndexIter[total_bits: Int](ImplicitlyCopyable, Sized) where (
 
     comptime bitmask = _BitMask[Self.total_bits]
     """The bitmask type iterated by this index iterator."""
+
+    comptime Element = Int
+    """The index of a set bit."""
+
+    comptime IteratorType[
+        mut: Bool, //, origin: Origin[mut=mut]
+    ]: Iterator = Self
+    """The iterator over a borrowed instance, which is a copy of it.
+
+    Parameters:
+        mut: Whether the borrow is mutable.
+        origin: The origin of the borrow.
+    """
+
+    comptime IteratorOwnedType: Iterator = Self
+    """The iterator over an owned instance, which is the instance itself."""
 
     var _byte_index: Int
     """Current byte index while scanning the byte vector."""
@@ -64,20 +77,36 @@ struct _BitMaskIndexIter[total_bits: Int](ImplicitlyCopyable, Sized) where (
             self._index = 0
             self._size = self._bytes.reduce_bit_count()
 
-    def __iter__(self) -> Self:
-        """Returns this iterator."""
-        with Zone(function_name="_BitMaskIndexIter.__iter__()"):
-            return self
-
-    def __next__(
-        mut self,
-    ) -> Int:
-        """Returns the next set-bit index or the sentinel end index.
+    def __iter__(ref self) -> Self.IteratorType[origin_of(self)]:
+        """Returns a copy of this iterator.
 
         Returns:
-            The next set-bit index, or `total_bits` when iteration is complete.
+            An iterator over the indices this iterator has not yielded yet.
+        """
+        with Zone(function_name="_BitMaskIndexIter.__iter__(ref self)"):
+            return self.copy()
+
+    def __iter__(var self) -> Self.IteratorOwnedType:
+        """Returns this iterator.
+
+        Returns:
+            This iterator.
+        """
+        with Zone(function_name="_BitMaskIndexIter.__iter__(var self)"):
+            return self^
+
+    def __next__(mut self) raises StopIteration -> Int:
+        """Returns the next set-bit index.
+
+        Returns:
+            The next set-bit index.
+
+        Raises:
+            StopIteration: When every set bit has been yielded.
         """
         with Zone(function_name="_BitMaskIndexIter.__next__()"):
+            if self._index >= self._size:
+                raise StopIteration()
             for i in range(self._offset_index, 8):
                 for j in range(self._byte_index, Self.bitmask.total_bytes):
                     if self._compare[j]:
@@ -88,15 +117,8 @@ struct _BitMaskIndexIter[total_bits: Int](ImplicitlyCopyable, Sized) where (
                 self._mask <<= 1
                 self._compare = self._bytes & self._mask
                 self._byte_index = 0
-            return (
-                Self.total_bits
-            )  # Sentinel value indicating the end of iteration
-
-    @always_inline
-    def __has_next__(self) -> Bool:
-        """Returns whether another set-bit index is available."""
-        with Zone(function_name="_BitMaskIndexIter.__has_next__()"):
-            return self._index < self._size
+            # `_size` counts the set bits, so the scan always finds one.
+            raise StopIteration()
 
     @always_inline
     def __len__(self) -> Int:
@@ -438,7 +460,7 @@ struct _BitMask[total_bits: Int](
             True if the bit is set, False otherwise.
         """
         with Zone(function_name="BitMask.get(bit: Int)"):
-            check_bounds(bit, Self.total_bits)
+            check_bounds(bit, length=Self.total_bits)
 
             var idx = bit >> 3  # equivalent to bit // 8
             var offset = bit & 7  # equivalent to bit - (8 * idx)
@@ -470,7 +492,7 @@ struct _BitMask[total_bits: Int](
             bit: The index of the bit to modify.
         """
         with Zone(function_name="BitMask.set[value: Bool](bit: Int)"):
-            check_bounds(bit, Self.total_bits)
+            check_bounds(bit, length=Self.total_bits)
 
             var idx = bit >> 3  # equivalent to bit // 8
             var offset = UInt8(bit) & 7  # equivalent to bit - (8 * idx)
@@ -576,7 +598,7 @@ struct _BitMask[total_bits: Int](
             bit: The index of the bit to flip.
         """
         with Zone(function_name="BitMask.flip(bit: Int)"):
-            check_bounds(bit, Self.total_bits)
+            check_bounds(bit, length=Self.total_bits)
 
             var idx = bit >> 3  # equivalent to bit // 8
             var offset = UInt8(bit) & 7  # equivalent to bit - (8 * idx)

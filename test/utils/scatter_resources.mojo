@@ -203,7 +203,7 @@ struct ScatterAdapter(ResourceAdapter):
             raise Error("Negative scatter dimensions")
         if (
             source.capacity != 0
-            and source.cells > Int(Int32.MAX) // source.capacity
+            and source.cells > Int(Int32.max) // source.capacity
         ):
             raise Error("Scatter dimensions overflow")
         if (

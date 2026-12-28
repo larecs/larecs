@@ -1,4 +1,4 @@
-from std.random import random
+from std.random import random_float64, random_si64
 from std.python import PythonObject, Python
 from larecs import World, KernelContext, Components, Resources
 from components import Position, Velocity
@@ -44,16 +44,16 @@ def accelerate(
 
 def get_random_position() -> Position:
     return Position(
-        x=std.random.random_float64(-1_000_000, 1_000_000),
-        y=std.random.random_float64(30_000_000, 40_000_000),
+        x=random_float64(-1_000_000, 1_000_000),
+        y=random_float64(30_000_000, 40_000_000),
     )
 
 
 def get_random_velocity() -> Velocity:
     return Velocity(
-        std.random.random_float64(2000, 4000)
-        * (std.random.random_si64(0, 1) * 2 - 1).cast[DType.float64](),
-        std.random.random_float64(-500, 500),
+        random_float64(2000, 4000)
+        * (random_si64(0, 1) * 2 - 1).cast[DType.float64](),
+        random_float64(-500, 500),
     )
 
 
