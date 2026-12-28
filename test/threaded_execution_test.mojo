@@ -363,8 +363,11 @@ def test_empty_matches_and_single_job() raises:
     assert_equal(world.storage.get[Int32](entity), 5)
 
 
-def test_range_preparation_is_transactional() raises:
+def check_range_preparation[backend: ExecutionBackend]() raises:
     """Invalid or overlapping ranges cannot partially execute valid rows.
+
+    Parameters:
+        backend: The backend that must reject the ranges.
 
     Raises:
         Error: If preparation partially executes or retains invocation guards.
@@ -376,20 +379,26 @@ def test_range_preparation_is_transactional() raises:
     var index = world.storage._entity_locations[entity.get_id()].archetype_index
     selection._ranges.append(EntityRange(index, 0, 1))
     selection._ranges.append(EntityRange(index, 1, 1))
-    with assert_raises():
-        selection.run[increment, backend=ExecutionBackend.HOST_THREADED](
-            execution_config=config
-        )
+    with assert_raises(contains="Entity range is outside its archetype"):
+        selection.run[increment, backend=backend](execution_config=config)
     assert_equal(world.storage.get[Int32](entity), 7)
     selection._ranges[1] = EntityRange(index, 0, 1)
-    with assert_raises():
-        selection.run[increment, backend=ExecutionBackend.HOST_THREADED](
-            execution_config=config
-        )
+    with assert_raises(contains="Entity ranges overlap"):
+        selection.run[increment, backend=backend](execution_config=config)
     assert_equal(world.storage.get[Int32](entity), 7)
     assert_false(world._execution_active)
     selection^.release()
     assert_false(world.storage.is_locked())
+
+
+def test_range_preparation_is_transactional() raises:
+    """Host backends reject invalid ranges before they run a kernel.
+
+    Raises:
+        Error: If a backend accepts an invalid range or runs partially.
+    """
+    check_range_preparation[ExecutionBackend.HOST]()
+    check_range_preparation[ExecutionBackend.HOST_THREADED]()
 
 
 @fieldwise_init

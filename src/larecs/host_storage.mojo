@@ -24,7 +24,6 @@ from .error import (
     WorldError,
     ComponentError,
     EntityError,
-    UnknownError,
 )
 from .graph import BitMaskGraph
 from .lock import LockManager
@@ -43,6 +42,23 @@ from std.sys import size_of
 from std.memory import ArcPointer
 
 from tracy import Zone
+
+
+@always_inline
+def _reaches_into(rows: EntityRange, next: EntityRange) -> Bool:
+    """Checks whether a range does not end before another one starts.
+
+    Args:
+        rows: The range expected first.
+        next: The range expected after it.
+
+    Returns:
+        Whether the ranges overlap or are in the wrong order.
+    """
+    return rows.archetype_index > next.archetype_index or (
+        rows.archetype_index == next.archetype_index
+        and rows.first_row + rows.row_count > next.first_row
+    )
 
 
 def _sort_entity_ranges(mut ranges: List[EntityRange]):
@@ -441,22 +457,17 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
     def _mark_row_layout_range[
         filter: Filter
     ](mut self, archetype_index: Int, first_row: Int, row_count: Int):
-        """Invalidates a bounded execution range before potential writes.
+        """Invalidates a matching execution range before potential writes.
 
         Parameters:
             filter: Kernel access declaration.
 
         Args:
-            archetype_index: Current matching archetype.
+            archetype_index: Archetype that matches the filter.
             first_row: First selected row.
             row_count: Number of selected rows.
         """
         if not self._row_layout_enabled or self._row_layout_full:
-            return
-        comptime kernel_mask = filter.get_bitmask_filter[*Self.ComponentTypes]()
-        if not kernel_mask.matches(
-            self._archetypes[archetype_index].get_mask()
-        ):
             return
         var overlaps = False
         comptime for i in range(len(filter)):
@@ -988,9 +999,11 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
             LarecsError: If authorization fails or any range is invalid.
         """
         self._assert_selection_authorized(manager_address, lock)
-        var ordered_ranges = self._validated_entity_ranges(ranges)
-        if not ordered_ranges:
+        if not ranges:
             return
+        var ordered_ranges = ranges.copy()
+        _sort_entity_ranges(ordered_ranges)
+        self._validate_entity_ranges(ordered_ranges)
 
         self.invalidate_row_layout()
         for range_index in range(len(ordered_ranges) - 1, -1, -1):
@@ -1066,22 +1079,17 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         self._assert_unlocked()
 
         with Zone(function_name="HostStorage._remove_entities_where()"):
-            comptime bitmask_filter = filter.get_bitmask_filter[
-                *Self.ComponentTypes
-            ]()
             # Rows to remove, ascending within each store's span.
             var rows = List[Int]()
             var spans = List[_RemovalSpan]()
 
-            for archetype_index in range(len(self._archetypes)):
-                ref archetype = self._archetypes.unsafe_get(archetype_index)
-                if not archetype or not bitmask_filter.matches(
-                    archetype.get_mask()
-                ):
-                    continue
-                var candidates = archetype.rows[filter]()
+            for matching in self._matching_ranges(Self.filter[filter]()):
+                var archetype_index = matching.archetype_index
+                var candidates = self._archetypes.unsafe_get(
+                    archetype_index
+                ).rows[filter]()
                 var first = len(rows)
-                for row in range(len(archetype)):
+                for row in range(matching.row_count):
                     if Predicate(candidates.at(row), context):
                         rows.append(row)
                 if len(rows) > first:
@@ -2072,44 +2080,155 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         self._entity_locations[entity.get_id()] = result
         return result
 
-    def _validated_entity_ranges(
+    def _validate_entity_ranges(
         self, ranges: List[EntityRange]
-    ) raises LarecsError -> List[EntityRange]:
-        """Returns a sorted copy of valid, nonoverlapping entity ranges.
+    ) raises LarecsError:
+        """Checks that ranges are in bounds and do not overlap.
+
+        Allocates only if the ranges are not ordered by archetype and row.
 
         Args:
             ranges: Row ranges to validate against the current archetypes.
 
         Raises:
             LarecsError: If a range is out of bounds or overlaps another range.
+        """
+        var ordered = True
+        for index in range(len(ranges)):
+            var rows = ranges[index]
+            if (
+                rows.archetype_index < 0
+                or rows.archetype_index >= len(self._archetypes)
+                or rows.first_row < 0
+                or rows.row_count < 0
+                or rows.row_count
+                > len(self._archetypes[rows.archetype_index]) - rows.first_row
+            ):
+                raise Error("Entity range is outside its archetype")
+            if index > 0:
+                ordered &= not _reaches_into(ranges[index - 1], rows)
+        if ordered:
+            return
+
+        var sorted_ranges = ranges.copy()
+        _sort_entity_ranges(sorted_ranges)
+        for index in range(1, len(sorted_ranges)):
+            if _reaches_into(sorted_ranges[index - 1], sorted_ranges[index]):
+                raise Error("Entity ranges overlap")
+
+    @always_inline
+    def _is_matching_range[
+        has_exclude_mask: Bool, //
+    ](
+        self,
+        filter: BitMaskFilter[is_excluding=has_exclude_mask],
+        rows: EntityRange,
+    ) -> Bool:
+        """Checks whether an operation on a filter visits a range.
+
+        Parameters:
+            has_exclude_mask: Whether ``filter`` has an exclusion mask.
+
+        Args:
+            filter: The mask the archetype must match.
+            rows: A range within its archetype.
 
         Returns:
-            The ranges ordered by archetype and first row.
+            Whether the range has rows and its archetype matches.
         """
-        var ordered_ranges = ranges.copy()
-        _sort_entity_ranges(ordered_ranges)
-        for range_index in range(len(ordered_ranges)):
-            var selected_range = ordered_ranges[range_index]
-            if (
-                selected_range.archetype_index < 0
-                or selected_range.archetype_index >= len(self._archetypes)
-                or selected_range.first_row < 0
-                or selected_range.row_count < 0
-                or selected_range.row_count
-                > len(self._archetypes[selected_range.archetype_index])
-                - selected_range.first_row
-            ):
-                raise LarecsError(UnknownError())
+        return rows.row_count > 0 and filter.matches(
+            self._archetypes.unsafe_get(rows.archetype_index).get_mask()
+        )
 
-            if range_index > 0:
-                var prior = ordered_ranges[range_index - 1]
-                if (
-                    prior.archetype_index == selected_range.archetype_index
-                    and prior.first_row + prior.row_count
-                    > selected_range.first_row
-                ):
-                    raise LarecsError(UnknownError())
-        return ordered_ranges^
+    @always_inline
+    def _is_matching_range[filter: Filter](self, rows: EntityRange) -> Bool:
+        """Checks whether a kernel run visits a range.
+
+        Keeps the mask a compile-time value, which small runs depend on.
+
+        Parameters:
+            filter: The compile-time filter the archetype must match.
+
+        Args:
+            rows: A range within its archetype.
+
+        Returns:
+            Whether the range has rows and its archetype matches.
+        """
+        comptime bitmask_filter = filter.get_bitmask_filter[
+            *Self.ComponentTypes
+        ]()
+        return self._is_matching_range(bitmask_filter, rows)
+
+    @always_inline
+    def _all_rows(self, archetype_index: Int) -> EntityRange:
+        """Returns the range of all rows of one archetype.
+
+        Args:
+            archetype_index: The index of an existing archetype.
+
+        Returns:
+            The range, which is empty if the archetype has no rows.
+        """
+        return EntityRange(
+            archetype_index,
+            0,
+            len(self._archetypes.unsafe_get(archetype_index)),
+        )
+
+    def _matching_ranges[
+        has_exclude_mask: Bool, //
+    ](self, filter: BitMaskFilter[is_excluding=has_exclude_mask]) -> List[
+        EntityRange
+    ]:
+        """Returns all rows of every nonempty archetype matching a filter.
+
+        Parameters:
+            has_exclude_mask: Whether ``filter`` has an exclusion mask.
+
+        Args:
+            filter: The mask archetypes must match.
+
+        Returns:
+            One range per matching archetype, in archetype order.
+        """
+        var matching = List[EntityRange]()
+        for index in range(len(self._archetypes)):
+            var rows = self._all_rows(index)
+            if self._is_matching_range(filter, rows):
+                matching.append(rows)
+        return matching^
+
+    def _matching_ranges[
+        has_exclude_mask: Bool, //
+    ](
+        self,
+        filter: BitMaskFilter[is_excluding=has_exclude_mask],
+        ranges: List[EntityRange],
+    ) raises LarecsError -> List[EntityRange]:
+        """Returns the nonempty saved ranges whose archetype matches a filter.
+
+        Validates every range, including those that do not match.
+
+        Parameters:
+            has_exclude_mask: Whether ``filter`` has an exclusion mask.
+
+        Args:
+            filter: The mask archetypes must match.
+            ranges: Saved row ranges, such as those of a batch.
+
+        Raises:
+            LarecsError: If a range is out of bounds or overlaps another range.
+
+        Returns:
+            The matching ranges in the order they were saved.
+        """
+        self._validate_entity_ranges(ranges)
+        var matching = List[EntityRange](capacity=len(ranges))
+        for rows in ranges:
+            if self._is_matching_range(filter, rows):
+                matching.append(rows)
+        return matching^
 
     def _batch_remove_and_add_ranges[
         *Ts: ComponentType,
@@ -2172,13 +2291,12 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         var add_mask = BitMask(runtime_add_ids)
         var remove_mask = BitMask(runtime_remove_ids)
 
-        for selected_range in self._validated_entity_ranges(ranges):
+        var ordered_ranges = ranges.copy()
+        _sort_entity_ranges(ordered_ranges)
+        for selected_range in self._matching_ranges(filter, ordered_ranges):
             ref archetype = self._archetypes.unsafe_get(
                 selected_range.archetype_index
             )
-            if not filter.matches(archetype.get_mask()):
-                continue
-
             var archetype_mask = archetype.get_mask().copy()
             comptime if rem_size:
                 if not archetype_mask.contains(remove_mask):
@@ -2563,13 +2681,13 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
                 var mask = BitMask(materialize[ids]())
                 var staying = List[Int]()
                 var moving = List[Int]()
-                for index in range(len(self._archetypes)):
-                    ref archetype = self._archetypes.unsafe_get(index)
-                    if not archetype or not filter.matches(
-                        archetype.get_mask()
+                for rows in self._matching_ranges(filter):
+                    var index = rows.archetype_index
+                    if (
+                        self._archetypes.unsafe_get(index)
+                        .get_mask()
+                        .contains(mask)
                     ):
-                        continue
-                    if archetype.get_mask().contains(mask):
                         staying.append(index)
                     else:
                         moving.append(index)
