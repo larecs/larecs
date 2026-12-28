@@ -10,6 +10,7 @@ from std.time import perf_counter_ns
 from std.testing import assert_equal
 from larecs import ExecutionBackend, World, KernelContext, Components
 from larecs.device_storage import DeviceComponentStorage
+from larecs.test_utils import download, upload
 
 
 @fieldwise_init
@@ -92,13 +93,13 @@ def sweep[count: Int]() raises:
     var allocations = Int(storage.has_component[Value]())
     var copied_bytes = 0
     for i in range(count):
-        storage.copy_from_host[Value](Span(data), offset=i * len(data))
+        upload(storage, data, offset=i * len(data))
         var next_capacity = len(storage._columns[0].unsafe_value())
         if next_capacity != capacity:
             allocations += 1
             copied_bytes += i * len(data) * size_of[Value]()
         capacity = next_capacity
-    var result = storage.copy_to_host[Value]()
+    var result = download[Value](storage)
     assert_equal(len(result), ROWS)
     assert_equal(result[ROWS - 1].x, Float32(len(data) - 1))
     print(
@@ -127,7 +128,7 @@ def growing() raises:
         for i in range(rows):
             data[i] = Value(Float32(i))
         storage.reserve_column[Value](rows)
-        storage.copy_from_host[Value](Span(data))
+        upload(storage, data)
         var next_capacity = len(storage._columns[0].unsafe_value())
         if next_capacity != capacity:
             allocations += 1
@@ -135,7 +136,7 @@ def growing() raises:
         capacity = next_capacity
         storage.synchronize()
     var elapsed = perf_counter_ns() - start
-    var result = storage.copy_to_host[Value]()
+    var result = download[Value](storage)
     assert_equal(len(result), 65)
     assert_equal(result[64].x, 64)
     print("growing_1_to_65_ns allocations d2d_bytes capacity_bytes")

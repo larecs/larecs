@@ -1282,7 +1282,7 @@ def _run_device[
         return
 
     # Reuse the world's device storage across calls instead of
-    # discarding it: `DeviceComponentStorage.copy_from_host`
+    # discarding it: `DeviceComponentStorage.stage_from_host`
     # already grows each column lazily as needed, so replacing
     # the whole storage here on every call threw away every
     # column already resident on the device (forcing a full

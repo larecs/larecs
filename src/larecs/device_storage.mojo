@@ -312,100 +312,6 @@ struct DeviceComponentStorage[*ComponentTypes: ComponentType](Copyable):
                     0, size
                 ).enqueue_copy_from(src.create_sub_buffer[DType.uint8](0, size))
 
-    def copy_to_host[T: ComponentType](self, out data: List[T]) raises:
-        """Copies the device column for ``T`` into a newly allocated list.
-
-        Parameters:
-            T: The component type of the column to copy.
-
-        Returns:
-            The valid column contents, or an empty list when the column is
-            not initialized.
-
-        Raises:
-            Error: If synchronizing the device context fails.
-        """
-        with Zone(
-            function_name=(
-                "DeviceComponentStorage.copy_to_host[T: ComponentType](out"
-                " data: List[T])"
-            )
-        ):
-            comptime id = Self.component_manager.get_id[T]()
-
-            if self._columns[id] is None:
-                return List[T](capacity=0)
-
-            data = List[T](unsafe_uninit_length=self._lengths[id])
-            if self._lengths[id] > 0:
-                self._columns[id].unsafe_value().create_sub_buffer[DType.uint8](
-                    0, self._lengths[id] * size_of[T]()
-                ).enqueue_copy_to(data.unsafe_ptr().unsafe_bitcast[UInt8]())
-            self._device_context.synchronize()
-
-    def copy_to_host[
-        T: ComponentType
-    ](
-        self,
-        column_ptr: Pointer[T, MutUntrackedOrigin],
-        *,
-        offset: Int = 0,
-        length: Int = -1,
-    ) raises:
-        """Copies a range of the device column for ``T`` into host memory.
-
-        Parameters:
-            T: The component type of the column to copy.
-
-        Args:
-            column_ptr: The host pointer to copy the range into.
-            offset: The starting row of the range to copy.
-            length: The number of rows to copy. A negative value (the
-                default) copies every row from ``offset`` through the end
-                of the column.
-
-        Raises:
-            Error: If ``offset``/``length`` describe a range outside the
-                selected column's valid row bounds, or if the device
-                copy fails.
-        """
-        with Zone(
-            function_name=(
-                "DeviceComponentStorage.copy_to_host[T:"
-                " ComponentType](column_ptr: Pointer[T, MutUntrackedOrigin], *,"
-                " offset: Int, length: Int)"
-            )
-        ):
-            comptime id = Self.component_manager.get_id[T]()
-
-            if self._columns[id] is None:
-                return
-
-            # `length=-1` is a sentinel, not a literal count: it means "the
-            # rest of the column from `offset`". Resolve it before
-            # validating, so a bad explicit `length` (negative, or past the
-            # column's end) is still rejected below rather than silently
-            # multiplying out to a nonsensical byte count in
-            # `create_sub_buffer`.
-            var copy_length = (
-                length if length >= 0 else self._lengths[id] - offset
-            )
-
-            var end = offset + copy_length
-            if offset < 0 or copy_length < 0 or end > self._lengths[id]:
-                raise Error(
-                    t"DeviceComponentStorage.copy_to_host: range [{offset},"
-                    t" {end}) is out of bounds for a column of length"
-                    t" {self._lengths[id]}"
-                )
-
-            if copy_length == 0:
-                return
-
-            self._columns[id].unsafe_value().create_sub_buffer[DType.uint8](
-                offset * size_of[T](), copy_length * size_of[T]()
-            ).enqueue_copy_to(column_ptr.unsafe_bitcast[UInt8]())
-
     def ensure_column[T: ComponentType](mut self, length: Int) raises:
         """Ensures the device column for ``T`` exists and covers ``length`` rows.
 
@@ -481,56 +387,6 @@ struct DeviceComponentStorage[*ComponentTypes: ComponentType](Copyable):
                 )
             self._columns[id] = {new_buffer^}
 
-    def copy_from_host[
-        mut: Bool, origin: Origin[mut=mut], //, T: ComponentType
-    ](mut self, data: Span[T, origin], *, offset: Int = 0) raises:
-        """Copies host data for ``T`` into the device column, growing it if needed.
-
-        Parameters:
-            mut: Whether the source span is mutable.
-            origin: The origin of the source span.
-            T: The component type of the column to copy into.
-
-        Args:
-            data: The host data to upload.
-            offset: The starting row at which to write the data. Must be in
-                ``[0, valid rows]``; uploads may overwrite or append, but
-                cannot leave an uninitialized gap. Smaller uploads retain
-                the valid suffix. Empty uploads do not initialize a column.
-
-        Raises:
-            Error: If offset is outside the valid rows or allocating or copying
-                the device buffer fails.
-        """
-        with Zone(
-            function_name=(
-                "DeviceComponentStorage.copy_from_host[mut: Bool, origin:"
-                " Origin[mut=mut], //, T: ComponentType](data: Span[T,"
-                " origin], *, offset: Int)"
-            )
-        ):
-            comptime id = Self.component_manager.get_id[T]()
-
-            if offset < 0 or offset > self._lengths[id]:
-                raise Error("Upload offset is outside the column's valid rows")
-            if len(data) == 0:
-                return
-
-            var old_length = self._lengths[id]
-            self.reserve_column[T](len(data) + offset)
-
-            var sub_buffer = (
-                self._columns[id]
-                .unsafe_value()
-                .create_sub_buffer[DType.uint8](
-                    offset * size_of[T](), len(data) * size_of[T]()
-                )
-            )
-            sub_buffer.enqueue_copy_from(
-                data.unsafe_ptr().unsafe_bitcast[UInt8]()
-            )
-            self._lengths[id] = max(old_length, offset + len(data))
-
     def stage_from_host[
         mut: Bool, origin: Origin[mut=mut], //, T: ComponentType
     ](
@@ -550,15 +406,21 @@ struct DeviceComponentStorage[*ComponentTypes: ComponentType](Copyable):
         Args:
             frame: Invocation staging owner.
             data: Source component range.
-            offset: First destination row.
+            offset: First destination row, in ``[0, valid rows]``. An upload may
+                overwrite or append rows and retains any rows after it, but
+                cannot leave an uninitialized gap. An empty upload does not
+                create a column.
 
         Raises:
-            Error: If allocation or transfer fails.
+            Error: If offset is outside the valid rows, or if allocation or
+                transfer fails.
         """
+        comptime id = Self.component_manager.get_id[T]()
+        if offset < 0 or offset > self._lengths[id]:
+            raise Error("Upload offset is outside the column's valid rows")
         if len(data) == 0:
             return
         self.ensure_column[T](len(data) + offset)
-        comptime id = Self.component_manager.get_id[T]()
         frame.upload(
             self._columns[id]
             .unsafe_value()
@@ -590,9 +452,12 @@ struct DeviceComponentStorage[*ComponentTypes: ComponentType](Copyable):
             length: Row count, or -1 for the remaining column.
 
         Raises:
-            Error: If the range is invalid or the transfer fails.
+            Error: If the column does not exist, the range is invalid, or the
+                transfer fails.
         """
         comptime id = Self.component_manager.get_id[T]()
+        if self._columns[id] is None:
+            raise Error("Column not initialized")
         var count = length if length >= 0 else self._lengths[id] - offset
         if offset < 0 or count < 0 or count > self._lengths[id] - offset:
             raise Error("Invalid staged component download range")

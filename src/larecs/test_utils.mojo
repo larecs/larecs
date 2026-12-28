@@ -4,10 +4,12 @@ from std.random import random
 
 from tracy import Zone
 
-from .component import ComponentType
+from .component import ComponentManager, ComponentType
 from .bitmask import BitMask
 from .world import World
+from .device_storage import DeviceComponentStorage
 from .resource import ResourceStorage
+from .resource_adapter import _TransferFrame
 
 
 def is_mutable[
@@ -428,3 +430,95 @@ comptime FullWorld = World[
     FlexibleComponent[252],
 ]
 """A large world type used to test many component registrations."""
+
+
+def upload[
+    T: ComponentType, *Ts: ComponentType
+](
+    mut storage: DeviceComponentStorage[*Ts],
+    data: List[T],
+    *,
+    offset: Int = 0,
+) raises:
+    """Uploads rows through the staged transfer that device runs use.
+
+    Parameters:
+        T: The component type of the column.
+        Ts: The component types of the storage.
+
+    Args:
+        storage: The storage to upload into.
+        data: The rows to upload.
+        offset: The first destination row.
+
+    Raises:
+        Error: If the upload is rejected or fails.
+    """
+    var frame = _TransferFrame(storage._device_context)
+    storage.stage_from_host[T](frame, Span(data), offset=offset)
+
+
+def download[
+    T: ComponentType, *Ts: ComponentType
+](storage: DeviceComponentStorage[*Ts], *, offset: Int = 0) raises -> List[T]:
+    """Downloads the valid rows of a column from `offset` onward.
+
+    Parameters:
+        T: The component type of the column.
+        Ts: The component types of the storage.
+
+    Args:
+        storage: The storage to download from.
+        offset: The first row to download.
+
+    Raises:
+        Error: If the download is rejected or fails.
+
+    Returns:
+        The downloaded rows.
+    """
+    comptime id = ComponentManager[*Ts].get_id[T]()
+    var data = List[T](unsafe_uninit_length=storage._lengths[id] - offset)
+    var frame = _TransferFrame(storage._device_context)
+    storage.stage_to_host[T](
+        frame,
+        data.unsafe_ptr().unsafe_origin_cast[MutUntrackedOrigin](),
+        offset=offset,
+    )
+    storage.synchronize()
+    frame.publish()
+    return data^
+
+
+def stage_download[
+    T: ComponentType, *Ts: ComponentType
+](
+    storage: DeviceComponentStorage[*Ts],
+    mut target: List[T],
+    *,
+    offset: Int = 0,
+    length: Int = -1,
+) raises:
+    """Stages one download without publishing it, to check range validation.
+
+    Parameters:
+        T: The component type of the column.
+        Ts: The component types of the storage.
+
+    Args:
+        storage: The storage to download from.
+        target: The rows the download would be published to.
+        offset: The first row to download.
+        length: The row count, or -1 for the remaining column.
+
+    Raises:
+        Error: If the range is rejected or the transfer fails.
+    """
+    var frame = _TransferFrame(storage._device_context)
+    storage.stage_to_host[T](
+        frame,
+        target.unsafe_ptr().unsafe_origin_cast[MutUntrackedOrigin](),
+        offset=offset,
+        length=length,
+    )
+    storage.synchronize()
