@@ -48,6 +48,7 @@ decision record before changing an established behavior:
 | [0033](0033-row-accessor-filter-access.md) | Accepted | Row accessors enforce the filter's declared read and write access |
 | [0035](0035-disjoint-component-origins.md) | Accepted, implemented | Disjoint per-component origins for kernel and row accessor references |
 | [0036](0036-declared-world-types-and-resource-origins.md) | Accepted, implemented | `World[ComponentTypes[...], ResourceTypes[...]]` and per-resource reference origins |
+| [0037](0037-disjoint-capture-origins.md) | Accepted, implemented | Disjoint per-capture origins for kernel capture references |
 
 ## Research evidence
 

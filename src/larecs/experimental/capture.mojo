@@ -3,6 +3,7 @@
 from std.traits import is_trivially_copyable, is_trivially_deinitable
 from std.sys import size_of
 from max.gpu.host import DeviceContext, DeviceBuffer
+from .._disjoint_origins import DisjointOrigins
 from ..resource_adapter import _TransferFrame
 
 
@@ -293,9 +294,28 @@ struct CaptureAccessor[captures: Captures](Copyable):
         name: The name to find.
     """
 
+    comptime _Origins = DisjointOrigins[len(Self.captures)]
+    """One origin per declared capture, projected from the accessor's origin."""
+
+    comptime _CaptureOrigin[parent: Origin, name: StringLiteral] = type_of(
+        Pointer[
+            NoneType,
+            Self._Origins.SlotOrigin[parent, Self._slot[name]],
+        ](
+            unsafe_from_address=1
+        ).unsafe_mut_cast[Self._Spec[name].writable]()
+    ).origin
+    """The origin of the capture `name` within `parent`, mutable if the capture
+    is declared mutable.
+
+    Parameters:
+        parent: The origin of the accessor.
+        name: The name of a declared capture.
+    """
+
     def get[
         name: StringLiteral
-    ](self) -> ref[UntrackedOrigin[mut=Self._Spec[name].writable]] Self._Spec[
+    ](self) -> ref[Self._CaptureOrigin[origin_of(self), name]] Self._Spec[
         name
     ].ValueType:
         """Borrows a capture by its declared name.
@@ -305,7 +325,9 @@ struct CaptureAccessor[captures: Captures](Copyable):
 
         Returns:
             An immutable or mutable reference according to the declaration.
-            The reference must not escape the kernel invocation.
+            Its origin is specific to the capture, so different captures can
+            be borrowed mutably together and one capture cannot be borrowed
+            mutably twice. The reference must not escape the kernel invocation.
 
         Constraints:
             Name must identify exactly one declared capture.
