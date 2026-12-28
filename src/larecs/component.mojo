@@ -47,11 +47,33 @@ def constrain_device_safe_components[*Ts: ComponentType]() -> Bool:
         return _TypeChecks[*Ts].device_safe()
 
 
+trait ComponentTypeList:
+    """A compile-time list of component types, such as `ComponentTypes`."""
+
+    comptime count: Int
+    """The number of listed component types."""
+
+    comptime Type[Idx: Int]: ComponentType
+    """The component type at position `Idx`."""
+
+
 @fieldwise_init
-struct ComponentTypes[*ComponentTypes: ComponentType](Sized):
+struct ComponentTypes[*ComponentTypes: ComponentType](ComponentTypeList, Sized):
     """A compile-time list of component types.
 
-    The variadic parameter lists the component types.
+    Declares the component types of a [World]:
+    `World[ComponentTypes[Position, Velocity]]`. The variadic parameter lists
+    the component types.
+    """
+
+    comptime count = len(Self.ComponentTypes)
+    """The number of listed component types."""
+
+    comptime Type[Idx: Int]: ComponentType = Self.ComponentTypes[Idx]
+    """The component type at position `Idx`.
+
+    Parameters:
+        Idx: Position in the list, starting at zero.
     """
 
     def __len__(self) -> Int:

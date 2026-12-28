@@ -10,12 +10,14 @@ from std.testing import assert_almost_equal
 
 from larecs import (
     Components,
+    ComponentTypes,
     KernelContext,
     Resources,
+    ResourceTypes,
     Scheduler,
     System,
-    WorldAccessor,
     World,
+    WorldAccessor,
 )
 
 # endregion imports
@@ -106,7 +108,7 @@ def main() raises:
         Error: If the simulation fails or a position differs from the expected value.
     """
     # region world
-    var world = World[Position, Velocity]()
+    var world = World[ComponentTypes[Position, Velocity], ResourceTypes[Time]]()
     world.resources.add(Time(delta=0.1))
 
     var walker = world.storage.add_entity(Position(0, 0), Velocity(1, 0))
@@ -115,7 +117,9 @@ def main() raises:
     # endregion world
 
     # region scheduler
-    var scheduler = Scheduler[Position, Velocity](world^)
+    var scheduler = Scheduler[
+        ComponentTypes[Position, Velocity], ResourceTypes[Time]
+    ](world^)
     scheduler.add_system(Move())
     scheduler.run(steps=10)
     # endregion scheduler

@@ -3,8 +3,7 @@ from larecs.test_utils import FlexibleComponent
 
 
 comptime World = lx.World[
-    FlexibleComponent[0],
-    FlexibleComponent[1],
+    lx.ComponentTypes[FlexibleComponent[0], FlexibleComponent[1]]
 ]
 
 

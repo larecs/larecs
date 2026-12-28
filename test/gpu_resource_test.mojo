@@ -12,6 +12,8 @@ from std.testing import *
 from std.utils import StaticTuple
 
 from larecs import (
+    ResourceTypes,
+    ComponentTypes,
     ExecutionBackend,
     World,
     KernelContext,
@@ -47,7 +49,7 @@ def test_kernel_context_required_resources_on_device() raises:
     comptime if not has_accelerator():
         return
 
-    var world = World[Int32]()
+    var world = World[ComponentTypes[Int32], ResourceTypes[Scale]]()
     world.resources.add(Scale(3))
     _ = world.storage.add_entities(Int32(1), count=5)
 
@@ -84,7 +86,7 @@ def test_kernel_context_resource_mutation_is_copied_back_to_host() raises:
     comptime if not has_accelerator():
         return
 
-    var world = World[Int32]()
+    var world = World[ComponentTypes[Int32], ResourceTypes[Scale]]()
     world.resources.add(Scale(3))
     _ = world.storage.add_entities(Int32(1), count=5)
 
@@ -130,7 +132,7 @@ def test_gpu_kernel_local_captures() raises:
     """
     comptime if not has_accelerator():
         return
-    var world = World[Int32]()
+    var world = World[ComponentTypes[Int32], ResourceTypes[Scale]]()
     world.resources.add(Scale(3))
     # More than one block, with a partially populated final block.
     _ = world.storage.add_entities(Int32(2), count=37)
@@ -170,7 +172,7 @@ def _check_declared_scale[backend: ExecutionBackend]() raises:
     Raises:
         Error: If the backend cannot run the kernel or a component differs.
     """
-    var world = World[Int32]()
+    var world = World[ComponentTypes[Int32], ResourceTypes[DeclaredScale]]()
     world.resources.add(DeclaredScale(StaticTuple[Int32, 4](3)))
     _ = world.storage.add_entities(Int32(1), count=257)
     var config = ThreadedExecutionConfig(workers=4, min_parallel_rows=0)

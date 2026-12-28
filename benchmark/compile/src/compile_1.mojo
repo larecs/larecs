@@ -1,7 +1,7 @@
 import larecs as lx
 from larecs.test_utils import FlexibleComponent
 
-comptime World = lx.World[FlexibleComponent[0],]
+comptime World = lx.World[lx.ComponentTypes[FlexibleComponent[0]]]
 
 
 def main() raises:

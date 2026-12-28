@@ -70,7 +70,7 @@ class ReferenceTests(unittest.TestCase):
         self.assertIn("def get_bitmask_filter[", "".join(SitePage(filter_html).text))
         resources = (ROOT / "docs/site/public/larecs/resource/ResourceStorage/index.html").read_text()
         self.assertIn("Note:", resources)
-        self.assertIn("re-obtain it", resources)
+        self.assertIn("every call counts as a mutation", resources)
 
 
 if __name__ == "__main__":

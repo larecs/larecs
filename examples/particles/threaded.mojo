@@ -4,14 +4,16 @@ from larecs import ComponentType, ResourceType
 
 from std.testing import assert_almost_equal, assert_equal
 from larecs import (
-    ExecutionBackend,
     Components,
+    ComponentTypes,
+    ExecutionBackend,
     KernelContext,
     Resources,
+    ResourceTypes,
     Scheduler,
     System,
-    WorldAccessor,
     World,
+    WorldAccessor,
 )
 from larecs import ThreadedExecutionConfig
 
@@ -102,10 +104,12 @@ def run_stage[threaded: Bool](workers: Int) raises -> Position:
     Returns:
         Coordinate sums after two steps.
     """
-    var world = World[Position, Velocity]()
+    var world = World[ComponentTypes[Position, Velocity], ResourceTypes[Time]]()
     world.resources.add(Time(0.25))
     _ = world.storage.add_entities(Position(0, 0), Velocity(1, 2), count=4097)
-    var scheduler = Scheduler[Position, Velocity](
+    var scheduler = Scheduler[
+        ComponentTypes[Position, Velocity], ResourceTypes[Time]
+    ](
         world^,
         execution_config=ThreadedExecutionConfig(
             workers=workers, chunks_per_worker=2, min_parallel_rows=0

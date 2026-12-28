@@ -48,8 +48,9 @@ often or cost the most.
 :::
 
 [](#lst-components) defines `Position` and `Velocity` as components, and
-[](#lst-world) creates a world for them. `World[Position, Velocity]` declares
-the component types that the world can store. Each
+[](#lst-world) creates a world for them. `ComponentTypes[Position, Velocity]`
+declares the component types that the world can store, and
+`ResourceTypes[Time]` declares its one [resource](../shared_resources). Each
 {{< api HostStorage.add_entity >}} call creates an entity with the given
 components and returns its handle.
 
@@ -65,10 +66,12 @@ and filters can require or exclude it like any other component.
 
 ## Declare the world's component types
 
-{{< api World >}} lists every component type at compile time. An entity of
-`World[Position, Velocity]` can have either component, both, or neither. In
-[](#lst-world), `marker` has only a `Position`. Resources live in separate
-storage and do not appear in this list.
+{{< api World >}} lists every component type at compile time, in
+{{< api ComponentTypes >}}. An entity of
+`World[ComponentTypes[Position, Velocity]]` can have either component, both, or
+neither. In [](#lst-world), `marker` has only a `Position`. Resources live in
+separate storage and have their own list, `ResourceTypes[...]`. Omit that list
+if the world stores no resources.
 
 Internally, Larecs groups entities with the same set of components into a
 *logical archetype* and stores their components together. It keeps a logical

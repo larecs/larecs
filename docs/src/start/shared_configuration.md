@@ -44,8 +44,8 @@ the stored `Time` in place.
 {{< example file="particles/configuration.mojo" region="world" >}}
 :::
 
-In [](#lst-configuration-world), `Time` starts at `0.1` and `Configuration`
-holds `0.25`. One
+In [](#lst-configuration-world), `ResourceTypes[Time, Configuration]` declares
+both resource types. `Time` starts at `0.1` and `Configuration` holds `0.25`. One
 {{< api ResourceStorage.add >}} call adds both.
 
 ## Order the systems

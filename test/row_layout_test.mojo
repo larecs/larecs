@@ -4,7 +4,13 @@
 
 from std.testing import assert_equal, assert_raises, assert_true, TestSuite
 
-from larecs import World, Components, RowLayoutPolicy, RowLayoutMode
+from larecs import (
+    World,
+    Components,
+    RowLayoutPolicy,
+    RowLayoutMode,
+    ComponentTypes,
+)
 from larecs.entity import EntityAccessor
 
 
@@ -57,7 +63,7 @@ def test_default_mode_is_ordering() raises:
         Error: If ordering or selection semantics differ.
     """
     comptime assert MaterialLayout().mode == RowLayoutMode.ORDERING
-    var world = World[Material, Mass]()
+    var world = World[ComponentTypes[Material, Mass]]()
     for i in range(12):
         _ = world.add_entity(Material((i * 5) % 3), Mass(i))
     world.register_row_layout[material_filter](MaterialLayout())
@@ -85,7 +91,7 @@ def test_grouping_mode_keeps_one_store_per_material() raises:
     comptime assert (
         MaterialLayout[RowLayoutMode.GROUPING]().mode == RowLayoutMode.GROUPING
     )
-    var world = World[Material, Mass]()
+    var world = World[ComponentTypes[Material, Mass]]()
     for i in range(12):
         _ = world.add_entity(Material(i % 3), Mass(i))
     world.register_row_layout[material_filter](

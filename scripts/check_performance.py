@@ -17,6 +17,7 @@ import sys
 import tarfile
 import tempfile
 import time
+import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
 BOOTSTRAP = "42234f3b43d4dda58a674842374115f78ec2f08d"
@@ -275,6 +276,106 @@ def extract_sources(revision, destination, runner):
             target.write_bytes(source.extractfile(member).read())
 
 
+def toolchain_change(revision, runner):
+    """Compare the Mojo pin of a baseline with the current one.
+
+    Args:
+        revision: Resolved baseline commit.
+        runner: Bounded command runner.
+
+    Raises:
+        OSError: If the current manifest cannot be read.
+        KeyError: If a manifest does not pin Mojo.
+        subprocess.SubprocessError: If the baseline has no manifest.
+
+    Returns:
+        The baseline and current pins, or None if they are equal.
+    """
+    base = runner.run("git", "show", f"{revision}:pixi.toml")
+    head = (ROOT / "pixi.toml").read_text()
+    pins = tuple(tomllib.loads(text)["dependencies"]["mojo"] for text in (base, head))
+    return None if pins[0] == pins[1] else pins
+
+
+def build(source, program, binary, runner):
+    """Compile a driver against one version of the library.
+
+    Args:
+        source: Directory containing the larecs package.
+        program: Driver source file.
+        binary: Output executable path.
+        runner: Bounded command runner.
+
+    Raises:
+        subprocess.SubprocessError: If compilation fails or times out.
+    """
+    runner.run("mojo", "build", "-I", source, program, "-o", binary, timeout=180)
+
+
+def baseline_driver(revision, driver):
+    """Read the driver that a baseline ships for its own API.
+
+    Args:
+        revision: Resolved baseline commit.
+        driver: Repository path of the driver.
+
+    Returns:
+        The driver source, or None if the baseline has no such driver.
+    """
+    result = subprocess.run(["git", "show", f"{revision}:{driver}"], cwd=ROOT,
+                            text=True, capture_output=True, timeout=30)
+    return result.stdout if result.returncode == 0 else None
+
+
+def build_baseline(suite, revision, source, program, binary, runner):
+    """Compile the baseline, tolerating failure only across a Mojo upgrade.
+
+    Both versions normally run the current driver, so they measure the same
+    workload. If a breaking API change keeps the baseline from compiling it,
+    the baseline runs its own driver instead.
+
+    Args:
+        suite: Workload whose driver is compiled.
+        revision: Resolved baseline commit.
+        source: Directory containing the baseline's larecs package.
+        program: Driver source file for the baseline.
+        binary: Output executable path.
+        runner: Bounded command runner.
+
+    Raises:
+        subprocess.CalledProcessError: If neither driver compiles with an unchanged pin.
+        subprocess.TimeoutExpired: If compilation exceeds its deadline.
+
+    Returns:
+        The driver file that was compiled, or None if the baseline cannot be
+        compared.
+    """
+    try:
+        try:
+            build(source, program, binary, runner)
+            return program
+        except subprocess.CalledProcessError:
+            own_source = baseline_driver(revision, suite.driver)
+            if own_source is None:
+                raise
+            print("The baseline does not compile the current driver; "
+                  "building it with its own driver.", flush=True)
+            own_program = binary.with_name(f"{suite.name}_smoke_own.mojo")
+            own_program.write_text(own_source)
+            build(source, own_program, binary, runner)
+            return own_program
+    except subprocess.CalledProcessError:
+        pins = toolchain_change(revision, runner)
+        if pins is None:
+            raise
+        # A workflow command makes the missing comparison visible on the PR.
+        title = f"{suite.name.capitalize()} comparison skipped"
+        prefix = f"::notice title={title}::" if os.environ.get("GITHUB_ACTIONS") == "true" else ""
+        print(f"{prefix}{title}: the Mojo pin changed from {pins[0]} to {pins[1]} and the "
+              "baseline does not compile with the current toolchain.", flush=True)
+        return None
+
+
 def sample_round(suite, binaries, runner):
     """Warm both binaries and collect five alternating paired samples.
 
@@ -427,7 +528,9 @@ def markdown(report):
                   f"Compile: {suite['compile_seconds']}; sampling: {suite.get('execution_seconds', 0):.2f}s", "",
                   "| Case | Base ns | Current ns | Paired change | Slow pairs | Result |",
                   "| --- | ---: | ---: | ---: | ---: | --- |"]
-        if not suite["rounds"]:
+        if suite.get("skipped"):
+            lines += [f"| {suite['skipped']} | | | | | skipped |"]
+        elif not suite["rounds"]:
             lines += ["| No completed samples | | | | | error |"]
         for case, data in (suite["rounds"][0] if suite["rounds"] else {}).items():
             if case in suite["regressions"]:
@@ -501,15 +604,20 @@ def execute(args, report, runner):
             if name == "spatial" and not (source_root / "src/larecs/row_layout.mojo").exists():
                 base_driver = scratch / "spatial_smoke_base.mojo"
                 base_driver.write_text(legacy_driver(driver.read_text()))
-                evidence["base_driver_sha256"] = hashlib.sha256(base_driver.read_bytes()).hexdigest()
-            for label, source, binary, program in zip(
-                ("base", "head"), (source_root / "src", ROOT / "src"),
-                binaries, (base_driver, driver),
-            ):
-                before = time.monotonic()
-                runner.run("mojo", "build", "-I", source, program,
-                           "-o", binary, timeout=180)
-                evidence["compile_seconds"][label] = time.monotonic() - before
+            before = time.monotonic()
+            built = build_baseline(suite, effective, source_root / "src", base_driver,
+                                   binaries[0], runner)
+            evidence["compile_seconds"]["base"] = time.monotonic() - before
+            if built is not None and built != driver:
+                evidence["base_driver_sha256"] = hashlib.sha256(built.read_bytes()).hexdigest()
+            before = time.monotonic()
+            build(ROOT / "src", driver, binaries[1], runner)
+            evidence["compile_seconds"]["head"] = time.monotonic() - before
+            if built is None:
+                parse_report(runner.run(binaries[1]), suite)
+                evidence["skipped"] = "The baseline does not compile with the current toolchain."
+                print("Current driver report is valid; no timings were compared.", flush=True)
+                continue
             before = time.monotonic()
             try:
                 evidence["regressions"] = compare_suite(suite, binaries, runner, evidence)

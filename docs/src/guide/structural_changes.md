@@ -203,6 +203,8 @@ the threshold.
 ```mojo {doctest="guide_remove_by_shared_value" global=true hide=true}
 from std.testing import assert_equal
 from larecs import (
+    ComponentTypes,
+    ResourceTypes,
     World,
     Components,
     EntityAccessor,
@@ -234,7 +236,7 @@ def starved(
 
 ```mojo {doctest="guide_remove_by_shared_value" global=true hide=true}
 def main() raises:
-    var world = World[Nutrition]()
+    var world = World[ComponentTypes[Nutrition], ResourceTypes[Threshold]]()
 ```
 
 :::listing[Remove the entities below the threshold]{#lst-threshold-removal}
@@ -265,7 +267,13 @@ binds it.
 
 ```mojo {doctest="guide_remove_by_capture" global=true hide=true}
 from std.testing import assert_equal
-from larecs import World, Components, EntityAccessor, PredicateContext
+from larecs import (
+    ComponentTypes,
+    World,
+    Components,
+    EntityAccessor,
+    PredicateContext,
+)
 from larecs.experimental import Captures, ReadCapture, read_capture
 
 @fieldwise_init
@@ -288,7 +296,7 @@ def below_limit(
 
 ```mojo {doctest="guide_remove_by_capture" global=true hide=true}
 def main() raises:
-    var world = World[Nutrition]()
+    var world = World[ComponentTypes[Nutrition]]()
     for value in [0.5, 0.9]:
         _ = world.add_entity(Nutrition(value))
 ```

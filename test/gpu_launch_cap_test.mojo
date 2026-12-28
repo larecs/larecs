@@ -7,6 +7,7 @@ from std.sys import has_accelerator
 from std.testing import assert_equal, TestSuite
 
 from larecs import (
+    ComponentTypes,
     ExecutionBackend,
     Entity,
     Components,
@@ -40,7 +41,9 @@ def add_one(context: KernelContext[Components.read_write[Position]()]):
         entity.get[Position]().value += 1.0
 
 
-def _capped_world(mut entities: List[Entity]) raises -> World[Position]:
+def _capped_world(
+    mut entities: List[Entity],
+) raises -> World[ComponentTypes[Position]]:
     """Creates a world with `ROW_COUNT` rows and a forced grid cap.
 
     Row ``i`` stores position ``i``, so every row has a distinct value.
@@ -54,7 +57,7 @@ def _capped_world(mut entities: List[Entity]) raises -> World[Position]:
     Returns:
         The populated world.
     """
-    var world = World[Position]()
+    var world = World[ComponentTypes[Position]]()
     world._device_storage.value()._max_grid_dim = GRID_CAP
     for i in range(ROW_COUNT):
         entities.append(world.storage.add_entity(Position(Float32(i))))
@@ -62,7 +65,7 @@ def _capped_world(mut entities: List[Entity]) raises -> World[Position]:
 
 
 def _assert_each_row_incremented_once(
-    mut world: World[Position], entities: List[Entity]
+    mut world: World[ComponentTypes[Position]], entities: List[Entity]
 ) raises:
     """Checks that every row was incremented exactly once.
 

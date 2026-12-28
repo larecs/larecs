@@ -7,14 +7,16 @@ from larecs import ComponentType, ResourceType
 
 from std.testing import assert_almost_equal, assert_equal
 from larecs import (
-    ExecutionBackend,
     Components,
+    ComponentTypes,
+    ExecutionBackend,
     KernelContext,
     Resources,
+    ResourceTypes,
     Scheduler,
     System,
-    WorldAccessor,
     World,
+    WorldAccessor,
 )
 from std.sys import has_accelerator
 
@@ -102,11 +104,13 @@ def run_stage[backend: ExecutionBackend](reuse: Bool) raises -> Position:
     Returns:
         A snapshot of the walker's final position.
     """
-    var world = World[Position, Velocity]()
+    var world = World[ComponentTypes[Position, Velocity], ResourceTypes[Time]]()
     world.resources.add(Time(0.25))
     var walker = world.storage.add_entity(Position(0, 0), Velocity(1, 2))
     world.reuse_device_copies(reuse)
-    var scheduler = Scheduler[Position, Velocity](world^)
+    var scheduler = Scheduler[
+        ComponentTypes[Position, Velocity], ResourceTypes[Time]
+    ](world^)
     scheduler.add_system(Move[backend]())
     scheduler.initialize()
     scheduler.update(steps=1)  # x = 0.25
@@ -116,8 +120,10 @@ def run_stage[backend: ExecutionBackend](reuse: Bool) raises -> Position:
     scheduler.world.resources.get[Time]().delta = 0.5
     scheduler.update(steps=1)  # x = 1.0; get advances the resource revision
 
-    # This pointer survives a later run; subsequent writes bypass tracking.
-    var time_ptr = Pointer(to=scheduler.world.resources.get[Time]())
+    # An untracked pointer survives a later run; its writes bypass tracking.
+    var time_ptr = Pointer(
+        to=scheduler.world.resources.get[Time]()
+    ).unsafe_origin_cast[MutUntrackedOrigin]()
     scheduler.update(steps=1)  # x = 1.5
     time_ptr[].delta = 1.0
     scheduler.world.resources.invalidate_device[Time]()

@@ -21,6 +21,7 @@ Exports:
  - error.EntityError
  - error.UnknownError
  - component.ComponentType
+ - component.ComponentTypeList
  - component.ComponentTypes
  - types.ComponentId
  - archetype.MutArchetypeRowAccessor
@@ -29,6 +30,8 @@ Exports:
  - resource.ResourceSpec
  - resource.ResourceStorage
  - resource.ResourceType
+ - resource.ResourceTypeList
+ - resource.ResourceTypes
  - entity.Entity
  - entity.EntityAccessor
  - entity.EntityRange
@@ -72,10 +75,17 @@ from .error import (
     EntityError,
     UnknownError,
 )
-from .component import ComponentType, ComponentTypes
+from .component import ComponentType, ComponentTypeList, ComponentTypes
 from .types import ComponentId
 from .archetype import MutArchetypeRowAccessor, ArchetypeRowAccessor
-from .resource import Resources, ResourceSpec, ResourceStorage, ResourceType
+from .resource import (
+    Resources,
+    ResourceSpec,
+    ResourceStorage,
+    ResourceType,
+    ResourceTypeList,
+    ResourceTypes,
+)
 from .entity import Entity, EntityAccessor, EntityRange
 from .lock import LockGuard, LockManager
 from .filter import Components, Filter, BitMaskFilter

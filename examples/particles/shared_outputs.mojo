@@ -4,14 +4,16 @@ from larecs import ComponentType, ResourceType
 
 from std.testing import assert_almost_equal, assert_equal
 from larecs import (
-    ExecutionBackend,
     Components,
+    ComponentTypes,
+    ExecutionBackend,
     KernelContext,
     Resources,
+    ResourceTypes,
     Scheduler,
     System,
-    WorldAccessor,
     World,
+    WorldAccessor,
 )
 from std.testing import assert_false, assert_true
 from larecs import AtomicValue, Synchronized
@@ -155,7 +157,9 @@ def main() raises:
     Raises:
         Error: If setup, execution, or a check fails.
     """
-    var scheduler = Scheduler[Position, Velocity, Displacement]()
+    var scheduler = Scheduler[
+        ComponentTypes[Position, Velocity, Displacement], ResourceTypes[Time]
+    ]()
     scheduler.world.resources.add(Time(0.25))
     _ = scheduler.world.storage.add_entities(
         Position(0, 0), Velocity(1, 2), Displacement(0, 0), count=37

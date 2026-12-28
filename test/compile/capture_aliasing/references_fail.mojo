@@ -1,7 +1,7 @@
 # COMPILE-FAIL: aliasing values passed mutably
-# KNOWN-FAILURE: Larecs allows overlapping mutable borrows of a capture.
 
 from larecs import (
+    ComponentTypes,
     ExecutionBackend,
     Components,
     KernelContext,
@@ -47,7 +47,7 @@ def main() raises:
     Raises:
         Error: If host dispatch fails.
     """
-    var world = World[Int32]()
+    var world = World[ComponentTypes[Int32]]()
     var value = Int32(0)
     world.run[aliasing_kernel, backend=ExecutionBackend.HOST](
         mut_capture["value"](value)

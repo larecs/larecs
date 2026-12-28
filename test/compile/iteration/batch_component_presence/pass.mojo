@@ -1,10 +1,10 @@
 # COMPILE-PASS
 
-from larecs import World
+from larecs import World, ComponentTypes
 
 
 def main() raises:
     """Instantiates the operation checked by this fixture."""
-    var world = World[Int32, Int64]()
+    var world = World[ComponentTypes[Int32, Int64]]()
     for row in world.storage.add_entities(Int32(2), count=1):
         print(row.get[Int32]())

@@ -266,7 +266,9 @@ device, only the thread with global index zero writes, so there is no race.
 [](#lst-captures-system) binds the captures. A binding's name matches its
 declaration, so the bindings can appear in either order. Use distinct values for
 mutable bindings, because the compiler does not prove that they refer to
-separate storage. Larecs borrows the values for one call. On a device, Larecs
+separate storage. Inside the kernel, you can pass different captures mutably to
+one function, but passing one capture mutably twice does not compile. Larecs
+borrows the values for one call. On a device, Larecs
 uploads the bindings and copies mutable values back before `run` returns.
 
 ## Reuse unchanged device copies
@@ -309,8 +311,10 @@ can cause uploads of unchanged values.
 ### Invalidate a write Larecs cannot see
 
 Larecs advances a revision when you call `get`, not when you later write through
-the reference that `get` returned. [](#lst-copy-reuse) keeps `time_ptr` across a
-run and then writes through it, so Larecs cannot see that write.
+the reference that `get` returned. For resources, the compiler rejects a
+reference that you use after a run. A raw pointer avoids that check:
+[](#lst-copy-reuse) casts `time_ptr` to an untracked origin, keeps it across a
+run, and then writes through it, so Larecs cannot see that write.
 `scheduler.world.resources.invalidate_device[Time]()` marks the device copy of
 `Time` stale. For writes through raw pointers to several resources or columns,
 {{< api World.invalidate_device_copies >}} marks every device copy stale.
@@ -391,7 +395,7 @@ runs the kernel.
 | Compile error for a lexical closure with `DEVICE` or `HOST_THREADED` | Lexical closures run only sequentially on the host. Use named captures for a device. |
 | Compile error on a capture binding | Supply one binding per declared name with the matching type and mutability. |
 | Wrong result from a mutable capture | The binding provides no synchronization. Use one writer, or [per-particle output](../shared_resources#coordinate-shared-writes). |
-| The device reads old values with reuse enabled | A write went through a reference kept from before a run, or a raw pointer. Reacquire references with `get` after each run, or invalidate the copy. |
+| The device reads old values with reuse enabled | A write went through a raw pointer or a component reference kept from before a run. Reacquire references with `get` after each run, or invalidate the copy. |
 | `run` raises about a missing resource, even with no matching rows | Add every declared resource during setup. |
 | No speedup | Dispatch, transfers, and preparation cost time. Measure complete steps before you keep a target or change the threaded cutoff. |
 :::

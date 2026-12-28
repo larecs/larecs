@@ -9,7 +9,7 @@ component iteration, for seven independently timed batches after warmup.
 from std.benchmark import keep
 from std.time import perf_counter_ns
 from std.testing import assert_equal
-from larecs import Components, KernelContext, World
+from larecs import Components, KernelContext, World, ComponentTypes
 
 
 @fieldwise_init
@@ -46,7 +46,7 @@ def measure[archetypes: Int, rows: Int, use_closure: Bool]() raises:
     Raises:
         Error: If population or dispatch fails.
     """
-    var world = World[Value, Tag[0], Tag[1]]()
+    var world = World[ComponentTypes[Value, Tag[0], Tag[1]]]()
     comptime if archetypes > 0:
         for _ in world.storage.add_entities(Value(0), count=rows):
             pass

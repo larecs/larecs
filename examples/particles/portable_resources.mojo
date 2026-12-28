@@ -7,14 +7,16 @@ from larecs import ComponentType, ResourceType
 
 from std.testing import assert_almost_equal, assert_equal
 from larecs import (
-    ExecutionBackend,
     Components,
+    ComponentTypes,
+    ExecutionBackend,
     KernelContext,
     Resources,
+    ResourceTypes,
     Scheduler,
     System,
-    WorldAccessor,
     World,
+    WorldAccessor,
 )
 from std.sys import has_accelerator
 from std.testing import assert_raises
@@ -200,14 +202,18 @@ def run_stage[backend: ExecutionBackend]() raises:
     Raises:
         Error: If execution or an assertion fails.
     """
-    var world = World[Position, Velocity]()
+    var world = World[
+        ComponentTypes[Position, Velocity], ResourceTypes[Time, Samples, Grid]
+    ]()
     world.resources.add(
         Time(0.25),
         Samples([Float32(1)]),
         Grid([Float32(0), Float32(0), Float32(0), Float32(2)], 2, 2),
     )
     var walker = world.storage.add_entity(Position(0, 0), Velocity(1, 2))
-    var scheduler = Scheduler[Position, Velocity](world^)
+    var scheduler = Scheduler[
+        ComponentTypes[Position, Velocity], ResourceTypes[Time, Samples, Grid]
+    ](world^)
     scheduler.add_system(Move[backend]())
     scheduler.initialize()
     scheduler.update(steps=1)
@@ -220,7 +226,9 @@ def run_stage[backend: ExecutionBackend]() raises:
     scheduler.finalize()
 
     # Adapter validation also runs when no entities match.
-    var empty = World[Position, Velocity]()
+    var empty = World[
+        ComponentTypes[Position, Velocity], ResourceTypes[Time, Samples, Grid]
+    ]()
     empty.resources.add(
         Time(0.25), Samples([Float32(1)]), Grid(List[Float32](), 2, 2)
     )

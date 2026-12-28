@@ -10,14 +10,16 @@ from std.testing import assert_almost_equal, assert_equal
 
 from larecs import (
     Components,
+    ComponentTypes,
     Entity,
     EntityAccessor,
     KernelContext,
     Resources,
+    ResourceTypes,
     Scheduler,
     System,
-    WorldAccessor,
     World,
+    WorldAccessor,
 )
 
 # endregion imports
@@ -166,7 +168,10 @@ struct Move(System):
 # endregion system
 
 
-def inspect(mut world: World[Position, Velocity], marker: Entity) raises:
+def inspect(
+    mut world: World[ComponentTypes[Position, Velocity], ResourceTypes[Time]],
+    marker: Entity,
+) raises:
     """Checks that only the marker is stationary.
 
     Args:
@@ -189,7 +194,9 @@ def inspect(mut world: World[Position, Velocity], marker: Entity) raises:
 
 
 def check(
-    mut scheduler: Scheduler[Position, Velocity],
+    mut scheduler: Scheduler[
+        ComponentTypes[Position, Velocity], ResourceTypes[Time]
+    ],
     walker: Entity,
     climber: Entity,
 ) raises:
@@ -227,7 +234,7 @@ def main() raises:
         Error: If the simulation fails or a position differs from the expected value.
     """
     # region world
-    var world = World[Position, Velocity]()
+    var world = World[ComponentTypes[Position, Velocity], ResourceTypes[Time]]()
     world.resources.add(Time(delta=0.1))
 
     var walker = world.storage.add_entity(Position(0, 0), Velocity(1, 0))
@@ -238,7 +245,9 @@ def main() raises:
     inspect(world, marker)
 
     # region scheduler
-    var scheduler = Scheduler[Position, Velocity](world^)
+    var scheduler = Scheduler[
+        ComponentTypes[Position, Velocity], ResourceTypes[Time]
+    ](world^)
     scheduler.add_system(Spawn())
     scheduler.add_system(Move())
     scheduler.run(steps=10)

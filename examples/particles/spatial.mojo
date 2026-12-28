@@ -4,15 +4,17 @@ from larecs import ComponentType, ResourceType
 
 from std.testing import assert_almost_equal, assert_equal
 from larecs import (
-    ExecutionBackend,
     Components,
+    ComponentTypes,
     EntityAccessor,
+    ExecutionBackend,
     KernelContext,
     Resources,
+    ResourceTypes,
     Scheduler,
     System,
-    WorldAccessor,
     World,
+    WorldAccessor,
 )
 from std.testing import assert_raises
 from larecs import RowLayoutMode, RowLayoutPolicy, grid_cell, morton_key_3d
@@ -130,7 +132,9 @@ def run_stage[mode: RowLayoutMode]() raises:
     Raises:
         Error: If classification, selection, movement, or checks fail.
     """
-    var world = World[Position, Velocity, Int32]()
+    var world = World[
+        ComponentTypes[Position, Velocity, Int32], ResourceTypes[Time]
+    ]()
     world.resources.add(Time(1))
     var walker = world.storage.add_entity(Position(0.5, 0), Velocity(1, 0))
     var climber = world.storage.add_entity(Position(1.5, 0), Velocity(0, 2))
@@ -165,7 +169,9 @@ def run_stage[mode: RowLayoutMode]() raises:
         assert_equal(world.storage.read[Position](staged).x, 0.25)
     # endregion cluster
 
-    var scheduler = Scheduler[Position, Velocity, Int32](world^)
+    var scheduler = Scheduler[
+        ComponentTypes[Position, Velocity, Int32], ResourceTypes[Time]
+    ](world^)
     scheduler.add_system(Move())
     scheduler.run(steps=1)
     assert_equal(scheduler.world.storage.read[Position](climber).y, 2)

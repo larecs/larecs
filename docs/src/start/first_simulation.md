@@ -107,8 +107,9 @@ empty implementations.
 ## Create the world
 
 A {{< api World >}} stores all entities, components, and resources. Its
-parameters list every component type that the world can hold. [](#lst-world)
-creates a world and three particles.
+parameters list every type that it can hold: component types in
+{{< api ComponentTypes >}} and resource types in {{< api ResourceTypes >}}.
+[](#lst-world) creates a world and three particles.
 
 :::listing[Create the world and three particles]{#lst-world}
 {{< example file="particles/movement.mojo" region="world" >}}
@@ -127,8 +128,8 @@ you add them. [](#lst-scheduler) adds `Move` and runs ten steps.
 {{< example file="particles/movement.mojo" region="scheduler" >}}
 :::
 
-`Scheduler[Position, Velocity]` repeats the world's component types because the
-scheduler's type must match the world that it owns. `world^` transfers ownership
+`Scheduler` repeats the world's two type lists because the scheduler's type must
+match the world that it owns. `world^` transfers ownership
 of the world to the scheduler, so `world` is no longer usable. `run(steps=10)`
 initializes every system, calls each `update` ten times, and finalizes every
 system.

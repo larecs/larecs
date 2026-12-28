@@ -193,6 +193,51 @@ class PerformanceTest(unittest.TestCase):
                 runner.run(sys.executable, "-c", "import time; print('started', flush=True); time.sleep(10)", timeout=0.1)
             self.assertIn("started", (runner.output / "command-002.log").read_text())
 
+    def test_baseline_compile_failure_needs_changed_mojo_pin(self):
+        """Only a Mojo upgrade excuses a baseline that does not compile."""
+        failure = subprocess.CalledProcessError(1, "mojo")
+        arguments = (self.suite, "revision", Path("src"), Path("driver.mojo"), Path("base"), None)
+        output = io.StringIO()
+        with (patch.object(check, "build", side_effect=failure),
+              patch.object(check, "baseline_driver", return_value=None),
+              redirect_stdout(output)):
+            with patch.object(check, "toolchain_change", return_value=("1.1", "1.2")):
+                self.assertIsNone(check.build_baseline(*arguments))
+            with patch.object(check, "toolchain_change", return_value=None):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    check.build_baseline(*arguments)
+        self.assertIn("changed from 1.1 to 1.2", output.getvalue())
+
+    def test_baseline_falls_back_to_its_own_driver(self):
+        """A baseline with an older API is built from the driver it ships."""
+        failure = subprocess.CalledProcessError(1, "mojo")
+        with tempfile.TemporaryDirectory() as directory:
+            driver = Path("driver.mojo")
+            arguments = (self.suite, "revision", Path("src"), driver, Path(directory) / "base", None)
+            for results, succeeds in (([failure, None], True), ([failure, failure], False)):
+                with (patch.object(check, "build", side_effect=results) as build,
+                      patch.object(check, "baseline_driver", return_value="own driver"),
+                      patch.object(check, "toolchain_change", return_value=None),
+                      redirect_stdout(io.StringIO())):
+                    if succeeds:
+                        built = check.build_baseline(*arguments)
+                        self.assertEqual(built.read_text(), "own driver")
+                    else:
+                        with self.assertRaises(subprocess.CalledProcessError):
+                            check.build_baseline(*arguments)
+                programs = [call.args[1] for call in build.call_args_list]
+                self.assertEqual(programs[0], driver)
+                self.assertEqual(programs[1].read_text(), "own driver")
+
+    def test_toolchain_change_compares_mojo_pins(self):
+        """Equal pins report no change and different pins report both."""
+        current = (check.ROOT / "pixi.toml").read_text()
+        pin = check.tomllib.loads(current)["dependencies"]["mojo"]
+        older = '[dependencies]\nmojo = "==0.1"\n'
+        for manifest, expected in ((current, None), (older, ("==0.1", pin))):
+            runner = Mock(run=Mock(return_value=manifest))
+            self.assertEqual(check.toolchain_change("revision", runner), expected)
+
     def test_failed_checks_emit_reports_and_job_summary(self):
         """Baseline, compiler, and correctness failures remain reviewable."""
         with tempfile.TemporaryDirectory() as directory:

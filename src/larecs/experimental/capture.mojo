@@ -1,8 +1,9 @@
 """Explicit bindings of host-local values for synchronous host/device kernels."""
 
-from std.traits import IsTriviallyCopyable, IsTriviallyDeinitable
+from std.traits import is_trivially_copyable, is_trivially_deinitable
 from std.sys import size_of
 from max.gpu.host import DeviceContext, DeviceBuffer
+from .._disjoint_origins import DisjointOrigins
 from ..resource_adapter import _TransferFrame
 
 
@@ -10,7 +11,7 @@ from ..resource_adapter import _TransferFrame
 # two compile-time strings while the kernel body is parsed. Capture names are
 # carried as `!kgen.string`, the raw string inside `StringLiteral`.
 # Why not Mojo: the type of `capture.get[name]()` must be known to parse the
-# kernel body. Mojo 1.0 does not call functions such as string equality there
+# kernel body. Mojo 1.3 does not call functions such as string equality there
 # and leaves the equality of two differently parameterized `StringLiteral`
 # types unresolved. A trait member or reducer parameter that accepts any name
 # cannot be typed as `StringLiteral`, because each name is its own type.
@@ -303,9 +304,28 @@ struct CaptureAccessor[captures: Captures](Copyable):
         name: The name to find.
     """
 
+    comptime _Origins = DisjointOrigins[len(Self.captures)]
+    """One origin per declared capture, projected from the accessor's origin."""
+
+    comptime _CaptureOrigin[parent: Origin, name: StringLiteral] = type_of(
+        Pointer[
+            NoneType,
+            Self._Origins.SlotOrigin[parent, Self._slot[name]],
+        ](
+            unsafe_from_address=1
+        ).unsafe_mut_cast[Self._Spec[name].writable]()
+    ).origin
+    """The origin of the capture `name` within `parent`, mutable if the capture
+    is declared mutable.
+
+    Parameters:
+        parent: The origin of the accessor.
+        name: The name of a declared capture.
+    """
+
     def get[
         name: StringLiteral
-    ](self) -> ref[UntrackedOrigin[mut=Self._Spec[name].writable]] Self._Spec[
+    ](self) -> ref[Self._CaptureOrigin[origin_of(self), name]] Self._Spec[
         name
     ].ValueType:
         """Borrows a capture by its declared name.
@@ -315,22 +335,29 @@ struct CaptureAccessor[captures: Captures](Copyable):
 
         Returns:
             An immutable or mutable reference according to the declaration.
-            The reference must not escape the kernel invocation.
+            Its origin is specific to the capture, so different captures can
+            be borrowed mutably together and one capture cannot be borrowed
+            mutably twice. The reference must not escape the kernel invocation.
 
         Constraints:
             Name must identify exactly one declared capture.
         """
         comptime index = Self._slot[name]
+        # Build the typed pointer before the asserts below: once they hold,
+        # the compiler folds `_Spec[name]` to the declaration, which no longer
+        # matches the unfolded `_Spec[name]` in the return type. Clamp the
+        # index so an undeclared name reaches its assert instead of failing
+        # Array's negative-index constraint.
+        var value = (
+            self._pointers[index if index >= 0 else 0]
+            .unsafe_bitcast[Self._Spec[name].ValueType]()
+            .unsafe_mut_cast[Self._Spec[name].writable]()
+        )
         comptime assert index >= 0, "Undeclared capture '" + name + "'"
         comptime assert Self._matches[name] == 1, (
             "Duplicate capture name '" + name + "'"
         )
-        comptime Spec = Self._Spec[name]
-        return (
-            self._pointers[index]
-            .unsafe_bitcast[Spec.ValueType]()
-            .unsafe_mut_cast[Spec.writable]()[]
-        )
+        return value[]
 
 
 # RAW-MLIR[capture-binding-index]: see RAW-MLIR[capture-name-equality].
@@ -435,7 +462,7 @@ struct DeviceCaptureStorage[captures: Captures]:
 
     def prepare(
         mut self,
-        device: DeviceContext,
+        device: DeviceContext[],
         host: CaptureAccessor[Self.captures],
         mut frame: _TransferFrame,
     ) raises:
@@ -456,7 +483,7 @@ struct DeviceCaptureStorage[captures: Captures]:
         comptime for i in range(len(Self.captures)):
             comptime T = Self.captures.Specs[i].ValueType
             comptime assert (
-                IsTriviallyCopyable[T] and IsTriviallyDeinitable[T]
+                is_trivially_copyable[T] and is_trivially_deinitable[T]
             ), (
                 "Device captures require plain values without owned heap"
                 " allocations"

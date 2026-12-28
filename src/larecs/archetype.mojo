@@ -4,8 +4,6 @@ Provides `Archetype`, which stores component data for all entities with an
 identical component composition in contiguous, SIMD-friendly columns.
 """
 
-from std.sys.defines import is_defined
-from std.reflection import reflect
 from std.memory import (
     Layout,
     ThinAllocation,
@@ -25,10 +23,10 @@ from .component import (
     ComponentType,
     ComponentManager,
 )
+from ._disjoint_origins import DisjointOrigins
 from .bitmask import BitMask
 from .filter import Filter
 from .pool import EntityPool
-from .types import ComponentId
 from ._utils import (
     _assert_range_in_bounds,
     assert_unreachable,
@@ -97,13 +95,22 @@ struct ArchetypeRowAccessor[
         False, _match_type[T, _, _]
     ] if Self.archetype_mutability else False
 
+    comptime _Origins = DisjointOrigins[len(Self.ComponentTypes)]
+    """One origin per component type, projected from `archetype_origin`."""
+
+    comptime _StoredOrigin[T: ComponentType] = Self._Origins.SlotOrigin[
+        Self.archetype_origin,
+        ComponentManager[*Self.ComponentTypes].get_id[T](),
+    ]
+    """The origin of `T` within `archetype_origin`."""
+
     comptime _ComponentOrigin[T: ComponentType] = type_of(
-        Pointer[NoneType, Self.archetype_origin](
+        Pointer[NoneType, Self._StoredOrigin[T]](
             unsafe_from_address=1
         ).unsafe_mut_cast[Self._writes[T]]()
     ).origin
-    """`archetype_origin`, immutable unless it is mutable and the filter
-    declares `T` writable."""
+    """The origin of `T` within `archetype_origin`, immutable unless it is
+    mutable and the filter declares `T` writable."""
 
     var _archetype: Pointer[Self.Archetype, Self.archetype_origin]
     """Pointer to the archetype that owns this entity row."""
@@ -199,7 +206,7 @@ struct ArchetypeRowAccessor[
     @always_inline
     def unsafe_get[
         T: ComponentType
-    ](ref self) raises LarecsError -> ref[self.archetype_origin] T:
+    ](ref self) raises LarecsError -> ref[Self._StoredOrigin[T]] T:
         """Returns a reference to the given component, checked at runtime.
 
         Unlike `get[T]()`, `T` need not be included by this accessor's
@@ -221,9 +228,11 @@ struct ArchetypeRowAccessor[
         ):
             self._archetype[].assert_has_components[T]()
 
-            return self._archetype[].get_component[T](
-                self._index_in_archetype,
-            )
+            return Pointer(
+                to=self._archetype[].get_component[T](
+                    self._index_in_archetype,
+                )
+            ).unsafe_origin_cast[Self._StoredOrigin[T]]()[]
 
     @always_inline
     def set[
@@ -336,7 +345,7 @@ struct _ComponentColumn(Copyable, Deinitable, Movable):
                 " ThinAllocation[Byte], length: Int, capacity: Int)"
             )
         ):
-            dealloc(data^.unsafe_with_layout(Layout[Byte](count=capacity)))
+            dealloc(data^.unsafe_with_layout(Layout[Byte](length=capacity)))
 
     @staticmethod
     def _empty_copy(data: Self.Data, length: Int, capacity: Int) -> Self.Data:
@@ -454,7 +463,7 @@ struct _ComponentColumn(Copyable, Deinitable, Movable):
         ):
             var allocation = rebind_var[ThinAllocation[T]](
                 byte_thin^
-            ).unsafe_with_layout(Layout[T](count=capacity))
+            ).unsafe_with_layout(Layout[T](length=capacity))
             unsafe_destroy_n(pointer=allocation.unsafe_ptr(), count=length)
             dealloc(allocation^)
 
@@ -482,7 +491,7 @@ struct _ComponentColumn(Copyable, Deinitable, Movable):
             )
         ):
             if data:
-                var copy_allocation = alloc(Layout[T](count=capacity))
+                var copy_allocation = alloc(Layout[T](length=capacity))
                 unsafe_uninit_copy_n[overlapping=False](
                     dest=copy_allocation.unsafe_ptr(),
                     src=data.value().unsafe_ptr().unsafe_bitcast[T](),
@@ -524,7 +533,7 @@ struct _ComponentColumn(Copyable, Deinitable, Movable):
                 " Self.Data, length: Int, old_capacity: Int, new_capacity: Int)"
             )
         ):
-            var new_allocation = alloc[T](Layout[T](count=new_capacity))
+            var new_allocation = alloc[T](Layout[T](length=new_capacity))
             if data:
                 var old_data = data.take()
                 unsafe_uninit_move_n[overlapping=False](
@@ -535,7 +544,7 @@ struct _ComponentColumn(Copyable, Deinitable, Movable):
                 dealloc(
                     old_data
                     ^.unsafe_with_layout(
-                        Layout[T](count=old_capacity).as_byte_layout()
+                        Layout[T](length=old_capacity).as_byte_layout()
                     )
                 )
             return {
@@ -1014,7 +1023,7 @@ struct _ComponentTable[*ComponentTypes: ComponentType](
         with Zone(
             function_name="_ComponentTable.swap_remove_entity(remove_idx: Int)"
         ):
-            check_bounds(remove_idx, self._length)
+            check_bounds(remove_idx, length=self._length)
 
             self._length -= 1
 
@@ -1053,7 +1062,7 @@ struct _ComponentTable[*ComponentTypes: ComponentType](
                 " Int, destination_mask: BitMask)"
             )
         ):
-            check_bounds(remove_idx, self._length)
+            check_bounds(remove_idx, length=self._length)
 
             self._length -= 1
             var need_swap = remove_idx != self._length
@@ -1204,7 +1213,7 @@ struct _ComponentTable[*ComponentTypes: ComponentType](
             )
         ):
             Self.component_manager.assert_unique_components[*Ts]()
-            check_bounds(entity_idx, self._length)
+            check_bounds(entity_idx, length=self._length)
 
             Self.component_manager.assert_valid_components[*Ts]()
             self.assert_has_components[*Ts]()
@@ -1212,7 +1221,7 @@ struct _ComponentTable[*ComponentTypes: ComponentType](
             @always_inline
             def set_component[
                 comp_id: Int
-            ](var component: Ts[comp_id]) capturing -> None:
+            ](var component: Ts[comp_id]) {mut self, imm entity_idx}:
                 comptime T = Ts[comp_id]
                 var base_comp_ptr: Pointer[
                     T, UntrackedOrigin[mut=origin_of(self).mut]
@@ -1226,7 +1235,7 @@ struct _ComponentTable[*ComponentTypes: ComponentType](
                     )
                 base_comp_ptr[unsafe_offset=entity_idx] = component^
 
-            (components^).consume_elements[set_component]()
+            (components^).consume_elements(set_component)
 
     @always_inline
     def init_components[
@@ -1252,7 +1261,7 @@ struct _ComponentTable[*ComponentTypes: ComponentType](
             )
         ):
             Self.component_manager.assert_unique_components[*Ts]()
-            check_bounds(entity_idx, self._length)
+            check_bounds(entity_idx, length=self._length)
 
             Self.component_manager.assert_valid_components[*Ts]()
             self.assert_has_components[*Ts]()
@@ -1260,7 +1269,7 @@ struct _ComponentTable[*ComponentTypes: ComponentType](
             @always_inline
             def init_component[
                 comp_id: Int
-            ](var component: Ts[comp_id]) capturing -> None:
+            ](var component: Ts[comp_id]) {mut self, imm entity_idx}:
                 comptime T = Ts[comp_id]
                 var base_comp_ptr: Pointer[
                     T, UntrackedOrigin[mut=origin_of(self).mut]
@@ -1274,7 +1283,7 @@ struct _ComponentTable[*ComponentTypes: ComponentType](
                     )
                 base_comp_ptr.unsafe_offset(entity_idx).unsafe_write(component^)
 
-            (components^).consume_elements[init_component]()
+            (components^).consume_elements(init_component)
 
     @always_inline
     def unsafe_move_shared_components_from[
@@ -1640,7 +1649,6 @@ struct Archetype[
             self._storage.reserve(new_capacity)
             self._entities.reserve(self._storage._capacity)
 
-    @__unsafe_nested_origins_read_only
     @always_inline
     def get_entity(
         self, idx: Int
@@ -1654,7 +1662,7 @@ struct Archetype[
             A reference to the entity at the given index.
         """
         with Zone(function_name="Archetype.get_entity(idx: Int)"):
-            check_bounds(idx, self._storage._length)
+            check_bounds(idx, length=self._storage._length)
 
             return self._entities[idx]
 
@@ -1688,7 +1696,7 @@ struct Archetype[
                 " accessor: ArchetypeRowAccessor)"
             )
         ):
-            check_bounds(idx, self._storage._length)
+            check_bounds(idx, length=self._storage._length)
 
             accessor = ArchetypeRowAccessor[
                 origin_of(self), *Self.ComponentTypes, filter=filter
@@ -1721,7 +1729,7 @@ struct Archetype[
                 "Archetype.get_component[T: ComponentType](entity_idx: Int)"
             )
         ):
-            check_bounds(entity_idx, self._storage._length)
+            check_bounds(entity_idx, length=self._storage._length)
 
             comptime if origin_of(self).mut:
                 # Ref-polymorphic methods require an explicit mutable pointer

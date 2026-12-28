@@ -38,10 +38,10 @@ comptime _is_new_component[
 comptime _merge_components[
     Base: ComponentTypes, Added: ComponentTypes
 ] = ComponentTypes[
-    *TypeList._concat[
+    *TypeList._Concat[
         Base.ComponentTypes.values,
         TypeList[Added.ComponentTypes.values]
-        .filter_idx[_is_new_component[Base, Added, _, _]]
+        .FilterIdx[_is_new_component[Base, Added, _, _]]
         .values,
     ]()
 ]()
@@ -75,7 +75,7 @@ struct Filter[
     original unchanged:
 
     ```mojo {doctest="filter_composition" global=true}
-    from larecs import World, Components
+    from larecs import World, Components, ComponentTypes
 
     @fieldwise_init
     struct Position(Copyable, Movable):
@@ -92,7 +92,7 @@ struct Filter[
     comptime resting = positioned.exclude[Velocity]()
 
     def main() raises:
-        var world = World[Position, Velocity]()
+        var world = World[ComponentTypes[Position, Velocity]]()
         _ = world.storage.add_entity(Position(0))
         _ = world.storage.add_entity(Position(0), Velocity(1))
 
@@ -146,10 +146,10 @@ struct Filter[
         Self._exclude,
         Self._is_exclusive,
         ComponentTypes[
-            *TypeList._concat[Self._read.ComponentTypes.values, Ts.values]()
+            *TypeList._Concat[Self._read.ComponentTypes.values, Ts.values]()
         ](),
         ComponentTypes[
-            *TypeList._concat[Self._written.ComponentTypes.values, Ts.values]()
+            *TypeList._Concat[Self._written.ComponentTypes.values, Ts.values]()
         ](),
     ]
     """Returns a Filter also including the given component types for both reading and writing.
@@ -164,7 +164,7 @@ struct Filter[
         Self._exclude,
         Self._is_exclusive,
         ComponentTypes[
-            *TypeList._concat[Self._read.ComponentTypes.values, Ts.values]()
+            *TypeList._Concat[Self._read.ComponentTypes.values, Ts.values]()
         ](),
         Self._written,
     ]
@@ -185,7 +185,7 @@ struct Filter[
         Self._is_exclusive,
         Self._read,
         ComponentTypes[
-            *TypeList._concat[Self._written.ComponentTypes.values, Ts.values]()
+            *TypeList._Concat[Self._written.ComponentTypes.values, Ts.values]()
         ](),
     ]
     """Returns a Filter also including the given component types, accessible only for writing.
@@ -354,11 +354,11 @@ struct Filter[
     # Repeats `_assert_valid` as a Boolean so that the mask builders skip ID
     # lookups for invalid filters and the component manager's errors never fire first.
     @staticmethod
-    def _is_valid[*ComponentTypes: ComponentType]() -> Bool:
+    def _is_valid[*Ts: ComponentType]() -> Bool:
         """Checks that the filter is consistent and the world registers its types.
 
         Parameters:
-            ComponentTypes: The component types of the world.
+            Ts: The component types of the world.
 
         Returns:
             True when `_assert_valid` would not fail.
@@ -366,23 +366,23 @@ struct Filter[
         comptime if not Self._is_consistent():
             return False
         comptime for i in range(len(Self._include)):
-            comptime if not ComponentManager[
-                *ComponentTypes
-            ].contains_components[Self._include.ComponentTypes[i]]():
+            comptime if not ComponentManager[*Ts].contains_components[
+                Self._include.ComponentTypes[i]
+            ]():
                 return False
         comptime for i in range(len(Self._exclude)):
-            comptime if not ComponentManager[
-                *ComponentTypes
-            ].contains_components[Self._exclude.ComponentTypes[i]]():
+            comptime if not ComponentManager[*Ts].contains_components[
+                Self._exclude.ComponentTypes[i]
+            ]():
                 return False
         return True
 
     @staticmethod
-    def _assert_valid[*ComponentTypes: ComponentType]():
+    def _assert_valid[*Ts: ComponentType]():
         """Fails at compile time with a message naming the offending type.
 
         Parameters:
-            ComponentTypes: The component types of the world.
+            Ts: The component types of the world.
 
         Constraints:
             No type may be both included and excluded, and the world must
@@ -391,43 +391,48 @@ struct Filter[
         Self._assert_consistent()
         comptime for i in range(len(Self._include)):
             comptime T = Self._include.ComponentTypes[i]
-            comptime assert ComponentManager[
-                *ComponentTypes
-            ].contains_components[T](), String(
+            comptime assert ComponentManager[*Ts].contains_components[
+                T
+            ](), String(
                 "Filter includes component type ",
                 reflect[T].name(),
-                ", which the world does not register; add it to World[...].",
+                (
+                    ", which the world does not register; add it to"
+                    " ComponentTypes[...]."
+                ),
             )
         comptime for i in range(len(Self._exclude)):
             comptime T = Self._exclude.ComponentTypes[i]
-            comptime assert ComponentManager[
-                *ComponentTypes
-            ].contains_components[T](), String(
+            comptime assert ComponentManager[*Ts].contains_components[
+                T
+            ](), String(
                 "Filter excludes component type ",
                 reflect[T].name(),
-                ", which the world does not register; add it to World[...].",
+                (
+                    ", which the world does not register; add it to"
+                    " ComponentTypes[...]."
+                ),
             )
 
-    def get_include_mask[*ComponentTypes: ComponentType](self) -> BitMask:
+    def get_include_mask[*Ts: ComponentType](self) -> BitMask:
         """Returns the bitmask of the components this filter includes.
 
         Parameters:
-            ComponentTypes: The component types to query against.
+            Ts: The component types to query against.
 
         Returns:
             The mask of the included components.
         """
         with Zone(
             function_name=(
-                "Filter.get_include_mask[*ComponentTypes:"
-                " ComponentType]() -> BitMask"
+                "Filter.get_include_mask[*Ts: ComponentType]() -> BitMask"
             )
         ):
-            comptime if not Self._is_valid[*ComponentTypes]():
-                Self._assert_valid[*ComponentTypes]()
+            comptime if not Self._is_valid[*Ts]():
+                Self._assert_valid[*Ts]()
                 return BitMask()
             else:
-                comptime component_manager = ComponentManager[*ComponentTypes]
+                comptime component_manager = ComponentManager[*Ts]
 
                 return BitMask(
                     component_manager.get_id_arr[
@@ -435,11 +440,11 @@ struct Filter[
                     ]()
                 )
 
-    def get_exclude_mask[*ComponentTypes: ComponentType](self) -> BitMask:
+    def get_exclude_mask[*Ts: ComponentType](self) -> BitMask:
         """Returns the bitmask of the components this filter excludes.
 
         Parameters:
-            ComponentTypes: The component types to query against.
+            Ts: The component types to query against.
 
         Returns:
             The mask of the excluded components, or the inverse of the
@@ -447,15 +452,14 @@ struct Filter[
         """
         with Zone(
             function_name=(
-                "Filter.get_exclude_mask[*ComponentTypes:"
-                " ComponentType]() -> BitMask"
+                "Filter.get_exclude_mask[*Ts: ComponentType]() -> BitMask"
             )
         ):
-            comptime if not Self._is_valid[*ComponentTypes]():
-                Self._assert_valid[*ComponentTypes]()
+            comptime if not Self._is_valid[*Ts]():
+                Self._assert_valid[*Ts]()
                 return BitMask()
             else:
-                comptime component_manager = ComponentManager[*ComponentTypes]
+                comptime component_manager = ComponentManager[*Ts]
 
                 comptime if Self._is_exclusive:
                     return ~BitMask(
@@ -470,34 +474,32 @@ struct Filter[
                         ]()
                     )
 
-    def get_bitmask_filter[
-        *ComponentTypes: ComponentType
-    ](self) -> Self.BitMaskFilterType:
+    def get_bitmask_filter[*Ts: ComponentType](self) -> Self.BitMaskFilterType:
         """Returns a BitMaskFilter for this filter.
 
         Parameters:
-            ComponentTypes: The component types to query against.
+            Ts: The component types to query against.
 
         Returns:
             A BitMaskFilter with the appropriate include and exclude masks.
         """
         with Zone(
             function_name=(
-                "Filter.get_bitmask_filter[*ComponentTypes: ComponentType]()"
+                "Filter.get_bitmask_filter[*Ts: ComponentType]()"
                 " -> Self.BitMaskFilterType"
             )
         ):
             comptime if Self.is_excluding:
                 return rebind[Self.BitMaskFilterType](
                     BitMaskFilter[True](
-                        include=self.get_include_mask[*ComponentTypes](),
-                        exclude=self.get_exclude_mask[*ComponentTypes](),
+                        include=self.get_include_mask[*Ts](),
+                        exclude=self.get_exclude_mask[*Ts](),
                     )
                 )
             else:
                 return rebind[Self.BitMaskFilterType](
                     BitMaskFilter[False](
-                        include=self.get_include_mask[*ComponentTypes](),
+                        include=self.get_include_mask[*Ts](),
                     )
                 )
 
@@ -585,12 +587,12 @@ struct BitMaskFilter[
             )
         ):
             comptime if Self.is_excluding:
-                self.exclude_mask[] |= mask^
+                self.exclude_mask[] |= mask
                 filter = Self.ExcludingBitMaskFilter(
-                    self.include_mask^, self.exclude_mask[]
+                    self.include_mask, self.exclude_mask[]
                 )
             else:
-                filter = Self.ExcludingBitMaskFilter(self.include_mask^, mask^)
+                filter = Self.ExcludingBitMaskFilter(self.include_mask, mask^)
 
     @always_inline
     def exclusive(deinit self, out filter: Self.ExcludingBitMaskFilter):
@@ -607,7 +609,7 @@ struct BitMaskFilter[
             )
         ):
             filter = Self.ExcludingBitMaskFilter(
-                self.include_mask^, ~self.include_mask
+                self.include_mask, ~self.include_mask
             )
 
     def matches(self, archetype_mask: BitMask, out is_valid: Bool):

@@ -33,8 +33,12 @@ value of each, and `ConfigureTime` changes `Time` through
 
 A resource is a struct that conforms to {{< api ResourceType >}}, which requires
 `Copyable` and `Deinitable`. Use `ResourceType` to name this constraint in your
-type declaration. A world holds at most one value per resource type, and
-resource types do not appear in the world's component list.
+type declaration. A world holds at most one value per resource type.
+
+List every resource type that the world can store in {{< api ResourceTypes >}},
+after the world's component types, as in [](#lst-resources-world). The list only
+permits a type; `add` stores its value. Calls to `world.resources` with a type
+that is not in the list do not compile.
 
 ## Add, read, replace, and remove resources
 
@@ -50,7 +54,15 @@ resource types do not appear in the world's component list.
 | {{< api ResourceStorage.remove >}} | Removes values | A type is missing |
 :::
 
-Do not keep a resource reference across removal or replacement.
+The compiler checks the references that `get` returns:
+
+- You can pass references to different resources mutably to one function, but
+  not two references to the same resource.
+- A reference ends at the next call that can change the resources or the world,
+  such as `add`, `remove`, `world.run`, or `world.add_entity`. Using it
+  afterwards does not compile, so call `get` again.
+- Calls that change only `world.storage`, such as `world.storage.add_entity`,
+  leave the reference valid.
 
 ## Declare kernel access
 
@@ -252,7 +264,9 @@ a SKIP line means only the host ran.
 | Failure | Cause and fix |
 | --- | --- |
 | `run` raises because `Time` is missing | Add `Time` with `world.resources.add` before you start the scheduler. |
-| Compile error on resource access | Check the kernel's `Resources` declaration; the component filter does not grant resource access. |
+| Compile error on resource access in a kernel | Check the kernel's `Resources` declaration; the component filter does not grant resource access. |
+| Compile error: the world does not declare the resource type | Add the type to the `ResourceTypes[...]` list of the world and its scheduler. |
+| Compile error when you use a resource reference after `world.run` or another change | The change ended the reference. Call `get` again. |
 | `run` raises a grid validation error, even with no matching entities | The owner is invalid. Make the dimensions match the sample count before the call. |
 | Compile error: mutable access requires `Adapter.supports_mutation` | The source is declared writable. Declare it with `read`, or implement a writer view. |
 | Crash or wrong values from a view pointer | The view points to memory outside the owner or the device cache, or an earlier reference changed the owner during the call. Return owner-backed or cache-backed memory only. |

@@ -4,7 +4,7 @@ import std.random
 from std.testing import *
 from std.benchmark import keep
 from larecs.bitmask import BitMask, _BitMask
-from std.io.write import Writable, Writer
+from std.format import Writable, Writer
 
 
 # ------ Helper functions ------
@@ -49,7 +49,7 @@ struct StringWriter(Movable, Writer):
 
     var value: String
 
-    def write_string(mut self, s: StringSlice):
+    def write_string(mut self, s: StringSpan):
         self.value += s
 
 
@@ -226,6 +226,17 @@ def test_bitmask_get_indices() raises:
         size += 1
 
     assert_equal(len(unique_indices), size)
+
+
+def test_bitmask_get_indices_iterator_adapters() raises:
+    """Index iterators work in comprehensions and with `enumerate`."""
+    var indices = BitMask(0, 8, 200).get_indices()
+    var doubled = [index * 2 for index in indices]
+    var expected: List[Int] = [0, 16, 400]
+    assert_equal(doubled, expected)
+    # The comprehension iterated over a copy, so `indices` starts over.
+    for position, index in enumerate(indices):
+        assert_equal(index * 2, expected[position])
 
 
 def test_bitmask_get_indices_non_256() raises:

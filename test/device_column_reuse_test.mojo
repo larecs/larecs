@@ -5,6 +5,7 @@ from std.sys import has_accelerator, size_of
 from std.testing import *
 
 from larecs import (
+    ComponentTypes,
     ExecutionBackend,
     EntityRange,
     World,
@@ -17,7 +18,7 @@ from larecs import (
 from larecs.entity import EntityAccessor
 from larecs.component import ComponentType
 
-comptime TestWorld = World[Int32, Float32]
+comptime TestWorld = World[ComponentTypes[Int32, Float32]]
 comptime rows = 6
 
 

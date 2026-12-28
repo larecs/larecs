@@ -1,6 +1,7 @@
 # COMPILE-PASS
 
 from larecs import (
+    ComponentTypes,
     EntityAccessor,
     Components,
     PredicateContext,
@@ -21,7 +22,7 @@ def predicate(
 
 def main() raises:
     """Instantiates the operation checked by this fixture."""
-    var world = World[Int]()
+    var world = World[ComponentTypes[Int]]()
     _ = world.add_entity(1)
     var limit = 1
     world.remove_entities[filter, predicate](read_capture["limit"](limit))

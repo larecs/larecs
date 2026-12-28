@@ -7,14 +7,16 @@ from larecs import ComponentType, ResourceType
 
 from std.testing import assert_almost_equal, assert_equal
 from larecs import (
-    ExecutionBackend,
     Components,
+    ComponentTypes,
+    ExecutionBackend,
     KernelContext,
     Resources,
+    ResourceTypes,
     Scheduler,
     System,
-    WorldAccessor,
     World,
+    WorldAccessor,
 )
 from std.sys import has_accelerator
 from std.testing import assert_raises
@@ -100,11 +102,13 @@ def run_stage[backend: ExecutionBackend]() raises -> Position:
     Returns:
         The sum of the moving particles' final coordinates.
     """
-    var world = World[Position, Velocity]()
+    var world = World[ComponentTypes[Position, Velocity], ResourceTypes[Time]]()
     world.resources.add(Time(0.25))
     _ = world.storage.add_entities(Position(0, 0), Velocity(1, 2), count=37)
     var marker = world.storage.add_entity(Position(-3, -3))
-    var scheduler = Scheduler[Position, Velocity](world^)
+    var scheduler = Scheduler[
+        ComponentTypes[Position, Velocity], ResourceTypes[Time]
+    ](world^)
     scheduler.add_system(Move[backend]())
     scheduler.run(steps=2)
     var total = Position(0, 0)
@@ -135,7 +139,9 @@ def main() raises:
         print("PASS: actual device execution and host/device parity")
     else:
         # A skip is an application choice; DEVICE itself never falls back.
-        var empty = World[Position, Velocity]()
+        var empty = World[
+            ComponentTypes[Position, Velocity], ResourceTypes[Time]
+        ]()
         empty.resources.add(Time(0.25))
         with assert_raises():
             empty.run[move, backend=ExecutionBackend.DEVICE]()

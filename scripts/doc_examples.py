@@ -165,12 +165,7 @@ def run() -> None:
     programs = inventory()
     expected_doctests = source_doctests()
     prefix = os.environ["CONDA_PREFIX"]
-    # The runner needs Mojo 1.2's runtime, while its child compiler must stay
-    # on the project's Mojo 1.1 PATH. Install separately and invoke it directly.
-    subprocess.run(["pixi", "install", "--locked", "-e", "test-runner"],
-                   cwd=ROOT, check=True)
-    runner = ROOT / ".pixi/envs/test-runner/bin/mogo-tester"
-    command = [str(runner), "--precompile", "src/larecs",
+    command = ["mogo-tester", "--precompile", "src/larecs",
                *[arg for path in DOCTEST_SOURCES for arg in ("--doctests", path)]]
     for arg in ("-DASSERT=all", "-Xlinker", f"-L{prefix}/lib", "-Xlinker",
                 "-lmojotracy", "-DTRACY_ENABLED"):

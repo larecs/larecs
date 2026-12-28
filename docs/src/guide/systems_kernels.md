@@ -101,9 +101,10 @@ access and resources on threads and devices.
 
 `particle.get[T]()` returns a reference to the entity's component; with
 `read_write` access, assigning through it changes the stored value, as in
-[](#lst-move). All component references from a kernel context share an origin,
-so passing two of them mutably to one function fails the borrow check. Copy a
-value first, update the components in separate statements, or write a
+[](#lst-move). You can pass references to different components mutably to one
+function. Passing the same component mutably twice does not compile, even when
+the references come from two nested loops over one context. In that case, copy
+a value first, update the entities in separate statements, or write the
 component with {{< api EntityAccessor.set >}}, which takes the new value
 instead of a reference.
 

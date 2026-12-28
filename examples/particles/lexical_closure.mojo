@@ -4,14 +4,16 @@ from larecs import ComponentType, ResourceType
 
 from std.testing import assert_almost_equal, assert_equal
 from larecs import (
-    ExecutionBackend,
     Components,
+    ComponentTypes,
+    ExecutionBackend,
     KernelContext,
     Resources,
+    ResourceTypes,
     Scheduler,
     System,
-    WorldAccessor,
     World,
+    WorldAccessor,
 )
 
 
@@ -90,13 +92,17 @@ def main() raises:
     Raises:
         Error: If setup, execution, or a position check fails.
     """
-    var world = World[Position, Velocity, Int32]()
+    var world = World[
+        ComponentTypes[Position, Velocity, Int32], ResourceTypes[Time]
+    ]()
     world.resources.add(Time(0.25))
     var walker = world.storage.add_entity(Position(0, 0), Velocity(1, 0))
     var climber = world.storage.add_entity(
         Position(5, 0), Velocity(0, 2), Int32(1)
     )
-    var scheduler = Scheduler[Position, Velocity, Int32](world^)
+    var scheduler = Scheduler[
+        ComponentTypes[Position, Velocity, Int32], ResourceTypes[Time]
+    ](world^)
     scheduler.add_system(Move())
     scheduler.run(steps=1)
     assert_almost_equal(scheduler.world.storage.read[Position](walker).x, 0.5)

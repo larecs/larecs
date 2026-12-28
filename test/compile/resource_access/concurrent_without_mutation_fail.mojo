@@ -1,7 +1,7 @@
 # COMPILE-FAIL: supports_concurrent_mutation requires supports_mutation
 
 from larecs import DevicePassableResource, ResourceAdapter, ResourceDeviceCache
-from larecs.resource import ResourceStorage
+from larecs.resource import ResourceStorage, ResourceTypes
 from utils.resource_access_fixtures import CounterView
 
 
@@ -33,5 +33,5 @@ struct BadAdapter(ResourceAdapter):
 
 def main() raises:
     """Instantiates the operation checked by this fixture."""
-    var resources = ResourceStorage()
+    var resources = ResourceStorage[ResourceTypes[]]()
     resources.add(Bad(1))

@@ -23,7 +23,8 @@ pairs and the paired medians show **over 30% slowdown and over 500 ns extra
 operation/frame time**. Candidates are checked in a fresh five-pair round;
 only candidates recurring in both rounds fail. Invalid/incomplete reports,
 incorrect results, compilation failures, unavailable baselines, and timeouts
-fail rather than silently skipping coverage.
+fail rather than silently skipping coverage. The one exception is a baseline
+that does not compile after a [Mojo upgrade](#small-spatial-benchmarks-on-every-pr).
 
 The two focused drivers avoid the expensive complete benchmark registry:
 
@@ -117,6 +118,11 @@ This broad threshold catches substantial regressions on shared runners;
 smaller changes need dedicated measurements. No machine-specific timing
 baseline is checked in.
 
+If a breaking API change keeps the base commit from compiling the current
+driver, the checker says so and builds the baseline with the driver that commit
+ships. Keep the workload of both drivers the same in such a PR, because the
+comparison then attributes any difference between them to the library.
+
 The baseline comes from the GitHub PR event's base SHA. Local runs default to
 committed `HEAD`; pass `--base` to compare another revision. An unavailable full
 SHA is fetched over public HTTPS. Since release PR #174 predates the spatial
@@ -124,3 +130,8 @@ API, spatial PR #175 bootstraps against `42234f3b43d4dda58a674842374115f78ec2f08
 the implementation before this benchmark addition. Subsequent PRs whose base
 has the spatial API use their actual base. Compilation, malformed/missing
 records, checksum failures, and sustained regressions all fail the check.
+
+The baseline is compiled with the current toolchain. If a PR changes the Mojo
+pin in `pixi.toml` and its baseline no longer compiles with either driver, the
+checker prints a notice and skips the timing comparison. The current driver
+must still compile and produce a valid report.

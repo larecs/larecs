@@ -3,7 +3,13 @@
 from std.benchmark import Bench, BenchId, Bencher, keep
 from std.os import abort
 from custom_benchmark import DefaultBench
-from larecs import World, Components, RowLayoutPolicy, RowLayoutMode
+from larecs import (
+    World,
+    Components,
+    RowLayoutPolicy,
+    RowLayoutMode,
+    ComponentTypes,
+)
 from larecs.entity import EntityAccessor
 
 
@@ -44,7 +50,7 @@ def _bench_maintenance[mobile: Bool](mut bencher: Bencher):
         bencher: Benchmark driver.
     """
     try:
-        var world = World[Int, SIMD[DType.float32, 16]]()
+        var world = World[ComponentTypes[Int, SIMD[DType.float32, 16]]]()
         for i in range(ROW_COUNT):
             _ = world.storage.add_entity(i // 16, SIMD[DType.float32, 16](1))
         world.register_row_layout[Components.read[Int]()](Policy())

@@ -8,7 +8,13 @@ from max.gpu.host import DeviceContext
 from std.sys import has_accelerator, size_of
 from std.time import perf_counter_ns
 from std.testing import assert_equal
-from larecs import ExecutionBackend, World, KernelContext, Components
+from larecs import (
+    ExecutionBackend,
+    World,
+    KernelContext,
+    Components,
+    ComponentTypes,
+)
 from larecs.device_storage import DeviceComponentStorage
 
 
@@ -23,7 +29,9 @@ struct Tag[index: Int](TrivialRegisterPassable):
 
 
 comptime WorldType = World[
-    Value, Tag[0], Tag[1], Tag[2], Tag[3], Tag[4], Tag[5], Tag[6], Tag[7]
+    ComponentTypes[
+        Value, Tag[0], Tag[1], Tag[2], Tag[3], Tag[4], Tag[5], Tag[6], Tag[7]
+    ]
 ]
 comptime ROWS = 65_536
 comptime REPEATS = 20

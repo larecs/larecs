@@ -21,8 +21,8 @@ core-benchmarks = "mojo run -I src benchmark/core_smoke.mojo"
 spatial-benchmarks = "mojo run -I src benchmark/spatial_smoke.mojo"
 spatial-performance-check = "python scripts/check_spatial_performance.py"
 spatial-filter-checks = "pixi run --locked compile-tests test/compile/spatial_filters"
-tests = { cmd = "pixi install --locked -e test-runner && MOGO_TESTER_BIN=$PIXI_PROJECT_ROOT/.pixi/envs/test-runner/bin/mogo-tester test/run_tests.sh", default-environment = "test" }
-compile-tests = { cmd = "pixi install --locked -e test-runner && test/run_tests.sh --fixtures-only", default-environment = "test" }
+tests = { cmd = "test/run_tests.sh", default-environment = "test" }
+compile-tests = { cmd = "test/run_tests.sh --fixtures-only", default-environment = "test" }
 test-resource-compile-failures = "pixi run --locked compile-tests test/compile/resource test/compile/component_ids"
 doctest = { cmd = "scripts/run_doctests.sh", default-environment = "test" }
 docs-contracts = { cmd = "python scripts/doc_examples.py contracts", default-environment = "test" }
@@ -40,26 +40,14 @@ scatter-example = "mojo run -I src examples/scatter_resource.mojo"
 plots = { cmd = "cd benchmark/plots && pixi run plots" }
 
 [dependencies]
-mojo = ">=1.1.0,<1.2.0"
-mojo-tracy = ">=2.0.0,<3"
-max = ">=26.6.0,<26.7.0"
+mojo = ">=1.3.0,<1.4.0"
+mojo-tracy = ">=2.1.0,<3"
+max = ">=26.8.0,<26.9.0"
 
 [feature.test.dependencies]
 clang = ">=22.1.8,<23"
 clangxx = ">=22.1.8,<23"
-mogo-tester = ">=2.3.3,<3"
-
-# Mogo Tester 3 needs the Mojo 1.2 runtime, so it cannot share an environment
-# with Larecs' compiler. The tests task runs it from this environment.
-[feature.test-runner]
-channels = [
-  "https://prefix.dev/tree-d",
-  "https://conda.modular.com/max",
-  "conda-forge",
-]
-
-[feature.test-runner.dependencies]
-mogo-tester = ">=3.5.0,<4"
+mogo-tester = ">=3.6.0,<4"
 
 [feature.test.activation.env]
 CC = "clang"
@@ -70,7 +58,6 @@ sysroot_linux-64 = ">=2.34,<3"
 
 [environments]
 test = ["test"] # An environment covering the "test" feature
-test-runner = { features = ["test-runner"], no-default-feature = true }
 
 [package]
 name = { workspace = true }

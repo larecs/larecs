@@ -13,7 +13,7 @@ from std.testing import (
     assert_true,
 )
 
-from larecs import Components, World
+from larecs import Components, ComponentTypes, World
 
 
 # region components
@@ -55,7 +55,7 @@ def main() raises:
         Error: If an operation or a result check fails.
     """
     # region setup
-    var world = World[Position, Velocity, Frozen]()
+    var world = World[ComponentTypes[Position, Velocity, Frozen]]()
     var walker = world.storage.add_entity(Position(0, 0), Velocity(1, 0))
     var marker = world.storage.add_entity(Position(3, 3))
     # endregion setup

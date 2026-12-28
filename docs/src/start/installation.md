@@ -65,7 +65,7 @@ from the directory that contains `larecs/`.
 ```sh
 pixi init my-simulation -c conda-forge -c https://repo.prefix.dev/max -c https://prefix.dev/tree-d
 cd my-simulation
-pixi add "mojo>=1.1.0,<1.2.0" "max>=26.6.0,<26.7.0" "mojo-tracy>=2.0.0,<3"
+pixi add "mojo>=1.3.0,<1.4.0" "max>=26.8.0,<26.9.0" "mojo-tracy>=2.1.0,<3"
 cp ../larecs/examples/particles/movement.mojo main.mojo
 pixi run mojo run -I ../larecs/src main.mojo
 ```

@@ -12,7 +12,7 @@ from std.testing import (
     assert_true,
 )
 
-from larecs import World
+from larecs import ComponentTypes, World
 
 
 @fieldwise_init
@@ -42,7 +42,7 @@ def main() raises:
         Error: If an operation or a result check fails.
     """
     # region setup
-    var world = World[Position, Velocity]()
+    var world = World[ComponentTypes[Position, Velocity]]()
     var walker = world.storage.add_entity(Position(0, 0), Velocity(1, 0))
     var marker = world.storage.add_entity(Position(3, 3))
     # endregion setup

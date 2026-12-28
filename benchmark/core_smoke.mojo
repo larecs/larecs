@@ -2,7 +2,7 @@
 
 from std.benchmark import keep
 from std.time import perf_counter_ns
-from larecs import Components, Entity, KernelContext, World
+from larecs import Components, ComponentTypes, Entity, KernelContext, World
 
 
 @fieldwise_init
@@ -53,7 +53,7 @@ def measure_reads[query: Bool](rows: Int) raises:
     Raises:
         Error: If setup, access, membership, or checksum validation fails.
     """
-    var world = World[Value, Tag]()
+    var world = World[ComponentTypes[Value, Tag]]()
     var entities = List[Entity]()
     for i in range(rows):
         if i % 2:
@@ -102,7 +102,7 @@ def measure_execution(rows: Int) raises:
     Raises:
         Error: If creation, execution, or payload validation fails.
     """
-    var world = World[Value]()
+    var world = World[ComponentTypes[Value]]()
     for _ in world.storage.add_entities(Value(0), count=rows):
         pass
     var frames = 8
@@ -140,7 +140,7 @@ def measure_selection[mutation: Bool](rows: Int) raises:
     Raises:
         Error: If selection operations, locations, or payload checks fail.
     """
-    var world = World[Value, Tag]()
+    var world = World[ComponentTypes[Value, Tag]]()
     var entities = List[Entity]()
     for _ in range(rows):
         entities.append(world.storage.add_entity(Value(0)))
@@ -198,7 +198,7 @@ def measure_batch(rows: Int) raises:
     Raises:
         Error: If mutation or untouched control-row validation fails.
     """
-    var world = World[Value, Tag]()
+    var world = World[ComponentTypes[Value, Tag]]()
     var control = world.storage.add_entity(Tag(9))
     # Validate created payload and recycled locations outside the timed region.
     for row in world.storage.add_entities(Value(7), count=rows):

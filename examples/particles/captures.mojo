@@ -7,14 +7,16 @@ from larecs import ComponentType, ResourceType
 
 from std.testing import assert_almost_equal, assert_equal
 from larecs import (
-    ExecutionBackend,
     Components,
+    ComponentTypes,
+    ExecutionBackend,
     KernelContext,
     Resources,
+    ResourceTypes,
     Scheduler,
     System,
-    WorldAccessor,
     World,
+    WorldAccessor,
 )
 from std.sys import has_accelerator
 from max.gpu import global_idx
@@ -118,7 +120,9 @@ def run_stage[backend: ExecutionBackend]() raises:
     Raises:
         Error: If setup, execution, or an assertion fails.
     """
-    var world = World[Position, Velocity, Int32]()
+    var world = World[
+        ComponentTypes[Position, Velocity, Int32], ResourceTypes[Time]
+    ]()
     world.resources.add(Time(0.25))
     var scale: Float32 = 2
     var processed: Int32 = 9
@@ -130,7 +134,9 @@ def run_stage[backend: ExecutionBackend]() raises:
     _ = world.storage.add_entities(
         Position(0, 0), Velocity(1, 2), Int32(1), count=19
     )
-    var scheduler = Scheduler[Position, Velocity, Int32](world^)
+    var scheduler = Scheduler[
+        ComponentTypes[Position, Velocity, Int32], ResourceTypes[Time]
+    ](world^)
     scheduler.add_system(Move[backend]())
     scheduler.run(steps=1)
     for particle in scheduler.world.storage.query[move_filter]():

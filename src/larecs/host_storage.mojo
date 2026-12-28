@@ -10,7 +10,6 @@ from .archetype import (
     _retained_component_mask,
 )
 from .bitmask import BitMask
-from .debug_utils import debug_warn
 from .component import (
     ComponentType,
     ComponentManager,
@@ -32,7 +31,7 @@ from .iteration import (
 )
 from .filter import Components, Filter, BitMaskFilter
 from .static_optional import StaticOptional
-from .types import ComponentId
+from .types import _INVALID_COMPONENT_ID, ComponentId
 from ._utils import concatenate_arrays, assert_unreachable
 
 from std.sys import size_of
@@ -663,7 +662,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
 
             var node_index = self._archetype_map.add_node(mask.copy())
             var archetype_index = len(self._archetypes)
-            self._archetypes.append(Self.Archetype(node_index, mask^))
+            self._archetypes.append(Self.Archetype(node_index, mask))
             self._archetype_map[node_index] = archetype_index
             self._stamp_store(archetype_index)
             return archetype_index
@@ -682,7 +681,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         Example:
 
         ```mojo {doctest="add_entity" global=true hide=true}
-        from larecs import World
+        from larecs import World, ComponentTypes
         from std.testing import assert_true
         ```
 
@@ -698,7 +697,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
             var dy: Float64
 
         def main() raises:
-            var world = World[Position, Velocity]()
+            var world = World[ComponentTypes[Position, Velocity]]()
             var entity = world.storage.add_entity(
                 Position(0, 0),
                 Velocity(0.5, -0.5),
@@ -782,7 +781,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         Example:
 
         ```mojo {doctest="add_entities" global=true hide=true}
-        from larecs import World
+        from larecs import World, ComponentTypes
         from std.testing import assert_equal
         ```
 
@@ -798,7 +797,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
             var dy: Float64
 
         def main() raises:
-            var world = World[Position, Velocity]()
+            var world = World[ComponentTypes[Position, Velocity]]()
             var x = 0.0
             for entity in world.storage.add_entities(
                 Position(0, 0),
@@ -1163,13 +1162,13 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         Example:
 
         ```mojo {doctest="remove_entities" global=true hide=true}
-        from larecs import World, Components
+        from larecs import World, Components, ComponentTypes
         from std.testing import assert_equal
         ```
 
         ```mojo {doctest="remove_entities" global=true}
         def main() raises:
-            var world = World[Float32, Float64]()
+            var world = World[ComponentTypes[Float32, Float64]]()
             _ = world.storage.add_entity(Float32(0))
             _ = world.storage.add_entity(Float32(0), Float64(0))
             _ = world.storage.add_entity(Float64(0))
@@ -1454,7 +1453,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         **Example:**
 
         ```mojo {doctest="add_components" global=true hide=true}
-        from larecs import World, Components
+        from larecs import World, Components, ComponentTypes
         from std.testing import assert_equal
         ```
 
@@ -1470,7 +1469,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
             var dy: Float64
 
         def main() raises:
-            var world = World[Position, Velocity]()
+            var world = World[ComponentTypes[Position, Velocity]]()
             _ = world.storage.add_entities(Position(0, 0), count=100)
 
             for entity in world.storage.add[
@@ -1604,7 +1603,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         Example:
 
         ```mojo {doctest="remove_components" global=true hide=true}
-        from larecs import World, Components
+        from larecs import World, Components, ComponentTypes
         from std.testing import assert_false
         ```
 
@@ -1620,7 +1619,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
             var dy: Float64
 
         def main() raises:
-            var world = World[Position, Velocity]()
+            var world = World[ComponentTypes[Position, Velocity]]()
             _ = world.storage.add_entities(
                 Position(0, 0), Velocity(1, 0), count=100
             )
@@ -1730,7 +1729,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         *Ts: ComponentType,
         rem_size: Int = 0,
         remove_ids: Array[ComponentId, rem_size] = Array[ComponentId, rem_size](
-            uninitialized=True
+            fill=_INVALID_COMPONENT_ID
         ),
     ](mut self, entity: Entity, var *add_components: *Ts) raises LarecsError:
         """
@@ -1971,7 +1970,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         *Ts: ComponentType,
         rem_size: Int = 0,
         remove_ids: Array[ComponentId, rem_size] = Array[ComponentId, rem_size](
-            uninitialized=True
+            fill=_INVALID_COMPONENT_ID
         ),
     ](
         mut self,
@@ -2144,7 +2143,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         *Ts: ComponentType,
         rem_size: Int = 0,
         remove_ids: Array[ComponentId, rem_size] = Array[ComponentId, rem_size](
-            uninitialized=True
+            fill=_INVALID_COMPONENT_ID
         ),
         has_exclude_mask: Bool = False,
     ](
@@ -2271,7 +2270,7 @@ struct HostStorage[*ComponentTypes: ComponentType](Copyable):
         *Ts: ComponentType,
         rem_size: Int = 0,
         remove_ids: Array[ComponentId, rem_size] = Array[ComponentId, rem_size](
-            uninitialized=True
+            fill=_INVALID_COMPONENT_ID
         ),
         has_exclude_mask: Bool = False,
     ](

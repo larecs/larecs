@@ -107,9 +107,7 @@ jobs:
       - name: Run tests
         if: needs.changes.outputs.tests == 'true' && !startsWith(github.base_ref, 'release/base-')
         run: |
-          pixi install --locked -e test-runner
-          MOGO_TESTER_BIN="$PWD/.pixi/envs/test-runner/bin/mogo-tester" \
-            pixi run -e test bash test/run_tests.sh --skip-compile-fixtures --parallel auto test
+          pixi run --locked -e test bash test/run_tests.sh --skip-compile-fixtures --parallel auto test
 
       # Package tests pass --no-precompile, which skips the spatial checks.
       - name: Check spatial performance for release PRs
@@ -155,7 +153,7 @@ jobs:
           mkdir -p /tmp/larecs_pkg_smoke_test
           cp larecs.mojoc /tmp/larecs_pkg_smoke_test/
           printf '%s\n' \
-            'from larecs import World' \
+            'from larecs import ComponentTypes, World' \
             '' \
             '' \
             '@fieldwise_init' \
@@ -165,7 +163,7 @@ jobs:
             '' \
             '' \
             'def main() raises:' \
-            '    var world = World[Position]()' \
+            '    var world = World[ComponentTypes[Position]]()' \
             '    var entity = world.storage.add_entity(Position(1.0, 2.0))' \
             '    print("packaged larecs.mojoc works:", world.storage.get[Position](entity).x)' \
             > /tmp/larecs_pkg_smoke_test/smoke.mojo

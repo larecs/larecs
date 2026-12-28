@@ -121,12 +121,12 @@ struct _TransferFrame(Movable):
     Managed queued copies never reference caller-owned host memory.
     """
 
-    var context: DeviceContext
+    var context: DeviceContext[]
     var downloads: List[_Download]
     var uploaded: _TransferStats
     """Uploads queued through this frame, including adapter cache uploads."""
 
-    def __init__(out self, context: DeviceContext):
+    def __init__(out self, context: DeviceContext[]):
         """Creates an empty frame without queueing work.
 
         Args:
@@ -212,7 +212,7 @@ struct ResourceDeviceCache(Movable):
     adapted resources are prepared on every run (decision 0022).
     """
 
-    var context: DeviceContext
+    var context: DeviceContext[]
     """Device queue owning the cached allocations and staged transfers."""
     var _buffers: Dict[Int, DeviceBuffer[DType.uint8]]
     var _uploaded: _TransferStats
@@ -220,7 +220,7 @@ struct ResourceDeviceCache(Movable):
     var _downloads: List[_Download]
     """Staged downloads Larecs moves into the invocation frame for publication."""
 
-    def __init__(out self, context: DeviceContext):
+    def __init__(out self, context: DeviceContext[]):
         """Creates an empty cache without allocating device buffers.
 
         Args:
