@@ -38,6 +38,9 @@ reference is the origin of the element it is read through:
   column pointer per included component, in filter order.
   `EntityAccessor.get[T]()` returns the origin of `T`'s pointer in that context.
 
+A kernel context is movable but not copyable. A copy would hold pointers to the
+same columns under a new origin, so references from both could alias unnoticed.
+
 Both accessors keep decision 0025's mutability rule: a reference is mutable only
 when its parent origin is mutable and the filter declares `T` writable.
 
@@ -59,6 +62,8 @@ statically dispatched methods.
 Kernel origins cannot come from the archetype: its component list is not part of
 the kernel's signature, and device kernels never access it. Accessors from
 nested loops over one context borrow from the same context, so they still alias.
+Putting the archetype's origin into the context's type would reject the same
+calls, but every kernel would have to declare an origin parameter.
 
 ## Consequences
 
@@ -69,8 +74,13 @@ nested loops over one context borrow from the same context, so they still alias.
   visits all columns uses `comptime for`.
 - Mojo 1.3 still does not check a mutable reference against an immutable one
   of the same component.
-- A reference does not become invalid when its archetype changes structurally.
-  The world's locks remain responsible for that.
+- References from row accessors and `Archetype.get_component` do not become
+  invalid when the archetype changes structurally. Reallocation replaces the
+  allocation inside a column, while the column that the reference borrows from
+  stays alive. The structural lock remains responsible for query rows
+  ([#389](https://github.com/larecs/larecs/issues/389)). References from
+  `HostStorage.get[T]()` are invalidated by any later `mut self` call on the
+  storage.
 - Column pointers are read through an origin cast, because the values live in
   an allocation that the column owns, not in the tuple itself.
 - `HostStorage.get[T]()` keeps its storage origin. It takes `mut self` to
@@ -81,6 +91,6 @@ nested loops over one context borrow from the same context, so they still alias.
 
 - `test/compile/iteration/`: `kernel_component_aliasing` (`fail.mojo`,
   `nested_fail.mojo`), `kernel_distinct_component_aliasing`
-  (`mutable_pass.mojo`), `row_accessor_component_aliasing`, and
-  `archetype_component_aliasing`.
+  (`mutable_pass.mojo`), `row_accessor_component_aliasing`,
+  `archetype_component_aliasing`, and `kernel_context_copy`.
 - `test/archetype_test.mojo` covers the column lifecycle.

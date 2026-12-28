@@ -535,8 +535,8 @@ def _run_threaded[
                 rows.archetype_index, rows.first_row, rows.row_count
             )
     if not parallel or workers <= 1:
-        for job in contexts:
-            KernelFunc(job)
+        for index in range(job_count):
+            KernelFunc(contexts[index])
     else:
         var jobs = contexts.unsafe_ptr()
         var cursor_owner = AtomicValue[DType.uint32](0)
@@ -1100,8 +1100,11 @@ struct KernelContext[
     filter: Filter,
     required_resources: ResourceSpec = ResourceSpec[](),
     captures: Captures = Captures[](),
-](Copyable):
+](Movable):
     """Component columns, resources, and row/thread counts available to a kernel body.
+
+    Component references borrow from the context. It cannot be copied, because
+    references from two copies would not be recognized as aliasing.
 
     Parameters:
         filter: The comptime [..filter.Filter] describing the accessed components.
