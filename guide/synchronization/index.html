@@ -33,7 +33,7 @@ through that call. A read view permits loads only." />
   <meta itemprop="name" content="Synchronization">
   <meta itemprop="description" content="Larecs provides atomic scalars and scoped shared-read/exclusive-write access through AtomicValue and Synchronized. Their views share protection identity when copied; owners and acquired guards are noncopyable. This first implementation provides target-local primitives. Automatic KernelContext.sync bindings, collection domains, and deferred waiting are planned work.
 Atomic updates Use atomic operations for shared UInt32 and Int32 values. fetch_add and fetch_sub return the previous value and wrap at the scalar width. Strong compare_exchange returns exchanged and observed; failure changes no value through that call. A read view permits loads only.">
-  <meta itemprop="wordCount" content="674">
+  <meta itemprop="wordCount" content="670">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Synchronization">
   <meta name="twitter:description" content="Larecs provides atomic scalars and scoped shared-read/exclusive-write access through AtomicValue and Synchronized. Their views share protection identity when copied; owners and acquired guards are noncopyable. This first implementation provides target-local primitives. Automatic KernelContext.sync bindings, collection domains, and deferred waiting are planned work.
@@ -431,7 +431,6 @@ through that call. A read view permits loads only.</p>
 <div class="hextra-code-block hx-relative hx-mt-6 first:hx-mt-0 hx-group/code">
 
 <div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-mojo" data-lang="mojo"><span class="line"><span class="cl"><span class="kn">from</span><span class="w"> </span><span class="nn">larecs</span><span class="w"> </span><span class="kn">import</span><span class="w"> </span><span class="n">AtomicValue</span><span class="p">,</span><span class="w"> </span><span class="n">Synchronized</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="kn">from</span><span class="w"> </span><span class="nn">std.atomic</span><span class="w"> </span><span class="kn">import</span><span class="w"> </span><span class="n">Ordering</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="kn">from</span><span class="w"> </span><span class="nn">std.testing</span><span class="w"> </span><span class="kn">import</span><span class="w"> </span><span class="n">assert_equal</span><span class="p">,</span><span class="w"> </span><span class="n">assert_false</span><span class="p">,</span><span class="w"> </span><span class="n">assert_true</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="n">raises</span><span class="p">:</span><span class="w">
@@ -446,8 +445,8 @@ through that call. A read view permits loads only.</p>
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">var</span><span class="w"> </span><span class="nv">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">updates.compare_exchange</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">)</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">assert_true</span><span class="p">(</span><span class="n">result.exchanged</span><span class="p">)</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">assert_equal</span><span class="p">(</span><span class="n">result.observed</span><span class="p">,</span><span class="w"> </span><span class="nb">UInt32</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">updates.store</span><span class="p">[</span><span class="n">Ordering.RELEASE</span><span class="p">](</span><span class="mi">7</span><span class="p">)</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">assert_equal</span><span class="p">(</span><span class="n">updates.load</span><span class="p">[</span><span class="n">Ordering.ACQUIRE</span><span class="p">](),</span><span class="w"> </span><span class="nb">UInt32</span><span class="p">(</span><span class="mi">7</span><span class="p">))</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">updates.store</span><span class="p">[</span><span class="o">.</span><span class="n">release</span><span class="p">](</span><span class="mi">7</span><span class="p">)</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">assert_equal</span><span class="p">(</span><span class="n">updates.load</span><span class="p">[</span><span class="o">.</span><span class="n">acquire</span><span class="p">](),</span><span class="w"> </span><span class="nb">UInt32</span><span class="p">(</span><span class="mi">7</span><span class="p">))</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">var</span><span class="w"> </span><span class="nv">state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Synchronized</span><span class="p">[</span><span class="nb">UInt32</span><span class="p">](</span><span class="mi">10</span><span class="p">)</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">var</span><span class="w"> </span><span class="nv">access</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">state.write_view</span><span class="p">()</span><span class="w">
@@ -481,7 +480,7 @@ through that call. A read view permits loads only.</p>
 </div>
 <p>All public operations default to relaxed atomic ordering. Loads additionally
 accept acquire, stores accept release, and updates accept acquire, release, or
-<code>Ordering.ACQUIRE_RELEASE</code>. Specify ordering as a compile-time argument. Relaxed
+<code>Ordering.acquire_release</code>. Specify ordering as a compile-time argument. Relaxed
 counters do not publish neighboring ordinary data. Guard operations always use
 acquire/release ordering internally.</p>
 <h2>Scoped access and contention<span class="hx-absolute -hx-mt-20" id="scoped-access-and-contention"></span>
@@ -490,9 +489,9 @@ its domain. <code>try_read()</code> and <code>try_write()</code> make at most on
 attempt and return <code>TryAccess</code>. Check <code>is_acquired()</code> before consuming the result
 with <code>result^.take()</code>. False represents <code>Busy</code>, including a changed state or
 reader-count saturation. Acquiring a guard does not allocate memory.</p>
-<p><code>guard.value()</code> lends a reference tied to the guard. The compiler rejects using
+<p><code>writer.value()</code> lends a reference tied to the guard. The compiler rejects using
 it after release or moving its owner while the borrow remains live. Scope exit
-releases the guard, including error unwinding. <code>guard^.release()</code> explicitly
+releases the guard, including error unwinding. <code>writer^.release()</code> explicitly
 consumes and releases it; consuming an acquired result without extracting its
 guard also releases access. A write error does not roll back partial mutation.</p>
 <p>Copies of one view refer to the same payload and state. Read views do not permit
