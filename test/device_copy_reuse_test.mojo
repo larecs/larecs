@@ -2,7 +2,6 @@
 # SKIP_DEBUG
 
 from max.gpu import global_idx
-from std.reflection import reflect
 from std.sys import has_accelerator, size_of
 from std.sys.info import is_gpu
 from std.testing import *
@@ -252,7 +251,7 @@ def _revision[T: ResourceType](world: TestWorld) -> UInt64:
     Returns:
         The revision, or 0 if the resource is missing.
     """
-    return world.resources._table._revision(reflect[T].name())
+    return world.resources._slot[T]().revision
 
 
 def _check_rows(mut world: TestWorld, expected: Int32) raises:
@@ -330,41 +329,35 @@ def test_device_records_are_dropped() raises:
         Error: If a device copy record survives an operation that drops it.
     """
     var world = _world()
-    assert_false(world.resources._table._reuse_device)
-    comptime offset_id = reflect[Offset].name()
-    comptime samples_id = reflect[Samples].name()
+    assert_false(world.resources._reuse_device)
     world.reuse_device_copies(True)
 
-    world.resources._table._device_revisions[offset_id] = _revision[Offset](
-        world
-    )
-    world.resources._table._device_revisions[samples_id] = _revision[Samples](
-        world
-    )
+    world.resources._slot[Offset]().device_revision = _revision[Offset](world)
+    world.resources._slot[Samples]().device_revision = _revision[Samples](world)
     world.resources.invalidate_device[Offset]()
-    assert_false(offset_id in world.resources._table._device_revisions)
-    assert_true(samples_id in world.resources._table._device_revisions)
+    assert_false(world.resources._slot[Offset]().device_revision)
+    assert_true(world.resources._slot[Samples]().device_revision)
 
     var copied = world.copy()
-    assert_true(copied.resources._table._reuse_device)
-    assert_equal(len(copied.resources._table._device_revisions), 0)
+    assert_true(copied.resources._reuse_device)
+    assert_false(copied.resources._slot[Offset]().device_revision)
+    assert_false(copied.resources._slot[Samples]().device_revision)
     assert_equal(_revision[Samples](copied), _revision[Samples](world))
 
     world.invalidate_device_copies()
-    assert_equal(len(world.resources._table._device_revisions), 0)
+    assert_false(world.resources._slot[Offset]().device_revision)
+    assert_false(world.resources._slot[Samples]().device_revision)
 
-    world.resources._table._device_revisions[samples_id] = _revision[Samples](
-        world
-    )
+    world.resources._slot[Samples]().device_revision = _revision[Samples](world)
     world.resources.remove[Samples]()
-    assert_equal(len(world.resources._table._device_revisions), 0)
+    assert_false(world.resources._slot[Offset]().device_revision)
+    assert_false(world.resources._slot[Samples]().device_revision)
 
-    world.resources._table._device_revisions[offset_id] = _revision[Offset](
-        world
-    )
+    world.resources._slot[Offset]().device_revision = _revision[Offset](world)
     world.reuse_device_copies(False)
-    assert_false(world.resources._table._reuse_device)
-    assert_equal(len(world.resources._table._device_revisions), 0)
+    assert_false(world.resources._reuse_device)
+    assert_false(world.resources._slot[Offset]().device_revision)
+    assert_false(world.resources._slot[Samples]().device_revision)
 
 
 def test_disabled_transfers_unchanged() raises:
@@ -448,7 +441,7 @@ def _mutate[path: Int](mut world: TestWorld) raises -> Int32:
     else:
         var replacement = ResourceStorage[TestWorld.Resources]()
         replacement.add(_samples(2), Offset(30))
-        replacement._table._set_reuse_device(True)
+        replacement._set_reuse_device(True)
         world.resources = replacement^
         return 32
 
@@ -550,7 +543,7 @@ def test_failure_after_upload_reuploads() raises:
         world.resources.invalidate_device[Flaky]()
         with assert_raises():
             world.run[flaky_kernel, backend=ExecutionBackend.DEVICE]()
-        assert_false(world.resources._table._poisoned)
+        assert_false(world.resources._poisoned)
         flaky[].fail = False
         flaky[].samples[0] = 4
         world.run[flaky_kernel, backend=ExecutionBackend.DEVICE]()

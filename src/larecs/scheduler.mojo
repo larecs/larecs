@@ -105,8 +105,7 @@ struct Scheduler[
     of `self` that all of `initialize`/`update`/`finalize`'s calls could
     share -- `world`'s origin is re-borrowed fresh on every call. `world` is
     a long-lived field of `Self`, never a short-lived temporary, so casting
-    away its origin here is safe (unlike casting the origin of a `ref` into
-    `ResourceStorage`'s Dict/`UnsafeBox`-backed entries, which is not).
+    away its origin here is safe.
     """
 
     comptime FunctionType = def(

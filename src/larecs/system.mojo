@@ -25,7 +25,13 @@ from tracy import Zone
 from .archetype import Archetype as _Archetype
 from .world import World, _run_closure, _run_thin
 from .host_storage import _sort_entity_ranges
-from .entity import Entity, EntityAccessor, EntityRange
+from .entity import (
+    Entity,
+    EntityAccessor,
+    EntityRange,
+    _ColumnSource,
+    _FilteredRows,
+)
 from .error import LarecsError, WorldError
 from .component import (
     ComponentType,
@@ -41,7 +47,6 @@ from .resource import (
     ResourceType,
     ResourceStorage,
     ResourceTypeList,
-    _ResourceTable,
     _ResourceInvocation,
     _validate_resource_spec,
 )
@@ -183,13 +188,19 @@ def _finalize_system[
 
 @always_inline
 def _bind_host_resources[
-    required_resources: ResourceSpec, origin: MutOrigin
-](ref[origin] resources: _ResourceTable) raises -> _ResourceInvocation[
-    required_resources, origin
+    Resources: ResourceTypeList,
+    //,
+    required_resources: ResourceSpec,
+    origin: MutOrigin,
+](
+    ref[origin] resources: ResourceStorage[Resources]
+) raises -> _ResourceInvocation[
+    Resources=Resources, required_resources, origin
 ]:
     """Validates, leases, and prepares one synchronous host invocation.
 
     Parameters:
+        Resources: Resource types declared by the storage.
         required_resources: Ordered source and access declarations.
         origin: Borrow keeping resource storage alive through the invocation.
 
@@ -250,18 +261,8 @@ def _host_kernel_context[
             archetype._storage._touch_column(
                 ComponentManager[*WorldTs].get_id[T]()
             )
-    var columns = KernelContext[filter, required_resources, captures].Columns(
-        uninitialized=True
-    )
-    comptime for i in range(len(filter)):
-        comptime T = filter._include.ComponentTypes[i]
-        columns[i] = (
-            archetype._storage.get_component_ptr[T]()
-            .unsafe_offset(first_row)
-            .unsafe_bitcast[UInt8]()
-        )
     return KernelContext[filter, required_resources, captures](
-        columns^,
+        archetype.rows[filter](first_row),
         resources.copy(),
         capture=CaptureAccessor[captures](bound_captures._pointers.copy()),
         length=Int32(row_count),
@@ -478,9 +479,7 @@ def _run_threaded[
         )
     )
     var structural_lock = LockGuard(Pointer(to=world.storage._locks))
-    var binding = _bind_host_resources[required_resources](
-        world.resources._table
-    )
+    var binding = _bind_host_resources[required_resources](world.resources)
     var resources = ResourceAccessor[required_resources](
         binding.pointers.copy()
     )
@@ -1031,20 +1030,16 @@ struct ResourceAccessor[resources: ResourceSpec](Copyable):
     Backed by plain byte pointers rather than a [..resource.ResourceStorage]
     reference, so the same representation works both for host kernels
     (pointers into host resource storage) and device kernels (pointers into
-    device buffers uploaded for the call) -- mirroring how ``KernelContext``
-    already represents component columns as an array of byte pointers keyed
-    by position in the kernel's filter.
+    device buffers uploaded for the call).
 
     Parameters:
         resources: The resource types made available to the kernel.
     """
 
-    # Building one of these pointers from a `ResourceStorage` (Dict /
-    # `UnsafeBox`-backed) lookup must go through an address round-trip
-    # (`Int(...)` then `unsafe_from_address=`), never `unsafe_origin_cast`:
-    # casting the origin of a `ref` sourced that way causes the compiler to
-    # free the underlying box early, corrupting the pointer -- confirmed by
-    # direct experimentation. See `_ResourceInvocation` in resource.mojo.
+    # The pointers are untracked: on the host they address values inside the
+    # world's `ResourceStorage`. `_ResourceInvocation` borrows that storage and
+    # leases the resources, and moving leased storage aborts, so the addresses
+    # stay valid until the invocation is released.
     comptime Pointers = Array[
         Pointer[UInt8, MutUntrackedOrigin], len(Self.resources)
     ]
@@ -1152,8 +1147,9 @@ struct KernelContext[
 ](Movable):
     """Component columns, resources, and row/thread counts available to a kernel body.
 
-    Component references borrow from the context. It cannot be copied, because
-    references from two copies would not be recognized as aliasing.
+    Component and capture references borrow from the context. It cannot be
+    copied, because references from two copies would not be recognized as
+    aliasing.
 
     Parameters:
         filter: The comptime [..filter.Filter] describing the accessed components.
@@ -1166,12 +1162,9 @@ struct KernelContext[
     var thread_count: Int32
     """Number of threads participating in the launch."""
 
-    comptime Columns = Array[
-        Pointer[UInt8, MutUntrackedOrigin], len(Self.filter)
-    ]
-    """The type of the per-component byte pointer array."""
-    var _columns: Self.Columns
-    """Byte pointers to each included component's column, indexed by position in ``filter``."""
+    var _rows: _FilteredRows[Self.filter]
+    """The rows the kernel operates over. Component references borrow from
+    its columns."""
 
     var capture: CaptureAccessor[Self.captures]
     """Explicitly bound host-local values available to this kernel."""
@@ -1181,17 +1174,17 @@ struct KernelContext[
 
     def __init__(
         out self,
-        var columns: Self.Columns,
+        var rows: _FilteredRows[Self.filter],
         var resources: ResourceAccessor[Self.required_resources],
         *,
         var capture: CaptureAccessor[Self.captures],
         length: Int32,
         thread_count: Int32,
     ):
-        """Creates a kernel context from column pointers, resources, and row/thread counts.
+        """Creates a kernel context from rows, resources, and row/thread counts.
 
         Args:
-            columns: Byte pointers to each included component's column.
+            rows: The rows the kernel operates over.
             resources: Accessor for the kernel's required resources.
             capture: Accessor for the bound local values.
             length: Total number of rows the kernel operates over.
@@ -1199,28 +1192,29 @@ struct KernelContext[
         """
         with Zone(
             function_name=(
-                "KernelContext.__init__(var columns: Self.Columns, var"
-                " resources: ResourceAccessor[Self.required_resources], *,"
+                "KernelContext.__init__(var rows: _FilteredRows[Self.filter],"
+                " var resources: ResourceAccessor[Self.required_resources], *,"
                 " length: Int32, thread_count: Int32)"
             )
         ):
             self.length = length
             self.thread_count = thread_count
-            self._columns = columns^
+            self._rows = rows^
             self.resources = resources^
             self.capture = capture^
 
     def __iter__(
         self,
     ) -> EntityAccessorIterator[
-        Self.filter, type_of(Pointer(to=self).unsafe_mut_cast[True]()).origin
+        Self.filter,
+        type_of(Pointer(to=self._rows).unsafe_mut_cast[True]()).origin,
     ]:
         """Returns an iterator over the rows matching ``filter``.
 
-        Component references from the yielded accessors borrow this context,
-        so two of them cannot be passed mutably into the same call. The
-        context only holds column pointers; writable components stay mutable
-        through an immutable context.
+        Component references from the yielded accessors borrow their column
+        in this context, so two references to one component cannot be passed
+        mutably into the same call. The context only holds column pointers;
+        writable components stay mutable through an immutable context.
 
         Returns:
             An iterator that yields one row accessor per matching row.
@@ -1229,7 +1223,7 @@ struct KernelContext[
         # where the host-only Tracy FFI calls are not available.
         return EntityAccessorIterator[
             Self.filter,
-            type_of(Pointer(to=self).unsafe_mut_cast[True]()).origin,
+            type_of(Pointer(to=self._rows).unsafe_mut_cast[True]()).origin,
         ](self)
 
 
@@ -1302,7 +1296,7 @@ struct HostKernelContext[
     filter: Filter,
     required_resources: ResourceSpec = ResourceSpec[](),
     captures: Captures = Captures[](),
-](Copyable, DevicePassable):
+](Copyable, DevicePassable, _ColumnSource):
     """Device-passable view of the component columns used by a kernel.
 
     Parameters:
@@ -1383,6 +1377,20 @@ struct HostKernelContext[
             self.length = length
             self.thread_count = thread_count
 
+    def _get_column_ptr[
+        T: ComponentType
+    ](self) -> Pointer[T, MutUntrackedOrigin]:
+        """Returns the first row of one uploaded column.
+
+        Parameters:
+            T: The component type, which the filter must include.
+
+        Returns:
+            The column's first row in device memory.
+        """
+        comptime index = Self.filter.index_of[T]()
+        return self._columns[index].buffer().unsafe_ptr().unsafe_bitcast[T]()
+
     def _to_device_type[
         Encoder: DeviceTypeEncoder
     ](self, mut encoder: Encoder, target: Pointer[mut=True, NoneType, _]):
@@ -1399,12 +1407,7 @@ struct HostKernelContext[
             dst[].length = self.length
             dst[].thread_count = self.thread_count
 
-            dst[]._columns = Array[
-                Pointer[UInt8, MutUntrackedOrigin], len(Self.filter)
-            ](uninitialized=True)
-
-            comptime for i in range(len(Self.filter)):
-                dst[]._columns[i] = self._columns[i].buffer().unsafe_ptr()
+            dst[]._rows = _FilteredRows[Self.filter](self)
 
             var resource_pointers = Array[
                 Pointer[UInt8, MutUntrackedOrigin],

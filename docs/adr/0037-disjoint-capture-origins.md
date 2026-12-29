@@ -26,9 +26,10 @@ The elements are pointers, not values. The values stay in the caller's locals,
 or in device buffers during device execution, so mutable captures write back to
 where they were bound.
 
-`CaptureAccessor`, `KernelContext`, and `PredicateContext` are movable but not
-copyable. A copy would hold pointers to the same values under a new origin, so
-references from both could alias unnoticed.
+`CaptureAccessor` and `PredicateContext` are movable but not copyable, like
+`KernelContext` ([decision 0035](0035-disjoint-component-origins.md)). A copy
+would hold pointers to the same values under a new origin, so references from
+both could alias unnoticed.
 
 ## Rationale
 

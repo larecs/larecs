@@ -105,7 +105,7 @@ struct World[
     """Caller-confined flag protecting threaded invocation lifetimes."""
 
     var _execution_unusable: Bool
-    """Completion health retained even if the public resource table is replaced."""
+    """Completion health retained even if the public resource storage is replaced."""
 
     var _last_device_upload: _TransferStats
     """Uploads queued by the latest device invocation, for tests and benchmarks."""
@@ -270,7 +270,7 @@ struct World[
         Args:
             enabled: Whether device runs may reuse unchanged device copies.
         """
-        self.resources._table._set_reuse_device(enabled)
+        self.resources._set_reuse_device(enabled)
         if self._device_storage:
             self._device_storage.unsafe_value()._set_reuse(enabled)
 
@@ -280,7 +280,7 @@ struct World[
         Call this after mutating world data through escaped references or raw
         pointers in a world that reuses device copies.
         """
-        self.resources._table._invalidate_device_copies()
+        self.resources._invalidate_device_copies()
         if self._device_storage:
             self._device_storage.unsafe_value()._invalidate_records()
 
@@ -719,7 +719,7 @@ struct World[
         self._check_execution()
         var host_captures = _bind_captures[captures](*bindings)
         var resource_binding = _bind_host_resources[required_resources](
-            self.resources._table
+            self.resources
         )
         var context = PredicateContext[required_resources, captures](
             host_captures^,
@@ -1180,7 +1180,7 @@ def _run_host[
         Error: If required resources cannot be bound or finalized.
     """
     var resource_binding = _bind_host_resources[required_resources](
-        world.resources._table
+        world.resources
     )
     var resource_accessor = ResourceAccessor[required_resources](
         resource_binding.pointers.copy()
@@ -1306,8 +1306,8 @@ def _run_device[
     # No component columns exist for an unmatched filter. Validate
     # resources without allocating or launching any device work.
     var resource_binding = _ResourceInvocation[
-        required_resources, origin_of(world.resources._table)
-    ](world.resources._table)
+        required_resources, origin_of(world.resources)
+    ](world.resources)
     resource_binding.validate_device(world._device_storage[]._device_context)
     if length == 0:
         resource_binding.complete_without_launch()
@@ -1405,7 +1405,7 @@ def _run_device[
         resource_binding.finalize()
     except error:
         _drain_failed_device(
-            world.resources._table,
+            world.resources,
             world._device_storage[]._device_context,
             error^,
             world._execution_unusable,

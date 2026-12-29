@@ -46,9 +46,9 @@ decision record before changing an established behavior:
 | [0031](0031-named-kernel-captures.md) | Accepted, implemented; experimental | Compile-time capture names replace slot indices |
 | [0032](0032-component-upsert.md) | Accepted, implemented | Component upsert on World |
 | [0033](0033-row-accessor-filter-access.md) | Accepted | Row accessors enforce the filter's declared read and write access |
-| [0035](0035-disjoint-component-origins.md) | Accepted, implemented | Disjoint per-component origins for kernel and row accessor references |
-| [0036](0036-declared-world-types-and-resource-origins.md) | Accepted, implemented | `World[ComponentTypes[...], ResourceTypes[...]]` and per-resource reference origins |
-| [0037](0037-disjoint-capture-origins.md) | Accepted, implemented | Disjoint per-capture origins for kernel capture references |
+| [0035](0035-disjoint-component-origins.md) | Accepted, implemented | Component columns as tuple elements, which give kernel and row accessor references disjoint origins |
+| [0036](0036-declared-world-types-and-resource-origins.md) | Accepted, implemented | `World[ComponentTypes[...], ResourceTypes[...]]` with resources stored as tuple elements, which give their references disjoint origins |
+| [0037](0037-disjoint-capture-origins.md) | Accepted, implemented | Capture pointers as tuple elements, which give kernel capture references disjoint origins |
 
 ## Research evidence
 

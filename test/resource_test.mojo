@@ -8,6 +8,7 @@ from larecs.resource import (
 )
 from utils.component_lifecycle import MemTestStruct
 from std.memory import alloc, Layout
+from std.sys import size_of
 from std.testing import *
 
 
@@ -209,6 +210,66 @@ def test_resource_remove() raises:
 
     resources.remove[Resource2]()
     assert_false(resources.has[Resource2]())
+
+
+def test_values_are_stored_inline() raises:
+    """Returns references that point into the storage's own memory.
+
+    Raises:
+        Error: If a reference points outside the storage it was read from.
+    """
+    comptime Storage = ResourceStorage[
+        ResourceTypes[Resource1, String, OwningResource]
+    ]
+    var resources = Storage()
+    resources.add(OwningResource([1, 2]), Resource1(3), String("inline"))
+    var start = Int(Pointer(to=resources))
+    var end = start + size_of[Storage]()
+    var first = Int(Pointer(to=resources.get[Resource1]()))
+    var second = Int(Pointer(to=resources.read[String]()))
+    var third = Int(Pointer(to=resources.get[OwningResource]()))
+    # Elements keep the declaration order, not the insertion order.
+    assert_true(start <= first < second < third < end)
+
+
+def test_move_and_copy_keep_values() raises:
+    """Keeps owned values usable after the storage changes its address.
+
+    Raises:
+        Error: If a moved or copied storage loses or shares a value.
+    """
+    comptime Storage = ResourceStorage[
+        ResourceTypes[Resource1, OwningResource, String]
+    ]
+    var resources = Storage()
+    resources.add(
+        OwningResource([1, 2, 3]), String("a string on the heap ....")
+    )
+    var stored = List[Storage]()
+    stored.append(resources^)
+    # Growing the list moves the storage again.
+    for _ in range(8):
+        stored.append(stored[0].copy())
+    ref moved = stored[0]
+    ref copied = stored[8]
+    assert_equal(len(moved), 2)
+    assert_false(moved.has[Resource1]())
+    moved.get[OwningResource]().values[0] = 7
+    moved.get[String]() += "!"
+    assert_equal(moved.read[OwningResource]().values[0], 7)
+    assert_equal(copied.read[OwningResource]().values[0], 1)
+    assert_equal(copied.read[String](), "a string on the heap ....")
+
+
+def test_empty_storage() raises:
+    """Supports storage that declares no resource types.
+
+    Raises:
+        Error: If the storage reports a value.
+    """
+    var resources = ResourceStorage[ResourceTypes[]]()
+    assert_equal(len(resources), 0)
+    assert_equal(len(resources.copy()), 0)
 
 
 def test_add_distinct_resource_pack() raises:

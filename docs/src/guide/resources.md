@@ -96,8 +96,9 @@ The `resources` attribute also allows us to access and change resources via
 Unlike their [component-related counterparts](../changing_entities), these
 operations need no entity argument: a resource is selected only by its type.
 
-Each declared resource type has its own origin within the storage, so the
-compiler checks references from `ResourceStorage.get`:
+The storage holds each declared resource as its own tuple element, and
+`ResourceStorage.get` returns a reference into that element. The compiler can
+therefore check these references:
 
 - References to different resources can be borrowed mutably together.
 - Passing one resource mutably twice into a call is a compile error.
@@ -106,6 +107,9 @@ compiler checks references from `ResourceStorage.get`:
   afterwards is a compile error; get the resource again instead.
 - Mutating calls on `world.storage` alone, such as
   `world.storage.add_entity`, leave resource references valid.
+
+Moving a world moves its resources, which invalidates raw pointers to them and
+copies their bytes. Keep large data in a heap-owning field such as a `List`.
 
 ```mojo {doctest="guide_resources" global=true}
     # Change a resource value via a reference
