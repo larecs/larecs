@@ -14,6 +14,11 @@ A contiguous subset of one matching physical-store range or exact selected
 range, assigned to one kernel invocation.
 _Avoid_: Archetype, when referring to only part of a store.
 
+**Filtered rows**:
+The rows of one physical store or kernel chunk, limited to the components a
+filter includes.
+_Avoid_: Row view, kernel view (a resource's representation).
+
 **Threaded host execution**:
 Host kernel execution whose independent chunks may run concurrently, with the
 enclosing run completing only after all its chunks finish.

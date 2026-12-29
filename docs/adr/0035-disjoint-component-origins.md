@@ -11,63 +11,81 @@ Supersedes [decision 0025](0025-strict-kernel-component-borrows.md).
 ## Context
 
 Decision 0025 gave every component reference from a kernel context one shared
-origin, because Mojo 1.0 could not give type-erased columns disjoint origins.
-That rejected all mutable aliasing, but also rejected passing two different
-components of one entity mutably into a call
+origin, because Mojo 1.0 could not give the type-erased columns of an archetype
+disjoint origins. That rejected all mutable aliasing, but also rejected passing
+two different components of one entity mutably into a call
 ([#333](https://github.com/larecs/larecs/issues/333)).
 
 Mojo 1.3 gives each tuple element its own origin, so distinct elements can be
-borrowed mutably together. It also resolves a slot index computed from a type
-while it checks a call, which Mojo 1.0 could not. A tuple projected from a
-parametric origin with `origin_of(Pointer[Tuple, parent](...)[][id])` gives
-each value of that origin the same per-element origins, without storing the
-tuple.
+borrowed mutably together. It also resolves an element index computed from a
+type while it checks a call, which Mojo 1.0 could not.
 
-Mojo 1.3 also adds interior origins, which a `mut self` call on their owner
-invalidates. A value whose type carries a mutable origin of the owner, such as
-an accessor, counts as a possible mutation of the owner whenever it is passed
-to a call, so every call invalidates interior references obtained earlier.
+Kernels and row accessors reach components differently. A row accessor points to
+the archetype that owns the columns. A kernel context spans the components of
+its filter only, also runs on devices, and holds pointers to the columns without
+naming the archetype.
 
 ## Decision
 
-The internal `DisjointOrigins[count]` holds one zero-sized tuple slot per
-type. Its owner maps each type to a slot and brands references into its
-type-erased storage with either of two origins:
+Component columns are elements of a tuple, and the origin of a component
+reference is the origin of the element it is read through:
 
-- `SlotOrigin[parent, id]`: the slot's origin projected from `parent`. Distinct
-  slots do not alias.
-- `ValueOrigin[parent, id]`: the slot's interior origin, which a `mut self`
-  call on the owner of `parent` invalidates. Owners use it for references their
-  own `ref self` methods return.
+- An archetype stores `Tuple[_ComponentColumn[A], _ComponentColumn[B], ...]`,
+  with one typed column per component of the world, indexed by component ID.
+  `Archetype.get_component[T]()` and the row accessor's `get[T]()` and
+  `unsafe_get[T]()` return the origin of `T`'s column in that archetype.
+- A kernel context stores `_FilteredRows[filter]`, which holds a tuple with one
+  typed column pointer per included component, in filter order.
+  `EntityAccessor.get[T]()` returns the origin of `T`'s pointer in that context.
+  Filtered rows are always built complete, from an archetype or from uploaded
+  device columns. Building them does not advance revisions, because removal
+  predicates and row layout policies only read through them.
 
-`EntityAccessor.get[T]()` returns `SlotOrigin` of the context origin at `T`'s
-position in the filter. `ArchetypeRowAccessor.get[T]()` and `unsafe_get[T]()`
-return `SlotOrigin` of the archetype origin at `T`'s component ID. Both keep
-decision 0025's mutability rule: a reference is mutable only when the origin
-is mutable and the filter declares `T` writable. Accessors use `SlotOrigin`
-because they carry a mutable parent origin.
+A kernel context is movable but not copyable. A copy would hold pointers to the
+same columns under a new origin, so references from both could alias unnoticed.
+
+Both accessors keep decision 0025's mutability rule: a reference is mutable only
+when its parent origin is mutable and the filter declares `T` writable.
+
+A generic table does not know a column's concrete type, so columns implement the
+`_ColumnLifecycle` trait, which declares the row operations every column
+supports.
 
 ## Rationale
 
-Disjoint slots keep decision 0025's rejection of mutable aliases of one
-component and accept the sound case of distinct components. Accessors from
-nested loops over one context share the context origin, so they share slot
-origins and still alias. The slots are zero-sized and exist only in origin
-expressions, so storage layout and kernels are unchanged.
+The origins name storage that exists, so the borrow checker's model matches the
+memory dependencies, and diagnostics name the column that two references share.
+Projecting origins from a zero-sized tuple that is never stored would accept and
+reject the same calls, but its origins would have no relation to the columns.
 
-The tuple and interior origins are Mojo features, not project-owned MLIR.
-`ValueOrigin` uses the standard library's private `_get_owned_interior`,
-which list and optional elements also use.
+Typed columns also replace the six function pointers that each type-erased
+column carried for destruction, copying, growth, and row movement with
+statically dispatched methods.
+
+Kernel origins cannot come from the archetype: its component list is not part of
+the kernel's signature, and device kernels never access it. Accessors from
+nested loops over one context borrow from the same context, so they still alias.
+Putting the archetype's origin into the context's type would reject the same
+calls, but every kernel would have to declare an origin parameter.
 
 ## Consequences
 
 - Passing two different components of one entity mutably into one call
   compiles; passing one component mutably twice, including from nested loops
   over one context, is a compile error.
+- A column can only be selected by a compile-time component ID. Code that
+  visits all columns uses `comptime for`.
 - Mojo 1.3 still does not check a mutable reference against an immutable one
   of the same component.
-- A mutable borrow of one slot does not invalidate references through a
-  projected origin; only a `mut self` call on the owner does.
+- References from row accessors and `Archetype.get_component` do not become
+  invalid when the archetype changes structurally. Reallocation replaces the
+  allocation inside a column, while the column that the reference borrows from
+  stays alive. The structural lock protects query rows while their query is
+  alive; using a row after that is undefined behavior. References from
+  `HostStorage.get[T]()` are invalidated by any later `mut self` call on the
+  storage.
+- Column pointers are read through an origin cast, because the values live in
+  an allocation that the column owns, not in the tuple itself.
 - `HostStorage.get[T]()` keeps its storage origin. It takes `mut self` to
   record possible writes, so per-type origins would not let two of its
   references coexist.
@@ -75,5 +93,7 @@ which list and optional elements also use.
 ## Evidence
 
 - `test/compile/iteration/`: `kernel_component_aliasing` (`fail.mojo`,
-  `nested_fail.mojo`) and `kernel_distinct_component_aliasing`
-  (`mutable_pass.mojo`).
+  `nested_fail.mojo`), `kernel_distinct_component_aliasing`
+  (`mutable_pass.mojo`), `row_accessor_component_aliasing`,
+  `archetype_component_aliasing`, and `kernel_context_copy`.
+- `test/archetype_test.mojo` covers the column lifecycle.
