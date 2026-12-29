@@ -47,7 +47,7 @@ decision record before changing an established behavior:
 | [0032](0032-component-upsert.md) | Accepted, implemented | Component upsert on World |
 | [0033](0033-row-accessor-filter-access.md) | Accepted | Row accessors enforce the filter's declared read and write access |
 | [0035](0035-disjoint-component-origins.md) | Accepted, implemented | Component columns as tuple elements, which give kernel and row accessor references disjoint origins |
-| [0036](0036-declared-world-types-and-resource-origins.md) | Accepted, implemented | `World[ComponentTypes[...], ResourceTypes[...]]` and per-resource reference origins |
+| [0036](0036-declared-world-types-and-resource-origins.md) | Accepted, implemented | `World[ComponentTypes[...], ResourceTypes[...]]` with resources stored as tuple elements, which give their references disjoint origins |
 
 ## Research evidence
 

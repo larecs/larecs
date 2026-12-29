@@ -628,7 +628,7 @@ def test_scoped_selection_propagates_kernel_error_after_add() raises:
     Raises:
         Error: If setup or an assertion fails.
     """
-    var world = World[ComponentTypes[Counter, Tag]]()
+    var world = World[ComponentTypes[Counter, Tag], ResourceTypes[Visits]]()
     var caught = False
     try:
         with world.add_entities(Counter(1), count=2) as selection:

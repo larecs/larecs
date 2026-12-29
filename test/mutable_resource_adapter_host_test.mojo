@@ -547,17 +547,13 @@ def test_invocation_cleanup() raises:
         world.run[scatter_write]()
     assert_equal(world.resources.read[Scatter]().prepared, 0)
     _ = world.resources.get[Scatter]().counts.pop()
-    var before = world.resources._table._revision(reflect[Scatter].name())
+    var before = world.resources._slot[Scatter]().revision
     world.run[scatter_write]()
-    assert_true(
-        world.resources._table._revision(reflect[Scatter].name()) > before
-    )
-    before = world.resources._table._revision(reflect[Scatter].name())
+    assert_true(world.resources._slot[Scatter]().revision > before)
+    before = world.resources._slot[Scatter]().revision
     world.run[scatter_read]()
-    assert_equal(
-        world.resources._table._revision(reflect[Scatter].name()), before
-    )
-    assert_equal(len(world.resources._table._leases), 0)
+    assert_equal(world.resources._slot[Scatter]().revision, before)
+    assert_false(world.resources._has_leases())
 
 
 def test_all_finalizers_run_after_error() raises:

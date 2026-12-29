@@ -47,7 +47,6 @@ from .resource import (
     ResourceType,
     ResourceStorage,
     ResourceTypeList,
-    _ResourceTable,
     _ResourceInvocation,
     _validate_resource_spec,
 )
@@ -189,13 +188,19 @@ def _finalize_system[
 
 @always_inline
 def _bind_host_resources[
-    required_resources: ResourceSpec, origin: MutOrigin
-](ref[origin] resources: _ResourceTable) raises -> _ResourceInvocation[
-    required_resources, origin
+    Resources: ResourceTypeList,
+    //,
+    required_resources: ResourceSpec,
+    origin: MutOrigin,
+](
+    ref[origin] resources: ResourceStorage[Resources]
+) raises -> _ResourceInvocation[
+    Resources=Resources, required_resources, origin
 ]:
     """Validates, leases, and prepares one synchronous host invocation.
 
     Parameters:
+        Resources: Resource types declared by the storage.
         required_resources: Ordered source and access declarations.
         origin: Borrow keeping resource storage alive through the invocation.
 
@@ -474,9 +479,7 @@ def _run_threaded[
         )
     )
     var structural_lock = LockGuard(Pointer(to=world.storage._locks))
-    var binding = _bind_host_resources[required_resources](
-        world.resources._table
-    )
+    var binding = _bind_host_resources[required_resources](world.resources)
     var resources = ResourceAccessor[required_resources](
         binding.pointers.copy()
     )
@@ -1033,12 +1036,10 @@ struct ResourceAccessor[resources: ResourceSpec](Copyable):
         resources: The resource types made available to the kernel.
     """
 
-    # Building one of these pointers from a `ResourceStorage` (Dict /
-    # `UnsafeBox`-backed) lookup must go through an address round-trip
-    # (`Int(...)` then `unsafe_from_address=`), never `unsafe_origin_cast`:
-    # casting the origin of a `ref` sourced that way causes the compiler to
-    # free the underlying box early, corrupting the pointer -- confirmed by
-    # direct experimentation. See `_ResourceInvocation` in resource.mojo.
+    # The pointers are untracked: on the host they address values inside the
+    # world's `ResourceStorage`. `_ResourceInvocation` borrows that storage and
+    # leases the resources, and moving leased storage aborts, so the addresses
+    # stay valid until the invocation is released.
     comptime Pointers = Array[
         Pointer[UInt8, MutUntrackedOrigin], len(Self.resources)
     ]
