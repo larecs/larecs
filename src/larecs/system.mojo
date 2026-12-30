@@ -264,7 +264,7 @@ def _host_kernel_context[
     return KernelContext[filter, required_resources, captures](
         archetype.rows[filter](first_row),
         resources.copy(),
-        capture_columns=bound_captures._pointers.copy(),
+        capture=CaptureAccessor[captures](bound_captures._pointers.copy()),
         length=Int32(row_count),
         thread_count=1,
     )
@@ -483,7 +483,7 @@ def _run_threaded[
     var resources = ResourceAccessor[required_resources](
         binding.pointers.copy()
     )
-    var bound_captures = CaptureAccessor[captures]({uninitialized = True})
+    var bound_captures = CaptureAccessor[captures]({})
     var ranges = List[EntityRange]()
     comptime bitmask = filter.get_bitmask_filter[
         *World[WorldComponents, WorldResources].component_types
@@ -1147,8 +1147,9 @@ struct KernelContext[
 ](Movable):
     """Component columns, resources, and row/thread counts available to a kernel body.
 
-    Component references borrow from the context. It cannot be copied, because
-    references from two copies would not be recognized as aliasing.
+    Component and capture references borrow from the context. It cannot be
+    copied, because references from two copies would not be recognized as
+    aliasing.
 
     Parameters:
         filter: The comptime [..filter.Filter] describing the accessed components.
@@ -1176,9 +1177,7 @@ struct KernelContext[
         var rows: _FilteredRows[Self.filter],
         var resources: ResourceAccessor[Self.required_resources],
         *,
-        var capture_columns: Array[
-            Pointer[UInt8, MutUntrackedOrigin], len(Self.captures)
-        ],
+        var capture: CaptureAccessor[Self.captures],
         length: Int32,
         thread_count: Int32,
     ):
@@ -1187,7 +1186,7 @@ struct KernelContext[
         Args:
             rows: The rows the kernel operates over.
             resources: Accessor for the kernel's required resources.
-            capture_columns: Pointers to the bound local values.
+            capture: Accessor for the bound local values.
             length: Total number of rows the kernel operates over.
             thread_count: Number of threads participating in the launch.
         """
@@ -1202,7 +1201,7 @@ struct KernelContext[
             self.thread_count = thread_count
             self._rows = rows^
             self.resources = resources^
-            self.capture = CaptureAccessor[Self.captures](capture_columns^)
+            self.capture = capture^
 
     def __iter__(
         self,
@@ -1232,11 +1231,12 @@ struct KernelContext[
 struct PredicateContext[
     required_resources: ResourceSpec = ResourceSpec[](),
     captures: Captures = Captures[](),
-](Copyable):
+](Movable):
     """Shared values that every call of a removal predicate can read.
 
     A predicate takes this as its second argument to read resources or captured
     host values, with the same accessors as `KernelContext`.
+    It cannot be copied, because capture references borrow from it.
 
     Parameters:
         required_resources: Resources the predicate reads, declared with
@@ -1431,14 +1431,12 @@ struct HostKernelContext[
                 resource_pointers^
             )
 
-            var capture_columns = Array[
-                Pointer[UInt8, MutUntrackedOrigin], len(Self.captures)
-            ](uninitialized=True)
+            var capture_pointers = CaptureAccessor[Self.captures]._Pointers()
             comptime for i in range(len(Self.captures)):
-                capture_columns[i] = (
+                capture_pointers[i].point_to(
                     self._capture_pointers[i].buffer().unsafe_ptr()
                 )
-            dst[].capture = CaptureAccessor[Self.captures](capture_columns^)
+            dst[].capture = CaptureAccessor[Self.captures](capture_pointers^)
 
 
 struct WorldAccessor[

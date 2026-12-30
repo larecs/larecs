@@ -392,9 +392,7 @@ alias while those rows are being processed.
 
 > [!Warning]
 > Kernel captures are experimental. Import them from `larecs.experimental`,
-> which the stable API guarantee does not cover. Mutable captures can alias
-> until disjoint origins land
-> ([#333](https://github.com/larecs/larecs/issues/333)).
+> which the stable API guarantee does not cover.
 
 Declare named captures with {{< api "experimental/Captures" "Captures" >}}, using
 {{< api "experimental/ReadCapture" "ReadCapture" >}} for inputs and
@@ -403,6 +401,8 @@ must be copied back. Bind host locals with
 {{< api "experimental/read_capture" "read_capture" >}} and
 {{< api "experimental/mut_capture" "mut_capture" >}} when calling `run`. Inside the kernel,
 `context.capture.get["name"]()` returns a reference with the declared access.
+You can pass different captures mutably into one call, but passing one capture
+mutably twice is a compile error.
 The declaration, the binding, and the access share the compile-time name, so
 captures of the same value type stay distinct and neither the declaration order
 nor the binding order changes which value a name reads.

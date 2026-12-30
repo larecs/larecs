@@ -21,8 +21,11 @@ are not exported from the root package until they are stable. The stable API
 guarantee does not cover them. The module docstring states why each one is
 experimental.
 
-Captures are the first, until mutable aliasing is resolved. Named access
-([decision 0031](0031-named-kernel-captures.md)) settled their shape.
+Captures are the first. Named access
+([decision 0031](0031-named-kernel-captures.md)) and disjoint origins
+([decision 0037](0037-disjoint-capture-origins.md)) have since addressed both
+concerns. Captures stay experimental until a decision moves them to the root
+package.
 Stable entry points such as `World.run` and `KernelContext` still accept capture
 declarations and bindings.
 

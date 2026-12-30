@@ -1,5 +1,4 @@
 # COMPILE-FAIL: aliasing values passed mutably
-# KNOWN-FAILURE: Larecs allows overlapping mutable borrows of a capture.
 
 from larecs import (
     ComponentTypes,
