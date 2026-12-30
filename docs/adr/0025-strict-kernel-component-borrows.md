@@ -1,10 +1,12 @@
 ---
 id: "0025"
 title: "Strict kernel component borrows"
-status: accepted
+status: superseded by 0035
 ---
 
 # Decision 0025: Strict kernel component borrows
+
+Superseded by [decision 0035](0035-disjoint-component-origins.md).
 
 ## Context
 

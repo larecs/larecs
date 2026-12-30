@@ -220,6 +220,165 @@ comptime _match_type[
 """Reduces a component type list to whether it contains ``T``."""
 
 
+struct _KernelColumn[T: ComponentType](
+    Defaultable, ImplicitlyCopyable, TrivialRegisterPassable
+):
+    """Points to the first row of one component column.
+
+    Parameters:
+        T: The component type stored by the column.
+    """
+
+    var data: Pointer[Self.T, MutUntrackedOrigin]
+    """The column's first row, in host or device memory."""
+
+    @always_inline
+    def __init__(out self):
+        """Creates a dangling pointer, to be replaced before the first read."""
+        self.data = Pointer[Self.T, MutUntrackedOrigin].unsafe_dangling()
+
+
+trait _ColumnSource:
+    """Holds component columns that `_FilteredRows` can point to."""
+
+    def _get_column_ptr[
+        origin: ImmOrigin, //, T: ComponentType
+    ](ref[origin] self) -> Pointer[T, origin]:
+        """Returns the first row of one column.
+
+        Parameters:
+            origin: The borrow of the source that the pointer keeps.
+            T: The component type, whose column must exist in the source.
+
+        Returns:
+            The column's first row, in host or device memory, borrowed
+            immutably from the source.
+        """
+        ...
+
+
+struct _FilteredRows[filter: Filter](Copyable):
+    """The rows of one physical store or kernel chunk, limited to the
+    components a filter includes.
+
+    Holds one pointer per included component. The pointers are tuple elements,
+    so Mojo gives each component its own origin within an instance. Component
+    references from kernels borrow from these elements, because a kernel sees
+    columns of its filter only and never the archetype that owns them.
+
+    Parameters:
+        filter: The comptime [..filter.Filter] whose included components the
+            rows have.
+    """
+
+    comptime _ColumnTrait = Copyable & Defaultable & Deinitable
+    """Requirements of the tuple elements, so the tuple is copyable and default
+    constructible."""
+
+    comptime _Column[i: Int]: Self._ColumnTrait = _KernelColumn[
+        Self.filter._include.ComponentTypes[i]
+    ]
+    """The column pointer type at a filter position."""
+
+    comptime ColumnOrigin[parent: Origin, T: ComponentType] = origin_of(
+        Pointer[Self, parent](unsafe_from_address=1)[]._columns[
+            Self.filter.index_of[T]()
+        ]
+    )
+    """The origin of `T`'s column in an instance whose origin is `parent`.
+
+    Columns of different component types do not alias.
+    """
+
+    # Mojo checks a reference's mutability while parsing the call, before
+    # `Filter.writes` can be evaluated. This reduction folds with builtin
+    # operations only, so the parser sees the mutability.
+    comptime _writes[T: ComponentType] = TypeList[
+        Self.filter._written.ComponentTypes.values
+    ]().reduce[False, _match_type[T, _, _]]
+
+    comptime ComponentOrigin[parent: Origin, T: ComponentType] = type_of(
+        Pointer[NoneType, Self.ColumnOrigin[parent, T]](
+            unsafe_from_address=1
+        ).unsafe_mut_cast[Self._writes[T] if parent.mut else False]()
+    ).origin
+    """`ColumnOrigin`, immutable unless `parent` is mutable and the filter
+    declares `T` writable."""
+
+    var _columns: Tuple[
+        *TypeList.Tabulate[
+            Trait=Self._ColumnTrait, len(Self.filter), Self._Column[_]
+        ]()
+    ]
+    """One column pointer per included component, in filter order."""
+
+    def __init__[
+        Source: _ColumnSource
+    ](out self, source: Source, *, first_row: Int = 0):
+        """Points to the columns of a source.
+
+        Does not record writes: callers that let a kernel write through these
+        rows advance the column revisions themselves (decision 0021).
+
+        Parameters:
+            Source: The type that holds the columns.
+
+        Args:
+            source: Holds a column for every component the filter includes, and
+                must outlive these rows.
+            first_row: The row of the source that index 0 refers to.
+        """
+        self._columns = type_of(self._columns)()
+        comptime for i in range(len(Self.filter)):
+            comptime T = Self.filter._include.ComponentTypes[i]
+            # Kernel signatures cannot name the source's origin, so it ends
+            # here. `get_ptr` restores mutability only for components that the
+            # filter declares writable.
+            rebind[_KernelColumn[T]](self._columns[i]).data = (
+                source._get_column_ptr[T]()
+                .unsafe_offset(first_row)
+                .unsafe_mut_cast[True]()
+                .unsafe_origin_cast[MutUntrackedOrigin]()
+            )
+
+    @always_inline
+    def at(self, index: Int) -> EntityAccessor[Self.filter]:
+        """Returns a read-only accessor for one row.
+
+        Kernels receive writable accessors from their context instead.
+
+        Args:
+            index: The row, counted from the first row of this instance.
+
+        Returns:
+            An accessor that must not outlive the columns.
+        """
+        return EntityAccessor[Self.filter](index, self.copy())
+
+    @always_inline
+    def get_ptr[
+        parent: Origin, T: ComponentType
+    ](self) -> Pointer[T, Self.ComponentOrigin[parent, T]]:
+        """Returns the first row of one column.
+
+        Accessors hold copies of their context's column pointers, so the
+        caller names the instance to borrow from instead of borrowing `self`.
+
+        Parameters:
+            parent: The origin of the instance the pointer borrows from.
+            T: The component type, which the filter must include.
+
+        Returns:
+            The column's first row, mutable only when `parent` is
+            mutable and the filter declares `T` writable.
+        """
+        return (
+            rebind[_KernelColumn[T]](self._columns[Self.filter.index_of[T]()])
+            .data.unsafe_mut_cast[Self.ComponentOrigin[parent, T].mut]()
+            .unsafe_origin_cast[Self.ComponentOrigin[parent, T]]()
+        )
+
+
 @fieldwise_init
 struct EntityAccessor[
     mut: Bool,
@@ -232,41 +391,32 @@ struct EntityAccessor[
     Kernels, row layout policies, and removal predicates receive this type.
     Its filter declares which components it reads and writes.
 
-    All component references share `origin`, so the borrow checker rejects
-    passing two references obtained from the same accessor mutably into one
-    call, even for different components.
+    Each component's references borrow from that component's column, so the
+    borrow checker rejects passing one component mutably twice into a call,
+    including from accessors of nested loops over the same context, and
+    accepts different components.
 
     Parameters:
         mut: Whether `origin` is mutable. Only a mutable accessor writes
             components.
         filter: The comptime [..filter.Filter] controlling which components are accessible via this accessor.
-        origin: The origin the component references borrow from. Kernels use
-            their context's origin. The default is immutable and untracked, as
-            used for row layout policies and removal predicates.
+        origin: The origin of the columns the component references borrow
+            from. Kernels use the origin of their context's columns. The
+            default is immutable and untracked, as used for row layout policies
+            and removal predicates.
     """
 
-    # Mojo checks a reference's mutability while parsing the call, before
-    # `Filter.writes` can be evaluated. This reduction folds with builtin
-    # operations only, so the parser sees the mutability.
-    comptime _writes[T: ComponentType] = TypeList[
-        Self.filter._written.ComponentTypes.values
-    ]().reduce[False, _match_type[T, _, _]] if Self.mut else False
-
-    comptime _ComponentOrigin[T: ComponentType] = type_of(
-        Pointer[NoneType, Self.origin](unsafe_from_address=1).unsafe_mut_cast[
-            Self._writes[T]
-        ]()
-    ).origin
-    """`origin`, immutable unless it is mutable and the filter declares `T`
-    writable."""
+    comptime _ComponentOrigin[T: ComponentType] = _FilteredRows[
+        Self.filter
+    ].ComponentOrigin[Self.origin, T]
+    """The origin of `T`'s column, immutable unless `origin` is mutable and the
+    filter declares `T` writable."""
 
     var idx: Int
     """The index of the entity row in the component table."""
 
-    var _component_table_base: Array[
-        Pointer[UInt8, MutUntrackedOrigin], len(Self.filter)
-    ]
-    """The base pointers to the component columns in the component table."""
+    var _rows: _FilteredRows[Self.filter]
+    """The rows that `idx` counts from."""
 
     def get[T: ComponentType](self) -> ref[Self._ComponentOrigin[T]] T:
         """Loads an included component value for this entity.
@@ -300,13 +450,7 @@ struct EntityAccessor[
             " to the kernel. Use set[T]() to write it, or Filter.read /"
             " Filter.read_write to make it readable."
         )
-        return (
-            self._component_table_base[comp_idx]
-            .unsafe_bitcast[T]()
-            .unsafe_offset(self.idx)
-            .unsafe_mut_cast[Self._writes[T]]()
-            .unsafe_origin_cast[Self._ComponentOrigin[T]]()[]
-        )
+        return self._rows.get_ptr[Self.origin, T]()[unsafe_offset=self.idx]
 
     def set[T: ComponentType](self, var component: T):
         """Stores a component value for this entity.
@@ -335,6 +479,8 @@ struct EntityAccessor[
             " (via Filter.read) -- it cannot be written. Use Filter.write"
             " or Filter.read_write to make it writable."
         )
-        self._component_table_base[comp_idx].unsafe_bitcast[T]()[
+        # The checks above prove write access, which the pointer type cannot
+        # express for a component type computed in a `comptime for` loop.
+        self._rows.get_ptr[Self.origin, T]().unsafe_mut_cast[True]()[
             unsafe_offset=self.idx
         ] = (component^)
