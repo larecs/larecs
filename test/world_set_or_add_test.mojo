@@ -11,6 +11,7 @@ from std.testing import (
 )
 
 from larecs import (
+    EntityAccessor,
     Entity,
     Components,
     Filter,
@@ -21,7 +22,6 @@ from larecs import (
     World,
     WorldAccessor,
 )
-from larecs.entity import EntityAccessor
 from larecs.error import EntityError, WorldError
 from larecs.lock import LockManager
 

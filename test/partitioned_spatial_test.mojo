@@ -10,6 +10,7 @@ from std.testing import (
     TestSuite,
 )
 from larecs import (
+    EntityAccessor,
     World,
     WorldAccessor,
     Scheduler,
@@ -21,7 +22,6 @@ from larecs import (
     KernelContext,
     ComponentTypes,
 )
-from larecs.entity import EntityAccessor
 from larecs.row_layout import _PartitionId
 
 

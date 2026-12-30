@@ -10,6 +10,7 @@ the API in application code.
 | `World`                                         | Owns ECS state, entity operations, and whole-world execution.                                      | `src/larecs/world.mojo`                                                               |
 | `HostStorage`, archetypes, and entity locations | Store component columns by archetype and maintain entity-to-row lookup through structural changes. | `src/larecs/host_storage.mojo`, `src/larecs/archetype.mojo`, `src/larecs/entity.mojo` |
 | Queries and filters                             | Select matching archetypes/rows for read-only iteration and kernel access declarations.            | `src/larecs/iteration.mojo`, `src/larecs/filter.mojo`                                 |
+| Filtered rows and `EntityAccessor`              | Give kernels, row layout policies, and removal predicates access to the components of a filter.    | `src/larecs/filtered_rows.mojo`                                                       |
 | `WorldAccessor`, `KernelContext`, scheduler     | Run ordered application logic and filtered host/device kernels.                                        | `src/larecs/system.mojo`, `src/larecs/scheduler.mojo`                                 |
 | Resources and device storage                    | Bind declared resource data and transfer supported component/resource values for device execution.    | `src/larecs/resource.mojo`, `src/larecs/device_storage.mojo`                          |
 

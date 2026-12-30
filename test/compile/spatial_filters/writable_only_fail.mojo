@@ -1,7 +1,12 @@
 # COMPILE-FAIL: Row layout policy filters must be read-only
 
-from larecs import World, Components, RowLayoutPolicy, RowLayoutMode
-from larecs.entity import EntityAccessor
+from larecs import (
+    EntityAccessor,
+    World,
+    Components,
+    RowLayoutPolicy,
+    RowLayoutMode,
+)
 
 
 @fieldwise_init

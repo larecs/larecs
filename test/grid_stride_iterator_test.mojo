@@ -1,126 +1,70 @@
 # SKIP_ASAN
 # SKIP_DEBUG
 
-# This kernel doesn't itself trigger the Metal compiler crash described in
-# "Known issues" in AGENTS.md (it predates `KernelContext`'s
-# `for entity in context` pattern, the confirmed trigger), but `-g` is
-# dropped here too as a blanket policy for GPU-launching tests: any kernel
-# compiled with debug info can hit the same class of Apple AGX backend bug.
-#
-# The test body below lives entirely inside a `comptime if
-# has_accelerator():` block rather than an early `comptime if not
-# has_accelerator(): return` followed by unconditional code -- see the
-# comment at the top of `gpu_device_storage_test.mojo` for why the two are
-# not equivalent to the compiler on a target with no accelerator support
-# at all: `enqueue_function`/`DeviceContext()` calls trailing a bare early
-# return still get fully instantiated and hit a hard compile-time "Unknown
-# GPU architecture detected" error there, even though they would never run.
+# The test body lives entirely inside a `comptime if has_accelerator():` block;
+# see the comment at the top of `gpu_device_storage_test.mojo` for why an early
+# return is not equivalent on a target without accelerator support.
 
-from max.gpu.host import DeviceContext, DevicePointer
-from std.atomic import Atomic
-from std.builtin.device_passable import DevicePassable, DeviceTypeEncoder
-from max.gpu import global_idx
 from std.sys import has_accelerator
+from std.testing import assert_equal
+
+from max.gpu import global_idx
+
+from larecs import Components, ExecutionBackend, KernelContext, World
+from larecs.gpu_launch import BLOCK_SIZE
 
 
-comptime LENGTH = 255
-comptime BLOCK_SIZE = 32
-comptime GRID_DIM = 2
-comptime THREAD_COUNT = BLOCK_SIZE * GRID_DIM
-
-
-@fieldwise_init
-struct DeviceTraceContext(Copyable, RegisterPassable):
-    """Device-side view used to verify grid-stride row ownership."""
-
-    var length: Int32
-    var thread_count: Int32
-    var owner: Pointer[Int32, MutUntrackedOrigin]
-    var visits: Pointer[Int32, MutUntrackedOrigin]
+comptime LENGTH = 4 * BLOCK_SIZE - 1
+"""Several rows per thread, with a partial last stride."""
 
 
 @fieldwise_init
-struct HostTraceContext(Copyable, DevicePassable, RegisterPassable):
-    """Device-passable host view for the grid-stride trace kernel."""
+struct Trace(Copyable, TrivialRegisterPassable):
+    """Records which thread of a launch visited a row."""
 
-    comptime device_type = DeviceTraceContext
-
-    var length: Int32
+    var owner: Int32
     var thread_count: Int32
-    var owner: DevicePointer[mut=True, DType.int32, MutUntrackedOrigin]
-    var visits: DevicePointer[mut=True, DType.int32, MutUntrackedOrigin]
-
-    @staticmethod
-    def get_type_name() -> String:
-        """Returns the device-side diagnostic type name."""
-        return "DeviceTraceContext"
-
-    def _to_device_type[
-        Encoder: DeviceTypeEncoder
-    ](self, mut encoder: Encoder, target: Pointer[mut=True, NoneType, _]):
-        """Encodes the host device-buffer views for the trace kernel.
-
-        Parameters:
-            Encoder: The device type encoder used for dispatch.
-
-        Args:
-            encoder: The encoder receiving the context fields.
-            target: The device-side target for the encoded context.
-        """
-        encoder.encode_fields[Self.device_type](self, target)
+    var visits: Int32
 
 
-def trace_grid_stride(context: DeviceTraceContext):
-    """Records the thread owner and visit count for every assigned row.
+def trace_grid_stride(context: KernelContext[Components.read_write[Trace]()]):
+    """Records the thread owner, launch size, and visit count of every row.
 
     Args:
-        context: The device buffers and dimensions used by the trace.
+        context: The rows assigned to the launch.
     """
-    var row = Int32(global_idx.x)
-    while row < context.length:
-        context.owner[unsafe_offset=Int(row)] = Int32(global_idx.x)
-        _ = Atomic.fetch_add(context.visits.unsafe_offset(Int(row)), 1)
-        row += context.thread_count
+    for row in context:
+        ref trace = row.get[Trace]()
+        trace.owner = Int32(global_idx.x)
+        trace.thread_count = context.thread_count
+        trace.visits += 1
 
 
-def test_grid_stride_assigns_unique_chunks() raises:
-    """Verifies that every row is visited once by its expected thread."""
+def test_grid_stride_assigns_unique_rows() raises:
+    """Verifies that every row is visited once by its expected thread.
+
+    Raises:
+        Error: If a row is skipped, repeated, or visited by another thread.
+    """
     comptime if has_accelerator():
-        var device = DeviceContext()
-        var owner = device.create_buffer_sync[DType.int32](LENGTH)
-        var visits = device.create_buffer_sync[DType.int32](LENGTH)
-        owner.enqueue_fill(-1)
-        visits.enqueue_fill(0)
+        var world = World[Trace]()
+        for _ in world.storage.add_entities(Trace(-1, 0, 0), count=LENGTH):
+            pass
+        # One block, so that every thread strides over several rows.
+        world._device_storage.value()._max_grid_dim = 1
 
-        var context = HostTraceContext(
-            length=Int32(LENGTH),
-            thread_count=Int32(THREAD_COUNT),
-            owner=rebind[
-                DevicePointer[mut=True, DType.int32, MutUntrackedOrigin]
-            ](DevicePointer(owner)),
-            visits=rebind[
-                DevicePointer[mut=True, DType.int32, MutUntrackedOrigin]
-            ](DevicePointer(visits)),
-        )
+        world.run[trace_grid_stride, backend=ExecutionBackend.DEVICE]()
 
-        device.enqueue_function[trace_grid_stride](
-            context,
-            grid_dim=GRID_DIM,
-            block_dim=BLOCK_SIZE,
-        )
-        device.synchronize()
-
-        var host_owner = List[Int32](length=LENGTH, fill=-1)
-        var host_visits = List[Int32](length=LENGTH, fill=0)
-        owner.enqueue_copy_to(host_owner.unsafe_ptr())
-        visits.enqueue_copy_to(host_visits.unsafe_ptr())
-        device.synchronize()
-
-        for row in range(LENGTH):
-            assert host_owner[row] == Int32(row % THREAD_COUNT)
-            assert host_visits[row] == 1
+        var row = 0
+        for entity in world.storage.query[Components.read[Trace]()]():
+            ref trace = entity.get[Trace]()
+            assert_equal(trace.thread_count, BLOCK_SIZE)
+            assert_equal(trace.owner, Int32(row % BLOCK_SIZE))
+            assert_equal(trace.visits, 1)
+            row += 1
+        assert_equal(row, LENGTH)
 
 
 def main() raises:
     """Runs the grid-stride iterator verification test."""
-    test_grid_stride_assigns_unique_chunks()
+    test_grid_stride_assigns_unique_rows()

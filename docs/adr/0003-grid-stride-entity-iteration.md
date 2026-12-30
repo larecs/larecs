@@ -61,7 +61,7 @@ The iterator itself performs no host/device transfer or synchronization.
 
 ## Evidence
 
-The implementation is `EntityAccessorIterator` in `src/larecs/iteration.mojo`
+The implementation is `EntityAccessorIterator` in `src/larecs/filtered_rows.mojo`
 and its launch setup in `src/larecs/system.mojo` and
 `src/larecs/gpu_launch.mojo`. `test/launch_geometry_test.mojo` checks grid
 sizing and capping on the host. The dedicated

@@ -14,6 +14,7 @@ from std.time import perf_counter_ns
 from std.subprocess import run
 from std.utils import StaticTuple
 from larecs import (
+    EntityAccessor,
     ExecutionBackend,
     World,
     Scheduler,
@@ -33,7 +34,6 @@ from larecs import (
     ResourceDeviceCache,
     PlainValue,
 )
-from larecs.entity import EntityAccessor
 from larecs.bitmask import BitMask
 
 

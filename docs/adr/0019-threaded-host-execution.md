@@ -179,7 +179,7 @@ host jobs. Existing sequential invocation boundaries remain unchanged.
   [Linux implementation measurements](../src/guide/benchmarks.md#threaded-host-execution).
 - [Investigation and measurements](../research/host-thread-execution.md).
 - [Host contexts and dispatch](../../src/larecs/system.mojo),
-  [entity iteration](../../src/larecs/iteration.mojo), and
+  [entity iteration](../../src/larecs/filtered_rows.mojo), and
   [recursive value validation](../../src/larecs/resource_representation.mojo).
 - [Grid-stride iteration](0003-grid-stride-entity-iteration.md),
   [kernel synchronization](0016-kernel-memory-synchronization.md), and

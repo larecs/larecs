@@ -10,8 +10,7 @@ from std.testing import (
     TestSuite,
 )
 
-from larecs import World, RowLayoutPolicy, RowLayoutMode
-from larecs.entity import EntityAccessor
+from larecs import EntityAccessor, World, RowLayoutPolicy, RowLayoutMode
 from larecs.host_storage import HostStorage
 from larecs.iteration import _ArchetypeIterator, _EntityRangeCursor
 from larecs.bitmask import BitMask

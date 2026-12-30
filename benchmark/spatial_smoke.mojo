@@ -2,8 +2,14 @@
 
 from std.benchmark import keep
 from std.time import perf_counter_ns
-from larecs import Entity, Components, RowLayoutPolicy, RowLayoutMode, World
-from larecs.entity import EntityAccessor
+from larecs import (
+    EntityAccessor,
+    Entity,
+    Components,
+    RowLayoutPolicy,
+    RowLayoutMode,
+    World,
+)
 
 
 @fieldwise_init

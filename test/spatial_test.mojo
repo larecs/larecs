@@ -10,6 +10,7 @@ from std.testing import (
     TestSuite,
 )
 from larecs import (
+    EntityAccessor,
     World,
     Components,
     Filter,
@@ -19,7 +20,7 @@ from larecs import (
     morton_key_3d,
     KernelContext,
 )
-from larecs.entity import Entity, EntityAccessor
+from larecs.entity import Entity
 from larecs.host_storage import HostStorage
 
 

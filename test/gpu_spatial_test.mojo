@@ -6,6 +6,7 @@
 from std.sys import has_accelerator
 from std.testing import assert_equal, assert_false, TestSuite
 from larecs import (
+    EntityAccessor,
     ExecutionBackend,
     World,
     Components,
@@ -13,7 +14,6 @@ from larecs import (
     RowLayoutMode,
     KernelContext,
 )
-from larecs.entity import EntityAccessor
 
 
 @fieldwise_init

@@ -3,9 +3,10 @@
 from std.hash import Hasher
 
 from .component import ComponentType
-from .entity import Entity, EntityAccessor, EntityLocation
+from .entity import Entity, EntityLocation
 from .error import LarecsError
 from .filter import Filter, BitMaskFilter
+from .filtered_rows import EntityAccessor
 from .host_storage import HostStorage
 from .unsafe_box import UnsafeBox
 

@@ -3,8 +3,13 @@
 from std.benchmark import Bench, BenchId, Bencher, keep
 from std.os import abort
 from custom_benchmark import DefaultBench
-from larecs import World, Components, RowLayoutPolicy, RowLayoutMode
-from larecs.entity import EntityAccessor
+from larecs import (
+    EntityAccessor,
+    World,
+    Components,
+    RowLayoutPolicy,
+    RowLayoutMode,
+)
 
 
 comptime ROW_COUNT = 100_000

@@ -25,13 +25,7 @@ from tracy import Zone
 from .archetype import Archetype as _Archetype
 from .world import World, _run_closure, _run_thin
 from .host_storage import _sort_entity_ranges
-from .entity import (
-    Entity,
-    EntityAccessor,
-    EntityRange,
-    _ColumnSource,
-    _FilteredRows,
-)
+from .entity import Entity, EntityRange
 from .error import LarecsError, WorldError
 from .component import (
     ComponentType,
@@ -39,7 +33,12 @@ from .component import (
     ComponentTypes,
 )
 from .filter import Filter
-from .iteration import EntityAccessorIterator
+from .filtered_rows import (
+    EntityAccessor,
+    EntityAccessorIterator,
+    _ColumnSource,
+    _FilteredRows,
+)
 from .unsafe_box import UnsafeBox
 from .resource import (
     ResourceSpec,
@@ -1181,7 +1180,7 @@ struct KernelContext[
         return EntityAccessorIterator[
             Self.filter,
             type_of(Pointer(to=self._rows).unsafe_mut_cast[True]()).origin,
-        ](self)
+        ](self._rows, length=self.length, thread_count=self.thread_count)
 
 
 @fieldwise_init

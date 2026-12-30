@@ -5,6 +5,7 @@ from std.sys import size_of
 from std.time import perf_counter_ns
 from std.testing import assert_equal, assert_true
 from larecs import (
+    EntityAccessor,
     World,
     Entity,
     Components,
@@ -14,7 +15,6 @@ from larecs import (
     Resources,
     ResourceType,
 )
-from larecs.entity import EntityAccessor
 
 
 comptime Payload = SIMD[DType.int64, 8]

@@ -24,8 +24,7 @@ the world is copied. Registration does not compute keys or move any rows.
 ### Morton-grid clustering
 
 ```mojo {doctest="spatial" global=true}
-from larecs import World, Components, RowLayoutPolicy, RowLayoutMode, grid_cell, morton_key_3d
-from larecs.entity import EntityAccessor
+from larecs import EntityAccessor, World, Components, RowLayoutPolicy, RowLayoutMode, grid_cell, morton_key_3d
 from std.testing import assert_equal
 
 
@@ -87,8 +86,7 @@ renderer can draw each material's entities from one contiguous run. The mode is
 a struct parameter that defaults to `ORDERING`.
 
 ```mojo {doctest="materials" global=true}
-from larecs import World, Components, RowLayoutPolicy, RowLayoutMode
-from larecs.entity import EntityAccessor
+from larecs import EntityAccessor, World, Components, RowLayoutPolicy, RowLayoutMode
 from std.testing import assert_equal
 
 
@@ -216,8 +214,7 @@ policy when your workload benefits from moving rows between persistent clusters
 rather than reordering entire archetypes:
 
 ```mojo {doctest="partitions" global=true}
-from larecs import World, Components, RowLayoutPolicy, RowLayoutMode
-from larecs.entity import EntityAccessor
+from larecs import EntityAccessor, World, Components, RowLayoutPolicy, RowLayoutMode
 from std.testing import assert_equal
 
 
