@@ -195,8 +195,11 @@ so use a kernel to change component values.</p>
 raise a locked-world error while the lock is held. A live query holds one until
 the query ends. Empty and exhausted queries still hold theirs. Consume the query
 in a short loop, or let it go out of scope, before you create or remove
-entities. Do not keep a row accessor beyond its query or across structural
-changes. The compiler does not reject a retained row accessor.</p>
+entities.</p>
+<p>Do not use a row accessor, or a component reference obtained from it, after its
+query ends. Doing so is undefined behavior, because a later structural change
+can move or free the row, and the compiler does not reject it. Keep the handle
+from <code dir="auto">get_entity</code> instead.</p>
 <p>Copying a query creates a second query at the same position with its own cursor
 and its own structural lock. Moving a query transfers the existing lock.
 <a href="#lst-query">Listing 9</a> copies the query to show this. It then consumes both queries
