@@ -2,11 +2,13 @@
 # MOJO_BUILD_ARGS: -DASSERT=none
 
 from larecs import (
+    ComponentTypes,
     ExecutionBackend,
     World,
     KernelContext,
     Components,
     Resources,
+    ResourceTypes,
 )
 from larecs.experimental import (
     Captures,
@@ -26,6 +28,6 @@ def kernel(
 
 def main() raises:
     """Instantiates the operation checked by this fixture."""
-    var world = World[Int32]()
+    var world = World[ComponentTypes[Int32], ResourceTypes[Counter]]()
     var value = Int32(1)
     world.run[kernel, backend=ExecutionBackend.HOST_THREADED]()

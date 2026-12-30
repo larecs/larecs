@@ -10,6 +10,7 @@ from std.testing import (
     TestSuite,
 )
 from larecs import (
+    ComponentTypes,
     World,
     Components,
     Filter,
@@ -76,7 +77,7 @@ def test_spatial_order_preserves_ids_payload_and_membership() raises:
     Raises:
         Error: If setup, maintenance, or an assertion fails.
     """
-    var world = World[Position, Payload, Excluded]()
+    var world = World[ComponentTypes[Position, Payload, Excluded]]()
     var entities = List[Entity]()
     for value in [3, -2, 3, 0, -2]:
         entities.append(
@@ -115,7 +116,7 @@ def test_spatial_registration_lock_and_duplicate() raises:
     Raises:
         Error: If setup, maintenance, or an assertion fails.
     """
-    var world = World[Position, Excluded]()
+    var world = World[ComponentTypes[Position, Excluded]]()
     _ = world.storage.add_entity(Position(2))
     var query = world.storage.query[spatial_filter]()
     with assert_raises():
@@ -220,7 +221,7 @@ def test_dirty_key_computation_and_no_implicit_maintenance() raises:
     Raises:
         Error: If setup, maintenance, or an assertion fails.
     """
-    var world = World[Position, Excluded]()
+    var world = World[ComponentTypes[Position, Excluded]]()
     var calls = 0
     world.register_row_layout[spatial_filter](
         RecordingPolicy(
@@ -252,7 +253,7 @@ def test_policy_failure_preserves_all_archetypes_and_unlocks() raises:
     Raises:
         Error: If setup, maintenance, or an assertion fails.
     """
-    var world = World[Position, Payload, Excluded]()
+    var world = World[ComponentTypes[Position, Payload, Excluded]]()
     var a = world.storage.add_entity(Position(3))
     var b = world.storage.add_entity(Position(0))
     var c = world.storage.add_entity(Position(2), Payload([2]))
@@ -280,7 +281,7 @@ def test_exclusive_empty_and_owned_world_copy() raises:
         Error: If setup, maintenance, or an assertion fails.
     """
     comptime only_position = Components.read[Position].exclusive()
-    var world = World[Position, Payload, Excluded]()
+    var world = World[ComponentTypes[Position, Payload, Excluded]]()
     world.maintain_row_layout()  # No registration and no entities.
     var dead = world.storage.add_entity(Position(1))
     world.storage.remove_entity(dead)  # Keep an empty eligible archetype.
@@ -327,7 +328,7 @@ def test_heap_policy_copy_and_move_ownership() raises:
     Raises:
         Error: If setup, maintenance, or an assertion fails.
     """
-    var world = World[Position, Excluded]()
+    var world = World[ComponentTypes[Position, Excluded]]()
     _ = world.storage.add_entity(Position(1048576))
     world.register_row_layout[spatial_filter](OwnedGridPolicy([2.0]))
     var copy = world.copy()
@@ -344,7 +345,10 @@ struct ReentrantPolicy(RowLayoutPolicy):
 
     comptime mode = RowLayoutMode.ORDERING
     comptime Accessor = EntityAccessor[spatial_filter]
-    var storage: Pointer[HostStorage[Position, Excluded], MutUntrackedOrigin]
+    var storage: Pointer[
+        HostStorage[*World[ComponentTypes[Position, Excluded]].component_types],
+        MutUntrackedOrigin,
+    ]
 
     def row_layout_key(self, entity: Self.Accessor) raises -> UInt64:
         """Attempts forbidden entity creation during a policy callback.
@@ -371,7 +375,7 @@ def test_policy_callback_rejects_structural_reentrancy() raises:
     Raises:
         Error: If setup, maintenance, or an assertion fails.
     """
-    var world = World[Position, Excluded]()
+    var world = World[ComponentTypes[Position, Excluded]]()
     var entity = world.storage.add_entity(Position(3))
     world.register_row_layout[spatial_filter](
         ReentrantPolicy(
@@ -414,7 +418,7 @@ def test_full_unsigned_key_order() raises:
     Raises:
         Error: If setup, maintenance, or an assertion fails.
     """
-    var world = World[UInt64]()
+    var world = World[ComponentTypes[UInt64]]()
     for key in [(UInt64(0) - 1), UInt64(0), UInt64(1) << 63, UInt64(7)]:
         _ = world.storage.add_entity(key)
     world.register_row_layout[Components.read[UInt64]()](UnsignedPolicy())
@@ -433,7 +437,7 @@ def test_repeated_reference_writes_final_values_and_unrelated_access() raises:
     Raises:
         Error: If setup, maintenance, or validation fails.
     """
-    var world = World[Position, Payload, Excluded]()
+    var world = World[ComponentTypes[Position, Payload, Excluded]]()
     var calls = 0
     var a = world.storage.add_entity(Position(0), Payload([10]))
     var b = world.storage.add_entity(Position(1), Payload([20]))
@@ -472,7 +476,7 @@ def test_structural_eligibility_recycling_and_selected_creation() raises:
     Raises:
         Error: If setup, maintenance, or validation fails.
     """
-    var world = World[Position, Payload, Excluded]()
+    var world = World[ComponentTypes[Position, Payload, Excluded]]()
     var calls = 0
     var a = world.storage.add_entity(Position(2), Payload([2]))
     var b = world.storage.add_entity(Position(3), Excluded())
@@ -512,7 +516,7 @@ def test_dirty_failure_retry_and_copied_pending_state() raises:
     Raises:
         Error: If setup, maintenance, or validation fails.
     """
-    var world = World[Position, Payload, Excluded]()
+    var world = World[ComponentTypes[Position, Payload, Excluded]]()
     var calls = 0
     var a = world.storage.add_entity(Position(0))
     var b = world.storage.add_entity(Position(1), Payload([1]))
@@ -579,7 +583,7 @@ def test_explicit_raw_write_invalidation_and_key_rebuild() raises:
     Raises:
         Error: If setup, maintenance, or validation fails.
     """
-    var world = World[Position, Excluded]()
+    var world = World[ComponentTypes[Position, Excluded]]()
     var calls = 0
     var a = world.storage.add_entity(Position(0))
     var b = world.storage.add_entity(Position(1))
@@ -620,7 +624,7 @@ def test_readonly_kernels_and_exact_selected_writes() raises:
     Raises:
         Error: If setup, maintenance, or validation fails.
     """
-    var world = World[Position, Payload, Excluded]()
+    var world = World[ComponentTypes[Position, Payload, Excluded]]()
     var calls = 0
     _ = world.storage.add_entity(Position(0), Payload([0]))
     _ = world.storage.add_entity(Position(1))
@@ -678,7 +682,7 @@ def test_bulk_selected_replacement_and_kernel_invalidation() raises:
     Raises:
         Error: If mutation, maintenance, or validation fails.
     """
-    var world = World[Position, Payload, Excluded]()
+    var world = World[ComponentTypes[Position, Payload, Excluded]]()
     var calls = 0
     var a = world.storage.add_entity(Position(0), Payload([0]))
     _ = world.storage.add_entity(Position(1), Payload([1]))

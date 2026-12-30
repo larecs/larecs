@@ -31,6 +31,7 @@ from max.gpu.host import DeviceAttribute
 from custom_benchmark import DefaultBench
 
 from larecs import (
+    ComponentTypes,
     ExecutionBackend,
     Entity,
     Components,
@@ -64,7 +65,7 @@ struct Velocity(TrivialRegisterPassable):
 comptime ENTITY_COUNT = 250_000
 """Number of entities each benchmark integrates."""
 
-comptime WorldType = World[Position, Velocity]
+comptime WorldType = World[ComponentTypes[Position, Velocity]]
 """The world type used by these benchmarks."""
 
 

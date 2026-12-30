@@ -15,7 +15,7 @@ the kernel describes the filtered component work that can execute on the host
 or device.
 
 ```mojo {doctest="guide_vectorization" global=true}
-from larecs import ExecutionBackend, Scheduler, System, WorldAccessor, KernelContext, Components
+from larecs import ExecutionBackend, Scheduler, System, WorldAccessor, KernelContext, Components, ComponentTypes
 
 @fieldwise_init
 struct Position(Copyable):
@@ -44,7 +44,7 @@ struct Move(System):
 
 ```mojo {doctest="guide_vectorization" global=true}
 def main() raises:
-    var scheduler = Scheduler[Position, Velocity]()
+    var scheduler = Scheduler[ComponentTypes[Position, Velocity]]()
     _ = scheduler.world.storage.add_entities(
         Position(0, 0), Velocity(1, 0), count=10
     )

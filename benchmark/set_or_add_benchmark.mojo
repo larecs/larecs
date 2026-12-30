@@ -20,7 +20,9 @@ comptime STORAGE = 2
 
 def apply_operation[
     operation: Int
-](mut world: World[Int, Float64], present: Int, size: Int) raises:
+](
+    mut world: World[ComponentTypes[Int, Float64]], present: Int, size: Int
+) raises:
     """Writes `Float64(2)` to every entity with the selected operation.
 
     Parameters:
@@ -71,7 +73,7 @@ def benchmark_upsert[
     Raises:
         Error: If an operation or a result check fails.
     """
-    var world = World[Int, Float64]()
+    var world = World[ComponentTypes[Int, Float64]]()
     var entities = List[Entity](capacity=size)
     for i in range(size):
         if i < size - present:

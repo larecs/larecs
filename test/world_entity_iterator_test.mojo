@@ -10,7 +10,7 @@ from std.testing import (
     TestSuite,
 )
 
-from larecs import World, RowLayoutPolicy, RowLayoutMode
+from larecs import World, RowLayoutPolicy, RowLayoutMode, ComponentTypes
 from larecs.entity import EntityAccessor
 from larecs.host_storage import HostStorage
 from larecs.iteration import _ArchetypeIterator, _EntityRangeCursor
@@ -412,7 +412,7 @@ def test_batch_ranges_coalesce_multiple_physical_sources() raises:
     Raises:
         Error: If membership, lock ownership, or payload checks fail.
     """
-    var world = World[Int, Float32]()
+    var world = World[ComponentTypes[Int, Float32]]()
     for i in range(6):
         _ = world.storage.add_entity(i % 3)
     world.register_row_layout[Components.read[Int]()](RangeClusterPolicy())

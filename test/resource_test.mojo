@@ -2,11 +2,13 @@
 
 from larecs.resource import (
     ResourceStorage,
+    ResourceTypes,
     ResourceType,
     constrain_device_safe_resources,
 )
 from utils.component_lifecycle import MemTestStruct
 from std.memory import alloc, Layout
+from std.sys import size_of
 from std.testing import *
 
 
@@ -93,7 +95,9 @@ def test_gpu_resource_movability() raises:
 
 
 def test_reseource_init() raises:
-    var resources = ResourceStorage()
+    var resources = ResourceStorage[
+        ResourceTypes[Resource1, Resource3, Resource2]
+    ]()
     with assert_raises():
         _ = resources.get[Resource1]()
         _ = resources.get[Resource2]()
@@ -114,7 +118,7 @@ def test_reseource_init() raises:
 
 
 def test_resources_add_set() raises:
-    var resources = ResourceStorage()
+    var resources = ResourceStorage[ResourceTypes[Resource1, Resource2]]()
 
     with assert_raises():
         resources.set(Resource1(10))
@@ -149,7 +153,7 @@ def test_resources_add_set() raises:
 
 
 def test_resource_has() raises:
-    var resources = ResourceStorage()
+    var resources = ResourceStorage[ResourceTypes[Resource1, Resource2]]()
 
     assert_false(resources.has[Resource1]())
     assert_false(resources.has[Resource2]())
@@ -162,7 +166,7 @@ def test_resource_has() raises:
 
 
 def test_resources_get() raises:
-    var resources = ResourceStorage()
+    var resources = ResourceStorage[ResourceTypes[Resource1, Resource2]]()
     resources.add(Resource1(value=10), Resource2(value=20))
 
     assert_equal(resources.get[Resource1]().value, 10)
@@ -188,7 +192,7 @@ def test_resources_get() raises:
 
 
 def test_resource_remove() raises:
-    var resources = ResourceStorage()
+    var resources = ResourceStorage[ResourceTypes[Resource1, Resource2]]()
     resources.add(Resource1(10), Resource2(20))
     resources.remove[Resource1]()
     with assert_raises():
@@ -208,13 +212,75 @@ def test_resource_remove() raises:
     assert_false(resources.has[Resource2]())
 
 
+def test_values_are_stored_inline() raises:
+    """Returns references that point into the storage's own memory.
+
+    Raises:
+        Error: If a reference points outside the storage it was read from.
+    """
+    comptime Storage = ResourceStorage[
+        ResourceTypes[Resource1, String, OwningResource]
+    ]
+    var resources = Storage()
+    resources.add(OwningResource([1, 2]), Resource1(3), String("inline"))
+    var start = Int(Pointer(to=resources))
+    var end = start + size_of[Storage]()
+    var first = Int(Pointer(to=resources.get[Resource1]()))
+    var second = Int(Pointer(to=resources.read[String]()))
+    var third = Int(Pointer(to=resources.get[OwningResource]()))
+    # Elements keep the declaration order, not the insertion order.
+    assert_true(start <= first < second < third < end)
+
+
+def test_move_and_copy_keep_values() raises:
+    """Keeps owned values usable after the storage changes its address.
+
+    Raises:
+        Error: If a moved or copied storage loses or shares a value.
+    """
+    comptime Storage = ResourceStorage[
+        ResourceTypes[Resource1, OwningResource, String]
+    ]
+    var resources = Storage()
+    resources.add(
+        OwningResource([1, 2, 3]), String("a string on the heap ....")
+    )
+    var stored = List[Storage]()
+    stored.append(resources^)
+    # Growing the list moves the storage again.
+    for _ in range(8):
+        stored.append(stored[0].copy())
+    ref moved = stored[0]
+    ref copied = stored[8]
+    assert_equal(len(moved), 2)
+    assert_false(moved.has[Resource1]())
+    moved.get[OwningResource]().values[0] = 7
+    moved.get[String]() += "!"
+    assert_equal(moved.read[OwningResource]().values[0], 7)
+    assert_equal(copied.read[OwningResource]().values[0], 1)
+    assert_equal(copied.read[String](), "a string on the heap ....")
+
+
+def test_empty_storage() raises:
+    """Supports storage that declares no resource types.
+
+    Raises:
+        Error: If the storage reports a value.
+    """
+    var resources = ResourceStorage[ResourceTypes[]]()
+    assert_equal(len(resources), 0)
+    assert_equal(len(resources.copy()), 0)
+
+
 def test_add_distinct_resource_pack() raises:
     """Accepts empty, single, and distinct owning resource packs.
 
     Raises:
         Error: If insertion or a storage assertion fails.
     """
-    var resources = ResourceStorage()
+    var resources = ResourceStorage[
+        ResourceTypes[Resource3, Resource1, String, SIMD[DType.int, 1]]
+    ]()
     resources.add()
     assert_equal(len(resources), 0)
     resources.add(Resource3(7))
@@ -232,7 +298,9 @@ def test_add_existing_resource_rejects_entire_pack() raises:
     Raises:
         Error: If setup or a storage assertion fails.
     """
-    var resources = ResourceStorage()
+    var resources = ResourceStorage[
+        ResourceTypes[Resource2, Resource1, String, SIMD[DType.int, 1]]
+    ]()
     resources.add(Int(10), String("unrelated"))
     with assert_raises(contains="Duplicate resource:"):
         resources.add(Resource1(1), Int(20), Resource2(2))
@@ -258,7 +326,7 @@ def test_add_existing_resource_preserves_lifecycles() raises:
     comptime Tracked = MemTestStruct[
         MutUnsafeAnyOrigin, MutUnsafeAnyOrigin, MutUnsafeAnyOrigin
     ]
-    var resources = ResourceStorage()
+    var resources = ResourceStorage[ResourceTypes[Tracked, String, Resource1]]()
     resources.add(
         Tracked(
             copies.unsafe_ptr().as_unsafe_any_origin(),

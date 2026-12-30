@@ -1,10 +1,12 @@
 # COMPILE-FAIL: Removal predicates can only read resources
 
 from larecs import (
+    ComponentTypes,
     EntityAccessor,
     Components,
     PredicateContext,
     Resources,
+    ResourceTypes,
     World,
 )
 
@@ -21,7 +23,7 @@ def predicate(
 
 def main() raises:
     """Instantiates the operation checked by this fixture."""
-    var world = World[Int]()
+    var world = World[ComponentTypes[Int], ResourceTypes[Float64]]()
     world.resources.add(Float64(1))
     _ = world.add_entity(1)
     world.remove_entities[filter, predicate]()

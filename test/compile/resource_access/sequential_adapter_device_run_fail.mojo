@@ -1,11 +1,13 @@
 # COMPILE-FAIL: Device or threaded mutable adapted access requires Adapter.supports_concurrent_mutation
 
 from larecs import (
+    ComponentTypes,
     World,
     KernelContext,
     Components,
     Resources,
     ExecutionBackend,
+    ResourceTypes,
 )
 from utils.resource_access_fixtures import Counter
 
@@ -20,5 +22,5 @@ def bad(
 
 def main() raises:
     """Instantiates the operation checked by this fixture."""
-    var world = World[Int32]()
+    var world = World[ComponentTypes[Int32], ResourceTypes[Counter]]()
     world.run[bad, backend=ExecutionBackend.DEVICE]()

@@ -11,6 +11,7 @@ from std.testing import (
 )
 
 from larecs import (
+    ComponentTypes,
     Entity,
     Components,
     Filter,
@@ -126,7 +127,9 @@ struct LockProbe(Copyable, Movable):
         self.copied_while_locked[] = self.locks[].is_locked()
 
 
-def prepare_clusters() raises -> World[Position, Velocity, Trail]:
+def prepare_clusters() raises -> (
+    World[ComponentTypes[Position, Velocity, Trail]]
+):
     """Builds a maintained grouped world keyed by position.
 
     Raises:
@@ -136,7 +139,7 @@ def prepare_clusters() raises -> World[Position, Velocity, Trail]:
         A world with two `{Position, Velocity}` entities in cluster 1 and one
         `{Position}` entity in cluster 2, with no pending maintenance.
     """
-    var world = World[Position, Velocity, Trail]()
+    var world = World[ComponentTypes[Position, Velocity, Trail]]()
     _ = world.add_entity(Position(1), Velocity(0))
     _ = world.add_entity(Position(1), Velocity(0))
     _ = world.add_entity(Position(2))
@@ -146,7 +149,7 @@ def prepare_clusters() raises -> World[Position, Velocity, Trail]:
 
 
 def assert_location(
-    world: World[Position, Velocity, Trail], entity: Entity
+    world: World[ComponentTypes[Position, Velocity, Trail]], entity: Entity
 ) raises:
     """Asserts that the entity's recorded row holds that entity.
 
@@ -168,7 +171,7 @@ def assert_location(
 
 def test_single_entity_adds_missing_components() raises:
     """Missing components are added and the others are retained."""
-    var world = World[Position, Velocity, Trail]()
+    var world = World[ComponentTypes[Position, Velocity, Trail]]()
     var first = world.add_entity(Position(1))
     var second = world.add_entity(Position(2))
 
@@ -183,7 +186,7 @@ def test_single_entity_adds_missing_components() raises:
 
 def test_single_entity_overwrites_present_components() raises:
     """Present components are overwritten without moving the entity."""
-    var world = World[Position, Velocity, Trail]()
+    var world = World[ComponentTypes[Position, Velocity, Trail]]()
     var first = world.add_entity(Position(1), Trail([1]))
     var second = world.add_entity(Position(2), Trail([2]))
     var location = world.storage._entity_locations[first.get_id()]
@@ -202,7 +205,7 @@ def test_single_entity_overwrites_present_components() raises:
 
 def test_single_entity_overwrites_and_adds_in_one_call() raises:
     """A mix of present and missing components moves the entity once."""
-    var world = World[Position, Velocity, Trail]()
+    var world = World[ComponentTypes[Position, Velocity, Trail]]()
     var first = world.add_entity(Position(1), Trail([1]))
     var second = world.add_entity(Position(2), Trail([2]))
 
@@ -219,7 +222,7 @@ def test_single_entity_overwrites_and_adds_in_one_call() raises:
 
 def test_single_entity_on_locked_world_raises_like_add() raises:
     """A structural lock rejects upserts, even pure overwrites."""
-    var world = World[Position, Velocity, Trail]()
+    var world = World[ComponentTypes[Position, Velocity, Trail]]()
     var entity = world.add_entity(Position(1))
 
     var query = world.query[Filter()]()
@@ -235,7 +238,7 @@ def test_single_entity_on_locked_world_raises_like_add() raises:
 
 def test_single_entity_rejects_removed_entity() raises:
     """A stale handle does not modify the entity recycling its ID."""
-    var world = World[Position, Velocity, Trail]()
+    var world = World[ComponentTypes[Position, Velocity, Trail]]()
     var removed = world.add_entity(Position(1))
     world.remove_entity(removed)
     var recycled = world.add_entity(Position(2))
@@ -248,7 +251,7 @@ def test_single_entity_rejects_removed_entity() raises:
 
 def test_batch_merges_source_into_matched_target() raises:
     """`{Position}` rows join the `{Position, Velocity}` rows they match."""
-    var world = World[Position, Velocity, Trail]()
+    var world = World[ComponentTypes[Position, Velocity, Trail]]()
     # The moving archetype is created first, so it is visited before its target.
     var entities = List[Entity]()
     for i in range(3):
@@ -278,7 +281,7 @@ def test_batch_merges_source_into_matched_target() raises:
 
 def test_batch_merges_sources_into_new_target() raises:
     """Three compositions collapse into one that did not exist before."""
-    var world = World[Position, Velocity, Trail]()
+    var world = World[ComponentTypes[Position, Velocity, Trail]]()
     var entities = List[Entity]()
     for i in range(2):
         entities.append(world.add_entity(Position(i)))
@@ -304,7 +307,7 @@ def test_batch_merges_sources_into_new_target() raises:
 
 def test_batch_keeps_unmatched_rows_of_the_target() raises:
     """Rows the filter excludes stay untouched and outside the batch."""
-    var world = World[Position, Velocity, Trail]()
+    var world = World[ComponentTypes[Position, Velocity, Trail]]()
     var excluded = world.add_entity(Position(0), Velocity(1))
     var first = world.add_entity(Position(1))
     var second = world.add_entity(Position(2))
@@ -327,7 +330,7 @@ def test_batch_destroys_each_replaced_value_once() raises:
     """Overwritten values are destroyed whether or not their rows move."""
     var old = LifecycleCounters()
     var new = LifecycleCounters()
-    var world = World[TrackedComponent, Position]()
+    var world = World[ComponentTypes[TrackedComponent, Position]]()
     _ = world.add_entity(old.component(), Position(0))
     _ = world.add_entity(old.component())
     var value = new.component()
@@ -350,7 +353,7 @@ def test_batch_destroys_each_replaced_value_once() raises:
 
 def test_batch_without_matches_returns_an_empty_locked_batch() raises:
     """An empty result still holds the structural lock until release."""
-    var world = World[Position, Velocity, Trail]()
+    var world = World[ComponentTypes[Position, Velocity, Trail]]()
     var entity = world.add_entity(Position(1))
 
     var batch = world.set_or_add[Components.read[Trail]()](Velocity(2))
@@ -434,7 +437,7 @@ def test_overwrites_of_row_layout_inputs_mark_only_written_rows() raises:
 def test_batch_holds_the_world_lock_while_writing() raises:
     """Values are copied into rows only after the batch locked the world."""
     var copied_while_locked = False
-    var world = World[LockProbe, Position]()
+    var world = World[ComponentTypes[LockProbe, Position]]()
     var probe = LockProbe(
         Pointer(to=world.storage._locks).unsafe_origin_cast[
             MutUntrackedOrigin
@@ -455,7 +458,7 @@ def test_batch_holds_the_world_lock_while_writing() raises:
 
 def test_batch_on_locked_world_raises_like_add() raises:
     """A structural lock rejects batch upserts without changing rows."""
-    var world = World[Position, Velocity, Trail]()
+    var world = World[ComponentTypes[Position, Velocity, Trail]]()
     var entity = world.add_entity(Position(1))
 
     var query = world.query[Filter()]()
@@ -468,7 +471,7 @@ def test_batch_on_locked_world_raises_like_add() raises:
 
 def test_batch_merges_cluster_stores_and_requests_new_keys() raises:
     """Grouped rows keep their values and get new keys."""
-    var world = World[Position, Velocity, Trail]()
+    var world = World[ComponentTypes[Position, Velocity, Trail]]()
     var entities = List[Entity]()
     for i in range(4):
         entities.append(world.add_entity(Position(i % 2), Trail([i])))
@@ -506,7 +509,7 @@ def test_batch_merges_cluster_stores_and_requests_new_keys() raises:
 
 def test_systems_upsert_through_the_world_accessor() raises:
     """Scheduled systems reach both forms."""
-    var scheduler = Scheduler[Position, Velocity, Trail]()
+    var scheduler = Scheduler[ComponentTypes[Position, Velocity, Trail]]()
     scheduler.add_system(Upsert())
     scheduler.update()
 

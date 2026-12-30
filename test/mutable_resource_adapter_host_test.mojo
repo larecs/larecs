@@ -19,6 +19,8 @@ from std.testing import (
     TestSuite,
 )
 from larecs import (
+    ResourceTypes,
+    ComponentTypes,
     ExecutionBackend,
     World,
     KernelContext,
@@ -54,17 +56,26 @@ struct Tag(TrivialRegisterPassable):
     var value: Int32
 
 
-def _world() -> World[Cell, Int32, Seen, Tag]:
+comptime TestWorld = World[
+    ComponentTypes[Cell, Int32, Seen, Tag],
+    ResourceTypes[Scatter, HostCounter],
+]
+"""The world shape every scatter test uses."""
+
+
+def _world() -> TestWorld:
     """Creates an empty world for the scatter tests.
 
     Returns:
         World with the component types used by the scatter kernels.
     """
-    return World[Cell, Int32, Seen, Tag]()
+    return TestWorld()
 
 
 def _populate(
-    mut world: World[Cell, Int32, Seen, Tag], count: Int, cells: Int
+    mut world: TestWorld,
+    count: Int,
+    cells: Int,
 ) raises:
     """Adds entities with unique values over three archetypes.
 
@@ -536,13 +547,13 @@ def test_invocation_cleanup() raises:
         world.run[scatter_write]()
     assert_equal(world.resources.read[Scatter]().prepared, 0)
     _ = world.resources.get[Scatter]().counts.pop()
-    var before = world.resources._revision(reflect[Scatter].name())
+    var before = world.resources._slot[Scatter]().revision
     world.run[scatter_write]()
-    assert_true(world.resources._revision(reflect[Scatter].name()) > before)
-    before = world.resources._revision(reflect[Scatter].name())
+    assert_true(world.resources._slot[Scatter]().revision > before)
+    before = world.resources._slot[Scatter]().revision
     world.run[scatter_read]()
-    assert_equal(world.resources._revision(reflect[Scatter].name()), before)
-    assert_equal(len(world.resources._leases), 0)
+    assert_equal(world.resources._slot[Scatter]().revision, before)
+    assert_false(world.resources._has_leases())
 
 
 def test_all_finalizers_run_after_error() raises:

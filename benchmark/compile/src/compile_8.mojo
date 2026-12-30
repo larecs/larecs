@@ -2,14 +2,16 @@ import larecs as lx
 from larecs.test_utils import FlexibleComponent
 
 comptime World = lx.World[
-    FlexibleComponent[0],
-    FlexibleComponent[1],
-    FlexibleComponent[2],
-    FlexibleComponent[3],
-    FlexibleComponent[4],
-    FlexibleComponent[5],
-    FlexibleComponent[6],
-    FlexibleComponent[7],
+    lx.ComponentTypes[
+        FlexibleComponent[0],
+        FlexibleComponent[1],
+        FlexibleComponent[2],
+        FlexibleComponent[3],
+        FlexibleComponent[4],
+        FlexibleComponent[5],
+        FlexibleComponent[6],
+        FlexibleComponent[7],
+    ]
 ]
 
 

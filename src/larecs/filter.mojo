@@ -75,7 +75,7 @@ struct Filter[
     original unchanged:
 
     ```mojo {doctest="filter_composition" global=true}
-    from larecs import World, Components
+    from larecs import World, Components, ComponentTypes
 
     @fieldwise_init
     struct Position(Copyable, Movable):
@@ -92,7 +92,7 @@ struct Filter[
     comptime resting = positioned.exclude[Velocity]()
 
     def main() raises:
-        var world = World[Position, Velocity]()
+        var world = World[ComponentTypes[Position, Velocity]]()
         _ = world.storage.add_entity(Position(0))
         _ = world.storage.add_entity(Position(0), Velocity(1))
 
@@ -396,7 +396,10 @@ struct Filter[
             ].contains_components[T](), String(
                 "Filter includes component type ",
                 reflect[T].name(),
-                ", which the world does not register; add it to World[...].",
+                (
+                    ", which the world does not register; add it to"
+                    " ComponentTypes[...]."
+                ),
             )
         comptime for i in range(len(Self._exclude)):
             comptime T = Self._exclude.ComponentTypes[i]
@@ -405,7 +408,10 @@ struct Filter[
             ].contains_components[T](), String(
                 "Filter excludes component type ",
                 reflect[T].name(),
-                ", which the world does not register; add it to World[...].",
+                (
+                    ", which the world does not register; add it to"
+                    " ComponentTypes[...]."
+                ),
             )
 
     def get_include_mask[*ComponentTypes: ComponentType](self) -> BitMask:

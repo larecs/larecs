@@ -4,8 +4,10 @@
 from std.testing import *
 from std.sys import has_accelerator
 from larecs import (
+    ComponentTypes,
     ExecutionBackend,
     World,
+    ResourceTypes,
     KernelContext,
     Components,
     Resources,
@@ -25,6 +27,13 @@ from larecs.resource import (
 from larecs.resource_adapter import _TransferFrame
 from max.gpu.host import DeviceContext
 from std.sys import size_of
+
+
+comptime TestWorld = World[
+    ComponentTypes[Int32],
+    ResourceTypes[Samples, Grid, OtherGrid, PlainRead],
+]
+"""The world type shared by these tests."""
 
 comptime Samples = BufferResource[DType.int32]
 comptime sample_spec = Resources.read[Samples]()
@@ -52,7 +61,7 @@ def test_portable_buffer_host_device_host() raises:
     Raises:
         Error: If execution or sample ownership checks fail.
     """
-    var world = World[Int32]()
+    var world = TestWorld()
     world.resources.add(Samples([Int32(7), Int32(8)]))
     _ = world.storage.add_entities(Int32(1), count=5)
     world.run[sample_kernel]()
@@ -261,7 +270,7 @@ def grid_kernel(context: KernelContext[Components.read_write[Int32](), grids]):
         entity.get[Int32]() += delta
 
 
-def _check_rows(mut world: World[Int32], expected: Int32) raises:
+def _check_rows(mut world: TestWorld, expected: Int32) raises:
     """Checks all component outputs outside execution.
 
     Args:
@@ -275,7 +284,7 @@ def _check_rows(mut world: World[Int32], expected: Int32) raises:
         assert_equal(entity.get[Int32](), expected)
 
 
-def _run_grid[device: Bool](mut world: World[Int32]) raises:
+def _run_grid[device: Bool](mut world: TestWorld) raises:
     """Runs the identical scientific kernel on the chosen backend.
 
     Parameters:
@@ -300,7 +309,7 @@ def _check_grid_updates[device: Bool]() raises:
     Raises:
         Error: If ownership, cache, or result checks fail.
     """
-    var world = World[Int32]()
+    var world = TestWorld()
     world.resources.add(Grid([Int32(1), Int32(2)], 2, 1, 10))
     world.resources.set[add_if_not_found=True](
         OtherGrid(Grid([Int32(3)], 1, 1, 20))
@@ -308,7 +317,6 @@ def _check_grid_updates[device: Bool]() raises:
     _ = world.storage.add_entities(Int32(0), count=7)
     _run_grid[device](world)
     _check_rows(world, 38)
-    assert_false(world.resources.has[GridView]())
     world.resources.get[Grid]().maximum = 11
     world.resources.get[Grid]().samples[1] = 4
     _run_grid[device](world)
@@ -321,18 +329,18 @@ def _check_grid_updates[device: Bool]() raises:
     var capacity = 0
     var allocation = 0
     comptime if device and has_accelerator():
-        ref cache = world.resources._device_cache[reflect[Grid].name()]
+        ref cache = world.resources._slot[Grid]().device_cache.value()
         capacity = len(cache._buffers[0])
         allocation = Int(cache._buffers[0].unsafe_ptr())
     world.resources.get[Grid]() = Grid([Int32(5)], 1, 1, 40)
     _run_grid[device](world)
     _check_rows(world, 214)
     comptime if device and has_accelerator():
-        ref cache = world.resources._device_cache[reflect[Grid].name()]
+        ref cache = world.resources._slot[Grid]().device_cache.value()
         assert_equal(len(cache._buffers[0]), capacity)
         assert_equal(Int(cache._buffers[0].unsafe_ptr()), allocation)
     var copied = world.copy()
-    assert_equal(len(copied.resources._device_cache), 0)
+    assert_false(copied.resources._slot[Grid]().device_cache)
     copied.resources.get[Grid]().samples[0] = 9
     _run_grid[device](copied)
     _check_rows(copied, 288)
@@ -342,8 +350,7 @@ def _check_grid_updates[device: Bool]() raises:
     _run_grid[device](world)
     _check_rows(world, 287)
     world.resources.remove[Grid]()
-    assert_false(reflect[Grid].name() in world.resources._device_cache)
-    assert_false(reflect[Grid].name() in world.resources._bindings)
+    assert_false(world.resources._slot[Grid]().device_cache)
 
 
 def test_grid_updates_host() raises:
@@ -371,7 +378,7 @@ def test_validation_and_leases() raises:
     Raises:
         Error: If a validation or lease guard fails.
     """
-    var world = World[Int32]()
+    var world = TestWorld()
     world.resources.add(
         Grid([Int32(1)], 2, 2, 0), OtherGrid(Grid(List[Int32](), 0, 0, 0))
     )
@@ -380,11 +387,12 @@ def test_validation_and_leases() raises:
     comptime if has_accelerator():
         with assert_raises():
             world.run[grid_kernel, backend=ExecutionBackend.DEVICE]()
-    assert_equal(len(world.resources._device_cache), 0)
+    assert_false(world.resources._slot[Grid]().device_cache)
+    assert_false(world.resources._slot[OtherGrid]().device_cache)
     world.resources.set(Grid([Int32(1)], 1, 1, 0))
-    var escaped = Pointer[ResourceStorage, MutUntrackedOrigin](
-        unsafe_from_address=Int(Pointer(to=world.resources))
-    )
+    var escaped = Pointer[
+        ResourceStorage[TestWorld.Resources], MutUntrackedOrigin
+    ](unsafe_from_address=Int(Pointer(to=world.resources)))
     var binding = _ResourceInvocation[grids, origin_of(world.resources)](
         world.resources
     )
@@ -401,7 +409,8 @@ def test_validation_and_leases() raises:
     assert_equal(world.resources.get[Grid]().samples[0], 1)
     comptime if has_accelerator():
         world.run[grid_kernel, backend=ExecutionBackend.DEVICE]()
-    assert_equal(len(world.resources._device_cache), 0)
+    assert_false(world.resources._slot[Grid]().device_cache)
+    assert_false(world.resources._slot[OtherGrid]().device_cache)
 
 
 def test_failure_after_upload_and_retry() raises:
@@ -411,7 +420,7 @@ def test_failure_after_upload_and_retry() raises:
         Error: If a failure publishes outputs or prevents safe retry.
     """
     comptime if has_accelerator():
-        var world = World[Int32]()
+        var world = TestWorld()
         world.resources.add(
             Grid([Int32(1)], 1, 1, 0, True),
             OtherGrid(Grid([Int32(3)], 1, 1, 0)),
@@ -495,7 +504,7 @@ def test_selected_portable_views() raises:
     Raises:
         Error: If unselected rows change or selected rows see a wrong view.
     """
-    var world = World[Int32]()
+    var world = TestWorld()
     world.resources.add(Samples([Int32(7), Int32(8)]))
     _ = world.storage.add_entities(Int32(1), count=6)
     var selection = world._empty_batch()
@@ -534,7 +543,7 @@ def test_unknown_completion_poisoning() raises:
         Error: If unconfirmed completion permits execution or loses error context.
     """
     comptime if has_accelerator():
-        var world = World[Int32]()
+        var world = TestWorld()
         var device_context = world._device_storage[]._device_context
         try:
             _drain_failed_device[_failed_completion](
@@ -561,7 +570,7 @@ def test_unknown_completion_poisoning() raises:
         with assert_raises():
             world.run[empty, backend=ExecutionBackend.DEVICE]()
         # Replacing a public container cannot repair an unknown device queue.
-        world.resources = ResourceStorage()
+        world.resources = ResourceStorage[TestWorld.Resources]()
         assert_false(world.resources._poisoned)
         with assert_raises():
             world.run[empty]()
@@ -580,12 +589,12 @@ def test_context_mismatch_preflight() raises:
         Error: If mismatched context preflight accepts the cache.
     """
     comptime if has_accelerator():
-        var world = World[Int32]()
+        var world = TestWorld()
         world.resources.add(Samples([Int32(1)]))
         var other = DeviceContext()
-        world.resources._device_cache[
-            reflect[Samples].name()
-        ] = ResourceDeviceCache(other)
+        world.resources._slot[Samples]().device_cache = ResourceDeviceCache(
+            other
+        )
         var binding = _ResourceInvocation[
             sample_spec, origin_of(world.resources)
         ](world.resources)
@@ -609,7 +618,7 @@ def test_plain_read_skips_download() raises:
         Error: If a read binding downloads or publishes a device-only change.
     """
     comptime if has_accelerator():
-        var world = World[Int32]()
+        var world = TestWorld()
         world.resources.add(PlainRead(3))
         var context = world._device_storage[]._device_context
         var frame = _TransferFrame(context)
@@ -650,7 +659,7 @@ def test_floating_point_samples() raises:
     Raises:
         Error: If float transfer, decoding, or outputs differ.
     """
-    var world = World[Float32]()
+    var world = World[ComponentTypes[Float32], ResourceTypes[FloatSamples]]()
     world.resources.add(FloatSamples([Float32(1.5), Float32(2.25)]))
     _ = world.storage.add_entities(Float32(0), count=37)
     world.run[float_sample_kernel]()

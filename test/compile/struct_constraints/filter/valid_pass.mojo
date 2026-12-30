@@ -1,6 +1,6 @@
 # COMPILE-PASS
 
-from larecs import Components, World
+from larecs import Components, World, ComponentTypes
 
 
 @fieldwise_init
@@ -22,6 +22,6 @@ def main() raises:
         .exclusive()
         .get_bitmask_filter[Included, Excluded]()
     )
-    var world = World[Included, Excluded]()
+    var world = World[ComponentTypes[Included, Excluded]]()
     for _ in world.query[Q()]():
         pass

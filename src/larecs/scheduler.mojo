@@ -4,9 +4,9 @@ Provides `Scheduler`, which owns a world and runs registered [..system.System]
 implementations through their initialize/update/finalize lifecycle.
 """
 
-from .component import ComponentType
+from .component import ComponentType, ComponentTypeList
 from .execution import ThreadedExecutionConfig
-from .resource import ResourceStorage
+from .resource import ResourceStorage, ResourceTypeList, ResourceTypes
 from .world import World
 from .system import (
     System,
@@ -21,7 +21,10 @@ from std.reflection import reflect
 from tracy import Zone, frame_mark
 
 
-struct Scheduler[*ComponentTypes: ComponentType](Copyable):
+struct Scheduler[
+    Components: ComponentTypeList,
+    Resources: ResourceTypeList = ResourceTypes[],
+](Copyable):
     """
     Manages the execution of systems in a world.
 
@@ -77,20 +80,22 @@ struct Scheduler[*ComponentTypes: ComponentType](Copyable):
     ```
 
     ```mojo {doctest="scheduler"}
-    scheduler = Scheduler[Position, Velocity]()
+    scheduler = Scheduler[ComponentTypes[Position, Velocity]]()
     scheduler.add_system(MySystem(internal_variable=42))
     scheduler.run(10)
     ```
 
     Parameters:
-        ComponentTypes: A variadic list with all possible component types for the world.
+        Components: The component types of the world, as
+            `ComponentTypes[...]`.
+        Resources: The resource types of the world, as `ResourceTypes[...]`.
     """
 
-    comptime World = World[*Self.ComponentTypes]
+    comptime World = World[Self.Components, Self.Resources]
     """The world type used by the scheduler."""
 
     comptime WorldAccessor = WorldAccessor[
-        MutUntrackedOrigin, *Self.ComponentTypes
+        MutUntrackedOrigin, Self.Components, Self.Resources
     ]
     """The system context type used by the scheduler.
 
@@ -100,8 +105,7 @@ struct Scheduler[*ComponentTypes: ComponentType](Copyable):
     of `self` that all of `initialize`/`update`/`finalize`'s calls could
     share -- `world`'s origin is re-borrowed fresh on every call. `world` is
     a long-lived field of `Self`, never a short-lived temporary, so casting
-    away its origin here is safe (unlike casting the origin of a `ref` into
-    `ResourceStorage`'s Dict/`UnsafeBox`-backed entries, which is not).
+    away its origin here is safe.
     """
 
     comptime FunctionType = def(
@@ -196,11 +200,13 @@ struct Scheduler[*ComponentTypes: ComponentType](Copyable):
                 (
                     UnsafeBox(system^),
                     _initialize_system[
-                        S, MutUntrackedOrigin, *Self.ComponentTypes
+                        S, MutUntrackedOrigin, Self.Components, Self.Resources
                     ],
-                    _update_system[S, MutUntrackedOrigin, *Self.ComponentTypes],
+                    _update_system[
+                        S, MutUntrackedOrigin, Self.Components, Self.Resources
+                    ],
                     _finalize_system[
-                        S, MutUntrackedOrigin, *Self.ComponentTypes
+                        S, MutUntrackedOrigin, Self.Components, Self.Resources
                     ],
                 )
             )

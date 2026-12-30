@@ -12,8 +12,11 @@ from tracy import Zone
 
 from max.gpu.host import DeviceContext, DevicePointer
 
+from std.builtin.variadics import TypeList
+
 from .component import (
     ComponentType,
+    ComponentTypeList,
     ComponentTypes,
     constrain_device_safe_components,
 )
@@ -23,6 +26,8 @@ from .device_storage import DeviceComponentStorage
 from .resource import (
     ResourceSpec,
     ResourceStorage,
+    ResourceTypeList,
+    ResourceTypes,
     _ResourceInvocation,
     _drain_failed_device,
     _validate_resource_spec,
@@ -62,7 +67,10 @@ from .system import (
 )
 
 
-struct World[*component_types: ComponentType](Copyable, Sized):
+struct World[
+    Components: ComponentTypeList,
+    Resources: ResourceTypeList = ResourceTypes[],
+](Copyable, Sized):
     """
     World is the central type holding entity and component data, as well as resources.
 
@@ -70,8 +78,16 @@ struct World[*component_types: ComponentType](Copyable, Sized):
     The storage field exposes low-level component access and row iterators.
 
     Parameters:
-        component_types: A variadic list with all possible component types for this world.
+        Components: The component types of this world, as
+            `ComponentTypes[...]`.
+        Resources: The resource types this world can store, as
+            `ResourceTypes[...]`. Defaults to none.
     """
+
+    comptime component_types = TypeList.Tabulate[
+        Trait=ComponentType, Self.Components.count, Self.Components.Type[Idx=_]
+    ]()
+    """The component types of this world as a type list."""
 
     comptime HostStorage = HostStorage[*Self.component_types]
     """The host storage type used by the world."""
@@ -89,12 +105,12 @@ struct World[*component_types: ComponentType](Copyable, Sized):
     """Caller-confined flag protecting threaded invocation lifetimes."""
 
     var _execution_unusable: Bool
-    """Completion health retained even if the public resource table is replaced."""
+    """Completion health retained even if the public resource storage is replaced."""
 
     var _last_device_upload: _TransferStats
     """Uploads queued by the latest device invocation, for tests and benchmarks."""
 
-    var resources: ResourceStorage  # The resources of the world.
+    var resources: ResourceStorage[Self.Resources]
     """[..resource.ResourceStorage Resource Storage] associated with the world."""
 
     var _row_layout_policy: Optional[UnsafeBox]
@@ -175,7 +191,7 @@ struct World[*component_types: ComponentType](Copyable, Sized):
                         t" is available."
                     )
 
-            self.resources = ResourceStorage()
+            self.resources = ResourceStorage[Self.Resources]()
 
     def __init__(out self, *, copy: Self):
         """Copies an idle world.
@@ -422,7 +438,7 @@ struct World[*component_types: ComponentType](Copyable, Sized):
         world_origin: MutOrigin, //
     ](
         ref[world_origin] self,
-        out batch: EntityBatch[world_origin, *Self.component_types],
+        out batch: EntityBatch[world_origin, Self.Components, Self.Resources],
     ) raises LarecsError:
         """Acquires one structural lock for an empty batch.
 
@@ -435,15 +451,15 @@ struct World[*component_types: ComponentType](Copyable, Sized):
         Returns:
             An empty batch borrowing this world.
         """
-        batch = EntityBatch[world_origin, *Self.component_types].__init__[True](
-            Pointer(to=self)
-        )
+        batch = EntityBatch[
+            world_origin, Self.Components, Self.Resources
+        ].__init__[True](Pointer(to=self))
 
     def _select[
         world_origin: MutOrigin, //, filter: Filter
     ](
         ref[world_origin] self,
-        out batch: EntityBatch[world_origin, *Self.component_types],
+        out batch: EntityBatch[world_origin, Self.Components, Self.Resources],
     ) raises LarecsError:
         """Locks and snapshots bounded ranges matching ``filter``.
 
@@ -474,7 +490,7 @@ struct World[*component_types: ComponentType](Copyable, Sized):
     ](
         ref[world_origin] self,
         key: UInt64,
-        out batch: EntityBatch[world_origin, *Self.component_types],
+        out batch: EntityBatch[world_origin, Self.Components, Self.Resources],
     ) raises LarecsError:
         """Lock exactly the maintained cluster rows matching a component filter.
 
@@ -544,7 +560,7 @@ struct World[*component_types: ComponentType](Copyable, Sized):
         ref[world_origin] self,
         *components: *Ts,
         count: Int,
-        out batch: EntityBatch[world_origin, *Self.component_types],
+        out batch: EntityBatch[world_origin, Self.Components, Self.Resources],
     ) raises LarecsError:
         """Creates a batch and returns exactly its rows as a locked batch.
 
@@ -720,7 +736,7 @@ struct World[*component_types: ComponentType](Copyable, Sized):
     ](
         ref[world_origin] self,
         *components: *Ts,
-        out batch: EntityBatch[world_origin, *Self.component_types],
+        out batch: EntityBatch[world_origin, Self.Components, Self.Resources],
     ) raises LarecsError:
         """Adds components to all rows matching ``filter``.
 
@@ -748,7 +764,7 @@ struct World[*component_types: ComponentType](Copyable, Sized):
         world_origin: MutOrigin, //, *Ts: ComponentType, filter: Filter
     ](
         ref[world_origin] self,
-        out batch: EntityBatch[world_origin, *Self.component_types],
+        out batch: EntityBatch[world_origin, Self.Components, Self.Resources],
     ) raises LarecsError:
         """Removes components from all rows matching ``filter``.
 
@@ -778,7 +794,7 @@ struct World[*component_types: ComponentType](Copyable, Sized):
     ](
         ref[world_origin] self,
         *components: *AddTs,
-        out batch: EntityBatch[world_origin, *Self.component_types],
+        out batch: EntityBatch[world_origin, Self.Components, Self.Resources],
     ) raises LarecsError:
         """Replaces components on all rows matching the ``matching`` filter.
 
@@ -833,7 +849,7 @@ struct World[*component_types: ComponentType](Copyable, Sized):
     ](
         ref[world_origin] self,
         *components: *Ts,
-        out batch: EntityBatch[world_origin, *Self.component_types],
+        out batch: EntityBatch[world_origin, Self.Components, Self.Resources],
     ) raises LarecsError:
         """Writes components to all rows matching ``filter``, adding missing ones.
 
@@ -929,7 +945,8 @@ struct World[*component_types: ComponentType](Copyable, Sized):
                 KernelFunc,
                 backend=backend,
                 selected=False,
-                world_types=ComponentTypes[*Self.component_types](),
+                WorldComponents=Self.Components,
+                WorldResources=Self.Resources,
             ](
                 self,
                 *bindings,
@@ -980,7 +997,8 @@ struct World[*component_types: ComponentType](Copyable, Sized):
         _run_closure[
             backend=backend,
             selected=False,
-            world_types=ComponentTypes[*Self.component_types](),
+            WorldComponents=Self.Components,
+            WorldResources=Self.Resources,
         ](
             self,
             *bindings,
@@ -998,11 +1016,12 @@ def _run_thin[
         KernelContext[filter, required_resources, captures]
     ) thin -> None,
     *Bindings: CaptureBindingType,
-    world_types: ComponentTypes,
+    WorldComponents: ComponentTypeList,
+    WorldResources: ResourceTypeList,
     backend: ExecutionBackend,
     selected: Bool,
 ](
-    mut world: World[*world_types.ComponentTypes],
+    mut world: World[WorldComponents, WorldResources],
     *bindings: *Bindings,
     ranges: List[EntityRange],
     execution_config: ThreadedExecutionConfig,
@@ -1015,7 +1034,8 @@ def _run_thin[
         captures: Named captures available to the kernel.
         KernelFunc: Thin kernel to invoke.
         Bindings: Types of the supplied capture bindings.
-        world_types: Component types supported by the world.
+        WorldComponents: Component types declared by the world.
+        WorldResources: Resource types declared by the world.
         backend: Execution target.
         selected: Whether to restrict execution to the supplied ranges.
 
@@ -1076,11 +1096,12 @@ def _run_closure[
         KernelContext[filter, required_resources, captures]
     ) -> None,
     *Bindings: CaptureBindingType,
-    world_types: ComponentTypes,
+    WorldComponents: ComponentTypeList,
+    WorldResources: ResourceTypeList,
     backend: ExecutionBackend,
     selected: Bool,
 ](
-    mut world: World[*world_types.ComponentTypes],
+    mut world: World[WorldComponents, WorldResources],
     *bindings: *Bindings,
     ranges: List[EntityRange],
     kernel_func: KernelFunc,
@@ -1093,7 +1114,8 @@ def _run_closure[
         captures: Named captures available to the closure.
         KernelFunc: The caller's typed closure.
         Bindings: Types of the supplied capture bindings.
-        world_types: Component types supported by the world.
+        WorldComponents: Component types declared by the world.
+        WorldResources: Resource types declared by the world.
         backend: Requested execution target.
         selected: Whether to restrict execution to the supplied ranges.
 
@@ -1129,9 +1151,10 @@ def _run_host[
         KernelContext[filter, required_resources, captures]
     ) -> None,
     selected: Bool,
-    *WorldTs: ComponentType,
+    WorldComponents: ComponentTypeList,
+    WorldResources: ResourceTypeList,
 ](
-    mut world: World[*WorldTs],
+    mut world: World[WorldComponents, WorldResources],
     ranges: List[EntityRange],
     host_captures: CaptureAccessor[captures],
     kernel_func: KernelFunc,
@@ -1144,7 +1167,8 @@ def _run_host[
         captures: Named captures available to the kernel.
         KernelFunc: Closure type of the kernel.
         selected: Whether to restrict execution to the supplied ranges.
-        WorldTs: Component types supported by the world.
+        WorldComponents: Component types declared by the world.
+        WorldResources: Resource types declared by the world.
 
     Args:
         world: World whose rows and resources the kernel uses.
@@ -1161,7 +1185,9 @@ def _run_host[
     var resource_accessor = ResourceAccessor[required_resources](
         resource_binding.pointers.copy()
     )
-    comptime bitmask_filter = filter.get_bitmask_filter[*WorldTs]()
+    comptime bitmask_filter = filter.get_bitmask_filter[
+        *World[WorldComponents, WorldResources].component_types
+    ]()
     # Fix the invocation boundary and reacquire stores by index across calls.
     var range_count = len(ranges) if selected else len(
         world.storage._archetypes
@@ -1204,10 +1230,11 @@ def _run_device[
     KernelFunc: def(
         KernelContext[filter, required_resources, captures]
     ) thin -> None,
-    *WorldTs: ComponentType,
+    WorldComponents: ComponentTypeList,
+    WorldResources: ResourceTypeList,
     selected: Bool,
 ](
-    mut world: World[*WorldTs],
+    mut world: World[WorldComponents, WorldResources],
     ranges: List[EntityRange],
     host_captures: CaptureAccessor[captures],
 ) raises:
@@ -1218,7 +1245,8 @@ def _run_device[
         required_resources: Resources available to the kernel.
         captures: Named captures available to the kernel.
         KernelFunc: Thin kernel to launch.
-        WorldTs: Component types supported by the world.
+        WorldComponents: Component types declared by the world.
+        WorldResources: Resource types declared by the world.
         selected: Whether to restrict execution to the supplied ranges.
 
     Args:
@@ -1247,7 +1275,9 @@ def _run_device[
     var matched_ranges = List[EntityRange](capacity=0)
     var length = 0
     comptime if selected:
-        comptime bitmask_filter = filter.get_bitmask_filter[*WorldTs]()
+        comptime bitmask_filter = filter.get_bitmask_filter[
+            *World[WorldComponents, WorldResources].component_types
+        ]()
         for rows in ranges:
             ref archetype = world.storage._archetypes.unsafe_get(
                 rows.archetype_index
@@ -1258,8 +1288,12 @@ def _run_device[
                 matched_ranges.append(rows)
                 length += rows.row_count
     else:
-        comptime include_mask = filter.get_include_mask[*WorldTs]()
-        comptime exclude_mask = filter.get_exclude_mask[*WorldTs]()
+        comptime include_mask = filter.get_include_mask[
+            *World[WorldComponents, WorldResources].component_types
+        ]()
+        comptime exclude_mask = filter.get_exclude_mask[
+            *World[WorldComponents, WorldResources].component_types
+        ]()
         var matching_archetypes = world.storage._get_archetype_iterator(
             include_mask, exclude_mask
         )

@@ -4,6 +4,7 @@ from std.benchmark import keep
 from std.time import perf_counter_ns
 from std.testing import assert_equal, assert_true
 from larecs import (
+    ComponentTypes,
     Entity,
     Components,
     RowLayoutPolicy,
@@ -37,7 +38,7 @@ struct Policy(RowLayoutPolicy):
 
 
 comptime Payload = SIMD[DType.int64, 8]
-comptime SpatialWorld = World[Int, Payload]
+comptime SpatialWorld = World[ComponentTypes[Int, Payload]]
 
 
 def prepare(rows: Int, group: Int, stride: Int) raises -> SpatialWorld:

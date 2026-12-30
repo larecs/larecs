@@ -2,6 +2,8 @@
 
 from std.testing import *
 
+from larecs import ComponentTypes, ResourceTypes
+
 from larecs.world import World
 from larecs.system import KernelContext
 from larecs.error import ComponentError
@@ -696,7 +698,9 @@ struct Resource2(ResourceType):
 
 
 def test_world_resource_access() raises:
-    var world = World[Position, Velocity]()
+    var world = World[
+        ComponentTypes[Position, Velocity], ResourceTypes[Resource1, Resource2]
+    ]()
     world.resources.add(Resource1(2), Resource2(4))
     assert_equal(world.resources.get[Resource1]().value, 2)
     assert_equal(world.resources.get[Resource2]().value, 4)

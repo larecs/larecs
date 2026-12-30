@@ -7,6 +7,8 @@ from std.sys.info import is_gpu
 from std.testing import *
 
 from larecs import (
+    ResourceTypes,
+    ComponentTypes,
     ExecutionBackend,
     Filter,
     Components,
@@ -62,7 +64,9 @@ def check_empty_lifecycle[filter: Filter]() raises:
     comptime if not has_accelerator():
         return
 
-    var world = World[Float32, Int32]()
+    var world = World[
+        ComponentTypes[Float32, Int32], ResourceTypes[Marker, Required]
+    ]()
     world.resources.add(Marker(7), Required(42))
 
     # Neither readable nor write-only columns should be initialized.
@@ -138,14 +142,14 @@ def include_float(context: KernelContext[Components.read_write[Float32]()]):
 
 
 def test_gpu_fresh_empty_float_world() raises:
-    """Runs the issue's exact fresh World[Float32] reproducer.
+    """Runs the issue's exact fresh World[ComponentTypes[Float32]] reproducer.
 
     Raises:
         Error: If an empty run fails or creates a column.
     """
     comptime if not has_accelerator():
         return
-    var world = World[Float32]()
+    var world = World[ComponentTypes[Float32]]()
     world.run[include_float, backend=ExecutionBackend.DEVICE]()
     assert_false(world._device_storage[].has_component[Float32]())
 
@@ -158,7 +162,9 @@ def test_gpu_empty_run_validates_resources_and_device() raises:
     """
     comptime if not has_accelerator():
         return
-    var world = World[Float32]()
+    var world = World[
+        ComponentTypes[Float32], ResourceTypes[Required, Marker]
+    ]()
     world.resources.add(Marker(7))
     var raised = False
     try:
@@ -205,7 +211,9 @@ def test_launch_probe_compiles_for_host() raises:
     Raises:
         Error: If host dispatch fails or changes the device-only marker.
     """
-    var world = World[Float32]()
+    var world = World[
+        ComponentTypes[Float32], ResourceTypes[Marker, Required]
+    ]()
     world.resources.add(Marker(7), Required(42))
     var entity = world.storage.add_entity(Float32(2))
     world.run[

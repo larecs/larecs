@@ -36,6 +36,7 @@ from .error import LarecsError, WorldError
 from .component import (
     ComponentType,
     ComponentManager,
+    ComponentTypeList,
     ComponentTypes,
 )
 from .filter import Filter
@@ -45,6 +46,7 @@ from .resource import (
     ResourceSpec,
     ResourceType,
     ResourceStorage,
+    ResourceTypeList,
     _ResourceInvocation,
     _validate_resource_spec,
 )
@@ -98,9 +100,13 @@ trait System(Copyable, Deinitable, Movable):
 
 
 def _update_system[
-    S: System, world_origin: MutOrigin, *WorldTs: ComponentType
+    S: System,
+    world_origin: MutOrigin,
+    WorldComponents: ComponentTypeList,
+    WorldResources: ResourceTypeList,
 ](
-    mut system: UnsafeBox, mut context: WorldAccessor[world_origin, *WorldTs]
+    mut system: UnsafeBox,
+    mut context: WorldAccessor[world_origin, WorldComponents, WorldResources],
 ) raises:
     """Updates the system with the given world.
 
@@ -110,7 +116,8 @@ def _update_system[
             explicitly (rather than left inferred) so a specific
             instantiation of this function can be taken as a value and
             stored, e.g. in `Scheduler`'s type-erased system list.
-        WorldTs: The types of the components in the world.
+        WorldComponents: Component types declared by the world.
+        WorldResources: Resource types declared by the world.
 
     Args:
         system: The system to update.
@@ -122,9 +129,13 @@ def _update_system[
 
 
 def _initialize_system[
-    S: System, world_origin: MutOrigin, *WorldTs: ComponentType
+    S: System,
+    world_origin: MutOrigin,
+    WorldComponents: ComponentTypeList,
+    WorldResources: ResourceTypeList,
 ](
-    mut system: UnsafeBox, mut context: WorldAccessor[world_origin, *WorldTs]
+    mut system: UnsafeBox,
+    mut context: WorldAccessor[world_origin, WorldComponents, WorldResources],
 ) raises:
     """Initializes the system with the given WorldAccessor.
 
@@ -134,7 +145,8 @@ def _initialize_system[
             explicitly (rather than left inferred) so a specific
             instantiation of this function can be taken as a value and
             stored, e.g. in `Scheduler`'s type-erased system list.
-        WorldTs: The types of the components in the world.
+        WorldComponents: Component types declared by the world.
+        WorldResources: Resource types declared by the world.
 
     Args:
         system: The system to initialize.
@@ -146,9 +158,13 @@ def _initialize_system[
 
 
 def _finalize_system[
-    S: System, world_origin: MutOrigin, *WorldTs: ComponentType
+    S: System,
+    world_origin: MutOrigin,
+    WorldComponents: ComponentTypeList,
+    WorldResources: ResourceTypeList,
 ](
-    mut system: UnsafeBox, mut context: WorldAccessor[world_origin, *WorldTs]
+    mut system: UnsafeBox,
+    mut context: WorldAccessor[world_origin, WorldComponents, WorldResources],
 ) raises:
     """Finalizes the system with the given WorldAccessor.
 
@@ -158,7 +174,8 @@ def _finalize_system[
             explicitly (rather than left inferred) so a specific
             instantiation of this function can be taken as a value and
             stored, e.g. in `Scheduler`'s type-erased system list.
-        WorldTs: The types of the components in the world.
+        WorldComponents: Component types declared by the world.
+        WorldResources: Resource types declared by the world.
 
     Args:
         system: The system to finalize.
@@ -171,13 +188,19 @@ def _finalize_system[
 
 @always_inline
 def _bind_host_resources[
-    required_resources: ResourceSpec, origin: MutOrigin
-](ref[origin] resources: ResourceStorage) raises -> _ResourceInvocation[
-    required_resources, origin
+    Resources: ResourceTypeList,
+    //,
+    required_resources: ResourceSpec,
+    origin: MutOrigin,
+](
+    ref[origin] resources: ResourceStorage[Resources]
+) raises -> _ResourceInvocation[
+    Resources=Resources, required_resources, origin
 ]:
     """Validates, leases, and prepares one synchronous host invocation.
 
     Parameters:
+        Resources: Resource types declared by the storage.
         required_resources: Ordered source and access declarations.
         origin: Borrow keeping resource storage alive through the invocation.
 
@@ -248,9 +271,11 @@ def _host_kernel_context[
 
 
 def _stage_device_columns[
-    filter: Filter, *WorldTs: ComponentType
+    filter: Filter,
+    WorldComponents: ComponentTypeList,
+    WorldResources: ResourceTypeList,
 ](
-    mut world: World[*WorldTs],
+    mut world: World[WorldComponents, WorldResources],
     ranges: List[EntityRange],
     total: Int,
     mut frame: _TransferFrame,
@@ -265,7 +290,8 @@ def _stage_device_columns[
 
     Parameters:
         filter: Kernel component access declarations.
-        WorldTs: Component types declared by the world.
+        WorldComponents: Component types declared by the world.
+        WorldResources: Resource types declared by the world.
 
     Args:
         world: World whose device storage is initialized.
@@ -286,7 +312,9 @@ def _stage_device_columns[
     var records = List[List[_Segment]](capacity=column_count)
     comptime for i in range(len(filter)):
         comptime T = filter._include.ComponentTypes[i]
-        comptime id = ComponentManager[*WorldTs].get_id[T]()
+        comptime id = ComponentManager[
+            *World[WorldComponents, WorldResources].component_types
+        ].get_id[T]()
         var previous = device._take_records[T]()
         var current = List[_Segment]()
         comptime if filter.reads[T]:
@@ -333,8 +361,13 @@ def _stage_device_columns[
 
 
 def _commit_device_columns[
-    filter: Filter, *WorldTs: ComponentType
-](mut world: World[*WorldTs], var records: List[List[_Segment]]):
+    filter: Filter,
+    WorldComponents: ComponentTypeList,
+    WorldResources: ResourceTypeList,
+](
+    mut world: World[WorldComponents, WorldResources],
+    var records: List[List[_Segment]],
+):
     """Records device column contents after successful publication.
 
     Advances the revision of every written column in each matched store,
@@ -342,7 +375,8 @@ def _commit_device_columns[
 
     Parameters:
         filter: Kernel component access declarations.
-        WorldTs: Component types declared by the world.
+        WorldComponents: Component types declared by the world.
+        WorldResources: Resource types declared by the world.
 
     Args:
         world: World whose device storage is initialized.
@@ -351,7 +385,9 @@ def _commit_device_columns[
     ref device = world._device_storage.unsafe_value()
     comptime for i in range(len(filter)):
         comptime T = filter._include.ComponentTypes[i]
-        comptime id = ComponentManager[*WorldTs].get_id[T]()
+        comptime id = ComponentManager[
+            *World[WorldComponents, WorldResources].component_types
+        ].get_id[T]()
         comptime if filter.writes[T]:
             for segment in records[i]:
                 world.storage._archetypes.unsafe_get(
@@ -408,9 +444,10 @@ def _run_threaded[
         KernelContext[filter, required_resources, captures]
     ) thin -> None,
     selected: Bool,
-    *WorldTs: ComponentType,
+    WorldComponents: ComponentTypeList,
+    WorldResources: ResourceTypeList,
 ](
-    mut world: World[*WorldTs],
+    mut world: World[WorldComponents, WorldResources],
     saved_ranges: List[EntityRange],
     config: ThreadedExecutionConfig,
 ) raises:
@@ -422,7 +459,8 @@ def _run_threaded[
         captures: Empty capture declaration, retained in the kernel type.
         KernelFunc: Nonraising thin kernel invoked once per prepared context.
         selected: Use saved exact ranges rather than discovering whole stores.
-        WorldTs: Component types supported by the world.
+        WorldComponents: Component types declared by the world.
+        WorldResources: Resource types declared by the world.
 
     Args:
         world: Caller-confined world, retained until every worker joins.
@@ -447,7 +485,9 @@ def _run_threaded[
     )
     var bound_captures = CaptureAccessor[captures]({uninitialized = True})
     var ranges = List[EntityRange]()
-    comptime bitmask = filter.get_bitmask_filter[*WorldTs]()
+    comptime bitmask = filter.get_bitmask_filter[
+        *World[WorldComponents, WorldResources].component_types
+    ]()
     comptime if selected:
         ranges = saved_ranges.copy()
     else:
@@ -565,7 +605,8 @@ def _run_threaded[
 
 struct EntityBatch[
     world_origin: MutOrigin,
-    *WorldTs: ComponentType,
+    WorldComponents: ComponentTypeList,
+    WorldResources: ResourceTypeList,
 ](Movable, Sized):
     """Owns exact entity row ranges and one structural-change lock.
 
@@ -578,10 +619,11 @@ struct EntityBatch[
 
     Parameters:
         world_origin: The origin of the borrowed world.
-        WorldTs: All component types supported by the world.
+        WorldComponents: Component types declared by the world.
+        WorldResources: Resource types declared by the world.
     """
 
-    comptime World = World[*Self.WorldTs]
+    comptime World = World[Self.WorldComponents, Self.WorldResources]
     """The concrete world type borrowed by this selection."""
 
     var _world: Pointer[Self.World, Self.world_origin]
@@ -661,7 +703,9 @@ struct EntityBatch[
 
     def __enter__(
         mut self,
-    ) raises LarecsError -> EntityBatch[origin_of(self), *Self.WorldTs]:
+    ) raises LarecsError -> EntityBatch[
+        origin_of(self), Self.WorldComponents, Self.WorldResources
+    ]:
         """Borrows the selection for a scoped batch workflow.
 
         Raises:
@@ -674,9 +718,9 @@ struct EntityBatch[
         # Narrow the world borrow to this manager's lifetime. The manager
         # retains the origin-bound world pointer and the sole owning guard;
         # the returned selection must not escape that manager.
-        return EntityBatch[origin_of(self), *Self.WorldTs].__init__[True](
-            owner=self
-        )
+        return EntityBatch[
+            origin_of(self), Self.WorldComponents, Self.WorldResources
+        ].__init__[True](owner=self)
 
     @doc_hidden
     def __init__[
@@ -687,7 +731,7 @@ struct EntityBatch[
         out self,
         *,
         ref[Self.world_origin] owner: EntityBatch[
-            owner_world_origin, *Self.WorldTs
+            owner_world_origin, Self.WorldComponents, Self.WorldResources
         ],
     ) raises LarecsError:
         """Borrows the exact ranges and lock from an existing batch.
@@ -922,7 +966,8 @@ struct EntityBatch[
             KernelFunc,
             backend=backend,
             selected=True,
-            world_types=ComponentTypes[*Self.WorldTs](),
+            WorldComponents=Self.WorldComponents,
+            WorldResources=Self.WorldResources,
         ](
             self._world[],
             *bindings,
@@ -967,7 +1012,8 @@ struct EntityBatch[
         _run_closure[
             backend=backend,
             selected=True,
-            world_types=ComponentTypes[*Self.WorldTs](),
+            WorldComponents=Self.WorldComponents,
+            WorldResources=Self.WorldResources,
         ](
             self._world[],
             *bindings,
@@ -990,12 +1036,10 @@ struct ResourceAccessor[resources: ResourceSpec](Copyable):
         resources: The resource types made available to the kernel.
     """
 
-    # Building one of these pointers from a `ResourceStorage` (Dict /
-    # `UnsafeBox`-backed) lookup must go through an address round-trip
-    # (`Int(...)` then `unsafe_from_address=`), never `unsafe_origin_cast`:
-    # casting the origin of a `ref` sourced that way causes the compiler to
-    # free the underlying box early, corrupting the pointer -- confirmed by
-    # direct experimentation. See `_ResourceInvocation` in resource.mojo.
+    # The pointers are untracked: on the host they address values inside the
+    # world's `ResourceStorage`. `_ResourceInvocation` borrows that storage and
+    # leases the resources, and moving leased storage aborts, so the addresses
+    # stay valid until the invocation is released.
     comptime Pointers = Array[
         Pointer[UInt8, MutUntrackedOrigin], len(Self.resources)
     ]
@@ -1399,16 +1443,18 @@ struct HostKernelContext[
 
 struct WorldAccessor[
     world_origin: MutOrigin,
-    *WorldTs: ComponentType,
+    WorldComponents: ComponentTypeList,
+    WorldResources: ResourceTypeList,
 ](Copyable):
     """Gives a system access to the world's entities, components, and resources.
 
     Parameters:
         world_origin: The origin of the world borrowed by this accessor.
-        WorldTs: A variadic list with all possible component types for the world.
+        WorldComponents: Component types declared by the world.
+        WorldResources: Resource types declared by the world.
     """
 
-    comptime World = World[*Self.WorldTs]
+    comptime World = World[Self.WorldComponents, Self.WorldResources]
     """The concrete world type this accessor wraps."""
 
     var _world: Pointer[Self.World, Self.world_origin]
@@ -1446,7 +1492,9 @@ struct WorldAccessor[
     @always_inline
     def resources(
         mut self,
-    ) -> ref[origin_of(self._world[].resources)] ResourceStorage:
+    ) -> ref[origin_of(self._world[].resources)] ResourceStorage[
+        Self.WorldResources
+    ]:
         """Borrows the world's resource storage for system-level access.
 
         Returns:
@@ -1483,7 +1531,9 @@ struct WorldAccessor[
     ](
         mut self,
         key: UInt64,
-        out batch: EntityBatch[Self.world_origin, *Self.WorldTs],
+        out batch: EntityBatch[
+            Self.world_origin, Self.WorldComponents, Self.WorldResources
+        ],
     ) raises LarecsError:
         """Lock exactly the maintained cluster rows matching a component filter.
 
@@ -1532,7 +1582,9 @@ struct WorldAccessor[
         mut self,
         *components: *Ts,
         count: Int,
-        out batch: EntityBatch[Self.world_origin, *Self.WorldTs],
+        out batch: EntityBatch[
+            Self.world_origin, Self.WorldComponents, Self.WorldResources
+        ],
     ) raises LarecsError:
         """Creates a batch and returns exactly its rows as a locked batch.
 
@@ -1654,7 +1706,9 @@ struct WorldAccessor[
     ](
         mut self,
         *components: *Ts,
-        out batch: EntityBatch[Self.world_origin, *Self.WorldTs],
+        out batch: EntityBatch[
+            Self.world_origin, Self.WorldComponents, Self.WorldResources
+        ],
     ) raises LarecsError:
         """Adds components to all rows matching ``filter``.
 
@@ -1678,7 +1732,9 @@ struct WorldAccessor[
         *Ts: ComponentType, filter: Filter
     ](
         mut self,
-        out batch: EntityBatch[Self.world_origin, *Self.WorldTs],
+        out batch: EntityBatch[
+            Self.world_origin, Self.WorldComponents, Self.WorldResources
+        ],
     ) raises LarecsError:
         """Removes components from all rows matching ``filter``.
 
@@ -1702,7 +1758,9 @@ struct WorldAccessor[
     ](
         mut self,
         *components: *AddTs,
-        out batch: EntityBatch[Self.world_origin, *Self.WorldTs],
+        out batch: EntityBatch[
+            Self.world_origin, Self.WorldComponents, Self.WorldResources
+        ],
     ) raises LarecsError:
         """Replaces components on all rows matching the ``matching`` filter.
 
@@ -1746,7 +1804,9 @@ struct WorldAccessor[
     ](
         mut self,
         *components: *Ts,
-        out batch: EntityBatch[Self.world_origin, *Self.WorldTs],
+        out batch: EntityBatch[
+            Self.world_origin, Self.WorldComponents, Self.WorldResources
+        ],
     ) raises LarecsError:
         """Writes components to all rows matching ``filter``, adding missing ones.
 
@@ -1852,7 +1912,8 @@ struct WorldAccessor[
         _run_closure[
             backend=backend,
             selected=False,
-            world_types=ComponentTypes[*Self.WorldTs](),
+            WorldComponents=Self.WorldComponents,
+            WorldResources=Self.WorldResources,
         ](
             self._world[],
             *bindings,

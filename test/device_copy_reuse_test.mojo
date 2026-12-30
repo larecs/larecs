@@ -2,14 +2,15 @@
 # SKIP_DEBUG
 
 from max.gpu import global_idx
-from std.reflection import reflect
 from std.sys import has_accelerator, size_of
 from std.sys.info import is_gpu
 from std.testing import *
 
 from larecs import (
+    ComponentTypes,
     ExecutionBackend,
     World,
+    ResourceTypes,
     KernelContext,
     Components,
     Resources,
@@ -22,6 +23,12 @@ from larecs import (
 )
 from larecs.resource import ResourceStorage
 from larecs.resource_adapter import _TransferStats
+
+
+comptime TestWorld = World[
+    ComponentTypes[Int32], ResourceTypes[Samples, Offset, Counter, Flaky]
+]
+"""The world type shared by these tests."""
 
 comptime Samples = BufferResource[DType.int32]
 comptime sample_count = 64
@@ -217,7 +224,7 @@ def _samples(first: Int32) -> Samples:
     return Samples(samples^)
 
 
-def _world() raises -> World[Int32]:
+def _world() raises -> TestWorld:
     """Creates a world with samples, an offset, and a few rows.
 
     Raises:
@@ -226,13 +233,13 @@ def _world() raises -> World[Int32]:
     Returns:
         The world, with device copy reuse still disabled.
     """
-    var world = World[Int32]()
+    var world = TestWorld()
     world.resources.add(_samples(1), Offset(10))
     _ = world.storage.add_entities(Int32(0), count=5)
     return world^
 
 
-def _revision[T: ResourceType](world: World[Int32]) -> UInt64:
+def _revision[T: ResourceType](world: TestWorld) -> UInt64:
     """Returns a resource's current revision.
 
     Parameters:
@@ -244,10 +251,10 @@ def _revision[T: ResourceType](world: World[Int32]) -> UInt64:
     Returns:
         The revision, or 0 if the resource is missing.
     """
-    return world.resources._revision(reflect[T].name())
+    return world.resources._slot[T]().revision
 
 
-def _check_rows(mut world: World[Int32], expected: Int32) raises:
+def _check_rows(mut world: TestWorld, expected: Int32) raises:
     """Checks every row value.
 
     Args:
@@ -261,7 +268,7 @@ def _check_rows(mut world: World[Int32], expected: Int32) raises:
         assert_equal(entity.get[Int32](), expected)
 
 
-def _run_sum(mut world: World[Int32]) raises -> Int:
+def _run_sum(mut world: TestWorld) raises -> Int:
     """Runs `sum_kernel` on the device.
 
     Args:
@@ -323,32 +330,34 @@ def test_device_records_are_dropped() raises:
     """
     var world = _world()
     assert_false(world.resources._reuse_device)
-    comptime offset_id = reflect[Offset].name()
-    comptime samples_id = reflect[Samples].name()
     world.reuse_device_copies(True)
 
-    world.resources._device_revisions[offset_id] = _revision[Offset](world)
-    world.resources._device_revisions[samples_id] = _revision[Samples](world)
+    world.resources._slot[Offset]().device_revision = _revision[Offset](world)
+    world.resources._slot[Samples]().device_revision = _revision[Samples](world)
     world.resources.invalidate_device[Offset]()
-    assert_false(offset_id in world.resources._device_revisions)
-    assert_true(samples_id in world.resources._device_revisions)
+    assert_false(world.resources._slot[Offset]().device_revision)
+    assert_true(world.resources._slot[Samples]().device_revision)
 
     var copied = world.copy()
     assert_true(copied.resources._reuse_device)
-    assert_equal(len(copied.resources._device_revisions), 0)
+    assert_false(copied.resources._slot[Offset]().device_revision)
+    assert_false(copied.resources._slot[Samples]().device_revision)
     assert_equal(_revision[Samples](copied), _revision[Samples](world))
 
     world.invalidate_device_copies()
-    assert_equal(len(world.resources._device_revisions), 0)
+    assert_false(world.resources._slot[Offset]().device_revision)
+    assert_false(world.resources._slot[Samples]().device_revision)
 
-    world.resources._device_revisions[samples_id] = _revision[Samples](world)
+    world.resources._slot[Samples]().device_revision = _revision[Samples](world)
     world.resources.remove[Samples]()
-    assert_equal(len(world.resources._device_revisions), 0)
+    assert_false(world.resources._slot[Offset]().device_revision)
+    assert_false(world.resources._slot[Samples]().device_revision)
 
-    world.resources._device_revisions[offset_id] = _revision[Offset](world)
+    world.resources._slot[Offset]().device_revision = _revision[Offset](world)
     world.reuse_device_copies(False)
     assert_false(world.resources._reuse_device)
-    assert_equal(len(world.resources._device_revisions), 0)
+    assert_false(world.resources._slot[Offset]().device_revision)
+    assert_false(world.resources._slot[Samples]().device_revision)
 
 
 def test_disabled_transfers_unchanged() raises:
@@ -389,7 +398,7 @@ def test_unchanged_runs_skip_uploads() raises:
         assert_equal(_run_sum(world), 0)
 
 
-def _mutate[path: Int](mut world: World[Int32]) raises -> Int32:
+def _mutate[path: Int](mut world: TestWorld) raises -> Int32:
     """Applies one revision-advancing mutation.
 
     Parameters:
@@ -430,7 +439,7 @@ def _mutate[path: Int](mut world: World[Int32]) raises -> Int32:
         world.resources.add(Offset(30))
         return 31
     else:
-        var replacement = ResourceStorage()
+        var replacement = ResourceStorage[TestWorld.Resources]()
         replacement.add(_samples(2), Offset(30))
         replacement._set_reuse_device(True)
         world.resources = replacement^
@@ -474,7 +483,7 @@ def test_device_writes_stamp_copies() raises:
         Error: If the written copy is uploaded again or values are lost.
     """
     comptime if has_accelerator():
-        var world = World[Int32]()
+        var world = TestWorld()
         world.resources.add(Counter(0))
         _ = world.storage.add_entities(Int32(0), count=5)
         world.reuse_device_copies(True)
@@ -497,7 +506,9 @@ def test_escaped_pointer_needs_invalidation() raises:
     comptime if has_accelerator():
         var world = _world()
         world.reuse_device_copies(True)
-        var offset = Pointer(to=world.resources.get[Offset]())
+        var offset = Pointer(
+            to=world.resources.get[Offset]()
+        ).unsafe_origin_cast[MutUntrackedOrigin]()
         _ = _run_sum(world)
         offset[].value = 40
         assert_equal(_run_sum(world), 0)
@@ -519,13 +530,15 @@ def test_failure_after_upload_reuploads() raises:
         Error: If the retry skips the partially prepared copy.
     """
     comptime if has_accelerator():
-        var world = World[Int32]()
+        var world = TestWorld()
         world.resources.add(Flaky([Int32(3)], False))
         _ = world.storage.add_entities(Int32(0), count=5)
         world.reuse_device_copies(True)
         world.run[flaky_kernel, backend=ExecutionBackend.DEVICE]()
         _check_rows(world, 3)
-        var flaky = Pointer(to=world.resources.get[Flaky]())
+        var flaky = Pointer(to=world.resources.get[Flaky]()).unsafe_origin_cast[
+            MutUntrackedOrigin
+        ]()
         flaky[].fail = True
         world.resources.invalidate_device[Flaky]()
         with assert_raises():
