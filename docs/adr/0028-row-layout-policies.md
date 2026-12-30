@@ -75,4 +75,4 @@ Decisions 0010, 0012, 0013, 0014, and 0026 keep their historical API names.
   existing [ordering](../../test/spatial_test.mojo) and
   [grouping](../../test/partitioned_spatial_test.mojo) suites under the new names.
 - [Compile-time registration checks](../../test/compile/spatial_filters/read_only_pass.mojo).
-- [Guide with Morton-grid and material-ID examples](../src/guide/spatial_clustering.md).
+- [Guide with a Morton-grid example](../src/guide/spatial_locality.md).

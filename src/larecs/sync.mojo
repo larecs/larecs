@@ -46,6 +46,7 @@ struct AtomicView[writable: Bool, dtype: DType, origin: Origin](
     """
 
     comptime T = Scalar[Self.dtype]
+    """The scalar type of the shared value, `UInt32` or `Int32`."""
 
     var _pointer: Pointer[Self.T, Self.origin]
 
@@ -276,6 +277,7 @@ struct AtomicValue[dtype: DType](Movable) where (
     """
 
     comptime T = Scalar[Self.dtype]
+    """The scalar type of the shared value, `UInt32` or `Int32`."""
 
     var _value: Self.T
 
@@ -286,7 +288,7 @@ struct AtomicValue[dtype: DType](Movable) where (
             value: Initial value, before publication to workers.
 
         Constraints:
-            dtype must be DType.uint32 or DType.int32.
+            `dtype` must be DType.uint32 or DType.int32.
         """
         self._value = value
 

@@ -37,7 +37,7 @@ comptime DeviceResourceType = TrivialRegisterPassable
 
 Ordinary device eligibility is checked recursively by
 [.constrain_device_safe_resources]. Owning sources instead opt into
-[..resource_adapter.DevicePassableResource] with access-selected kernel views.
+[DevicePassableResource] with access-selected kernel views.
 """
 
 
@@ -75,19 +75,21 @@ trait ResourceTypeList:
 struct ResourceTypes[*ResourceTypes: ResourceType](ResourceTypeList):
     """A compile-time list of resource types.
 
-    Declares the resource types of a [..world.World]:
+    Declares the resource types of a [World]:
     `World[ComponentTypes[Position], ResourceTypes[Parameters]]`. A world
-    stores only declared resource types.
-
-    Parameters:
-        ResourceTypes: The listed resource types.
+    stores only declared resource types. The variadic parameter lists the
+    resource types.
     """
 
     comptime count = len(Self.ResourceTypes)
     """The number of listed resource types."""
 
     comptime Type[Idx: Int]: ResourceType = Self.ResourceTypes[Idx]
-    """The resource type at position `Idx`."""
+    """The resource type at position `Idx`.
+
+    Parameters:
+        Idx: Position in the list, starting at zero.
+    """
 
 
 @fieldwise_init
@@ -105,8 +107,10 @@ struct ResourceSpec[
 ](Sized):
     """Ordered source declarations with read, write, or read_write access.
 
+    The variadic parameter lists the source types; the constructor declares
+    them `read_write`.
+
     Parameters:
-        ResourceTypes: Resource source types; constructor defaults to read_write.
         _readonly: Internal source types restricted to read access.
         _writeonly: Internal source types restricted to write access.
     """
@@ -168,7 +172,7 @@ struct ResourceSpec[
         """Returns the number of declared resource types.
 
         Returns:
-            The number of resource types.
+            The number of declared resource types.
         """
         with Zone(function_name="ResourceSpec.__len__()"):
             return len(self.ResourceTypes)
@@ -314,9 +318,8 @@ struct ResourceStorage[Resources: ResourceTypeList](Copyable, Movable, Sized):
     device copy reuse skip uploading resources whose device copy was
     transferred at the current revision.
 
-    Parameters:
-        Resources: The resource types this storage accepts, as
-            `ResourceTypes[...]`.
+    The parameter lists the resource types this storage accepts, as
+    `ResourceTypes[...]`.
     """
 
     comptime _Slot[index: Int]: _ResourceSlotLifecycle = _ResourceSlot[
@@ -931,8 +934,9 @@ struct _ResourceInvocation[
     and published after completion; `finalize` then completes mutable adapted
     results once; `release` ends the leases.
 
+    The inferred parameter lists the resource types that the storage declares.
+
     Parameters:
-        Resources: Resource types declared by the storage.
         spec: Ordered source access declarations.
         origin: Borrow of the source storage retained through invocation release.
     """

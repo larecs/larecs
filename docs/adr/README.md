@@ -24,6 +24,7 @@ decision record before changing an established behavior:
 | [0008](0008-dirty-entity-spatial-classification.md)   | Accepted                       | Deferred classification of dirty entities at explicit boundaries |
 | [0009](0009-typed-row-permutation-foundation.md) | Accepted | Internal typed row permutation and movement error guarantees |
 | [0010](0010-spatial-classifier-maintenance.md) | Superseded by 0012 | Owned spatial classifiers, checked keys, and explicit full-scan maintenance |
+| [0011](0011-pr-performance-regression-checks.md) | Accepted | Same-runner PR regression checks, bounded CPU suites, and retained evidence |
 | [0012](0012-deferred-spatial-maintenance.md) | Accepted; API names superseded by 0028 | Deferred dirty classification, conservative invalidation, and full-rebuild fallback |
 | [0013](0013-cluster-local-partition-blocks.md) | Superseded by 0014 | Opt-in bounded partition blocks, staging, reclamation, and exact cluster selections |
 | [0014](0014-growable-cluster-stores.md) | Accepted; API names superseded by 0028 | One growable store per logical cluster without a chunk-size limit |

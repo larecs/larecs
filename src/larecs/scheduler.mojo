@@ -1,6 +1,6 @@
 """Execution of systems against a world.
 
-Provides `Scheduler`, which owns a world and runs registered [..system.System]
+Provides `Scheduler`, which owns a world and runs registered [System]
 implementations through their initialize/update/finalize lifecycle.
 """
 
@@ -28,13 +28,13 @@ struct Scheduler[
     """
     Manages the execution of systems in a world.
 
-    The systems must implement [..system.System].
+    The systems must implement [System].
     Usage example:
 
     Example:
 
     ```mojo {doctest="scheduler" global=true hide=true}
-    from larecs import World, Scheduler, System, WorldAccessor, KernelContext, Components
+    from larecs import ComponentTypes, World, Scheduler, System, WorldAccessor, KernelContext, Components
 
     @fieldwise_init
     struct Position(Copyable, Movable):
@@ -80,7 +80,7 @@ struct Scheduler[
     ```
 
     ```mojo {doctest="scheduler"}
-    scheduler = Scheduler[ComponentTypes[Position, Velocity]]()
+    var scheduler = Scheduler[ComponentTypes[Position, Velocity]]()
     scheduler.add_system(MySystem(internal_variable=42))
     scheduler.run(10)
     ```

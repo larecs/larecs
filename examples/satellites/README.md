@@ -5,16 +5,13 @@ the trajectory of satellites around the earth.
 
 ## Installation
 
-Run `magic shell` in this directory.
+Install [Pixi](https://pixi.sh/latest/installation/).
 
 ## Running
 
-This example uses the larecs packages. Run the 
-simulation by executing
+This example uses the Larecs source in this repository. Run the simulation from
+this directory:
 
+```sh
+pixi run satellites
 ```
-mojo -I ../../src/ model.mojo
-```
-
-after initializing the shell as explained in the 
-installation section.

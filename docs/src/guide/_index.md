@@ -1,19 +1,25 @@
 +++
 type = "docs"
-title = "User guide"
+title = "Guides"
 weight = -1
 
 [sidebar]
 open = true
 +++
 
-This user guide provides a brief explanation of the main data types and functionality
-of Larecs&#xfeff;🌲. For new users it is advisable to go through it in the order of the 
-side menu.
+Complete [Your first simulation](../start/first_simulation) before choosing a
+task. Each guide extends the particle simulation with one feature.
 
-For a deeper dive into ECS and the architecture by Larecs🌲, have a look at
-the [ECS FAQ](https://github.com/SanderMertens/ecs-faq) by Sander Mertens, 
-the author of the [Flecs ECS](http://flecs.dev/) and the 
-[architecture section](https://mlange-42.github.io/arche/background/architecture/) 
-of the [Arche](https://github.com/mlange-42/arche) ECS
-by Martin Lange, which served as the main inspiration for Larecs🌲.
+| Guide | Tasks |
+| --- | --- |
+| [Model data with entities and components](data_model) | Define components, declare the world, keep entity handles, and read or change component values. |
+| [Update entities with systems and kernels](systems_kernels) | Write kernels, declare their access, and order systems. |
+| [Change entity structure](structural_changes) | Create and remove entities, add or remove components, and scope batches. |
+| [Share values with resources](shared_resources) | Share values, read owning data on any target, and combine results from many invocations. |
+| [Run kernels on threads and devices](execution_backends) | Run threaded host chunks or device launches, pass local values, and reuse device copies. |
+| [Maintain particle locality](spatial_locality) | Classify particles, maintain placement, and select exact clusters. |
+
+To contribute a change, follow [Develop a feature](development_workflow) from
+feature branch through nightly testing and stable release review.
+
+The [API reference](../larecs) documents every declaration.

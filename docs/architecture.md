@@ -47,8 +47,8 @@ maintenance live on `World`; `row_layout.mojo` builds keys and permutations befo
 `HostStorage` applies typed movement and location repair.
 [Decision 0028](adr/0028-row-layout-policies.md) renames the spatial classifier to a
 row layout policy whose compile-time mode selects reordering or partitioning.
-[Decision 0006](adr/0006-partitioned-spatial-archetype-storage.md) records
-cluster-local partitions as an undecided alternative, and
+[Decision 0006](adr/0006-partitioned-spatial-archetype-storage.md) adopts
+cluster-local partitions as an opt-in mode, and
 [decision 0007](adr/0007-special-cluster-component.md) records the rejected
 special built-in placement component proposal. Track implementation in the
 [spatial layout issue](https://github.com/larecs/larecs/issues/355).
@@ -78,6 +78,6 @@ evidence. Larecs APIs use `backend=ExecutionBackend.HOST/HOST_THREADED/DEVICE`,
 `constrain_device_safe_resources`; see [decision 0023](adr/0023-explicit-execution-backend.md)
 for target selection and [decision 0015](adr/0015-host-device-execution-terminology.md)
 for the retained beta terminology migration. Preserve exact diagnostics, upstream names (`is_gpu()`,
-`std.gpu`, and `max.gpu.host`), hardware test filenames, and benchmark result
+`max.gpu`, and `max.gpu.host`), hardware test filenames, and benchmark result
 identifiers. Terminology clarifications do not change execution behavior or
 imply support for additional accelerator backends.

@@ -61,24 +61,26 @@ trait ComponentTypeList:
 struct ComponentTypes[*ComponentTypes: ComponentType](ComponentTypeList, Sized):
     """A compile-time list of component types.
 
-    Declares the component types of a [..world.World]:
-    `World[ComponentTypes[Position, Velocity]]`.
-
-    Parameters:
-        ComponentTypes: The listed component types.
+    Declares the component types of a [World]:
+    `World[ComponentTypes[Position, Velocity]]`. The variadic parameter lists
+    the component types.
     """
 
     comptime count = len(Self.ComponentTypes)
     """The number of listed component types."""
 
     comptime Type[Idx: Int]: ComponentType = Self.ComponentTypes[Idx]
-    """The component type at position `Idx`."""
+    """The component type at position `Idx`.
+
+    Parameters:
+        Idx: Position in the list, starting at zero.
+    """
 
     def __len__(self) -> Int:
-        """Returns the number of component types included by the filter.
+        """Returns the number of component types in this list.
 
         Returns:
-            The number of component types.
+            The number of listed component types.
         """
         with Zone(function_name="ComponentTypes.__len__()"):
             return len(self.ComponentTypes)
@@ -128,8 +130,7 @@ struct ComponentManager[
     It is used to assign IDs to types and to create
     references for passing them around.
 
-    Parameters:
-        ComponentTypes: The component types that the manager should handle.
+    The variadic parameter lists the managed component types.
     """
 
     comptime max_size = BitMask.total_bits
