@@ -4,7 +4,7 @@
 """Hardware tests for packed device execution on entity selections."""
 
 from std.sys import has_accelerator
-from std.testing import assert_equal, TestSuite
+from std.testing import assert_equal, assert_raises, TestSuite
 
 from max.gpu import global_idx
 from std.sys.info import is_gpu
@@ -172,6 +172,30 @@ def test_gpu_selection_packs_disjoint_ranges_across_archetypes() raises:
                 expected += 1.0
             assert_equal(world.storage.get[Position](plain[i]).value, expected)
         assert_equal(world.storage.get[Position](tagged).value, 21.0)
+
+
+def test_gpu_selection_rejects_invalid_ranges() raises:
+    """Invalid ranges are rejected before any device work is queued.
+
+    Raises:
+        Error: If an invalid range is accepted or a row changes.
+    """
+    comptime if has_accelerator():
+        var world = World[Position, Tag]()
+        var entity = world.storage.add_entity(Position(7.0))
+        var index = world.storage._entity_locations[
+            entity.get_id()
+        ].archetype_index
+        var selection = world._empty_batch()
+        selection._ranges.append(EntityRange(index, 0, 1))
+        selection._ranges.append(EntityRange(index, 1, 1))
+        with assert_raises(contains="Entity range is outside its archetype"):
+            selection.run[add_one, backend=ExecutionBackend.DEVICE]()
+        selection._ranges[1] = EntityRange(index, 0, 1)
+        with assert_raises(contains="Entity ranges overlap"):
+            selection.run[add_one, backend=ExecutionBackend.DEVICE]()
+        selection^.release()
+        assert_equal(world.storage.get[Position](entity).value, 7.0)
 
 
 def main() raises:

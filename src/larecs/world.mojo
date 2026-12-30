@@ -56,6 +56,7 @@ from .system import (
     _bind_host_resources,
     _commit_device_columns,
     _host_kernel_context,
+    _kernel_ranges,
     _run_threaded,
     _stage_device_columns,
     _validate_backend,
@@ -460,15 +461,9 @@ struct World[*component_types: ComponentType](Copyable, Sized):
         """
         self.storage._assert_unlocked()
         batch = self._empty_batch()
-        var bitmask_filter = self.storage.filter[filter]()
-        for archetype_index in range(len(batch._world[].storage._archetypes)):
-            ref archetype = batch._world[].storage._archetypes.unsafe_get(
-                archetype_index
-            )
-            if archetype and bitmask_filter.matches(archetype.get_mask()):
-                batch._ranges.append(
-                    EntityRange(archetype_index, 0, len(archetype))
-                )
+        batch._ranges = self.storage._matching_ranges(
+            self.storage.filter[filter]()
+        )
 
     def select_cluster[
         world_origin: MutOrigin, //, filter: Filter = Filter()
@@ -510,15 +505,14 @@ struct World[*component_types: ComponentType](Copyable, Sized):
                 "Cluster selection requires clean row layout maintenance"
             )
         batch = self._empty_batch()
-        var bitmask_filter = self.storage.filter[filter]()
-        for index in range(len(batch._world[].storage._archetypes)):
-            ref block = batch._world[].storage._archetypes[index]
-            if block._partition_key and len(block) > 0:
-                if (
-                    block._partition_key.value() == key
-                    and bitmask_filter.matches(block.get_mask())
-                ):
-                    batch._ranges.append(EntityRange(index, 0, len(block)))
+        for rows in self.storage._matching_ranges(
+            self.storage.filter[filter]()
+        ):
+            ref block = self.storage._archetypes.unsafe_get(
+                rows.archetype_index
+            )
+            if block._partition_key and block._partition_key.value() == key:
+                batch._ranges.append(rows)
 
     def add_entity[
         *Ts: ComponentType
@@ -1156,14 +1150,17 @@ def _run_host[
     Raises:
         Error: If required resources cannot be bound or finalized.
     """
+    comptime if selected:
+        world.storage._validate_entity_ranges(ranges)
     var resource_binding = _bind_host_resources[required_resources](
         world.resources
     )
     var resource_accessor = ResourceAccessor[required_resources](
         resource_binding.pointers.copy()
     )
-    comptime bitmask_filter = filter.get_bitmask_filter[*WorldTs]()
     # Fix the invocation boundary and reacquire stores by index across calls.
+    # Ranges are not collected first, because small runs would mostly pay for
+    # that allocation.
     var range_count = len(ranges) if selected else len(
         world.storage._archetypes
     )
@@ -1172,10 +1169,8 @@ def _run_host[
         comptime if selected:
             rows = ranges[index]
         else:
-            rows = EntityRange(index, 0, len(world.storage._archetypes[index]))
-        if rows.row_count == 0 or not bitmask_filter.matches(
-            world.storage._archetypes[rows.archetype_index].get_mask()
-        ):
+            rows = world.storage._all_rows(index)
+        if not world.storage._is_matching_range[filter](rows):
             continue
         world.storage._mark_row_layout_range[filter](
             rows.archetype_index, rows.first_row, rows.row_count
@@ -1245,30 +1240,10 @@ def _run_device[
             "ExecutionBackend.DEVICE requires a working device context."
         )
 
-    var matched_ranges = List[EntityRange](capacity=0)
+    var matched_ranges = _kernel_ranges[filter, selected](world.storage, ranges)
     var length = 0
-    comptime if selected:
-        comptime bitmask_filter = filter.get_bitmask_filter[*WorldTs]()
-        for rows in ranges:
-            ref archetype = world.storage._archetypes.unsafe_get(
-                rows.archetype_index
-            )
-            if rows.row_count > 0 and bitmask_filter.matches(
-                archetype.get_mask()
-            ):
-                matched_ranges.append(rows)
-                length += rows.row_count
-    else:
-        comptime include_mask = filter.get_include_mask[*WorldTs]()
-        comptime exclude_mask = filter.get_exclude_mask[*WorldTs]()
-        var matching_archetypes = world.storage._get_archetype_iterator(
-            include_mask, exclude_mask
-        )
-        for index in matching_archetypes._archetype_indices[]:
-            var count = len(world.storage._archetypes.unsafe_get(index))
-            if count > 0:
-                matched_ranges.append(EntityRange(index, 0, count))
-                length += count
+    for rows in matched_ranges:
+        length += rows.row_count
 
     # No component columns exist for an unmatched filter. Validate
     # resources without allocating or launching any device work.

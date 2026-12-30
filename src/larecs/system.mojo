@@ -24,7 +24,7 @@ from tracy import Zone
 
 from .archetype import Archetype as _Archetype
 from .world import World, _run_closure, _run_thin
-from .host_storage import _sort_entity_ranges
+from .host_storage import HostStorage
 from .entity import Entity, EntityRange
 from .error import LarecsError, WorldError
 from .component import (
@@ -193,6 +193,34 @@ def _bind_host_resources[
     var binding = _ResourceInvocation[required_resources, origin](resources)
     binding.bind_host()
     return binding^
+
+
+def _kernel_ranges[
+    filter: Filter, selected: Bool, *WorldTs: ComponentType
+](
+    storage: HostStorage[*WorldTs], saved_ranges: List[EntityRange]
+) raises LarecsError -> List[EntityRange]:
+    """Collects the rows a threaded or device run visits.
+
+    Parameters:
+        filter: Component access declarations and matching constraints.
+        selected: Whether to restrict the run to the saved ranges.
+        WorldTs: Component types declared by the world.
+
+    Args:
+        storage: Storage that holds the rows.
+        saved_ranges: Exact batch ranges, ignored unless `selected`.
+
+    Raises:
+        LarecsError: If a saved range is out of bounds or overlaps another one.
+
+    Returns:
+        Nonempty, matching, nonoverlapping ranges in visiting order.
+    """
+    comptime if selected:
+        return storage._matching_ranges(storage.filter[filter](), saved_ranges)
+    else:
+        return storage._matching_ranges(storage.filter[filter]())
 
 
 @always_inline
@@ -445,52 +473,10 @@ def _run_threaded[
         binding.pointers.copy()
     )
     var bound_captures = CaptureAccessor[captures]({uninitialized = True})
-    var ranges = List[EntityRange]()
-    comptime bitmask = filter.get_bitmask_filter[*WorldTs]()
-    comptime if selected:
-        ranges = saved_ranges.copy()
-    else:
-        for index in range(len(world.storage._archetypes)):
-            ref store = world.storage._archetypes[index]
-            if len(store) and bitmask.matches(store.get_mask()):
-                ranges.append(EntityRange(index, 0, len(store)))
+    var ranges = _kernel_ranges[filter, selected](world.storage, saved_ranges)
     var total = 0
     for rows in ranges:
-        if rows.archetype_index < 0 or rows.archetype_index >= len(
-            world.storage._archetypes
-        ):
-            raise Error("Invalid threaded store index")
-        ref store = world.storage._archetypes[rows.archetype_index]
-        if (
-            rows.first_row < 0
-            or rows.row_count < 0
-            or rows.first_row > len(store)
-            or rows.row_count > len(store) - rows.first_row
-        ):
-            raise Error("Invalid threaded row range")
-        if not bitmask.matches(store.get_mask()):
-            continue
-        if rows.row_count > Int(Int64.max) - total:
-            raise Error("Threaded matched-row count overflows Int")
         total += rows.row_count
-    comptime if selected:
-        # Validate a sorted copy, preserving whole-range fallback call order.
-        var ordered = ranges.copy()
-        _sort_entity_ranges(ordered)
-        var previous_store = -1
-        var previous_end = 0
-        for rows in ordered:
-            if rows.row_count == 0 or not bitmask.matches(
-                world.storage._archetypes[rows.archetype_index].get_mask()
-            ):
-                continue
-            if (
-                rows.archetype_index == previous_store
-                and rows.first_row < previous_end
-            ):
-                raise Error("Threaded selected ranges overlap")
-            previous_store = rows.archetype_index
-            previous_end = rows.first_row + rows.row_count
     var parallel = config.workers() > 1 and total >= config.min_parallel_rows()
     var chunk_size = max(1, total)
     if parallel:
@@ -498,13 +484,6 @@ def _run_threaded[
         chunk_size = max(1, total // target + Int(total % target != 0))
     var contexts = List[KernelContext[filter, required_resources, captures]]()
     for rows in ranges:
-        if (
-            not bitmask.matches(
-                world.storage._archetypes[rows.archetype_index].get_mask()
-            )
-            or rows.row_count == 0
-        ):
-            continue
         ref store = world.storage._archetypes.unsafe_get(rows.archetype_index)
         var first = rows.first_row
         var remaining = rows.row_count
@@ -525,14 +504,10 @@ def _run_threaded[
     if UInt64(job_count) + UInt64(workers) > UInt64(UInt32.max):
         raise Error("Threaded job cursor would overflow UInt32")
     # Publish write invalidation only after every fallible preparation step.
-    # Keep this range predicate synchronized with context preparation above.
     for rows in ranges:
-        if rows.row_count > 0 and bitmask.matches(
-            world.storage._archetypes[rows.archetype_index].get_mask()
-        ):
-            world.storage._mark_row_layout_range[filter](
-                rows.archetype_index, rows.first_row, rows.row_count
-            )
+        world.storage._mark_row_layout_range[filter](
+            rows.archetype_index, rows.first_row, rows.row_count
+        )
     if not parallel or workers <= 1:
         for job in contexts^:
             KernelFunc(job)
