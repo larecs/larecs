@@ -914,21 +914,22 @@ struct _ComponentTable[*ComponentTypes: ComponentType](
 
     @always_inline
     def _get_column_ptr[
-        T: ComponentType
-    ](self) -> Pointer[T, MutUntrackedOrigin]:
+        origin: ImmOrigin, //, T: ComponentType
+    ](ref[origin] self) -> Pointer[T, origin]:
         """Returns the first row of one column without checking that it exists.
 
         Parameters:
+            origin: The borrow of the source that the pointer keeps.
             T: The component type, which the storage must contain.
 
         Returns:
-            The first row of the column.
+            The first row of the column, borrowed from this table.
         """
         comptime id = Self.component_manager.get_id[T]()
         return (
             rebind[_ComponentColumn[T]](self._columns[id])
             .get_ptr()
-            .unsafe_mut_cast[True]()
+            .unsafe_origin_cast[origin]()
         )
 
     @always_inline

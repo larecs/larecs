@@ -86,6 +86,9 @@ calls, but every kernel would have to declare an origin parameter.
   storage.
 - Column pointers are read through an origin cast, because the values live in
   an allocation that the column owns, not in the tuple itself.
+- Filtered rows do not track the archetype or device columns they were built
+  from. Sources lend each column pointer immutably under their own origin, and
+  only the `_FilteredRows` constructor erases that origin.
 - `HostStorage.get[T]()` keeps its storage origin. It takes `mut self` to
   record possible writes, so per-type origins would not let two of its
   references coexist.
