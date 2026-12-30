@@ -1378,18 +1378,26 @@ struct HostKernelContext[
             self.thread_count = thread_count
 
     def _get_column_ptr[
-        T: ComponentType
-    ](self) -> Pointer[T, MutUntrackedOrigin]:
+        origin: ImmOrigin, //, T: ComponentType
+    ](ref[origin] self) -> Pointer[T, origin]:
         """Returns the first row of one uploaded column.
 
         Parameters:
+            origin: The borrow of the source that the pointer keeps.
             T: The component type, which the filter must include.
 
         Returns:
-            The column's first row in device memory.
+            The column's first row in device memory, borrowed from this context.
         """
         comptime index = Self.filter.index_of[T]()
-        return self._columns[index].buffer().unsafe_ptr().unsafe_bitcast[T]()
+        return (
+            self._columns[index]
+            .buffer()
+            .unsafe_ptr()
+            .unsafe_bitcast[T]()
+            .unsafe_mut_cast[False]()
+            .unsafe_origin_cast[origin]()
+        )
 
     def _to_device_type[
         Encoder: DeviceTypeEncoder
