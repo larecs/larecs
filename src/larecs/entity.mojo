@@ -242,15 +242,17 @@ trait _ColumnSource:
     """Holds component columns that `_FilteredRows` can point to."""
 
     def _get_column_ptr[
-        T: ComponentType
-    ](self) -> Pointer[T, MutUntrackedOrigin]:
+        origin: ImmOrigin, //, T: ComponentType
+    ](ref[origin] self) -> Pointer[T, origin]:
         """Returns the first row of one column.
 
         Parameters:
+            origin: The borrow of the source that the pointer keeps.
             T: The component type, whose column must exist in the source.
 
         Returns:
-            The column's first row, in host or device memory.
+            The column's first row, in host or device memory, borrowed
+            immutably from the source.
         """
         ...
 
@@ -329,9 +331,15 @@ struct _FilteredRows[filter: Filter](Copyable):
         self._columns = type_of(self._columns)()
         comptime for i in range(len(Self.filter)):
             comptime T = Self.filter._include.ComponentTypes[i]
-            rebind[_KernelColumn[T]](
-                self._columns[i]
-            ).data = source._get_column_ptr[T]().unsafe_offset(first_row)
+            # Kernel signatures cannot name the source's origin, so it ends
+            # here. `get_ptr` restores mutability only for components that the
+            # filter declares writable.
+            rebind[_KernelColumn[T]](self._columns[i]).data = (
+                source._get_column_ptr[T]()
+                .unsafe_offset(first_row)
+                .unsafe_mut_cast[True]()
+                .unsafe_origin_cast[MutUntrackedOrigin]()
+            )
 
     @always_inline
     def at(self, index: Int) -> EntityAccessor[Self.filter]:
