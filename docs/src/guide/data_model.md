@@ -193,8 +193,12 @@ A *structural lock* is a guard that keeps rows in place, so structural changes
 raise a locked-world error while the lock is held. A live query holds one until
 the query ends. Empty and exhausted queries still hold theirs. Consume the query
 in a short loop, or let it go out of scope, before you create or remove
-entities. Do not keep a row accessor beyond its query or across structural
-changes. The compiler does not reject a retained row accessor.
+entities.
+
+Do not use a row accessor, or a component reference obtained from it, after its
+query ends. Doing so is undefined behavior, because a later structural change
+can move or free the row, and the compiler does not reject it. Keep the handle
+from `get_entity` instead.
 
 Copying a query creates a second query at the same position with its own cursor
 and its own structural lock. Moving a query transfers the existing lock.

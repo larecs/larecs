@@ -200,7 +200,9 @@ def test_cpu_closure_missing_resource_raises() raises:
     Raises:
         Error: If setup fails or missing resources do not prevent execution.
     """
-    var world = World[ComponentTypes[Counter]]()
+    var world = World[
+        ComponentTypes[Counter], ResourceTypes[History, VisitCount]
+    ]()
     _ = world.storage.add_entity(Counter(1))
     var called = False
 
@@ -369,7 +371,10 @@ def test_cpu_empty_query_still_requires_static_resources() raises:
     Raises:
         Error: If the missing resource is accepted.
     """
-    var world = World[ComponentTypes[Counter, Int32, Tag, Float32]]()
+    var world = World[
+        ComponentTypes[Counter, Int32, Tag, Float32],
+        ResourceTypes[DispatchAudit],
+    ]()
     with assert_raises():
         world.run[audit_dispatch]()
 

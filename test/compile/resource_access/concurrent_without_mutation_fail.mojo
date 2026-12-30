@@ -33,5 +33,5 @@ struct BadAdapter(ResourceAdapter):
 
 def main() raises:
     """Instantiates the operation checked by this fixture."""
-    var resources = ResourceStorage[ResourceTypes[]]()
+    var resources = ResourceStorage[ResourceTypes[Bad]]()
     resources.add(Bad(1))

@@ -44,6 +44,11 @@ The device row loop in which each thread starts at its global thread index and
 advances by the number of launched threads, so every packed row is visited
 exactly once.
 
+**Filtered rows**:
+The rows of one physical store or kernel chunk, limited to the components a
+filter includes.
+_Avoid_: Row view, kernel view (a resource's representation).
+
 **Threaded host execution**:
 Host kernel execution whose independent chunks may run concurrently, with the
 enclosing run completing only after all its chunks finish.

@@ -64,6 +64,10 @@ The compiler checks the references that `get` returns:
 - Calls that change only `world.storage`, such as `world.storage.add_entity`,
   leave the reference valid.
 
+The world stores resource values inline. Moving a world therefore copies their
+bytes and invalidates raw pointers to them. Keep large data in a field that owns
+heap memory, such as a `List`.
+
 ## Declare kernel access
 
 [](#lst-resource-kernel) declares read access to `Time`.

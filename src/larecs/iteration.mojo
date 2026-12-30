@@ -203,8 +203,8 @@ struct EntityAccessorIterator[filter: Filter, origin: MutOrigin](
 
     The iterator does not enumerate entity IDs or archetypes. It walks the
     dense rows described by ``KernelContext`` and yields an
-    ``EntityAccessor`` containing a row offset and one byte-addressed pointer
-    per included component. The accessor's ``get`` and ``set`` methods use the
+    ``EntityAccessor`` containing a row offset and one typed pointer per
+    included component. The accessor's ``get`` and ``set`` methods use the
     filter's compile-time component order to select a column, then use the
     row offset to access that column's structure-of-arrays (SoA) element.
 
@@ -225,7 +225,8 @@ struct EntityAccessorIterator[filter: Filter, origin: MutOrigin](
 
     Parameters:
         filter: The comptime [Filter] describing the accessed components.
-        origin: The origin of the kernel context the yielded accessors borrow.
+        origin: The origin of the kernel context's columns, which the yielded
+            accessors borrow.
     """
 
     comptime Element = EntityAccessor[Self.filter, Self.origin]
@@ -251,7 +252,7 @@ struct EntityAccessorIterator[filter: Filter, origin: MutOrigin](
 
         self._entity = Self.Element(
             idx=Int(start),
-            _component_table_base=context._columns.copy(),
+            _rows=context._rows.copy(),
         )
         self._length = context.length
         self._stride = stride

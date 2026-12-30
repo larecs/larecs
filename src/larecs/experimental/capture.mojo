@@ -1,9 +1,9 @@
 """Explicit bindings of host-local values for synchronous host/device kernels."""
 
+from std.builtin.variadics import TypeList
 from std.traits import is_trivially_copyable, is_trivially_deinitable
 from std.sys import size_of
 from max.gpu.host import DeviceContext, DeviceBuffer
-from .._disjoint_origins import DisjointOrigins
 from ..resource_adapter import _TransferFrame
 
 
@@ -258,15 +258,94 @@ def mut_capture[
     return {Pointer(to=value)}
 
 
+trait _CaptureSlot(Copyable, Defaultable, Deinitable):
+    """Operations on a capture pointer whose value type is not named.
+
+    Generic code cannot name the element type of a tuple built from the
+    declarations, so it reaches the pointers through this trait.
+    """
+
+    def point_to(mut self, address: Pointer[UInt8, MutUntrackedOrigin]):
+        """Replaces the pointer.
+
+        Args:
+            address: The first byte of an initialized value of the slot's type.
+        """
+        ...
+
+    def address(self) -> Pointer[UInt8, MutUntrackedOrigin]:
+        """Returns the first byte of the captured value.
+
+        Returns:
+            The value's address, for raw transfers and typed access.
+        """
+        ...
+
+
+struct _CapturePointer[T: Copyable](
+    ImplicitlyCopyable, TrivialRegisterPassable, _CaptureSlot
+):
+    """Points to one captured value.
+
+    Parameters:
+        T: The captured value type.
+    """
+
+    var data: Pointer[Self.T, MutUntrackedOrigin]
+    """The caller's local, or its uploaded copy in device memory."""
+
+    @always_inline
+    def __init__(out self):
+        """Creates a dangling pointer, to be replaced before the first read."""
+        self.data = Pointer[Self.T, MutUntrackedOrigin].unsafe_dangling()
+
+    @always_inline
+    def point_to(mut self, address: Pointer[UInt8, MutUntrackedOrigin]):
+        """Replaces the pointer.
+
+        Args:
+            address: The first byte of an initialized value of type `T`.
+        """
+        self.data = address.unsafe_bitcast[Self.T]()
+
+    @always_inline
+    def address(self) -> Pointer[UInt8, MutUntrackedOrigin]:
+        """Returns the first byte of the captured value.
+
+        Returns:
+            The value's address, for raw transfers and typed access.
+        """
+        return self.data.unsafe_bitcast[UInt8]()
+
+
 @fieldwise_init
-struct CaptureAccessor[captures: Captures](Copyable):
+struct CaptureAccessor[captures: Captures](Movable):
     """Typed access to the local values bound for one kernel invocation.
+
+    Holds one typed pointer per declared capture. The pointers are tuple
+    elements, so Mojo gives each capture its own origin within an accessor.
+    References returned by `get` borrow from these elements. An accessor
+    cannot be copied, because references from two copies would not be
+    recognized as aliasing.
 
     Parameters:
         captures: The capture declarations.
     """
 
-    var _pointers: Array[Pointer[UInt8, MutUntrackedOrigin], len(Self.captures)]
+    comptime _Pointer[i: Int]: _CaptureSlot = _CapturePointer[
+        Self.captures.Specs[i].ValueType
+    ]
+    """The pointer type of the capture declared at a position."""
+
+    comptime _Pointers = Tuple[
+        *TypeList.Tabulate[
+            Trait=_CaptureSlot, len(Self.captures), Self._Pointer[_]
+        ]()
+    ]
+    """One typed pointer per declared capture, in declaration order."""
+
+    var _pointers: Self._Pointers
+    """The pointers that capture references borrow from."""
 
     comptime _slot[name: StringLiteral] = TypeList[
         Self.captures.Specs.values
@@ -304,19 +383,18 @@ struct CaptureAccessor[captures: Captures](Copyable):
         name: The name to find.
     """
 
-    comptime _Origins = DisjointOrigins[len(Self.captures)]
-    """One origin per declared capture, projected from the accessor's origin."""
-
     comptime _CaptureOrigin[parent: Origin, name: StringLiteral] = type_of(
         Pointer[
             NoneType,
-            Self._Origins.SlotOrigin[parent, Self._slot[name]],
-        ](
-            unsafe_from_address=1
-        ).unsafe_mut_cast[Self._Spec[name].writable]()
+            origin_of(
+                Pointer[Self, parent](unsafe_from_address=1)[]._pointers[
+                    Self._slot[name]
+                ]
+            ),
+        ](unsafe_from_address=1).unsafe_mut_cast[Self._Spec[name].writable]()
     ).origin
-    """The origin of the capture `name` within `parent`, mutable if the capture
-    is declared mutable.
+    """The origin of the pointer to capture `name` in an accessor whose origin
+    is `parent`, mutable if the capture is declared mutable.
 
     Parameters:
         parent: The origin of the accessor.
@@ -347,11 +425,13 @@ struct CaptureAccessor[captures: Captures](Copyable):
         # the compiler folds `_Spec[name]` to the declaration, which no longer
         # matches the unfolded `_Spec[name]` in the return type. Clamp the
         # index so an undeclared name reaches its assert instead of failing
-        # Array's negative-index constraint.
+        # the tuple's index constraint.
         var value = (
             self._pointers[index if index >= 0 else 0]
+            .address()
             .unsafe_bitcast[Self._Spec[name].ValueType]()
             .unsafe_mut_cast[Self._Spec[name].writable]()
+            .unsafe_origin_cast[Self._CaptureOrigin[origin_of(self), name]]()
         )
         comptime assert index >= 0, "Undeclared capture '" + name + "'"
         comptime assert Self._matches[name] == 1, (
@@ -427,9 +507,7 @@ def _bind_captures[
                 + StringLiteral[Bindings[i].name_value]()
                 + "' is bound more than once"
             )
-    var pointers = Array[Pointer[UInt8, MutUntrackedOrigin], len(captures)](
-        uninitialized=True
-    )
+    var pointers = CaptureAccessor[captures]._Pointers()
     comptime for i in range(len(captures)):
         comptime Spec = captures.Specs[i]
         comptime name = StringLiteral[Spec.name_value]()
@@ -441,8 +519,10 @@ def _bind_captures[
         comptime assert Bindings[j].writable == Spec.writable, (
             "Capture mutability mismatch for '" + name + "'"
         )
-        pointers[i] = Pointer[UInt8, MutUntrackedOrigin](
-            unsafe_from_address=bindings[j]._address()
+        pointers[i].point_to(
+            Pointer[UInt8, MutUntrackedOrigin](
+                unsafe_from_address=bindings[j]._address()
+            )
         )
     return {pointers^}
 
@@ -494,7 +574,7 @@ struct DeviceCaptureStorage[captures: Captures]:
             comptime if size_of[T]() > 0:
                 frame.upload(
                     self._buffers[i].unsafe_value(),
-                    host._pointers[i].unsafe_mut_cast[False](),
+                    host._pointers[i].address().unsafe_mut_cast[False](),
                 )
 
     def copy_back(
@@ -514,5 +594,5 @@ struct DeviceCaptureStorage[captures: Captures]:
                 Self.captures.Specs[i].ValueType
             ]() > 0:
                 frame.download(
-                    self._buffers[i].unsafe_value(), host._pointers[i]
+                    self._buffers[i].unsafe_value(), host._pointers[i].address()
                 )

@@ -1,6 +1,13 @@
 # COMPILE-PASS
 
-from larecs import World, KernelContext, Components, Resources, ComponentTypes
+from larecs import (
+    World,
+    KernelContext,
+    Components,
+    Resources,
+    ComponentTypes,
+    ResourceTypes,
+)
 from larecs.resource import _validate_resource_spec
 from utils.resource_access_fixtures import Counter, Plain, Samples
 
@@ -54,7 +61,9 @@ def main() raises:
     """Instantiates the allowed counterparts of the resource access contracts.
     """
     _validate_resource_spec[Resources.read[Plain]().read[Samples](), True]()
-    var world = World[ComponentTypes[Int32]]()
+    var world = World[
+        ComponentTypes[Int32], ResourceTypes[Plain, Samples, Counter]
+    ]()
     world.run[read_plain]()
     world.run[write_plain]()
     world.run[update_plain]()

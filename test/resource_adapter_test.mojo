@@ -22,7 +22,6 @@ from larecs import (
 from larecs.resource import (
     ResourceStorage,
     _ResourceInvocation,
-    _ResourceTable,
     _drain_failed_device,
 )
 from larecs.resource_adapter import _TransferFrame
@@ -318,7 +317,6 @@ def _check_grid_updates[device: Bool]() raises:
     _ = world.storage.add_entities(Int32(0), count=7)
     _run_grid[device](world)
     _check_rows(world, 38)
-    assert_false(world.resources._table.has[GridView]())
     world.resources.get[Grid]().maximum = 11
     world.resources.get[Grid]().samples[1] = 4
     _run_grid[device](world)
@@ -331,18 +329,18 @@ def _check_grid_updates[device: Bool]() raises:
     var capacity = 0
     var allocation = 0
     comptime if device and has_accelerator():
-        ref cache = world.resources._table._device_cache[reflect[Grid].name()]
+        ref cache = world.resources._slot[Grid]().device_cache.value()
         capacity = len(cache._buffers[0])
         allocation = Int(cache._buffers[0].unsafe_ptr())
     world.resources.get[Grid]() = Grid([Int32(5)], 1, 1, 40)
     _run_grid[device](world)
     _check_rows(world, 214)
     comptime if device and has_accelerator():
-        ref cache = world.resources._table._device_cache[reflect[Grid].name()]
+        ref cache = world.resources._slot[Grid]().device_cache.value()
         assert_equal(len(cache._buffers[0]), capacity)
         assert_equal(Int(cache._buffers[0].unsafe_ptr()), allocation)
     var copied = world.copy()
-    assert_equal(len(copied.resources._table._device_cache), 0)
+    assert_false(copied.resources._slot[Grid]().device_cache)
     copied.resources.get[Grid]().samples[0] = 9
     _run_grid[device](copied)
     _check_rows(copied, 288)
@@ -352,8 +350,7 @@ def _check_grid_updates[device: Bool]() raises:
     _run_grid[device](world)
     _check_rows(world, 287)
     world.resources.remove[Grid]()
-    assert_false(reflect[Grid].name() in world.resources._table._device_cache)
-    assert_false(reflect[Grid].name() in world.resources._table._bindings)
+    assert_false(world.resources._slot[Grid]().device_cache)
 
 
 def test_grid_updates_host() raises:
@@ -390,13 +387,14 @@ def test_validation_and_leases() raises:
     comptime if has_accelerator():
         with assert_raises():
             world.run[grid_kernel, backend=ExecutionBackend.DEVICE]()
-    assert_equal(len(world.resources._table._device_cache), 0)
+    assert_false(world.resources._slot[Grid]().device_cache)
+    assert_false(world.resources._slot[OtherGrid]().device_cache)
     world.resources.set(Grid([Int32(1)], 1, 1, 0))
-    var escaped = Pointer[_ResourceTable, MutUntrackedOrigin](
-        unsafe_from_address=Int(Pointer(to=world.resources._table))
-    )
-    var binding = _ResourceInvocation[grids, origin_of(world.resources._table)](
-        world.resources._table
+    var escaped = Pointer[
+        ResourceStorage[TestWorld.Resources], MutUntrackedOrigin
+    ](unsafe_from_address=Int(Pointer(to=world.resources)))
+    var binding = _ResourceInvocation[grids, origin_of(world.resources)](
+        world.resources
     )
     with assert_raises():
         _ = escaped[].get[Grid]()
@@ -411,7 +409,8 @@ def test_validation_and_leases() raises:
     assert_equal(world.resources.get[Grid]().samples[0], 1)
     comptime if has_accelerator():
         world.run[grid_kernel, backend=ExecutionBackend.DEVICE]()
-    assert_equal(len(world.resources._table._device_cache), 0)
+    assert_false(world.resources._slot[Grid]().device_cache)
+    assert_false(world.resources._slot[OtherGrid]().device_cache)
 
 
 def test_failure_after_upload_and_retry() raises:
@@ -429,7 +428,7 @@ def test_failure_after_upload_and_retry() raises:
         _ = world.storage.add_entities(Int32(0), count=9)
         with assert_raises():
             _run_grid[True](world)
-        assert_false(world.resources._table._poisoned)
+        assert_false(world.resources._poisoned)
         _check_rows(world, 0)
         world.resources.get[Grid]().samples[0] = 7
         world.resources.get[Grid]().fail_prepare = False
@@ -548,7 +547,7 @@ def test_unknown_completion_poisoning() raises:
         var device_context = world._device_storage[]._device_context
         try:
             _drain_failed_device[_failed_completion](
-                world.resources._table,
+                world.resources,
                 device_context,
                 Error("Injected operation failure"),
                 world._execution_unusable,
@@ -556,7 +555,7 @@ def test_unknown_completion_poisoning() raises:
         except error:
             assert_true("Injected operation failure" in String(error))
             assert_true("Injected completion failure" in String(error))
-        assert_true(world.resources._table._poisoned)
+        assert_true(world.resources._poisoned)
 
         def empty(rows: KernelContext[Components.read_write[Int32]()]):
             """Provides an empty kernel to probe poisoned-world execution.
@@ -572,7 +571,7 @@ def test_unknown_completion_poisoning() raises:
             world.run[empty, backend=ExecutionBackend.DEVICE]()
         # Replacing a public container cannot repair an unknown device queue.
         world.resources = ResourceStorage[TestWorld.Resources]()
-        assert_false(world.resources._table._poisoned)
+        assert_false(world.resources._poisoned)
         with assert_raises():
             world.run[empty]()
         with assert_raises():
@@ -593,12 +592,12 @@ def test_context_mismatch_preflight() raises:
         var world = TestWorld()
         world.resources.add(Samples([Int32(1)]))
         var other = DeviceContext()
-        world.resources._table._device_cache[
-            reflect[Samples].name()
-        ] = ResourceDeviceCache(other)
+        world.resources._slot[Samples]().device_cache = ResourceDeviceCache(
+            other
+        )
         var binding = _ResourceInvocation[
-            sample_spec, origin_of(world.resources._table)
-        ](world.resources._table)
+            sample_spec, origin_of(world.resources)
+        ](world.resources)
         var device_context = world._device_storage[]._device_context
         with assert_raises():
             binding.validate_device(device_context)
@@ -624,8 +623,8 @@ def test_plain_read_skips_download() raises:
         var context = world._device_storage[]._device_context
         var frame = _TransferFrame(context)
         var binding = _ResourceInvocation[
-            Resources.read[PlainRead](), origin_of(world.resources._table)
-        ](world.resources._table)
+            Resources.read[PlainRead](), origin_of(world.resources)
+        ](world.resources)
         var pointers = binding.bind_device(context, frame)
         pointers[0].buffer().enqueue_fill(0)
         binding.download(frame)

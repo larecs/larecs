@@ -17,27 +17,44 @@ into a call, which component references already reject
 
 ## Decision
 
-`CaptureAccessor.get[name]()` returns `DisjointOrigins.SlotOrigin` of the
-accessor's origin at the slot of `name`. The reference is mutable only when the
-capture is declared mutable.
+`CaptureAccessor` stores a tuple with one typed pointer per declared capture,
+in declaration order. `get[name]()` returns the origin of the tuple element it
+reads through. The reference is mutable only when the capture is declared
+mutable.
+
+The elements are pointers, not values. The values stay in the caller's locals,
+or in device buffers during device execution, so mutable captures write back to
+where they were bound.
+
+`CaptureAccessor` and `PredicateContext` are movable but not copyable, like
+`KernelContext` ([decision 0035](0035-disjoint-component-origins.md)). A copy
+would hold pointers to the same values under a new origin, so references from
+both could alias unnoticed.
 
 ## Rationale
 
-The slot of a name is already known while a kernel body is parsed
-([decision 0031](0031-named-kernel-captures.md)), so it can select an origin
-without new raw MLIR. One origin shared by all captures would also reject
-passing two different captures mutably into one call.
+The origins name storage that exists: the accessor that the kernel reads
+through. The slot of a name is already known while a kernel body is parsed
+([decision 0031](0031-named-kernel-captures.md)), so it can select a tuple
+element without new raw MLIR. One origin shared by all captures would also
+reject passing two different captures mutably into one call.
 
-The accessor's own origin serves as the parent because the accessor type
-carries none. A parent parameter on `CaptureAccessor` would have to appear in
-every type that holds one.
+The origins of the bound locals cannot be used instead, because they are not
+part of the kernel's signature and do not exist on the device.
 
 ## Consequences
 
 - Passing one capture mutably twice into a call is a compile error. Passing
   different captures mutably together still compiles.
-- A copy of the accessor or of its context has its own origin, so aliases
-  obtained through two copies are not detected.
+- A kernel that copied its context or the accessor no longer compiles. Pass
+  the context by reference instead.
+- Capture pointers are read through an origin cast in `CaptureAccessor.get`,
+  because the values live outside the tuple.
+- Generic code cannot name the type of a tuple element that depends on the
+  declarations. Binding, upload, and copy-back reach the elements through the
+  `_CaptureSlot` trait.
+- Binding one host value to two mutable captures is rejected at the `run` call,
+  not inside the kernel, because the elements do not carry the local's origin.
 - Mojo 1.3 does not check a mutable reference against an immutable one of the
   same capture.
 - The values themselves, their layout, and device copy-back are unchanged.
@@ -47,4 +64,6 @@ every type that holds one.
 ## Evidence
 
 `test/compile/capture_aliasing/`: one capture passed twice directly and through
-references, one read-only capture passed twice, and two different captures.
+references, one read-only capture passed twice, two different captures, and
+copies of the accessor and both contexts. `test/capture_test.mojo` covers
+values, declaration order, and write-back on host and device.

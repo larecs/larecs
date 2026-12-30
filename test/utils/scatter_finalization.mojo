@@ -220,7 +220,7 @@ def check_pair(world: PairWorld, count: Int, runs: Int) raises:
     assert_equal(Int(first.dropped()), max(count - 1, 0))
     assert_equal(Int(later.dropped()), max(count - 2, 0))
     assert_equal(later.values(0), List[Int32](length=min(count, 2), fill=7))
-    assert_equal(len(world.resources._table._leases), 0)
+    assert_false(world.resources._has_leases())
     assert_false(world._execution_active)
     assert_false(world.storage.is_locked())
 
